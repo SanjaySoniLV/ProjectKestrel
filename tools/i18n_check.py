@@ -20,6 +20,7 @@ for translation yet. tools/quality_ratchet.py counts it so it can only go down.
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import sys
@@ -33,12 +34,15 @@ JS_DIR = ANALYZER / "js"
 I18N_DIR = ANALYZER / "i18n"
 
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
+# Markup a translation must keep exactly (some strings carry <b>, <br />, <kbd>).
+TAG = re.compile(r"</?[a-z][^>]*>")
 _STR = r"""'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\$]|\\.)*)`"""
 # T('…') but not foo.T('…'); T.n(count, '…', '…').
 T_CALL = re.compile(r"(?<![\w.$])T\(\s*(?:" + _STR + r")")
 T_PLURAL = re.compile(r"(?<![\w.$])T\.n\([^,()]*(?:\([^()]*\))?[^,()]*,\s*(?:" + _STR + r")\s*,\s*(?:" + _STR + r")")
 # Markup inside JS template strings: <span data-i18n>Text</span>.
-JS_MARKUP = re.compile(r"data-i18n(?:=\"\")?>([^<>${}]+)<")
+JS_MARKUP = re.compile(r"data-i18n(?=[\s>])[^<>]*>([^<>${}]+)<")
+JS_RICH = re.compile(r"<([a-z]+) data-i18n-rich[^<>]*>(.*?)</\1>")
 LETTERS = re.compile(r"[A-Za-z]{2,}")
 TRANSLATABLE_ATTRS = ("title", "aria-label", "placeholder", "data-tip", "alt")
 # JS that puts a literal English string straight into the UI.
@@ -49,8 +53,17 @@ JS_UNMARKED = [
 ]
 
 
+_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "0": "\0"}
+
+
 def _unescape(s: str) -> str:
-    return re.sub(r"\\(.)", r"\1", s)
+    """Undo JS string escapes so a key matches the runtime string."""
+    def one(m):
+        c = m.group(1)
+        if c == "u":
+            return chr(int(m.group(2), 16))
+        return _ESCAPES.get(c, c)
+    return re.sub(r"\\(u)([0-9a-fA-F]{4})|\\(.)", lambda m: one(m) if m.group(1) else _ESCAPES.get(m.group(3), m.group(3)), s)
 
 
 def _first(groups) -> str:
@@ -58,7 +71,11 @@ def _first(groups) -> str:
 
 
 class _MarkupScan(HTMLParser):
-    """Collects marked keys and counts unmarked text in one pass over the HTML."""
+    """Collects marked keys and counts unmarked text in one pass over the HTML.
+
+    Mirrors js/i18n.js: ``data-i18n="Key"`` is one key; a bare ``data-i18n``
+    makes each of the element's own text runs a key.
+    """
 
     VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
@@ -66,12 +83,18 @@ class _MarkupScan(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.keys: set[str] = set()
         self.unmarked = 0
-        self._stack: list[dict] = []   # open elements: {tag, mark, text}
-        self._skip = 0                  # depth inside <script>/<style>
+        self.unmarked_at: list[tuple[int, str]] = []
+        self._stack: list[str | None] = []   # per open element: None, "" (bare) or the key
+        self._skip = 0                         # depth inside <script>/<style>
+        self._rich: list | None = None         # [depth, parts] while inside data-i18n-rich
+
+    def _unmarked(self, text: str) -> None:
+        self.unmarked += 1
+        self.unmarked_at.append((self.getpos()[0], text.strip()[:60]))
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if tag in ("script", "style"):
+        if tag in ("script", "style", "title"):
             self._skip += 1
             return
         marked_attrs = set((a.get("data-i18n-attr") or "").split())
@@ -81,40 +104,56 @@ class _MarkupScan(HTMLParser):
                 if name in marked_attrs:
                     self.keys.add(val.strip())
                 else:
-                    self.unmarked += 1
+                    self._unmarked(f"{name}={val}")
+        if self._rich is not None:
+            if self._rich[0] == 1:
+                self._rich[1].append("<br>" if tag == "br" else f"<{tag}>")
+            if tag not in self.VOID:
+                self._rich[0] += 1
+            return
+        if "data-i18n-rich" in a and tag not in self.VOID:
+            self._rich = [1, []]
+            return
         if tag in self.VOID:
             return
-        mark = "data-i18n" in a
-        if mark and a["data-i18n"]:
-            self.keys.add(a["data-i18n"])
-        self._stack.append({"tag": tag, "mark": mark, "key": a.get("data-i18n") or "", "text": []})
+        mark = (a["data-i18n"] or "") if "data-i18n" in a else None
+        if mark:
+            self.keys.add(mark)
+        self._stack.append(mark or ("" if mark == "" else None))
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in self.VOID and tag not in ("script", "style") and self._stack:
+            self._stack.pop()
 
     def handle_endtag(self, tag):
-        if tag in ("script", "style"):
+        if tag in ("script", "style", "title"):
             self._skip = max(0, self._skip - 1)
             return
-        while self._stack:
-            el = self._stack.pop()
-            if el["mark"] and not el["key"]:
-                text = "".join(el["text"]).strip()
-                if text:
-                    self.keys.add(re.sub(r"\s+", " ", text))
-            if self._stack and el["mark"]:
-                pass  # a marked child's text belongs to the child only
-            elif self._stack:
-                self._stack[-1]["text"].extend(el["text"])
-            if el["tag"] == tag:
-                break
+        if self._rich is not None:
+            if tag in self.VOID:
+                return
+            self._rich[0] -= 1
+            if self._rich[0] == 1:
+                self._rich[1].append(f"</{tag}>")
+            elif self._rich[0] == 0:
+                self.keys.add(re.sub(r"\s+", " ", "".join(self._rich[1])).strip())
+                self._rich = None
+            return
+        if tag not in self.VOID and self._stack:
+            self._stack.pop()
 
     def handle_data(self, data):
-        if self._skip or not data.strip():
+        if self._rich is not None:
+            self._rich[1].append(data)
             return
-        if any(e["mark"] for e in self._stack):
-            if self._stack:
-                self._stack[-1]["text"].append(data)
+        if self._skip or not LETTERS.search(data):
             return
-        if LETTERS.search(data):
-            self.unmarked += 1
+        mark = self._stack[-1] if self._stack else None
+        if mark == "":
+            self.keys.add(re.sub(r"\s+", " ", data).strip())
+        elif mark is None:
+            self._unmarked(data)
 
 
 def _scan_html(path: Path = HTML_FILE) -> _MarkupScan:
@@ -129,8 +168,16 @@ def js_keys(text: str) -> set[str]:
     for m in T_PLURAL.finditer(text):
         g = m.groups()
         keys.add(_unescape(_first(g[3:6])))   # the "other" form is the key
-    keys.update(re.sub(r"\s+", " ", m.group(1)).strip() for m in JS_MARKUP.finditer(text))
+    keys.update(html.unescape(re.sub(r"\s+", " ", m.group(1)).strip()) for m in JS_MARKUP.finditer(text))
+    keys.update(rich_key(m.group(2)) for m in JS_RICH.finditer(text))
     return {k for k in keys if k}
+
+
+def rich_key(inner_html: str) -> str:
+    """The key js/i18n.js builds for a data-i18n-rich element: children as bare tags."""
+    s = re.sub(r"<br\s*/?>", "<br>", inner_html)
+    s = re.sub(r"<([a-z]+)\s[^>]*>", r"<\1>", s)
+    return html.unescape(re.sub(r"\s+", " ", s)).strip()
 
 
 def used_keys() -> set[str]:
@@ -177,6 +224,8 @@ def problems(key: str, value) -> list[str]:
         extra = set(PLACEHOLDER.findall(text)) - want - {"n"}
         if text and extra:
             out.append(f"unknown placeholder {sorted(extra)} in {form or 'text'}")
+        if text and sorted(TAG.findall(text)) != sorted(TAG.findall(key)):
+            out.append(f"markup differs from the English in {form or 'text'}")
     return out
 
 

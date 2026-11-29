@@ -130,7 +130,7 @@ class TestDialogWiring(unittest.TestCase):
         self.assertRegex(self.html, r'id="regroupApplyBtn"[^>]*disabled')
 
     def test_module_self_check_lists_it(self):
-        self.assertIn("'scene-regroup.js',   'openRegroupDialog'", self.html)
+        self.assertIn("'scene-regroup.js',   'openRegroupDialog'", _read("js", "module-check.js"))
 
 
 class TestRegroupFrontend(unittest.TestCase):

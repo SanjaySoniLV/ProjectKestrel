@@ -7,9 +7,9 @@
 (function () {
   const COL = 'favorite';
   const TEXT = {
-    add: 'Favorite',
-    remove: 'Remove from favorites',
-    label: 'Favorite',
+    add: T('Favorite'),
+    remove: T('Remove from favorites'),
+    label: T('Favorite'),
   };
 
   function isFavorite(row) {

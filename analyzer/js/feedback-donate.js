@@ -24,20 +24,20 @@
       const accountBtn = document.getElementById('accountBtn');
       const signedIn = !!_perchToken || !!accountBtn?.classList.contains('signed-in');
       const who = _feedbackAccountLabel();
-      if (cbLabel) cbLabel.textContent = signedIn ? `Send as ${who}` : 'Send as my account';
+      if (cbLabel) cbLabel.textContent = signedIn ? T('Send as {who}', { who: who }) : T('Send as my account');
       if (cb) {
         cb.disabled = !signedIn;
         if (!signedIn) cb.checked = false;
       }
       if (sendBtn) {
-        sendBtn.textContent = (signedIn && cb?.checked) ? `Send as ${who}` : 'Send anonymously';
+        sendBtn.textContent = (signedIn && cb?.checked) ? T('Send as {who}', { who: who }) : T('Send anonymously');
       }
       const hint = document.getElementById('feedbackSignInHint');
       if (hint) {
         if (!signedIn) {
-          hint.textContent = 'Sign in first. Sent from your account, we can follow up with you and keep your logs and screenshot with your report.';
+          hint.textContent = T('Sign in first. Sent from your account, we can follow up with you and keep your logs and screenshot with your report.');
         } else {
-          hint.textContent = 'So we can follow up with you and keep your logs and screenshot with your report.';
+          hint.textContent = T('So we can follow up with you and keep your logs and screenshot with your report.');
         }
       }
     }
@@ -56,10 +56,10 @@
     const _FEEDBACK_MAX_SCREENSHOT_BYTES = 10 * 1024 * 1024;
 
     const FEEDBACK_PLACEHOLDERS = {
-      bug: 'What happened, and what did you expect? Steps to make it happen again help a lot.',
-      suggestion: 'What would you like Kestrel to do?',
-      liked: 'What do you like? It helps to know what to keep.',
-      general: 'What would you like to tell us?',
+      bug: T('What happened, and what did you expect? Steps to make it happen again help a lot.'),
+      suggestion: T('What would you like Kestrel to do?'),
+      liked: T('What do you like? It helps to know what to keep.'),
+      general: T('What would you like to tell us?'),
     };
 
     /** Select a feedback type: the hidden #feedbackType input holds the value the send reads. */
@@ -124,7 +124,7 @@
       const file = this.files[0];
       if (!file) { document.getElementById('feedbackIncludeScreenshot').checked = false; return; }
       if (file.size > _FEEDBACK_MAX_SCREENSHOT_BYTES) {
-        document.getElementById('feedbackStatus').textContent = 'That image is over 10 MB. Please choose a smaller screenshot.';
+        document.getElementById('feedbackStatus').textContent = T('That image is over 10 MB. Please choose a smaller screenshot.');
         document.getElementById('feedbackIncludeScreenshot').checked = false;
         this.value = '';
         return;
@@ -144,19 +144,19 @@
     async function submitFeedback() {
       const desc = document.getElementById('feedbackDesc').value.trim();
       if (!desc) {
-        document.getElementById('feedbackStatus').textContent = 'Please tell us a little more first.';
+        document.getElementById('feedbackStatus').textContent = T('Please tell us a little more first.');
         document.getElementById('feedbackDesc').focus();
         return;
       }
       const caseRef = _normalizeFeedbackCaseRef(document.getElementById('feedbackCaseRef').value);
       if (caseRef === null) {
-        document.getElementById('feedbackStatus').textContent = 'Case references look like K-1042. Leave the box empty if you don\'t have one.';
+        document.getElementById('feedbackStatus').textContent = T('Case references look like K-1042. Leave the box empty if you don\'t have one.');
         document.getElementById('feedbackCaseRef').focus();
         return;
       }
       const sendBtn = document.getElementById('feedbackSend');
       sendBtn.disabled = true;
-      document.getElementById('feedbackStatus').textContent = 'Sending…';
+      document.getElementById('feedbackStatus').textContent = T('Sending…');
       const data = {
         type: document.getElementById('feedbackType').value,
         description: desc,
@@ -173,19 +173,19 @@
         }
         const result = await window.pywebview.api.send_feedback(data);
         if (result && result.success !== false) {
-          let msg = 'Sent. Thank you!';
-          if (result.ref) msg += ` Your case reference is ${result.ref}.`;
-          if (result.screenshot_dropped) msg += ' The screenshot could not be attached (it must be a PNG, JPEG or WebP under 10 MB).';
-          if (result.sent_anonymously) msg += ' It was sent without your account, so we can’t reply to you through it. Add an email if you’d like a reply.';
+          let msg = T('Sent. Thank you!');
+          if (result.ref) msg += T(' Your case reference is {ref}.', { ref: result.ref });
+          if (result.screenshot_dropped) msg += T(' The screenshot could not be attached (it must be a PNG, JPEG or WebP under 10 MB).');
+          if (result.sent_anonymously) msg += T(' It was sent without your account, so we can’t reply to you through it. Add an email if you’d like a reply.');
           document.getElementById('feedbackStatus').textContent = msg;
           // Leave the dialog open longer when there is something to read.
           const delay = (result.ref || result.screenshot_dropped || result.sent_anonymously) ? 5000 : 1200;
           setTimeout(() => { try { document.getElementById('feedbackDlg').close(); } catch (_) { } }, delay);
         } else {
-          document.getElementById('feedbackStatus').textContent = 'Could not send. Please try again later.';
+          document.getElementById('feedbackStatus').textContent = T('Could not send. Please try again later.');
         }
       } catch (e) {
-        document.getElementById('feedbackStatus').textContent = 'Could not send: ' + (e.message || e);
+        document.getElementById('feedbackStatus').textContent = T('Could not send: ') + (e.message || e);
       } finally {
         sendBtn.disabled = false;
       }
@@ -320,9 +320,9 @@
         const scenes = Number(run.scenes) || 0;
         let heading = `Kestrel just sorted ${fmt(files)} photos`;
         if (scenes > 0) heading += ` into ${fmt(scenes)} scene${scenes === 1 ? '' : 's'}`;
-        return { heading, subline: `That takes you past ${fmt(milestone)} photos organized with Kestrel.` };
+        return { heading, subline: T('That takes you past {fmt} photos organized with Kestrel.', { fmt: fmt(milestone) }) };
       }
-      return { heading: `You’ve organized over ${fmt(milestone)} photos with Kestrel!`, subline: '' };
+      return { heading: T('You’ve organized over {fmt} photos with Kestrel!', { fmt: fmt(milestone) }), subline: '' };
     }
 
     // ── Donate click counting ──
@@ -457,23 +457,23 @@
 
     async function readMetadata() {
       if (!rootPath || !window.pywebview?.api?.read_kestrel_metadata) {
-        return { error: 'kestrel_metadata.json not found. Open a folder in desktop mode first.' };
+        return { error: T('kestrel_metadata.json not found. Open a folder in desktop mode first.') };
       }
       try {
         const res = await window.pywebview.api.read_kestrel_metadata(rootPath);
         if (!res?.success || !res?.metadata || typeof res.metadata !== 'object') {
-          return { error: res?.error || 'Unable to read kestrel_metadata.json' };
+          return { error: res?.error || T('Unable to read kestrel_metadata.json') };
         }
         return res.metadata;
       } catch {
-        return { error: 'Unable to read kestrel_metadata.json' };
+        return { error: T('Unable to read kestrel_metadata.json') };
       }
     }
     async function openInfo() {
       const dlg = document.getElementById('infoDlg');
       const contentEl = document.getElementById('infoContent');
       const noticeEl = document.getElementById('infoNotice');
-      contentEl.textContent = 'Loading…';
+      contentEl.textContent = T('Loading…');
       noticeEl.classList.add('hidden');
       dlg.showModal();
       const meta = await readMetadata();
@@ -506,7 +506,7 @@
     // Mirrors the <option> list in visualizer.html so the button label reads
     // naturally (e.g. "Open in Lightroom") instead of raw keys like "lightroom".
     const _EDITOR_DISPLAY_NAMES = {
-      system: 'Default App',
+      system: T('Default App'),
       darktable: 'Darktable',
       lightroom: 'Lightroom',
       photoshop: 'Photoshop',
@@ -522,11 +522,11 @@
       faststone: 'FastStone',
       xnview: 'XnView',
       irfanview: 'IrfanView',
-      custom: 'Editor',
+      custom: T('Editor'),
     };
     function _editorDisplayName(key) {
-      if (!key) return 'Editor';
-      return _EDITOR_DISPLAY_NAMES[key] || 'Editor';
+      if (!key) return T('Editor');
+      return _EDITOR_DISPLAY_NAMES[key] || T('Editor');
     }
 
     async function openInEditor(row) {
@@ -552,8 +552,8 @@
         rootToSend = inferRootFromAbsPath(row.export_path) || inferRootFromAbsPath(row.crop_path) || '';
       }
 
-      if (!origRel) { setStatus('No filename available for this row.'); return; }
-      if (!rootToSend) { setStatus('Set Local Root in Settings to enable launching originals.'); showSettings(); return; }
+      if (!origRel) { setStatus(T('No filename available for this row.')); return; }
+      if (!rootToSend) { setStatus(T('Set Local Root in Settings to enable launching originals.')); showSettings(); return; }
       const editor = getSetting('editor', 'system');
       try {
         if (!window.pywebview?.api?.open_in_editor) {
@@ -561,10 +561,10 @@
         }
         const data = await window.pywebview.api.open_in_editor(rootToSend, origRel, editor);
         if (data && data.success) {
-          setStatus('Opened in editor');
-          showToast('Opened in ' + editor, 5000, () => showSettings());
-        } else throw new Error(data && data.error || 'Launch failed');
+          setStatus(T('Opened in editor'));
+          showToast(T('Opened in ') + editor, 5000, () => showSettings());
+        } else throw new Error(data && data.error || T('Launch failed'));
       } catch (e) {
-        setStatus('Failed to open in editor. Check Settings and Local Root.');
+        setStatus(T('Failed to open in editor. Check Settings and Local Root.'));
       }
     }

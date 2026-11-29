@@ -107,7 +107,7 @@
       // Reject — the user can already see/check it under the existing root.
       for (const existing of folderTreeRootOrder) {
         if (norm.startsWith(existing + '/')) {
-          setStatus(`Already in tree under ${existing.split('/').pop()}`);
+          setStatus(T('Already in tree under {value}', { value: existing.split('/').pop() }));
           return { added: false, alreadyLoaded: true, reason: 'subdir-of', containingRoot: existing };
         }
       }
@@ -133,7 +133,7 @@
       }
 
       const depth = getSetting('treeScanDepth', 3);
-      setStatus('Scanning folder tree…');
+      setStatus(T('Scanning folder tree…'));
       try {
         const result = await window.pywebview.api.list_subfolders(norm, depth);
         if (!result.success) {
@@ -258,7 +258,7 @@
     function folderPipelineNote(node) {
       const label = folderPipelineLabel(node);
       if (!node || !node.has_kestrel || !label) return '';
-      return `Pipeline ${label}${node.upgraded ? ' (upgraded in place from 2.x)' : ''}`;
+      return node.upgraded ? T('Pipeline {label} (upgraded in place from 2.x)', { label }) : T('Pipeline {label}', { label });
     }
 
     /** Pipeline label for a node: the full recorded version ("3.0.0"), else the
@@ -331,15 +331,15 @@
           const result = await window.pywebview.api.clear_kestrel_data(folderPath);
           if (result && result.success) {
             if (typeof showToast === 'function') {
-              showToast('Kestrel analysis data cleared for ' + (folderName || folderPath));
+              showToast(T('Kestrel analysis data cleared for ') + (folderName || folderPath));
             }
             if (refreshCallback) refreshCallback();
           } else if (typeof showToast === 'function') {
-            showToast('Failed to clear analysis data: ' + (result?.error || 'Unknown error'));
+            showToast(T('Failed to clear analysis data: ') + (result?.error || T('Unknown error')));
           }
         } catch (e) {
           if (typeof showToast === 'function') {
-            showToast('Failed to clear analysis data: ' + (e.message || e));
+            showToast(T('Failed to clear analysis data: ') + (e.message || e));
           }
         }
       };
@@ -401,7 +401,7 @@
             const cb = document.createElement('input');
             cb.type = 'checkbox';
             cb.className = 'tree-cb';
-            cb.title = 'Include in multi-folder view';
+            cb.title = T('Include in multi-folder view');
             cb.checked = _isPathChecked(row.dataset.path);
             cb.addEventListener('change', (e) => {
               e.stopPropagation();
@@ -452,8 +452,8 @@
       row.className = 'tree-node-row ' + (effectiveHasKestrel ? 'has-kestrel' : 'no-kestrel') + (outdated ? ' version-outdated' : '') + (isInProgress ? ' in-progress' : '');
       if (node.path === treeActivePath) row.classList.add('active');
       // Path is always visible on hover; in-progress / outdated states append context.
-      if (isInProgress) row.title = `${isUpgrading && !_inProgressFolderPaths.has(normPath) ? 'Upgrading to analysis version 3…' : 'Currently analyzing…'}\n${node.path}`;
-      else if (outdated) row.title = `Analyzed with analysis version ${folderPipelineLabel(node)} (current: ${CURRENT_PIPELINE_MAJOR}.0)\n${node.path}`;
+      if (isInProgress) row.title = `${isUpgrading && !_inProgressFolderPaths.has(normPath) ? T('Upgrading to analysis version 3…') : T('Currently analyzing…')}\n${node.path}`;
+      else if (outdated) row.title = T('Analyzed with analysis version {folderPipelineLabel} (current: {CURRENT_PIPELINE_MAJOR}.0)\n{path}', { folderPipelineLabel: folderPipelineLabel(node), CURRENT_PIPELINE_MAJOR: CURRENT_PIPELINE_MAJOR, path: node.path });
       else row.title = folderPipelineNote(node) ? `${folderPipelineNote(node)}
 ${node.path}` : node.path;
 
@@ -494,7 +494,7 @@ ${node.path}` : node.path;
       const perchFeather = node.has_perch_link ? KestrelIcon.el('feather') : null;
       if (perchFeather) {
         perchFeather.classList.add('tree-perch-feather');
-        perchFeather.title = 'Published to Perch';
+        perchFeather.title = T('Published to Perch');
       }
 
       // Hourglass overlay — surfaces "this folder is being analyzed" at a glance.
@@ -502,7 +502,7 @@ ${node.path}` : node.path;
       if (inProgressHourglass) {
         inProgressHourglass.classList.add('tree-in-progress-hourglass');
         inProgressHourglass.title = isUpgrading && !_inProgressFolderPaths.has(normPath)
-          ? 'Upgrading to analysis version 3' : 'Analysis in progress';
+          ? T('Upgrading to analysis version 3') : T('Analysis in progress');
       }
 
       // Label
@@ -529,7 +529,7 @@ ${node.path}` : node.path;
         loadCheckbox = document.createElement('input');
         loadCheckbox.type = 'checkbox';
         loadCheckbox.className = 'tree-cb';
-        loadCheckbox.title = isInProgress ? 'Include in multi-folder view (analyzing now)' : 'Include in multi-folder view';
+        loadCheckbox.title = isInProgress ? T('Include in multi-folder view (analyzing now)') : T('Include in multi-folder view');
         loadCheckbox.checked = _isPathChecked(node.path);
         loadCheckbox.addEventListener('change', (e) => {
           e.stopPropagation();
@@ -669,8 +669,8 @@ ${node.path}` : node.path;
         const x = document.createElement('button');
         x.type = 'button';
         x.className = 'folder-recents-chip-dismiss';
-        x.setAttribute('aria-label', 'Remove from recent folders');
-        x.title = 'Remove from recent folders';
+        x.setAttribute('aria-label', T('Remove from recent folders'));
+        x.title = T('Remove from recent folders');
         x.textContent = '\u00d7';
         x.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -747,7 +747,7 @@ ${node.path}` : node.path;
         if (typeof updateInProgressFoldersInTree === 'function') updateInProgressFoldersInTree();
         if (typeof debouncedAutoLoad === 'function') await debouncedAutoLoad();
         if (typeof setStatus === 'function') {
-          setStatus('Auto-loaded folder (tree was empty)');
+          setStatus(T('Auto-loaded folder (tree was empty)'));
         }
       } catch (e) {
         console.warn('[tree] autoLoadFolderWhenTreeEmpty failed:', e);

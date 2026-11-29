@@ -117,15 +117,28 @@
 
   // ── Markup ───────────────────────────────────────────────────────────────
 
+  // `data-i18n="Key"` replaces the whole text. A bare `data-i18n` translates
+  // each of the element's own text nodes, so a label can keep child elements
+  // (a hint, an icon) that are marked separately.
   function _applyTo(tr, el) {
     if (el.hasAttribute('data-i18n')) {
-      let key = el.getAttribute('data-i18n');
-      if (!key) {
-        key = el.textContent.trim();
-        el.setAttribute('data-i18n', key);
+      const key = el.getAttribute('data-i18n');
+      if (key) {
+        const v = tr(key);
+        if (el.textContent !== v) el.textContent = v;
+      } else {
+        for (const node of el.childNodes) {
+          if (node.nodeType !== 3) continue;
+          if (node.__i18nKey == null) {
+            const text = node.nodeValue.replace(/\s+/g, ' ').trim();
+            if (!text) continue;
+            node.__i18nKey = text;
+            node.__i18nPad = [/^\s/.test(node.nodeValue) ? ' ' : '', /\s$/.test(node.nodeValue) ? ' ' : ''];
+          }
+          const v = node.__i18nPad[0] + tr(node.__i18nKey) + node.__i18nPad[1];
+          if (node.nodeValue !== v) node.nodeValue = v;
+        }
       }
-      const v = tr(key);
-      if (el.textContent !== v) el.textContent = v;
     }
     const attrs = el.getAttribute('data-i18n-attr');
     if (attrs) {
@@ -144,12 +157,53 @@
     }
   }
 
+  // `data-i18n-rich` is for a sentence with inline elements, such as
+  // "Press <kbd>F</kbd> to favorite". The key keeps each child as a bare tag
+  // around its text; the translation may move those tags, and the original
+  // elements (with their attributes and ids) are reused in the new order.
+  function richKey(el) {
+    let key = '';
+    for (const node of el.childNodes) {
+      if (node.nodeType === 3) key += node.nodeValue;
+      else if (node.nodeType === 1) {
+        const tag = node.tagName.toLowerCase();
+        key += tag === 'br' ? '<br>' : `<${tag}>${node.textContent}</${tag}>`;
+      }
+    }
+    return key.replace(/\s+/g, ' ').trim();
+  }
+
+  function _applyRich(tr, el) {
+    if (el.__i18nRich == null) el.__i18nRich = richKey(el);
+    const key = el.__i18nRich;
+    const text = tr(key);
+    if (!key || text === key) return;
+    const pool = Array.from(el.children);
+    const take = (tag) => {
+      const i = pool.findIndex(c => c.tagName.toLowerCase() === tag);
+      return i < 0 ? null : pool.splice(i, 1)[0];
+    };
+    const out = [];
+    for (const m of text.matchAll(/<br\s*\/?>|<([a-z]+)>([^<]*)<\/\1>|[^<]+|</gi)) {
+      if (/^<br/i.test(m[0])) out.push(take('br') || document.createElement('br'));
+      else if (m[1]) {
+        const child = take(m[1].toLowerCase());
+        if (!child) { out.push(document.createTextNode(m[2])); continue; }
+        if (child.textContent) child.textContent = m[2];
+        out.push(child);
+      } else out.push(document.createTextNode(m[0]));
+    }
+    el.replaceChildren(...out, ...pool);  // elements the translation dropped stay, at the end
+  }
+
   /** Translate every marked element under `root` (default: the document). */
   function apply(tr, root) {
     const scope = root || document;
     if (scope.nodeType === 1) _applyTo(tr, scope);
+    if (scope.nodeType === 1 && scope.hasAttribute('data-i18n-rich')) _applyRich(tr, scope);
     if (!scope.querySelectorAll) return;
     scope.querySelectorAll('[data-i18n],[data-i18n-attr]').forEach(el => _applyTo(tr, el));
+    scope.querySelectorAll('[data-i18n-rich]').forEach(el => _applyRich(tr, el));
   }
 
   // ── Bird names ───────────────────────────────────────────────────────────
@@ -188,6 +242,7 @@
   T.resolveLanguage = resolveLanguage;
   T.languages = () => LANGUAGES.slice();
   T.apply = (root) => apply(T, root);
+  T.richKey = richKey;
   /** Display name for a stored (English) species label. */
   T.species = (name) => (_birdNames && name && _birdNames[name]) || name;
   T.birdNameLanguage = () => birdNameLanguage(lang);

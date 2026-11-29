@@ -22,28 +22,28 @@
 
   // group: where the row sits in Settings. ctx: where the key works.
   const ACTIONS = [
-    { id: 'prevPhoto', kind: 'nav', group: 'nav', ctx: BOTH, keys: ['ArrowLeft'], ctrlOk: true, label: 'Previous photo' },
-    { id: 'nextPhoto', kind: 'nav', group: 'nav', ctx: BOTH, keys: ['ArrowRight'], ctrlOk: true, label: 'Next photo' },
+    { id: 'prevPhoto', kind: 'nav', group: 'nav', ctx: BOTH, keys: ['ArrowLeft'], ctrlOk: true, label: T('Previous photo') },
+    { id: 'nextPhoto', kind: 'nav', group: 'nav', ctx: BOTH, keys: ['ArrowRight'], ctrlOk: true, label: T('Next photo') },
     { id: 'firstPhoto', kind: 'nav', group: 'nav', ctx: BOTH, keys: ['Home'], label: 'First photo in scene' },
     { id: 'lastPhoto', kind: 'nav', group: 'nav', ctx: BOTH, keys: ['End'], label: 'Last photo in scene' },
     { id: 'nextScene', kind: 'nav', group: 'nav', ctx: BOTH, keys: ['Tab'], ctrlOk: true, label: 'Next scene', note: 'Shift for previous' },
-    { id: 'prevScene', kind: 'nav', group: 'nav', ctx: BOTH, keys: [], fixedLabel: 'Shift+Tab', label: 'Previous scene' },
-    { id: 'prevBird', kind: 'nav', group: 'nav', ctx: BOTH, keys: ['ArrowUp'], label: 'Previous bird' },
-    { id: 'nextBird', kind: 'nav', group: 'nav', ctx: BOTH, keys: ['ArrowDown'], label: 'Next bird' },
+    { id: 'prevScene', kind: 'nav', group: 'nav', ctx: BOTH, keys: [], fixedLabel: T('Shift+Tab'), label: T('Previous scene') },
+    { id: 'prevBird', kind: 'nav', group: 'nav', ctx: BOTH, keys: ['ArrowUp'], label: T('Previous bird') },
+    { id: 'nextBird', kind: 'nav', group: 'nav', ctx: BOTH, keys: ['ArrowDown'], label: T('Next bird') },
     { id: 'close', kind: 'nav', group: 'nav', ctx: BOTH, keys: ['Escape'], label: 'Close or end zoom' },
 
-    { id: 'accept', kind: 'action', group: 'both', ctx: BOTH, keys: ['z', '7'], label: 'Accept', note: 'Shift accepts the whole scene in Cull mode' },
-    { id: 'reject', kind: 'action', group: 'both', ctx: BOTH, keys: ['c', '9'], label: 'Reject', note: 'Shift rejects the whole scene in Cull mode' },
-    { id: 'favorite', kind: 'action', group: 'both', ctx: BOTH, keys: ['f'], label: 'Favorite' },
-    { id: 'focusBird', kind: 'action', group: 'both', ctx: BOTH, keys: ['s'], label: 'Focus the scene on this bird' },
+    { id: 'accept', kind: 'action', group: 'both', ctx: BOTH, keys: ['z', '7'], label: T('Accept'), note: T('Shift accepts the whole scene in Cull mode') },
+    { id: 'reject', kind: 'action', group: 'both', ctx: BOTH, keys: ['c', '9'], label: T('Reject'), note: T('Shift rejects the whole scene in Cull mode') },
+    { id: 'favorite', kind: 'action', group: 'both', ctx: BOTH, keys: ['f'], label: T('Favorite') },
+    { id: 'focusBird', kind: 'action', group: 'both', ctx: BOTH, keys: ['s'], label: T('Focus the scene on this bird') },
 
     { id: 'flip', kind: 'action', group: 'cull', ctx: CULL, keys: ['Space'], label: 'Flip accept / reject' },
     { id: 'confirmNext', kind: 'action', group: 'cull', ctx: CULL, keys: ['Enter'], label: 'Confirm and next scene', note: 'Shift makes the bird the main bird' },
-    { id: 'acceptAll', kind: 'action', group: 'cull', ctx: CULL, keys: [], fixedLabel: 'Shift+Accept', label: 'Accept whole scene' },
-    { id: 'rejectAll', kind: 'action', group: 'cull', ctx: CULL, keys: [], fixedLabel: 'Shift+Reject', label: 'Reject whole scene' },
-    { id: 'cullMainBird', kind: 'action', group: 'cull', ctx: CULL, keys: [], fixedLabel: 'Shift+Enter', label: 'Make this the main bird' },
+    { id: 'acceptAll', kind: 'action', group: 'cull', ctx: CULL, keys: [], fixedLabel: T('Shift+Accept'), label: T('Accept whole scene') },
+    { id: 'rejectAll', kind: 'action', group: 'cull', ctx: CULL, keys: [], fixedLabel: T('Shift+Reject'), label: T('Reject whole scene') },
+    { id: 'cullMainBird', kind: 'action', group: 'cull', ctx: CULL, keys: [], fixedLabel: T('Shift+Enter'), label: T('Make this the main bird') },
 
-    { id: 'clear', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['x', '8'], label: 'Undecided' },
+    { id: 'clear', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['x', '8'], label: T('Undecided') },
     { id: 'rate1', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['1'], label: '1 star' },
     { id: 'rate2', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['2'], label: '2 stars' },
     { id: 'rate3', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['3'], label: '3 stars' },
@@ -51,20 +51,20 @@
     { id: 'rate5', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['5'], label: '5 stars' },
     { id: 'openEditor', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['Space'], label: 'Open in editor' },
     { id: 'mainBird', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['Enter'], label: 'Make this the main bird' },
-    { id: 'birdNumbers', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['b'], label: 'Show / hide bird numbers' },
-    { id: 'confirmSpecies', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: 'Ctrl+R', label: 'Confirm species' },
-    { id: 'speciesTag', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: 'Ctrl+T', label: 'Add species tag' },
-    { id: 'familyTag', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: 'Ctrl+Shift+T', label: 'Add family tag' },
-    { id: 'clearTags', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: 'Ctrl+Shift+C', label: 'Clear all tags' },
-    { id: 'resetTags', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: 'Ctrl+Shift+R', label: 'Reset and reassign tags' },
+    { id: 'birdNumbers', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['b'], label: T('Show / hide bird numbers') },
+    { id: 'confirmSpecies', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: T('Ctrl+R'), label: T('Confirm species') },
+    { id: 'speciesTag', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: T('Ctrl+T'), label: T('Add species tag') },
+    { id: 'familyTag', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: T('Ctrl+Shift+T'), label: T('Add family tag') },
+    { id: 'clearTags', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: T('Ctrl+Shift+C'), label: T('Clear all tags') },
+    { id: 'resetTags', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: T('Ctrl+Shift+R'), label: T('Reset and reassign tags') },
   ];
   const BY_ID = new Map(ACTIONS.map(a => [a.id, a]));
 
   const GROUPS = [
-    { id: 'nav', label: 'Moving around', hint: 'These keys always work. Add an extra key for any of them.' },
-    { id: 'both', label: 'Cull mode and scene viewer' },
-    { id: 'cull', label: 'Cull mode' },
-    { id: 'viewer', label: 'Scene viewer' },
+    { id: 'nav', label: T('Moving around'), hint: T('These keys always work. Add an extra key for any of them.') },
+    { id: 'both', label: T('Cull mode and scene viewer') },
+    { id: 'cull', label: T('Cull mode') },
+    { id: 'viewer', label: T('Scene viewer') },
   ];
 
   // Layouts are starting points: each is a full set of overrides that the user
@@ -72,15 +72,15 @@
   // over to the other side of the keyboard; Num keys only exist on a numpad,
   // so each layout also works without one.
   const PRESETS = [
-    { id: 'default', label: 'Default', overrides: {} },
-    { id: 'right', label: 'Right hand on the keyboard', hint: 'Mouse in your left hand. Decisions on M , . and the numpad.',
+    { id: 'default', label: T('Default'), overrides: {} },
+    { id: 'right', label: T('Right hand on the keyboard'), hint: T('Mouse in your left hand. Decisions on M , . and the numpad.'),
       overrides: {
         accept: ['m', 'Num7'], clear: [',', 'Num8'], reject: ['.', 'Num9'],
         favorite: ['j'], focusBird: ['l'], birdNumbers: ['n'], flip: ['Space', 'Num0'],
         nextScene: [']', 'Num+'], prevScene: ['[', 'Num-'], close: ['Backspace'],
         confirmSpecies: ['p'],
       } },
-    { id: 'left', label: 'Left hand on the keyboard', hint: 'Mouse in your right hand. Browse with A D Q E, confirm with G.',
+    { id: 'left', label: T('Left hand on the keyboard'), hint: T('Mouse in your right hand. Browse with A D Q E, confirm with G.'),
       overrides: {
         prevPhoto: ['a'], nextPhoto: ['d'], prevBird: ['q'], nextBird: ['e'],
         confirmNext: ['Enter', 'g'], mainBird: ['Enter', 'g'], confirmSpecies: ['r'],
@@ -88,9 +88,9 @@
   ];
 
   const LABELS = {
-    ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc', Space: 'Space',
-    Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace', Delete: 'Delete', Home: 'Home', End: 'End',
-    PageUp: 'Page Up', PageDown: 'Page Down', Insert: 'Insert',
+    ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: T('Esc'), Space: T('Space'),
+    Enter: T('Enter'), Tab: T('Tab'), Backspace: T('Backspace'), Delete: T('Delete'), Home: T('Home'), End: T('End'),
+    PageUp: T('Page Up'), PageDown: T('Page Down'), Insert: T('Insert'),
   };
   // Keys that can never be bound: modifiers on their own, and keys the
   // window or OS keeps for itself.
@@ -123,7 +123,7 @@
 
   function label(keyId) {
     if (LABELS[keyId]) return LABELS[keyId];
-    if (/^Num./.test(keyId)) return 'Num ' + keyId.slice(3);
+    if (/^Num./.test(keyId)) return T('Num {key}', { key: keyId.slice(3) });
     return keyId.length === 1 ? keyId.toUpperCase() : keyId;
   }
 
@@ -297,36 +297,36 @@
     // Extra keys after a fixed one ("Ctrl+R or P"); empty when there are none.
     root.querySelectorAll('[data-keys-or]').forEach(node => {
       const extra = hint(node.dataset.keysOr);
-      node.innerHTML = extra ? ` or ${extra}` : '';
+      node.innerHTML = extra ? ` ${escapeText(T('or'))} ${extra}` : '';
     });
   }
 
   // The scene viewer's shortcut legend, drawn from the current bindings.
   const LEGEND = [
-    { title: 'Browse', items: [
-      ['prevPhoto|nextPhoto', 'Previous / next photo'],
-      ['firstPhoto|lastPhoto', 'First / last photo', 'or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>←</kbd><kbd>→</kbd>'],
-      ['nextScene', 'Next scene'],
-      ['', 'Previous scene', '<kbd>Shift</kbd>+<kbd>Tab</kbd>', 'prevScene'],
-      ['prevBird|nextBird', 'Switch bird crop'],
-      ['', 'Scroll on the preview: zoom into the RAW'],
-      ['close', 'Close'],
+    { title: T('Browse'), items: [
+      ['prevPhoto|nextPhoto', T('Previous / next photo')],
+      ['firstPhoto|lastPhoto', T('First / last photo'), T('or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>←</kbd><kbd>→</kbd>')],
+      ['nextScene', T('Next scene')],
+      ['', T('Previous scene'), '<kbd>Shift</kbd>+<kbd>Tab</kbd>', 'prevScene'],
+      ['prevBird|nextBird', T('Switch bird crop')],
+      ['', T('Scroll on the preview: zoom into the RAW')],
+      ['close', T('Close')],
     ] },
-    { title: 'Decide', items: [
-      ['accept', 'Accept'], ['clear', 'Undecided'], ['reject', 'Reject'],
-      ['rate1|rate5', 'Star rating', '', '', '–'],
-      ['', 'Confirm species', '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>', 'confirmSpecies'],
-      ['favorite', 'Favorite'], ['openEditor', 'Open in editor'],
+    { title: T('Decide'), items: [
+      ['accept', T('Accept')], ['clear', T('Undecided')], ['reject', T('Reject')],
+      ['rate1|rate5', T('Star rating'), '', '', '–'],
+      ['', T('Confirm species'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>', 'confirmSpecies'],
+      ['favorite', T('Favorite')], ['openEditor', T('Open in editor')],
     ] },
-    { title: 'Birds and tags', items: [
-      ['mainBird', 'Make the active crop the main bird'],
-      ['focusBird', 'focus the scene on it (again to undo)', 'or <kbd>Shift</kbd>+click a bird:'],
-      ['birdNumbers', 'Show / hide bird numbers'],
-      ['', 'Add species tag', '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>', 'speciesTag'],
-      ['', 'Add family tag', '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>', 'familyTag'],
-      ['', 'Clear all tags', '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>', 'clearTags'],
-      ['', 'Reset and reassign tags', '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>', 'resetTags'],
-      ['', 'Change any of these in Settings, Keyboard.'],
+    { title: T('Birds and tags'), items: [
+      ['mainBird', T('Make the active crop the main bird')],
+      ['focusBird', T('focus the scene on it (again to undo)'), T('or <kbd>Shift</kbd>+click a bird:')],
+      ['birdNumbers', T('Show / hide bird numbers')],
+      ['', T('Add species tag'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>', 'speciesTag'],
+      ['', T('Add family tag'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>', 'familyTag'],
+      ['', T('Clear all tags'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>', 'clearTags'],
+      ['', T('Reset and reassign tags'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>', 'resetTags'],
+      ['', T('Change any of these in Settings, Keyboard.')],
     ] },
   ];
 
@@ -341,7 +341,7 @@
       const lines = col.items.map(([ids, text, fixed = '', extra = '', join = ' / ']) => {
         const keys = ids ? ids.split('|').map(id => hint(id)).join(join) : '';
         const more = extra ? hint(extra) : '';
-        const lead = [keys, fixed].filter(Boolean).join(' ') + (more ? ` or ${more}` : '');
+        const lead = [keys, fixed].filter(Boolean).join(' ') + (more ? ` ${escapeText(T('or'))} ${more}` : '');
         return `<span>${lead ? lead + ' ' : ''}${escapeText(text)}</span>`;
       }).join('');
       return `<div class="ssl-col"><h4 class="k-section-title">${escapeText(col.title)}</h4>${lines}</div>`;

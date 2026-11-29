@@ -8,102 +8,102 @@
     // is never fetched from the network.
     const WHATS_NEW = {
       version: 'arctic-tern-fp-3',
-      eyebrow: 'v(Arctic Tern (FP 3))',
+      eyebrow: T('v(Arctic Tern (FP 3))'),
       // The release's namesake bird. `whatsnew-bird.jpg` is a STABLE filename
       // whose contents are replaced each release, so the three PyInstaller
       // specs list it once and never need touching again. Update `heroAlt`
       // with the new bird — it is the only per-release part.
       heroImg: 'whatsnew-bird.jpg',
-      heroAlt: 'Arctic Tern',
-      title: 'What’s New in Project Kestrel',
-      subtitle: 'Updates across Project Kestrel, Perch & Cloud Compute',
+      heroAlt: T('Arctic Tern'),
+      title: T('What’s New in Project Kestrel'),
+      subtitle: T('Updates across Project Kestrel, Perch & Cloud Compute'),
       cards: [
         {
           // Desktop app logo — bundled at the static-server root (see .spec datas).
           iconImg: 'logo.png',
-          name: 'Project Kestrel',
-          tag: 'New in v(Arctic Tern (FP 3))',
+          name: T('Project Kestrel'),
+          tag: T('New in v(Arctic Tern (FP 3))'),
           bullets: [
-            '<b>Cull mode</b> takes you through every scene full screen. Kestrel’s starting picks show dotted until you confirm them: press Enter to confirm and move on, or Tab to skip.',
-            'Cull a folder as many times as you like. <b>Finish</b> moves the rejects aside and offers a stricter next pass, and <b>Culling history</b> can undo a move or revert to any earlier pass.',
-            'Press <b>F</b> to favorite a photo. When a photo has several birds, click one to see its close-up, and press <b>S</b> to focus the whole scene on it.',
-            '<b>Custom keyboard shortcuts</b>: change your keys in Settings, or pick a right-hand or left-hand layout so you can cull with one hand on the keyboard.',
-            'A <b>fresh new look</b>: a cleaner main window and new icons, plus simpler Settings, a three-step Analyze dialog and clearer Folder settings and Feedback dialogs.',
+            T('<b>Cull mode</b> takes you through every scene full screen. Kestrel’s starting picks show dotted until you confirm them: press Enter to confirm and move on, or Tab to skip.'),
+            T('Cull a folder as many times as you like. <b>Finish</b> moves the rejects aside and offers a stricter next pass, and <b>Culling history</b> can undo a move or revert to any earlier pass.'),
+            T('Press <b>F</b> to favorite a photo. When a photo has several birds, click one to see its close-up, and press <b>S</b> to focus the whole scene on it.'),
+            T('<b>Custom keyboard shortcuts</b>: change your keys in Settings, or pick a right-hand or left-hand layout so you can cull with one hand on the keyboard.'),
+            T('A <b>fresh new look</b>: a cleaner main window and new icons, plus simpler Settings, a three-step Analyze dialog and clearer Folder settings and Feedback dialogs.'),
           ],
         },
         {
           // Perch logo (rufous hummingbird) — bundled at the static-server root.
           iconImg: 'perch-logo.png',
-          name: 'Perch',
-          tag: 'What’s new',
+          name: T('Perch'),
+          tag: T('What’s new'),
           bullets: [
-            'Changes to Perch are coming soon. There’s a new <b>feedback button</b> in Perch, and I’d love to hear your feedback on how we can make Perch better!',
+            T('Changes to Perch are coming soon. There’s a new <b>feedback button</b> in Perch, and I’d love to hear your feedback on how we can make Perch better!'),
           ],
           links: [
-            { label: 'Learn about Perch →', href: 'https://perch.projectkestrel.org/' },
+            { label: T('Learn about Perch →'), href: 'https://perch.projectkestrel.org/' },
           ],
         },
         {
           icon: 'bolt',
-          name: 'Cloud Compute',
-          tag: 'What’s new',
+          name: T('Cloud Compute'),
+          tag: T('What’s new'),
           bullets: [
-            'Cloud Compute has been updated to <b>analysis version 3.0</b>.',
+            T('Cloud Compute has been updated to <b>analysis version 3.0</b>.'),
             // The Mac App Store build hides in-app prices, so it doesn't get this bullet.
-            { html: 'Cloud Compute <b>timing and pricing</b> options are now available in the app.', hideOnChannel: 'appstore' },
+            { html: T('Cloud Compute <b>timing and pricing</b> options are now available in the app.'), hideOnChannel: 'appstore' },
           ],
-          hint: 'Find it in the Analyze Folders dialog.',
+          hint: T('Find it in the Analyze Folders dialog.'),
         },
       ],
-      note: 'Thank you for supporting the solo dev of Project Kestrel.',
-      sign: '— Sanjay',
-      blogLink: { label: 'Read the full v(Arctic Tern (FP 3)) release notes →', href: 'https://projectkestrel.org/notes/arctic-tern-fp-3/' },
+      note: T('Thank you for supporting the solo dev of Project Kestrel.'),
+      sign: T('— Sanjay'),
+      blogLink: { label: T('Read the full v(Arctic Tern (FP 3)) release notes →'), href: 'https://projectkestrel.org/notes/arctic-tern-fp-3/' },
     };
 
     const WELCOME_TIPS = [
       {
         icon: 'paw',
-        title: 'Try wildlife mode',
-        badge: 'New!',
-        body: 'Kestrel can detect squirrels, bears, and other wildlife as well as birds. Turn it on when you analyze a folder: the <b>Analyze</b> dialog asks what to look for.',
-        action: { label: 'Analyze folders…', onClick: function() { document.getElementById('analyzeQueueBtn')?.click(); } },
+        title: T('Try wildlife mode'),
+        badge: T('New!'),
+        body: T('Kestrel can detect squirrels, bears, and other wildlife as well as birds. Turn it on when you analyze a folder: the <b>Analyze</b> dialog asks what to look for.'),
+        action: { label: T('Analyze folders…'), onClick: function() { document.getElementById('analyzeQueueBtn')?.click(); } },
       },
       {
         icon: 'plus',
-        title: 'Merge scenes',
-        body: 'Hold <kbd>Ctrl</kbd> and click scene cards to select multiple, then click <b>Merge into one scene</b> to combine them into one.',
+        title: T('Merge scenes'),
+        body: T('Hold <kbd>Ctrl</kbd> and click scene cards to select multiple, then click <b>Merge into one scene</b> to combine them into one.'),
       },
       {
         icon: 'image',
-        title: 'Multiple birds in one scene?',
-        body: 'Use the <b>◂ / ▸ crop buttons</b> in the scene info bar (or <kbd>↑</kbd> / <kbd>↓</kbd>) to flip through each bird, and press <kbd>Enter</kbd> to promote one as the scene’s primary.',
+        title: T('Multiple birds in one scene?'),
+        body: T('Use the <b>◂ / ▸ crop buttons</b> in the scene info bar (or <kbd>↑</kbd> / <kbd>↓</kbd>) to flip through each bird, and press <kbd>Enter</kbd> to promote one as the scene’s primary.'),
       },
       {
         icon: 'folder-open',
-        title: 'Open a parent folder once',
-        body: 'Kestrel searches across <b>every loaded folder</b>. Open a parent folder and browse your entire library by species or family without re-loading anything.',
+        title: T('Open a parent folder once'),
+        body: T('Kestrel searches across <b>every loaded folder</b>. Open a parent folder and browse your entire library by species or family without re-loading anything.'),
       },
       {
         icon: 'keyboard',
-        title: 'Space = open in editor',
-        body: 'Press <kbd>Space</kbd> on any photo to open the original in your photo editor. Choose the editor in <b>Settings &rarr; General</b>.',
-        action: { label: 'Open Settings', onClick: function() { try { showSettings('general'); } catch (_) {} } },
+        title: T('Space = open in editor'),
+        body: T('Press <kbd>Space</kbd> on any photo to open the original in your photo editor. Choose the editor in <b>Settings &rarr; General</b>.'),
+        action: { label: T('Open Settings'), onClick: function() { try { showSettings('general'); } catch (_) {} } },
       },
       {
         icon: 'trash',
-        title: 'Cull faster in Cull mode',
-        body: 'Accept or reject every photo scene by scene, starting from picks Kestrel makes by quality, and move the rejects aside.',
+        title: T('Cull faster in Cull mode'),
+        body: T('Accept or reject every photo scene by scene, starting from picks Kestrel makes by quality, and move the rejects aside.'),
       },
       {
         icon: 'warning',
-        title: 'Write metadata before importing',
-        body: '<b>Write Photo Metadata</b> before importing into Lightroom or Capture One — most catalogues ignore sidecar files added <i>after</i> import.',
+        title: T('Write metadata before importing'),
+        body: T('<b>Write Photo Metadata</b> before importing into Lightroom or Capture One — most catalogues ignore sidecar files added <i>after</i> import.'),
       },
       {
         icon: 'star',
-        title: 'Not satisfied with the star ratings?',
-        body: 'Choose a stricter or more lenient rating style in <b>Settings &rarr; Star ratings</b>. Stars you set yourself are always kept, shown in gold.',
-        action: { label: 'Open Settings', onClick: function() { try { showSettings('ratings'); } catch (_) {} } },
+        title: T('Not satisfied with the star ratings?'),
+        body: T('Choose a stricter or more lenient rating style in <b>Settings &rarr; Star ratings</b>. Stars you set yourself are always kept, shown in gold.'),
+        action: { label: T('Open Settings'), onClick: function() { try { showSettings('ratings'); } catch (_) {} } },
       },
     ];
 
@@ -229,7 +229,7 @@
 
       return '' +
         '<div class="wln">' +
-          '<button type="button" class="wln-dismiss" id="wwnDismiss" aria-label="Dismiss">✕</button>' +
+          '<button data-i18n-attr="aria-label" type="button" class="wln-dismiss" id="wwnDismiss" aria-label="Dismiss">✕</button>' +
           heroHtml +
           '<span class="wln-eyebrow">' + KestrelIcon('sparkle') + '&nbsp; ' + sr(note.eyebrow || '') + '</span>' +
           '<h2 class="wln-title">' + sr(note.title || '') + '</h2>' +
@@ -309,7 +309,7 @@
         var d = document.createElement('button');
         d.type = 'button';
         d.className = 'wtc-dot' + (i === 0 ? ' active' : '');
-        d.setAttribute('aria-label', 'Tip ' + (i + 1));
+        d.setAttribute('aria-label', T('Tip ') + (i + 1));
         d.addEventListener('click', function() { goTo(i, true); });
         dotsEl.appendChild(d);
       });

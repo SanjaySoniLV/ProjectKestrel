@@ -11,6 +11,10 @@
   // Cards are appended in batches so a stale render can stop early.
   const BATCH = 24;
 
+  function sceneImageCount(scenes, images) {
+    return T.n(scenes, '{n} scene', '{n} scenes') + ' · ' + T.n(images, '{n} image', '{n} images');
+  }
+
   // ---- Time clusters ----
   //
   // Scenes are clustered by the gaps between successive capture times, so a
@@ -113,14 +117,13 @@
       const rank = document.createElement('span');
       rank.className = 'smart-search-rank';
       rank.textContent = `#${s.smartRank}`;
-      rank.title = `Smart search rank ${s.smartRank} (score ${Number(s.smartScore).toFixed(3)})`;
+      rank.title = T('Smart search rank {smartRank} (score {value})', { smartRank: s.smartRank, value: Number(s.smartScore).toFixed(3) });
       th.appendChild(rank);
       if (s.smartPercent != null) {
         const pct = document.createElement('span');
         pct.className = 'smart-search-pct';
-        pct.textContent = `${s.smartPercent}% match`;
-        pct.title = 'How far this photo sits above the typical photo in its folder for this search, '
-          + 'scaled to 0-100%. A relative match strength, not a probability.';
+        pct.textContent = T('{smartPercent}% match', { smartPercent: s.smartPercent });
+        pct.title = T('How far this photo sits above the typical photo in its folder for this search, scaled to 0-100%. A relative match strength, not a probability.');
         th.appendChild(pct);
       }
       const nImgs = (s.images || []).length;
@@ -128,7 +131,7 @@
         const m = document.createElement('span');
         m.className = 'smart-search-matches';
         m.textContent = `${s.smartMatchCount}/${nImgs}`;
-        m.title = `${s.smartMatchCount} of ${nImgs} photos in this scene match; the card shows the best match`;
+        m.title = T('{smartMatchCount} of {nImgs} photos in this scene match; the card shows the best match', { smartMatchCount: s.smartMatchCount, nImgs: nImgs });
         th.appendChild(m);
       }
     }
@@ -138,8 +141,8 @@
       goBtn.type = 'button';
       goBtn.className = 'card-goto-btn';
       goBtn.appendChild(KestrelIcon.el('clock'));
-      goBtn.title = 'Show in timeline';
-      goBtn.setAttribute('aria-label', 'Show in timeline');
+      goBtn.title = T('Show in timeline');
+      goBtn.setAttribute('aria-label', T('Show in timeline'));
       goBtn.addEventListener('click', (ev) => { ev.stopPropagation(); goToSceneInTimeline(s.id); });
       th.appendChild(goBtn);
     }
@@ -229,8 +232,8 @@
       // overloading the '+' affordance that other parts of the UI
       // (scene-chip-add, chip-add-btn) use for "create new tag".
       plus.textContent = '▾';
-      plus.title = `Show ${overflowCount} more`;
-      plus.setAttribute('aria-label', `Show ${overflowCount} more tags`);
+      plus.title = T('Show {overflowCount} more', { overflowCount: overflowCount });
+      plus.setAttribute('aria-label', T('Show {overflowCount} more tags', { overflowCount: overflowCount }));
       plus.addEventListener('click', (ev) => {
         ev.stopPropagation();
         _openMorePillsPopover(plus, cardPills.slice(1), ctx.showSciOnCards, cardPills);
@@ -247,18 +250,18 @@
     if (typeof isManuallyReviewedScene === 'function' && isManuallyReviewedScene(s)) {
       const rv = document.createElement('span');
       rv.className = 'meta-reviewed';
-      rv.title = 'Reviewed: you have accepted, rejected or rated photos in this scene';
-      rv.setAttribute('aria-label', 'Reviewed');
+      rv.title = T('Reviewed: you have accepted, rejected or rated photos in this scene');
+      rv.setAttribute('aria-label', T('Reviewed'));
       rv.appendChild(KestrelIcon.el('check'));
       meta.appendChild(rv);
     }
     const stars = Math.max(0, Math.min(5, s.maxRating || 0));
     const scoreEl = document.createElement('span');
     scoreEl.className = 'meta-stars';
-    scoreEl.setAttribute('aria-label', `Best photo: ${stars} star${stars === 1 ? '' : 's'}`);
+    scoreEl.setAttribute('aria-label', T.n(stars, 'Best photo: {n} star', 'Best photo: {n} stars'));
     scoreEl.title = (s.maxQuality >= 0)
-      ? `Best photo: ${stars} star${stars === 1 ? '' : 's'} · Quality ${s.maxQuality.toFixed(2)}`
-      : `Best photo: ${stars} star${stars === 1 ? '' : 's'}`;
+      ? T.n(stars, 'Best photo: {n} star · Quality {quality}', 'Best photo: {n} stars · Quality {quality}', { quality: s.maxQuality.toFixed(2) })
+      : T.n(stars, 'Best photo: {n} star', 'Best photo: {n} stars');
     const on = document.createElement('span');
     on.textContent = '★'.repeat(stars);
     const off = document.createElement('span');
@@ -278,8 +281,8 @@
     if (s.cullCounts) {
       const { accepted, rejected, undecided } = s.cullCounts;
       countEl.title = accepted || rejected
-        ? `${accepted} accepted · ${undecided} undecided · ${rejected} rejected`
-        : `${s.imageCount} photo${s.imageCount === 1 ? '' : 's'}, none decided yet`;
+        ? T('{accepted} accepted · {undecided} undecided · {rejected} rejected', { accepted: accepted, undecided: undecided, rejected: rejected })
+        : T.n(s.imageCount, '{n} photo, none decided yet', '{n} photos, none decided yet');
     }
     meta.appendChild(countEl);
     metaRow.appendChild(meta);
@@ -331,7 +334,7 @@
       const cropWrap = document.createElement('div');
       cropWrap.className = 'thumb-bird-crop';
       const cropImg = document.createElement('img');
-      cropImg.alt = 'Bird crop';
+      cropImg.alt = T('Bird crop');
       lazyLoadImg(cropImg, () => getBlobUrlForPath(
         s.representative.crop_path,
         s.representative.__rootPath
@@ -358,7 +361,7 @@
       card.addEventListener('contextmenu', (ev) => {
         ev.preventDefault();
         _openCardContextMenu(ev.clientX, ev.clientY, [
-          { icon: 'clock', label: 'Go to scene in timeline', run: () => goToSceneInTimeline(s.id) },
+          { icon: 'clock', label: T('Go to scene in timeline'), run: () => goToSceneInTimeline(s.id) },
         ]);
       });
     }
@@ -408,7 +411,7 @@
     dot.style.width = dotSize + 'px';
     dot.style.height = dotSize + 'px';
     // Title gives a fallback tooltip for folks who want the raw number.
-    dot.title = `${cluster.scenes.length} scene${cluster.scenes.length === 1 ? '' : 's'} · ${imgCount} image${imgCount === 1 ? '' : 's'}`;
+    dot.title = sceneImageCount(cluster.scenes.length, imgCount);
     const line = document.createElement('div');
     line.className = 'timeline-line' + (isLast ? ' last' : '');
     railCol.appendChild(dot);
@@ -424,7 +427,7 @@
     const timeSpan = document.createElement('span');
     timeSpan.className = 'timeline-node-time';
     if (cluster.untimed) {
-      timeSpan.textContent = 'Unknown time';
+      timeSpan.textContent = T('Unknown time');
     } else {
       const spanMs = cluster.endMs - cluster.startMs;
       // Collapse clusters that span less than two minutes to a single
@@ -437,8 +440,7 @@
 
     const countSpan = document.createElement('span');
     countSpan.className = 'timeline-node-count muted';
-    countSpan.textContent =
-      `${cluster.scenes.length} scene${cluster.scenes.length === 1 ? '' : 's'} · ${imgCount} image${imgCount === 1 ? '' : 's'}`;
+    countSpan.textContent = sceneImageCount(cluster.scenes.length, imgCount);
     hdr.appendChild(countSpan);
 
     contentCol.appendChild(hdr);
@@ -500,8 +502,8 @@
 
     const actionsTrigger = document.createElement('button');
     actionsTrigger.className = 'action-btn folder-group-actions-trigger';
-    actionsTrigger.innerHTML = '<i>⋯</i> Folder Actions <span class="caret">▾</span>';
-    actionsTrigger.title = 'More actions for this folder';
+    actionsTrigger.innerHTML = '<i>⋯</i> <span data-i18n>Folder Actions</span> <span class="caret">▾</span>';
+    actionsTrigger.title = T('More actions for this folder');
     actionsTrigger.addEventListener('click', (ev) => {
       ev.stopPropagation();
       // Toggle: re-clicking the same trigger closes.
@@ -541,8 +543,8 @@
     upgradeBtn.type = 'button';
     upgradeBtn.className = 'action-btn folder-upgrade-btn hidden';
     upgradeBtn.dataset.folderPath = folderPath;
-    upgradeBtn.innerHTML = `${KestrelIcon('sparkle')} Upgrade to 3.0`;
-    upgradeBtn.title = 'Upgrade to analysis version 3.0 from the crops Kestrel already saved: new species IDs, the sharpness score and smart search. No re-analysis; ratings, culls and tags are kept.';
+    upgradeBtn.innerHTML = T('{kestrelIcon} Upgrade to 3.0', { kestrelIcon: KestrelIcon('sparkle') });
+    upgradeBtn.title = T('Upgrade to analysis version 3.0 from the crops Kestrel already saved: new species IDs, the sharpness score and smart search. No re-analysis; ratings, culls and tags are kept.');
     upgradeBtn.addEventListener('click', (ev) => { ev.stopPropagation(); upgradeFolderToV3(folderPath); });
     rightActions.appendChild(upgradeBtn);
     folderPipelineStatus(folderPath).then((up) => {
@@ -563,8 +565,8 @@
     repairBtn.type = 'button';
     repairBtn.className = 'action-btn folder-repair-btn hidden';
     repairBtn.dataset.repairRoot = folderPath;
-    repairBtn.innerHTML = `${KestrelIcon('warning')} Repair Kestrel Data`;
-    repairBtn.title = 'Kestrel data and photos no longer match';
+    repairBtn.innerHTML = T('{kestrelIcon} Repair Kestrel Data', { kestrelIcon: KestrelIcon('warning') });
+    repairBtn.title = T('Kestrel data and photos no longer match');
     repairBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       if (typeof openRepairDialog === 'function') openRepairDialog(folderPath);
@@ -575,8 +577,8 @@
   function buildCullingButton(folderPath) {
     const cullingBtn = document.createElement('button');
     cullingBtn.className = 'action-btn culling-assistant-btn';
-    cullingBtn.innerHTML = `${KestrelIcon('scissors')} Enter Cull mode`;
-    cullingBtn.title = 'Accept or reject every photo in this folder, scene by scene';
+    cullingBtn.innerHTML = T('{kestrelIcon} Enter Cull mode', { kestrelIcon: KestrelIcon('scissors') });
+    cullingBtn.title = T('Accept or reject every photo in this folder, scene by scene');
     cullingBtn.addEventListener('click', (ev) => { ev.stopPropagation(); openCullMode(folderPath); });
     return cullingBtn;
   }
@@ -586,8 +588,8 @@
     perchBtn.type = 'button';
     perchBtn.className = 'action-btn folder-perch-btn';
     perchBtn.dataset.folderPath = folderPath;
-    perchBtn.innerHTML = `${KestrelIcon('feather')} <span class="folder-perch-btn-label">Share with Perch</span>`;
-    perchBtn.title = 'Share this folder to Perch (or manage existing perch)';
+    perchBtn.innerHTML = `${KestrelIcon('feather')} <span class="folder-perch-btn-label" data-i18n>Share with Perch</span>`;
+    perchBtn.title = T('Share this folder to Perch (or manage existing perch)');
     perchBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       openPerchDialog(folderPath);
@@ -600,9 +602,9 @@
         if (res && res.present && res.link) {
           perchBtn.classList.add('is-linked');
           const lbl = perchBtn.querySelector('.folder-perch-btn-label');
-          if (lbl) lbl.textContent = 'On Perch';
+          if (lbl) lbl.textContent = T('On Perch');
           perchBtn.dataset.perchUrl = String(res.link.perch_url || '');
-          perchBtn.title = 'This folder is published to Perch (click to manage)';
+          perchBtn.title = T('This folder is published to Perch (click to manage)');
         }
       } catch { /* link state is cosmetic; the button still opens the dialog */ }
     })();
@@ -618,7 +620,7 @@
         || (window._ccInProgressFolderPaths && window._ccInProgressFolderPaths.has(_np));
       if (_analyzing) {
         perchBtn.disabled = true;
-        perchBtn.title = 'Wait for analysis to finish before uploading to Perch.';
+        perchBtn.title = T('Wait for analysis to finish before uploading to Perch.');
       }
     } catch { /* the button stays enabled; Perch upload re-checks analysis state */ }
     return perchBtn;
@@ -627,7 +629,7 @@
   // A collapsible folder group: header (name, scene count, actions) and an
   // empty body that the caller fills with the timeline or a flat grid.
   function buildFolderGroup(fd, fk) {
-    const folderName = folderBaseName(fd.folderPath) || fd.folderPath || '(unknown folder)';
+    const folderName = folderBaseName(fd.folderPath) || fd.folderPath || T('(unknown folder)');
     const collapsed = collapsedFolders.has(fk);
 
     const groupEl = document.createElement('div');
@@ -635,7 +637,7 @@
 
     const hdr = document.createElement('div');
     hdr.className = 'folder-group-header' + (collapsed ? ' collapsed' : '');
-    hdr.innerHTML = `<span class="folder-group-toggle">▼</span><span class="folder-group-name">${escapeHtml(folderName)}</span><span class="folder-group-count muted">${fd.scenes.length} scene${fd.scenes.length === 1 ? '' : 's'}</span>`;
+    hdr.innerHTML = `<span class="folder-group-toggle">▼</span><span class="folder-group-name">${escapeHtml(folderName)}</span><span class="folder-group-count muted">${escapeHtml(T.n(fd.scenes.length, '{n} scene', '{n} scenes'))}</span>`;
 
     // Spacer pushes the action group to the right
     const spacer = document.createElement('div');
