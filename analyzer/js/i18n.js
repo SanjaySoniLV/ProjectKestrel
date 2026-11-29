@@ -21,6 +21,21 @@
   // a line here. `reviewed: false` marks text no native speaker has checked.
   const LANGUAGES = [
     { code: 'en', name: 'English', reviewed: true },
+    { code: 'de', name: 'Deutsch', reviewed: false },
+    { code: 'fr', name: 'Français', reviewed: false },
+    { code: 'es', name: 'Español', reviewed: false },
+    { code: 'pt', name: 'Português (Brasil)', reviewed: false },
+    { code: 'ru', name: 'Русский', reviewed: false },
+    { code: 'ja', name: '日本語', reviewed: false },
+    { code: 'zh', name: '简体中文', reviewed: false },
+    { code: 'hi', name: 'हिन्दी', reviewed: false },
+    { code: 'bn', name: 'বাংলা', reviewed: false },
+    { code: 'ta', name: 'தமிழ்', reviewed: false },
+    { code: 'ml', name: 'മലയാളം', reviewed: false },
+    { code: 'id', name: 'Bahasa Indonesia', reviewed: false },
+    { code: 'th', name: 'ไทย', reviewed: false },
+    { code: 'vi', name: 'Tiếng Việt', reviewed: false },
+    { code: 'sw', name: 'Kiswahili', reviewed: false },
   ];
   const SETTINGS_KEY = 'kestrel-webviz-settings-v1';
   const CODE_RE = /^[a-z]{2}(-[a-z]{2})?$/;

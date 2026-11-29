@@ -366,6 +366,15 @@ caller. All ML model loading is lazy and triggered by
   a plural is `{"one": …, "few": …, "other": …}` following the
   `Intl.PluralRules` categories). Anything a language lacks shows in English,
   so changing English text never breaks the UI; it just needs translating again.
+- **Marking text.** In the HTML, `data-i18n` translates an element's own text
+  (or, with a value, uses that value as the key), and
+  `data-i18n-attr="title aria-label"` translates those attributes. A sentence
+  with inline elements (`<b>`, `<kbd>`, a link) is one key with
+  `data-i18n-rich`: the key is the inner HTML with bare tags
+  (`Press <kbd>Enter</kbd> to confirm`), and the translation may move the
+  tags but must keep the same ones. In JS, use `T()`, `T.n()` for counts and
+  `T.species()` for bird names; markup built in JS can use `data-i18n` too,
+  because a `MutationObserver` translates nodes added later.
 - **How the language is chosen.** `visualizer.py` puts the saved choice in the
   start URL (`?lang=de&birds=same`, `ui_language.py`) because pywebview's
   private-mode `localStorage` is empty at launch. `js/i18n.js` loads in `<head>`,
@@ -379,6 +388,10 @@ caller. All ML model loading is lazy and triggered by
   and broken strings; `--write-missing` adds the missing ones as `""` for a
   translator. Adding a language is a new `<code>.json` plus one line in
   `LANGUAGES` in `js/i18n.js`.
+- **Reports.** Feedback has an "A translation problem" type. It is sent as a
+  bug report whose description starts with the language and the screen the
+  user was on. Tests that run frontend modules under Node get `T` from
+  `tests/node_i18n_prelude.js`.
 
 ### Settings flow
 
