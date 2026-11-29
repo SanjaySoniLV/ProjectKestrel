@@ -299,7 +299,7 @@
             const actions = _repairActions(box);
             _repairButton(actions, T('Update Kestrel Data'), async () => {
                 const res = await window.pywebview.api.repair_apply_renames(root, diff.renamed);
-                if (!res?.success) { showToast(T('Repair failed: ') + (res?.error || ''), 6000); return; }
+                if (!res?.success) { showToast(T('Repair failed: {error}', { error: res?.error || '' }), 6000); return; }
                 await _repairAfterAction(root, T.n(res.renamed, 'Updated {n} renamed photo.', 'Updated {n} renamed photos.'));
             }, { primary: true });
             body.appendChild(box);
@@ -315,7 +315,7 @@
             const actions = _repairActions(box);
             _repairButton(actions, T('Move Analysis Data to “{name}”', { name: hit.name }), async () => {
                 const res = await window.pywebview.api.repair_relocate(root, hit.path, hit.filenames);
-                if (!res?.success) { showToast(T('Move failed: ') + (res?.error || ''), 6000); return; }
+                if (!res?.success) { showToast(T('Move failed: {error}', { error: res?.error || '' }), 6000); return; }
                 await _repairAfterAction(root,
                     T.n(res.moved, 'Moved analysis data for {n} photo to “{name}”.', 'Moved analysis data for {n} photos to “{name}”.', { name: hit.name }));
             }, { primary: true });
@@ -346,7 +346,7 @@
                 if (!res?.success) {
                     showToast(res?.reason === 'destination_has_kestrel'
                         ? T('That folder already has Kestrel analysis data. Moving into an already-analyzed folder isn’t supported yet.')
-                        : T('Move failed: ') + (res?.error || ''), 7000);
+                        : T('Move failed: {error}', { error: res?.error || '' }), 7000);
                     return;
                 }
                 if (!res.moved) {
@@ -358,7 +358,7 @@
             }, { primary: true });
             _repairButton(actions, T('I deleted them'), async () => {
                 const res = await window.pywebview.api.repair_forget_missing(root, diff.missing);
-                if (!res?.success) { showToast(T('Repair failed: ') + (res?.error || ''), 6000); return; }
+                if (!res?.success) { showToast(T('Repair failed: {error}', { error: res?.error || '' }), 6000); return; }
                 await _repairAfterAction(root,
                     T.n(res.removed, 'Removed analysis data for {n} photo.', 'Removed analysis data for {n} photos.'));
             }, { danger: true });

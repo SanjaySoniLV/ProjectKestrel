@@ -336,7 +336,7 @@
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.id = 'qfRemember';
-      remember.append(cb, _qfEl('span', 'muted', T(' Remember my decision')));
+      remember.append(cb, _qfEl('span', 'muted', ' ' + T('Remember my decision')));
       body.append(links, remember);
 
       const no_ = _qfEl('button', '', T('No, thanks'));
@@ -408,7 +408,7 @@
 
     window.onQualityFeedbackResult = function (res) {
       // Success is already thanked in the dialog; only failures need a word.
-      if (!(res && res.ok)) showToast(T('Couldn’t send feedback') + (res?.error ? ` (${res.error})` : '') + T(' — nothing was saved.'), 5000);
+      if (!(res && res.ok)) showToast((res?.error ? T('Couldn’t send feedback ({error}) — nothing was saved.', { error: res.error }) : T('Couldn’t send feedback — nothing was saved.')), 5000);
     };
 
     // Keys typed in the sort dialog must not reach the scene viewer's

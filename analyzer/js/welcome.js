@@ -182,7 +182,7 @@
           var href = lk && lk.href ? safeHttpsUrl(lk.href) : null;
           if (!href) return '';
           return '<a class="wln-card-link" href="' + escapeHtml(href) +
-            '" target="_blank" rel="noopener noreferrer">' + sr(lk.label || 'Learn more →') + '</a>';
+            '" target="_blank" rel="noopener noreferrer">' + sr(lk.label || T('Learn more →')) + '</a>';
         }).filter(Boolean).join('');
         cta = (c.hint ? '<div class="wln-card-hint">' + sr(c.hint) + '</div>' : '') +
               (linkHtml ? '<div class="wln-card-links">' + linkHtml + '</div>' : '');
@@ -224,7 +224,7 @@
       var blogHref = note.blogLink && note.blogLink.href ? safeHttpsUrl(note.blogLink.href) : null;
       if (blogHref) {
         blogBtn = '<a class="wln-blog-link" href="' + escapeHtml(blogHref) +
-          '" target="_blank" rel="noopener noreferrer">' + sr(note.blogLink.label || 'Read more →') + '</a>';
+          '" target="_blank" rel="noopener noreferrer">' + sr(note.blogLink.label || T('Read more →')) + '</a>';
       }
 
       return '' +
@@ -309,7 +309,7 @@
         var d = document.createElement('button');
         d.type = 'button';
         d.className = 'wtc-dot' + (i === 0 ? ' active' : '');
-        d.setAttribute('aria-label', T('Tip ') + (i + 1));
+        d.setAttribute('aria-label', T('Tip {n}', { n: i + 1 }));
         d.addEventListener('click', function() { goTo(i, true); });
         dotsEl.appendChild(d);
       });

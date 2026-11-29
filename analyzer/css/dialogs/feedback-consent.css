@@ -16,7 +16,7 @@
 /* What the feedback is about: four tiles, one selected. */
 .feedback-types {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-2);
 }
 .feedback-types > button {

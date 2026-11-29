@@ -393,14 +393,14 @@
         const missing = _smart.needsIndex.reduce((a, n) => a + Math.max(0, (n.total || 0) - (n.indexed || 0)), 0);
         if (missing > 0) {
           const long = T.n(missing, '{n} photo needs the analysis version 3 upgrade before smart search can see it', '{n} photos need the analysis version 3 upgrade before smart search can see them')
-            + (upgrading ? T(' (upgrading — see the analysis queue).') : '.');
-          add(upgrading ? T(' · {missing} upgrading', { missing: missing }) : T(' · {missing} not indexed', { missing: missing }), 'smart-search-muted', long);
+            + (upgrading ? ' ' + T('(upgrading — see the analysis queue).') : '.');
+          add(upgrading ? ' ' + T('· {missing} upgrading', { missing: missing }) : ' ' + T('· {missing} not indexed', { missing: missing }), 'smart-search-muted', long);
         }
       }
       if (_smart.reanalyze.length) {
         const r = _smart.reanalyze[0];
         const who = `${_smartFolderName(r.root)}${_smart.reanalyze.length > 1 ? ` (+${_smart.reanalyze.length - 1})` : ''}`;
-        add(T(' · needs analyzing again'), 'smart-search-muted', `${who}: ${r.reason || T('analyze this folder again to use smart search.')}`);
+        add(' ' + T('· needs analyzing again'), 'smart-search-muted', `${who}: ${r.reason || T('analyze this folder again to use smart search.')}`);
       }
       done();
     }

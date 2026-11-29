@@ -160,7 +160,7 @@ const api = {
     if (apiRejects) return Promise.reject(new Error('rejected'));
   },
 };
-const ctx = vm.createContext({
+const ctx = vm.createContext({ T: globalThis.T, 
   document: { getElementById: () => box, createElement: (t) => new El(t) },
   window: { pywebview: { api } },
   getSetting: () => mode,

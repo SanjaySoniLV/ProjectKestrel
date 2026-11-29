@@ -1,6 +1,7 @@
 """Shared test fixtures for the Kestrel test suite."""
 
 import json
+import os
 from pathlib import Path
 import pytest
 import pandas as pd
@@ -10,6 +11,11 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from kestrel_analyzer.database import BASE_COLUMNS
+
+# Frontend modules call the global T() from js/i18n.js. Tests that run them
+# under Node get it from this prelude (vm contexts pass globalThis.T in).
+_NODE_PRELUDE = Path(__file__).parent / "node_i18n_prelude.js"
+os.environ["NODE_OPTIONS"] = (os.environ.get("NODE_OPTIONS", "") + f' --require "{_NODE_PRELUDE}"').strip()
 
 
 # ============================================================================

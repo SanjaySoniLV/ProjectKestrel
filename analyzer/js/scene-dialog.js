@@ -394,18 +394,18 @@
     function _sceneTooltipSpeciesLine(r) {
       const labels = getRowDisplayLabels(r);
       if (labels.hidden) return '';
-      return `Species: ${escapeHtml(labels.species)} (${fmt3(labels.speciesConf)})`;
+      return T('Species: {species} ({confidence})', { species: escapeHtml(labels.species), confidence: fmt3(labels.speciesConf) });
     }
 
     async function copyRowImageToClipboard(row, relPathOverride, copyLabel = 'image') {
       const relPath = relPathOverride || row?.export_path || getRowFallbackCropPath(row);
       if (!relPath) {
-        showToast('No image available to copy', 2500);
+        showToast(T('No image available to copy'), 2500);
         return;
       }
       if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof window.ClipboardItem === 'undefined') {
-        setStatus('Clipboard image copy is not supported on this system');
-        showToast('Clipboard image copy is not supported on this system', 3500);
+        setStatus(T('Clipboard image copy is not supported on this system'));
+        showToast(T('Clipboard image copy is not supported on this system'), 3500);
         return;
       }
       try {
@@ -421,13 +421,13 @@
           new window.ClipboardItem({ 'image/png': pngBlobPromise })
         ]);
 
-        const label = row.filename ? `Copied ${copyLabel} (${row.filename})` : `Copied ${copyLabel}`;
-        setStatus('Image copied to clipboard');
-        showToast(`${label} to clipboard`, 2200);
+        const what = ({ 'full image': T('full image'), 'bird crop': T('bird crop') })[copyLabel] || T('image');
+        setStatus(T('Image copied to clipboard'));
+        showToast(row.filename ? T('Copied {what} ({filename}) to clipboard', { what, filename: row.filename }) : T('Copied {what} to clipboard', { what }), 2200);
       } catch (e) {
         console.error('copyRowImageToClipboard failed:', e);
-        setStatus('Failed to copy image to clipboard');
-        showToast('Failed to copy image to clipboard', 3500);
+        setStatus(T('Failed to copy image to clipboard'));
+        showToast(T('Failed to copy image to clipboard'), 3500);
       }
     }
 
@@ -483,7 +483,7 @@
           const cls = filled ? (origin === 'manual' ? 'filled manual' : 'filled auto') : '';
           starHtml += `<span class="${cls}">${filled ? '★' : '☆'}</span>`;
         }
-        meta.innerHTML = `<span class="filmstrip-stars">${starHtml}</span><span title="Quality">${fmt3(r.quality)}</span>`;
+        meta.innerHTML = `<span class="filmstrip-stars">${starHtml}</span><span title="${escapeHtml(T('Quality'))}">${fmt3(r.quality)}</span>`;
         info.appendChild(meta);
         card.appendChild(info);
 
@@ -493,10 +493,10 @@
         tip.innerHTML = [
           `<b>${escapeHtml(r.filename || '')}</b>`,
           _sceneTooltipSpeciesLine(r),
-          formatCaptureTime(r.capture_time) ? `Captured: ${formatCaptureTime(r.capture_time)}` : '',
-          `Quality ${fmt3(r.quality)}`,
-          `Rating: ${'★'.repeat(rating)}${'☆'.repeat(5 - rating)} ${origin ? `(${origin})` : ''}`,
-          cull ? `Status: ${cull === 'accept' ? '✓ Accepted' : '✗ Rejected'}` : '',
+          formatCaptureTime(r.capture_time) ? T('Captured: {time}', { time: formatCaptureTime(r.capture_time) }) : '',
+          T('Quality {score}', { score: fmt3(r.quality) }),
+          T('Rating: {stars} {source}', { stars: '★'.repeat(rating) + '☆'.repeat(5 - rating), source: origin ? `(${origin})` : '' }).trim(),
+          cull ? (cull === 'accept' ? T('Status: ✓ Accepted') : T('Status: ✗ Rejected')) : '',
         ].filter(Boolean).join('<br>');
         card.appendChild(tip);
 
@@ -613,7 +613,7 @@
         } else {
           const muted = document.createElement('span');
           muted.className = 'muted';
-          muted.textContent = 'No export preview';
+          muted.textContent = T('No export preview');
           exportBox.appendChild(muted);
           _setOverexposedReadout(NaN);
         }
@@ -635,7 +635,7 @@
         } else {
           const muted = document.createElement('span');
           muted.className = 'muted';
-          muted.textContent = 'No crop preview';
+          muted.textContent = T('No crop preview');
           cropBox.appendChild(muted);
         }
       }
@@ -694,7 +694,7 @@
 
       KestrelFavorites.syncSceneViewerButton();
       const qEl = el('#sceneInfoQuality');
-      if (qEl) qEl.textContent = `Quality ${fmt3(activeQuality)}`;
+      if (qEl) qEl.textContent = T('Quality {score}', { score: fmt3(activeQuality) });
 
       const cullToggle = el('#sceneCullToggle');
       if (cullToggle) {
@@ -719,11 +719,11 @@
       const metaTextEl = el('#sceneInfoMetaText');
       if (metaTextEl) {
         const captured = formatCaptureTime(r.capture_time);
-        const position = `Image ${idx + 1} of ${scene.images.length}` + (captured ? ` · ${captured}` : '');
+        const position = T('Image {index} of {count}', { index: idx + 1, count: scene.images.length }) + (captured ? ` · ${captured}` : '');
         if (activeLabels.hidden) {
           metaTextEl.textContent = position;
         } else {
-          const sp = decodeEntities(activeSpecies);
+          const sp = T.species(decodeEntities(activeSpecies));
           const spConf = fmt3(activeSpeciesConf);
           const fam = decodeEntities(activeFamily);
           const famConf = fmt3(activeFamilyConf);
@@ -740,7 +740,7 @@
         const total = cropState.crops.length;
         if (total > 1) {
           cropNavEl.classList.remove('hidden');
-          cropLabelEl.textContent = `Crop ${cropState.activeIndex + 1}/${total}`;
+          cropLabelEl.textContent = T('Crop {index}/{total}', { index: cropState.activeIndex + 1, total });
           cropPrevBtn.disabled = false;
           cropNextBtn.disabled = false;
           const cycleCrop = (step) => {
@@ -766,8 +766,8 @@
       const editorLabelEl = el('#sceneInfoEditorLabel');
       if (editorBtn && editorLabelEl) {
         const editorKey = getSetting('editor', 'darktable');
-        editorLabelEl.textContent = `Open in ${_editorDisplayName(editorKey)}`;
-        editorBtn.title = `Open original in ${_editorDisplayName(editorKey)}${KestrelKeys.titleSuffix('openEditor')}`;
+        editorLabelEl.textContent = T('Open in {editor}', { editor: _editorDisplayName(editorKey) });
+        editorBtn.title = T('Open original in {editor}', { editor: _editorDisplayName(editorKey) }) + KestrelKeys.titleSuffix('openEditor');
         editorBtn.onclick = (ev) => {
           ev.stopPropagation();
           openInEditor(r);
@@ -940,7 +940,7 @@
       const escapedName = escapeHtml(suggestion.name);
       const pct = Math.round((suggestion.share || 0) * 100);
       const readableType = tagType === 'species' ? 'species' : 'family';
-      return `<button class="scene-chip-suggested" data-suggest-type="${readableType}" data-suggest-value="${escapedName}" title="Suggested ${readableType} (${pct}% confidence-weighted vote)">+ <em>${escapedName}</em></button>`;
+      return `<button class="scene-chip-suggested" data-suggest-type="${readableType}" data-suggest-value="${escapedName}" title="${escapeHtml(readableType === 'species' ? T('Suggested species ({pct}% confidence-weighted vote)', { pct }) : T('Suggested family ({pct}% confidence-weighted vote)', { pct }))}">+ <em>${escapedName}</em></button>`;
     }
 
     let _activeTagInputType = null; // 'species' or 'family'
@@ -1385,7 +1385,7 @@
       const removeAttr = opts.removeAttr || '';
       const showSci = !!opts.showSci && !!sci;
       const removeBtn = removeAttr
-        ? `<span class="chip-x" data-${removeAttr}="${escapeHtml(primary)}" title="Remove '${escapeHtml(primary)}'">×</span>`
+        ? `<span class="chip-x" data-${removeAttr}="${escapeHtml(primary)}" title="${escapeHtml(T("Remove '{name}'", { name: primary }))}">×</span>`
         : '';
       const sciHtml = showSci
         ? `<span class="chip-sci"><em>${escapeHtml(sci)}</em></span>` : '';
@@ -1443,7 +1443,7 @@
 
       let html = '';
       // Species
-      html += '<span class="scene-tag-label">Species:</span> ';
+      html += '<span class="scene-tag-label" data-i18n>Species:</span> ';
       if (species.length) {
         for (const sp of species) {
           const rec = _getCachedBirdRecord(sp);
@@ -1459,15 +1459,15 @@
         html += _buildSuggestedTagButton('species', suggestions.species);
       }
       if (_activeTagInputType === 'species' && _activeTagInputSceneId === String(scene.id)) {
-        html += `<span class="chip-input-wrap chip-input-wrap--species"><input type="text" class="chip-input" id="inlineTagInput" placeholder="Species..." autocomplete="off" /><button class="chip-commit-btn" title="Save">✓</button><div class="chip-input-dropdown" id="inlineTagDropdown" style="display:none"></div></span>`;
+        html += `<span class="chip-input-wrap chip-input-wrap--species"><input type="text" class="chip-input" id="inlineTagInput" placeholder="${escapeHtml(T('Species...'))}" autocomplete="off" /><button class="chip-commit-btn" title="${escapeHtml(T('Save'))}">✓</button><div class="chip-input-dropdown" id="inlineTagDropdown" style="display:none"></div></span>`;
       } else {
-        html += `<button class="scene-chip-add" data-add-type="species" title="Add species tag">+</button>`;
+        html += `<button class="scene-chip-add" data-add-type="species" title="${escapeHtml(T('Add species tag'))}">+</button>`;
       }
 
       html += '<span class="scene-tag-sep"></span>';
 
       // Families
-      html += '<span class="scene-tag-label">Family:</span> ';
+      html += '<span class="scene-tag-label" data-i18n>Family:</span> ';
       if (families.length) {
         for (const fm of families) {
           // Prefer the direct family_common -> family_sci map; fall back
@@ -1493,9 +1493,9 @@
         html += _buildSuggestedTagButton('family', suggestions.family);
       }
       if (_activeTagInputType === 'family' && _activeTagInputSceneId === String(scene.id)) {
-        html += `<span class="chip-input-wrap chip-input-wrap--family"><input type="text" class="chip-input" id="inlineTagInput" placeholder="Family..." autocomplete="off" /><button class="chip-commit-btn" title="Save">✓</button><div class="chip-input-dropdown" id="inlineTagDropdown" style="display:none"></div></span>`;
+        html += `<span class="chip-input-wrap chip-input-wrap--family"><input type="text" class="chip-input" id="inlineTagInput" placeholder="${escapeHtml(T('Family...'))}" autocomplete="off" /><button class="chip-commit-btn" title="${escapeHtml(T('Save'))}">✓</button><div class="chip-input-dropdown" id="inlineTagDropdown" style="display:none"></div></span>`;
       } else {
-        html += `<button class="scene-chip-add" data-add-type="family" title="Add family tag">+</button>`;
+        html += `<button class="scene-chip-add" data-add-type="family" title="${escapeHtml(T('Add family tag'))}">+</button>`;
       }
 
       tagsEl.innerHTML = html;
@@ -1504,8 +1504,8 @@
       const reviewSlot = el('#sceneReviewSlot');
       if (reviewSlot) {
         reviewSlot.innerHTML = approved
-          ? '<span class="approval-note">✓ Species confirmed</span>'
-          : '<button class="mark-reviewed-btn" id="markReviewedBtn" title="Confirm that the species and family tags on this scene are correct (Ctrl/Cmd+R)">✓ Confirm species</button>';
+          ? '<span class="approval-note" data-i18n>✓ Species confirmed</span>'
+          : `<button class="mark-reviewed-btn" id="markReviewedBtn" title="${escapeHtml(T('Confirm that the species and family tags on this scene are correct (Ctrl/Cmd+R)'))}" data-i18n>✓ Confirm species</button>`;
       }
 
       // Wire remove buttons
@@ -1549,7 +1549,7 @@
           renderTopbarTags(updatedScene);
           renderScenes();
           if (cascaded > 0) {
-            showToast(`Removed family "${removedFamily}" and ${cascaded} associated ${cascaded === 1 ? 'species' : 'species tags'}`, 2200);
+            showToast(T.n(cascaded, 'Removed family "{family}" and {n} associated species', 'Removed family "{family}" and {n} associated species tags', { family: removedFamily }), 2200);
           }
         };
       });
@@ -1580,14 +1580,14 @@
             const result = _applySpeciesAutoLink(_sceneEditDraft, suggestValue);
             if (result.speciesAdded || result.familyAdded) {
               toastMsg = result.familyAdded
-                ? `Added suggested species "${result.speciesValue}" (family: ${result.familyAdded})`
-                : `Added suggested species "${result.speciesValue}"`;
+                ? T('Added suggested species "{species}" (family: {family})', { species: result.speciesValue, family: result.familyAdded })
+                : T('Added suggested species "{species}"', { species: result.speciesValue });
             }
           } else {
             const before = _sceneEditDraft.families.length;
             _sceneEditDraft.families = Array.from(new Set([..._sceneEditDraft.families, suggestValue])).sort();
             if (_sceneEditDraft.families.length !== before) {
-              toastMsg = `Added suggested family "${suggestValue}"`;
+              toastMsg = T('Added suggested family "{family}"', { family: suggestValue });
             }
           }
 
@@ -1619,7 +1619,7 @@
           const updatedScene = reloadScene(scene.id) || scene;
           renderTopbarTags(updatedScene);
           renderScenes();
-          showToast('Species confirmed', 2000);
+          showToast(T('Species confirmed'), 2000);
         };
       }
 
@@ -1698,14 +1698,14 @@
               _sceneEditDraft = null;
               if (result.matched) {
                 if (result.familyAdded) {
-                  showToast(`Added species "${result.speciesValue}" (family: ${result.familyAdded})`, 2200);
+                  showToast(T('Added species "{species}" (family: {family})', { species: result.speciesValue, family: result.familyAdded }), 2200);
                 } else {
-                  showToast(`Added species "${result.speciesValue}"`, 2000);
+                  showToast(T('Added species "{species}"', { species: result.speciesValue }), 2000);
                 }
               } else {
                 // Free-form species (not in taxonomy map). Per design, advance
                 // focus to the family input so the user can add it next.
-                showToast(`Added "${result.speciesValue}" — type family next`, 2200);
+                showToast(T('Added "{species}" — type family next', { species: result.speciesValue }), 2200);
                 reopenFamilyInput = true;
               }
             } else {
@@ -1713,7 +1713,7 @@
               _finalizeSceneReview(scene.id);
               _sceneEditMode = false;
               _sceneEditDraft = null;
-              showToast(`Added family "${val}"`, 2000);
+              showToast(T('Added family "{family}"', { family: val }), 2000);
             }
           }
           if (reopenFamilyInput) {
@@ -1812,7 +1812,7 @@
       divider.setAttribute('aria-valuemin', String(Math.round(SCENE_PREVIEW_SPLIT_MIN * 100)));
       divider.setAttribute('aria-valuemax', String(Math.round(SCENE_PREVIEW_SPLIT_MAX * 100)));
       divider.setAttribute('aria-valuenow', String(pct));
-      divider.setAttribute('aria-valuetext', `Full image width ${pct}%`);
+      divider.setAttribute('aria-valuetext', T('Full image width {pct}%', { pct }));
     }
 
     function _applyScenePreviewSplit(ratio) {
@@ -1858,7 +1858,7 @@
 
       // ── Top bar: title ──
       // The folder is in the grid header and the scene id is internal, so neither is shown.
-      const sceneTitle = (name) => `${name || 'Scene'} · ${scene.images.length} photo${scene.images.length === 1 ? '' : 's'}`;
+      const sceneTitle = (name) => T.n(scene.images.length, '{name} · {n} photo', '{name} · {n} photos', { name: name || T('Scene') });
       const titleEl = el('#sceneTopbarTitle');
       if (titleEl) titleEl.textContent = sceneTitle(scene.sceneName);
 
@@ -1967,8 +1967,8 @@
         const n = rejectUndecidedRows(_currentScene.images);
         _refreshCurrentFilmstripCard();
         showToast(n
-          ? `Rejected ${n} undecided photo${n === 1 ? '' : 's'}. Press Z (or 7) on a photo to accept it.`
-          : 'Every photo in this scene already has a decision.', 4000);
+          ? T.n(n, 'Rejected {n} undecided photo. Press Z (or 7) on a photo to accept it.', 'Rejected {n} undecided photos. Press Z (or 7) on a photo to accept it.')
+          : T('Every photo in this scene already has a decision.'), 4000);
       };
 
       // ── Split Scene ──
@@ -2029,7 +2029,7 @@
       while (newIdx >= 0 && newIdx < scenes.length && !sceneMatchesViewFilters(scenes[newIdx])) newIdx += direction;
       if (newIdx < 0 || newIdx >= scenes.length) {
         if (reviewFilter === 'unreviewed' && typeof showToast === 'function') {
-          showToast(direction > 0 ? 'No more unreviewed scenes after this one' : 'No unreviewed scenes before this one', 1800);
+          showToast(direction > 0 ? T('No more unreviewed scenes after this one') : T('No unreviewed scenes before this one'), 1800);
         }
         return;
       }
@@ -2058,7 +2058,7 @@
       const updated = reloadScene(_currentScene.id) || _currentScene;
       renderTopbarTags(updated);
       renderScenes();
-      showToast('Species confirmed', 1800);
+      showToast(T('Species confirmed'), 1800);
     }
 
     /** Open the inline species/family tag input on the current scene and focus it. */
@@ -2087,7 +2087,7 @@
       const updated = reloadScene(_currentScene.id) || _currentScene;
       renderTopbarTags(updated);
       renderScenes();
-      showToast('Cleared all tags', 1600);
+      showToast(T('Cleared all tags'), 1600);
     }
 
     // Keyboard handler for scene dialog
@@ -2205,7 +2205,7 @@
       } else {
         selectFilmstripImage(currentImageIndex, _currentScene, true, true);
       }
-      showToast(`Primary crop set to ${stateBefore.activeIndex + 1}/${stateBefore.crops.length}`, 1800);
+      showToast(T('Primary crop set to {index}/{count}', { index: stateBefore.activeIndex + 1, count: stateBefore.crops.length }), 1800);
     }
 
     // Refresh the current filmstrip card + info bar after a status/rating change
@@ -2331,7 +2331,7 @@
         if (updatedScene) {
           renderSceneMetaChips(updatedScene, _sceneEditMode);
         }
-        showToast(`Removed "${speciesName}" from reviewed scene tags`, 2000);
+        showToast(T('Removed "{species}" from reviewed scene tags', { species: speciesName }), 2000);
       }
     }
 
@@ -2345,7 +2345,7 @@
         if (updatedScene) {
           renderSceneMetaChips(updatedScene, _sceneEditMode);
         }
-        showToast(`Removed family "${familyName}" from reviewed scene tags`, 2000);
+        showToast(T('Removed family "{family}" from reviewed scene tags', { family: familyName }), 2000);
       }
     }
 
@@ -2368,7 +2368,7 @@
         const updatedScene = reloadScene(scene.id) || scene;
         renderTopbarTags(updatedScene);
         renderScenes();
-        showToast(`Added species "${name}" to reviewed scene tags`, 2000);
+        showToast(T('Added species "{name}" to reviewed scene tags', { name: name }), 2000);
       }
       
       if (!wasEdit) {
@@ -2397,7 +2397,7 @@
         const updatedScene = reloadScene(scene.id) || scene;
         renderTopbarTags(updatedScene);
         renderScenes();
-        showToast(`Added family "${name}" to reviewed scene tags`, 2000);
+        showToast(T('Added family "{name}" to reviewed scene tags', { name: name }), 2000);
       }
       
       if (!wasEdit) {
@@ -2428,12 +2428,12 @@
       const btn = el('#splitSceneBtn');
       if (!btn) return;
       if (!_splitMode) {
-        btn.replaceChildren(KestrelIcon.el('scissors'), ' Split Scene…');
+        btn.replaceChildren(KestrelIcon.el('scissors'), ' ' + T('Split Scene…'));
         return;
       }
       btn.textContent = _splitSelected.size > 0
-        ? 'Create New Scene from Selected'
-        : 'Cancel Scene Split';
+        ? T('Create New Scene from Selected')
+        : T('Cancel Scene Split');
     }
 
     function _flashSplitSceneButton() {
@@ -2449,7 +2449,7 @@
       _splitSelected.clear();
       _splitLastSelectedIndex = -1;
       _updateSplitSceneButtonLabel();
-      showToast('Click images to select them for the new scene. Use Shift+Click for ranges, or click "Cancel Scene Split" to exit.', 4500);
+      showToast(T('Click images to select them for the new scene. Use Shift+Click for ranges, or click "Cancel Scene Split" to exit.'), 4500);
       // Re-render images with checkboxes
       renderSceneImagesWithSplit(scene);
     }
@@ -2560,7 +2560,7 @@
         const meta = document.createElement('div');
         meta.className = 'filmstrip-meta';
         const rating = getRating(r);
-        meta.innerHTML = `<span class="filmstrip-stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</span><span title="Quality">${fmt3(r.quality)}</span>`;
+        meta.innerHTML = `<span class="filmstrip-stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</span><span title="${escapeHtml(T('Quality'))}">${fmt3(r.quality)}</span>`;
         info.appendChild(meta);
         card.appendChild(info);
 
@@ -2584,9 +2584,9 @@
         tip.innerHTML = [
           `<b>${escapeHtml(r.filename || '')}</b>`,
           _sceneTooltipSpeciesLine(r),
-          formatCaptureTime(r.capture_time) ? `Captured: ${formatCaptureTime(r.capture_time)}` : '',
-          `Quality ${fmt3(r.quality)}`,
-          `Rating: ${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}`,
+          formatCaptureTime(r.capture_time) ? T('Captured: {time}', { time: formatCaptureTime(r.capture_time) }) : '',
+          T('Quality {score}', { score: fmt3(r.quality) }),
+          T('Rating: {stars}', { stars: '★'.repeat(rating) + '☆'.repeat(5 - rating) }),
         ].filter(Boolean).join('<br>');
         card.appendChild(tip);
 
@@ -2604,11 +2604,11 @@
 
     function applySplitScene(scene) {
       if (_splitSelected.size === 0) {
-        showToast('Select at least one image to split into a new scene', 3000);
+        showToast(T('Select at least one image to split into a new scene'), 3000);
         return;
       }
       if (_splitSelected.size === scene.images.length) {
-        showToast('Cannot move all images — at least one must remain in the original scene', 3000);
+        showToast(T('Cannot move all images — at least one must remain in the original scene'), 3000);
         return;
       }
       // Find next available scene_count across the same folder slot
@@ -2674,7 +2674,7 @@
           selectFilmstripImage(0, updatedScene);
           el('#sceneName').value = updatedScene.sceneName || '';
         }
-        showToast(`Split ${moved} image(s) into new scene #${newSceneCount}`, 3000);
+        showToast(T.n(moved, 'Split {n} image into new scene #{scene}', 'Split {n} images into new scene #{scene}', { scene: newSceneCount }), 3000);
       }
     }
 
@@ -2717,7 +2717,7 @@
       _setDirtyUi(false);
       blobUrlCache.clear();
       renderScenes();
-      setStatus('Reverted to last saved state.');
+      setStatus(T('Reverted to last saved state.'));
     }
 
     function csvEscape(val) {
@@ -2766,7 +2766,7 @@
           rootsToSave = [];
         }
         if (!rootsToSave.length) {
-          setStatus(dirty ? 'No folder changes to save.' : 'No unsaved changes.');
+          setStatus(dirty ? T('No folder changes to save.') : T('No unsaved changes.'));
           return;
         }
 
@@ -2780,7 +2780,7 @@
             if (typeof window.pywebview.api.write_kestrel_csv === 'function') {
               const content = rowsToCsvString(exportCols, groupRows);
               const csvRes = await window.pywebview.api.write_kestrel_csv(rp, content);
-              if (!csvRes?.success) throw new Error(csvRes?.error || 'Failed to write kestrel_database.csv');
+              if (!csvRes?.success) throw new Error(csvRes?.error || T('Failed to write kestrel_database.csv'));
             }
 
             const sd = _normalizeScenedataForSave(rp, groupRows);
@@ -2801,17 +2801,17 @@
           _dirtyRoots = failedRoots;
           _dirtyRootsUnknown = false;
           _setDirtyUi(true);
-          setStatus(`Saved ${saved} folder(s), ${failed} failed`);
+          setStatus(T.n(saved, 'Saved {n} folder, {failed} failed', 'Saved {n} folders, {failed} failed', { failed }));
         } else {
           _clearDirtyRoots();
           _setDirtyUi(false);
           takeSnapshot();
-          setStatus(`Saved changes to ${saved} folder(s)`);
+          setStatus(T.n(saved, 'Saved changes to {n} folder', 'Saved changes to {n} folders'));
         }
         return;
       }
 
-      setStatus('Save unavailable: Desktop API not detected.');
+      setStatus(T('Save unavailable: Desktop API not detected.'));
     }
 
     // Warn user on unsaved changes when attempting to close/refresh
@@ -2819,8 +2819,8 @@
       const analysisRunning = window.__queueRunning;
       if (dirty || analysisRunning) {
         const msg = analysisRunning
-          ? 'Analysis is still running. Closing the page will stop the analysis.'
-          : 'You have unsaved changes. Are you sure you want to leave?';
+          ? T('Analysis is still running. Closing the page will stop the analysis.')
+          : T('You have unsaved changes. Are you sure you want to leave?');
         e.preventDefault();
         e.returnValue = msg;
         return msg;

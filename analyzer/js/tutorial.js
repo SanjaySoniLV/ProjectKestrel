@@ -438,7 +438,7 @@
       grid.className = 'tut-region-grid';
       grid.setAttribute('role', 'group');
       grid.setAttribute('aria-label', T('Bird regions'));
-      grid.innerHTML = T('<span class="tut-region-empty">Loading regions…</span>');
+      grid.innerHTML = '<span class="tut-region-empty" data-i18n>Loading regions…</span>';
       bodyEl.appendChild(grid);
 
       var foot = document.createElement('div');
@@ -457,7 +457,7 @@
           var regions = (meta && Array.isArray(meta.regions) ? meta.regions : [])
             .filter(function(r) { return r && r.code && r.code !== 'Worldwide'; });
           if (!regions.length) {
-            grid.innerHTML = T('<span class="tut-region-empty">Region list unavailable — Kestrel will use North America for now.</span>');
+            grid.innerHTML = '<span class="tut-region-empty" data-i18n>Region list unavailable — Kestrel will use North America for now.</span>';
             return;
           }
           var current = (typeof _getCurrentBirdRegions === 'function') ? _getCurrentBirdRegions() : ['NA'];
@@ -625,7 +625,7 @@
       if (step.inDialog) {
         var dlg = document.getElementById('sceneDlg');
         if (!dlg || !dlg.open) {
-          bodyEl.insertAdjacentHTML('beforeend', T('<br><br><span style="color:var(--brand);font-weight:600">Open a scene first, then this step will highlight the right element.</span>'));
+          bodyEl.insertAdjacentHTML('beforeend', '<br><br><span style="color:var(--brand);font-weight:600" data-i18n>Open a scene first, then this step will highlight the right element.</span>');
           nudge.classList.add('hidden');
           nextBtn.style.display = '';  // show Next even if waitFor was set
           target = null;
@@ -718,7 +718,7 @@
       nextBtn.disabled = true; backBtn.disabled = true; skipBtn.disabled = true;
       var loading = document.createElement('div');
       loading.className = 'tut-loading';
-      loading.innerHTML = T('<span class="tut-spinner"></span> Loading sample photos…');
+      loading.innerHTML = '<span class="tut-spinner"></span> ' + escapeHtml(T('Loading sample photos…'));
       bodyEl.appendChild(loading);
       try {
         await _autoLoadSamples();

@@ -277,7 +277,7 @@
       const shown = totalScenes < allScenes
         ? T('Showing {scenes} scenes with {images} images (filtered from {all})', counts)
         : T('Showing {scenes} scenes with {images} images', counts);
-      setStatus(shown + (dirty ? T(' • unsaved changes') : ''));
+      setStatus(shown + (dirty ? ' ' + T('• unsaved changes') : ''));
     }
 
     // Render: Scenes — grouped by folder when multiple folders are loaded

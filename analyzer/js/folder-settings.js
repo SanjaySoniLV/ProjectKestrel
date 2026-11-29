@@ -202,7 +202,7 @@
         }
         if (perchLink) {
           const url = String(perchLink.perch_url || '');
-          const published = Number(perchLink.uploaded_at_ms) > 0 ? escapeHtml(T(' · shared {date}', { date: _fsetFmtDate(Number(perchLink.uploaded_at_ms)) })) : '';
+          const published = Number(perchLink.uploaded_at_ms) > 0 ? escapeHtml(' ' + T('· shared {date}', { date: _fsetFmtDate(Number(perchLink.uploaded_at_ms)) })) : '';
           parts.push(_fsetRow(T('Perch'), `${escapeHtml(String(perchLink.title || T('Shared')))}${published}` +
             (url ? ` <button type="button" class="k-btn--sm k-btn--quiet fset-link" id="fsetPerchOpen" data-i18n>Open on Perch</button>` : '')));
         }
@@ -285,7 +285,7 @@
       if (regions.length) {
         html += `<optgroup label="${escapeHtml(T('One region'))}">`;
         for (const r of regions) {
-          const c = counts[r.code] > 0 ? T(' — {count} species', { count: Number(counts[r.code]).toLocaleString() }) : '';
+          const c = counts[r.code] > 0 ? ' ' + T('— {count} species', { count: Number(counts[r.code]).toLocaleString() }) : '';
           html += `<option value="region:${escapeHtml(r.code)}">${escapeHtml(r.label)}${c}</option>`;
         }
         html += '</optgroup><option value="custom" data-i18n>Several regions…</option>';

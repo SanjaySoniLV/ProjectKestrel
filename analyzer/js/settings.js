@@ -438,7 +438,7 @@
         const meta = _birdCatalogMeta || { regions: [], default_regions: ['NA'] };
         const selected = new Set(_getCurrentBirdRegions());
         if (!Array.isArray(meta.regions) || meta.regions.length === 0) {
-          regionsPicker.innerHTML = T('<span class="k-row-hint">Region list unavailable. Kestrel uses North America.</span>');
+          regionsPicker.innerHTML = '<span class="k-row-hint" data-i18n>Region list unavailable. Kestrel uses North America.</span>';
         } else {
           regionsPicker.innerHTML = meta.regions.map(r => {
             const checked = selected.has(r.code) ? 'checked' : '';

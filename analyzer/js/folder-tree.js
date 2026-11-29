@@ -331,15 +331,15 @@
           const result = await window.pywebview.api.clear_kestrel_data(folderPath);
           if (result && result.success) {
             if (typeof showToast === 'function') {
-              showToast(T('Kestrel analysis data cleared for ') + (folderName || folderPath));
+              showToast(T('Kestrel analysis data cleared for {folder}', { folder: folderName || folderPath }));
             }
             if (refreshCallback) refreshCallback();
           } else if (typeof showToast === 'function') {
-            showToast(T('Failed to clear analysis data: ') + (result?.error || T('Unknown error')));
+            showToast(T('Failed to clear analysis data: {error}', { error: result?.error || T('Unknown error') }));
           }
         } catch (e) {
           if (typeof showToast === 'function') {
-            showToast(T('Failed to clear analysis data: ') + (e.message || e));
+            showToast(T('Failed to clear analysis data: {error}', { error: e.message || e }));
           }
         }
       };

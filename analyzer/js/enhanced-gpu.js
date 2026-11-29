@@ -38,7 +38,7 @@
       strip.className = 'gpu-mode-strip gpu-mode-strip--' + (STRIP_CLASS[mode.mode] || 'standard');
       strip.querySelector('.gms-label').textContent = mode.label || '';
       let detail = mode.detail || '';
-      if (mode.needs_restart && !/restart/i.test(detail)) detail += T(' Restart Kestrel to use the GPU again.');
+      if (mode.needs_restart && !/restart/i.test(detail)) detail += ' ' + T('Restart Kestrel to use the GPU again.');
       strip.querySelector('.gms-detail').textContent = detail;
       const btn = strip.querySelector('.gms-report');
       if (btn) {
@@ -56,7 +56,7 @@
     if (st.disabled) return T('Switched off automatically after problems were detected. Standard GPU acceleration is used. You can run setup again.');
     if (st.set_up) {
       const on = st.enabled ? T('Set up and on') : T('Set up, but turned off');
-      return on + ' \u2014 ' + (st.ep_label || T('vendor acceleration')) + (st.measured ? '' : T(' (not yet tested on this kind of GPU)')) + '.';
+      return on + ' \u2014 ' + (st.ep_label || T('vendor acceleration')) + (st.measured ? '' : ' ' + T('(not yet tested on this kind of GPU)')) + '.';
     }
     return null;
   }
@@ -115,7 +115,7 @@
       const rt = runtimeLine(st);
       if (rt) lines.push(rt);
       if (st.stale) lines.push(T('Kestrel or its GPU software was updated since the last check; run setup again to refresh it.'));
-      if (st.finished) lines.push(T('Checked {time}.', { time: new Date(st.finished * 1000).toLocaleString(T.lang) }));
+      if (st.finished) lines.push(T('Checked {time}.', { time: new Date(st.finished * 1000).toLocaleString() }));
     } else {
       const why = (job.result && !job.result.ok && job.result.reason) || st.reason;
       if (st.no_provider) lines.push(T('Windows does not offer enhanced GPU software for this computer. Standard GPU acceleration is used.'));

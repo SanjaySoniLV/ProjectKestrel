@@ -60,7 +60,24 @@
       suggestion: T('What would you like Kestrel to do?'),
       liked: T('What do you like? It helps to know what to keep.'),
       general: T('What would you like to tell us?'),
+      translation: T('Which text is wrong or unclear, and what should it say? A screenshot helps.'),
     };
+    let _feedbackScreen = '';
+
+    /** Where the user was when they opened Feedback: the top open dialog, or the main mode. */
+    function _currentScreen() {
+      const open = [...document.querySelectorAll('dialog[open]')].filter(d => d.id !== 'feedbackDlg');
+      if (open.length) return open[open.length - 1].id || 'dialog';
+      if (document.body.classList.contains('cull-mode-on')) return 'cull mode';
+      return 'library';
+    }
+
+    /** Translation reports go out as bug reports with the language and screen in front. */
+    function _feedbackPayloadText(type, desc) {
+      if (type !== 'translation') return { type, description: desc };
+      const head = `[Translation problem · language: ${T.lang} · screen: ${_feedbackScreen}]`;
+      return { type: 'bug', description: `${head}\n\n${desc}` };
+    }
 
     /** Select a feedback type: the hidden #feedbackType input holds the value the send reads. */
     function _setFeedbackType(type, fromUser) {
@@ -79,6 +96,7 @@
     });
 
     function openFeedbackDialog() {
+      _feedbackScreen = _currentScreen();
       _setFeedbackType('general', false);
       document.getElementById('feedbackDesc').value = '';
       document.getElementById('feedbackContact').value = '';
@@ -158,8 +176,7 @@
       sendBtn.disabled = true;
       document.getElementById('feedbackStatus').textContent = T('Sending…');
       const data = {
-        type: document.getElementById('feedbackType').value,
-        description: desc,
+        ..._feedbackPayloadText(document.getElementById('feedbackType').value, desc),
         contact: document.getElementById('feedbackContact').value.trim(),
         case_ref: caseRef,
         include_logs: document.getElementById('feedbackIncludeLogs').checked,
@@ -174,9 +191,9 @@
         const result = await window.pywebview.api.send_feedback(data);
         if (result && result.success !== false) {
           let msg = T('Sent. Thank you!');
-          if (result.ref) msg += T(' Your case reference is {ref}.', { ref: result.ref });
-          if (result.screenshot_dropped) msg += T(' The screenshot could not be attached (it must be a PNG, JPEG or WebP under 10 MB).');
-          if (result.sent_anonymously) msg += T(' It was sent without your account, so we can’t reply to you through it. Add an email if you’d like a reply.');
+          if (result.ref) msg += ' ' + T('Your case reference is {ref}.', { ref: result.ref });
+          if (result.screenshot_dropped) msg += ' ' + T('The screenshot could not be attached (it must be a PNG, JPEG or WebP under 10 MB).');
+          if (result.sent_anonymously) msg += ' ' + T('It was sent without your account, so we can’t reply to you through it. Add an email if you’d like a reply.');
           document.getElementById('feedbackStatus').textContent = msg;
           // Leave the dialog open longer when there is something to read.
           const delay = (result.ref || result.screenshot_dropped || result.sent_anonymously) ? 5000 : 1200;
@@ -185,7 +202,7 @@
           document.getElementById('feedbackStatus').textContent = T('Could not send. Please try again later.');
         }
       } catch (e) {
-        document.getElementById('feedbackStatus').textContent = T('Could not send: ') + (e.message || e);
+        document.getElementById('feedbackStatus').textContent = T('Could not send: {error}', { error: e.message || e });
       } finally {
         sendBtn.disabled = false;
       }
@@ -318,9 +335,10 @@
       const files = Number(run?.filesThisRun) || 0;
       if (files >= DONATE_RUN_COPY_MIN_FILES) {
         const scenes = Number(run.scenes) || 0;
-        let heading = `Kestrel just sorted ${fmt(files)} photos`;
-        if (scenes > 0) heading += ` into ${fmt(scenes)} scene${scenes === 1 ? '' : 's'}`;
-        return { heading, subline: T('That takes you past {fmt} photos organized with Kestrel.', { fmt: fmt(milestone) }) };
+        const heading = scenes > 0
+          ? T.n(scenes, 'Kestrel just sorted {photos} photos into {n} scene', 'Kestrel just sorted {photos} photos into {n} scenes', { photos: fmt(files) })
+          : T('Kestrel just sorted {photos} photos', { photos: fmt(files) });
+        return { heading, subline: T('That takes you past {count} photos organized with Kestrel.', { count: fmt(milestone) }) };
       }
       return { heading: T('You’ve organized over {fmt} photos with Kestrel!', { fmt: fmt(milestone) }), subline: '' };
     }
@@ -562,7 +580,7 @@
         const data = await window.pywebview.api.open_in_editor(rootToSend, origRel, editor);
         if (data && data.success) {
           setStatus(T('Opened in editor'));
-          showToast(T('Opened in ') + editor, 5000, () => showSettings());
+          showToast(T('Opened in {editor}', { editor }), 5000, () => showSettings());
         } else throw new Error(data && data.error || T('Launch failed'));
       } catch (e) {
         setStatus(T('Failed to open in editor. Check Settings and Local Root.'));

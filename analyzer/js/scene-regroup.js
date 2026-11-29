@@ -89,10 +89,10 @@
       const d = entry && entry.detail;
       if (!d) return '';
       if (d.kind === 'time') {
-        return T('time gap {regroupFormatGap} > {regroupFormatGap2} threshold', { regroupFormatGap: _regroupFormatGap(d.value), regroupFormatGap2: _regroupFormatGap(d.threshold) });
+        return T('time gap {gap} > {threshold} threshold', { gap: _regroupFormatGap(d.value), threshold: _regroupFormatGap(d.threshold) });
       }
       if (d.kind === 'feature' || d.kind === 'color') {
-        return T('similarity {value} < {value2} threshold', { value: Number(d.value).toFixed(2), value2: Number(d.threshold).toFixed(2) });
+        return T('similarity {value} < {threshold} threshold', { value: Number(d.value).toFixed(2), threshold: Number(d.threshold).toFixed(2) });
       }
       if (d.kind === 'orientation') {
         return T('camera rotated ({from} → {to})', { from: d.from, to: d.to });
@@ -170,7 +170,7 @@
       try {
         const res = await window.pywebview.api.regroup_scenes_prepare(folderPath, payload);
         if (!res || !res.success) {
-          showToast(T('Could not read this folder for regrouping: ') + ((res && res.error) || 'unknown error'), 5000);
+          showToast(T('Could not read this folder for regrouping: {error}', { error: (res && res.error) || T('unknown error') }), 5000);
           closeRegroupDialog();
           return;
         }
@@ -193,9 +193,8 @@
           const total = scored + (res.unscored_pairs || 0);
           const full = total === 0
             ? ''
-            : T('Appearance was measured for {scored} of {total} image pairs. ', { scored: scored, total: total }) +
-              T('The rest were grouped by the burst rule during analysis and carry no score, ') +
-              T('so only the time settings can separate them.');
+            : T('Appearance was measured for {scored} of {total} image pairs. The rest were grouped by the burst rule during analysis and carry no score, so only the time settings can separate them.',
+              { scored, total });
           scoreNote.textContent = total === 0
             ? ''
             : T('Appearance measured for {scored} of {total} pairs; the similarity control only acts on those.', { scored: scored, total: total });
@@ -248,7 +247,7 @@
         if (seq !== _regroupPreviewSeq) return;
         if (!res || !res.success) {
           _regroupEl('regroupSummary').textContent =
-            T('Preview failed: ') + ((res && res.error) || 'unknown error');
+            T('Preview failed: {error}', { error: (res && res.error) || T('unknown error') });
           return;
         }
         _regroupPreview = res;
@@ -425,7 +424,7 @@
       if (stats.split_scenes) bits.push(T('{count} split', { count: stats.split_scenes }));
       _regroupEl('regroupSummary').textContent =
         T.n(preview.image_count, '{n} photo', '{n} photos') + ` · ${deltaText}` +
-        (bits.length ? T(' · proposed scenes: {bits}', { bits: bits.join(', ') }) : '');
+        (bits.length ? ' ' + T('· proposed scenes: {bits}', { bits: bits.join(', ') }) : '');
 
       _regroupRenderLists();
     }
@@ -533,7 +532,7 @@
         const opts = _regroupControls();
         const res = await window.pywebview.api.regroup_scenes_preview(folderPath, opts, true);
         if (!res || !res.success || !Array.isArray(res.assignment)) {
-          showToast(T('Regroup failed: ') + ((res && res.error) || 'unknown error'), 5000);
+          showToast(T('Regroup failed: {error}', { error: (res && res.error) || T('unknown error') }), 5000);
           if (applyBtn) applyBtn.disabled = false;
           return;
         }
