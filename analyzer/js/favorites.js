@@ -140,16 +140,18 @@
   // A collapsible row of a folder's favorites above its timeline, with
   // "Open all in <editor>". Built by renderScenes for each folder group.
 
+  function _timeOf(r) {
+    const ms = typeof parseCaptureTimeMs === 'function' ? parseCaptureTimeMs(r.capture_time) : NaN;
+    return Number.isFinite(ms) ? ms : Number.POSITIVE_INFINITY;
+  }
+
   /** Favorite rows of ``sceneList`` with their scene, in capture order. */
   function collectFavorites(sceneList) {
     const out = [];
     for (const s of sceneList || []) {
       for (const r of s.images || []) if (isFavorite(r)) out.push({ row: r, scene: s });
     }
-    const t = (r) => {
-      const ms = typeof parseCaptureTimeMs === 'function' ? parseCaptureTimeMs(r.capture_time) : NaN;
-      return Number.isFinite(ms) ? ms : Number.POSITIVE_INFINITY;
-    };
+    const t = _timeOf;
     out.sort((a, b) => (t(a.row) - t(b.row))
       || String(a.row.filename || '').localeCompare(String(b.row.filename || ''), undefined, { numeric: true }));
     return out;
@@ -216,9 +218,9 @@
    * ``sceneList`` is every scene of the folder, not just the filtered ones,
    * so the strip still shows picks while "To review" hides their scenes.
    */
-  function buildStrip(sceneList, folderKey = '') {
+  function buildStrip(sceneList, folderKey = '', videoFavs = []) {
     const favs = collectFavorites(sceneList);
-    if (!favs.length) return null;
+    if (!favs.length && !videoFavs.length) return null;
     const collapsed = !!getSetting(STRIP_COLLAPSED_KEY, false);
     const editorName = _editorDisplayName(getSetting('editor', 'system'));
 
@@ -239,7 +241,7 @@
     label.textContent = TEXT.strip;
     const n = document.createElement('span');
     n.className = 'fav-strip-count';
-    n.textContent = String(favs.length);
+    n.textContent = String(favs.length + videoFavs.length);
     toggle.append(caret, KestrelIcon.el('heart-fill'), label, n);
     toggle.addEventListener('click', () => {
       const now = !el.classList.contains('collapsed');
@@ -257,11 +259,19 @@
       openBtn.disabled = true;
       try { await openAllInEditor(favs.map(f => f.row)); } finally { openBtn.disabled = false; }
     });
-    head.append(toggle, openBtn);
+    head.append(toggle);
+    if (favs.length) head.append(openBtn);
 
     const rowEl = document.createElement('div');
     rowEl.className = 'fav-strip-row';
-    favs.forEach((f, i) => rowEl.appendChild(buildStripCard(favs, i, `favorites:${folderKey}`)));
+    // Favorite videos (js/videos.js) sit among the photos by capture time;
+    // they open in the video viewer, and Open all leaves them out.
+    const cards = favs.map((f, i) => ({ t: _timeOf(f.row), build: () => buildStripCard(favs, i, `favorites:${folderKey}`) }));
+    for (const v of videoFavs) {
+      cards.push({ t: Number.isFinite(v.captureTimeMs) ? v.captureTimeMs : Number.POSITIVE_INFINITY, build: () => KestrelVideos.buildStripCard(v) });
+    }
+    cards.sort((a, b) => a.t - b.t);
+    for (const c of cards) rowEl.appendChild(c.build());
 
     el.append(head, rowEl);
     return el;

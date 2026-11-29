@@ -273,22 +273,25 @@
 
         // Favorites strip above the timeline. Hidden while searching: the
         // results are a ranked list, not a folder.
-        if (!_searchOn && !_smartActive) {
+        const listed = !_searchOn && !_smartActive;
+        if (listed) {
           const folderScenes = fd.folderPath
             ? scenes.filter(s => (s.representative?.__rootPath || '') === fd.folderPath)
             : scenes;
-          const strip = KestrelFavorites.buildStrip(folderScenes, fd.folderPath);
+          const strip = KestrelFavorites.buildStrip(folderScenes, fd.folderPath, KestrelVideos.favoritesFor(fd));
           if (strip) bodyEl.appendChild(strip);
         }
+        // Videos beside the photos join the timeline, or a capture-time grid.
+        const shown = listed ? KestrelVideos.withVideos(fd, { groupByTime, sortBy }) : fd.scenes;
 
         let finished;
         if (groupByTime) {
-          finished = SceneGridParts.buildTimeline(fd, bodyEl, ctx);
+          finished = SceneGridParts.buildTimeline({ ...fd, scenes: shown }, bodyEl, ctx);
         } else {
           const gridEl = document.createElement('div');
           gridEl.className = 'folder-group-grid grid';
           bodyEl.appendChild(gridEl);
-          finished = SceneGridParts.appendCards(gridEl, fd.scenes, ctx);
+          finished = SceneGridParts.appendCards(gridEl, shown, ctx);
         }
         if (!finished) { sceneGrid.style.minHeight = ''; return; }
       }

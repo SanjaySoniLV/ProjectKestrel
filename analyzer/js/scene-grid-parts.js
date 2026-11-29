@@ -394,6 +394,17 @@
     return Math.round(_DOT_MIN_PX + frac * (_DOT_MAX_PX - _DOT_MIN_PX));
   }
 
+  // "3 scenes · 40 images · 1 video": video cards (js/videos.js) sit in the
+  // cluster beside scenes but are counted on their own.
+  function _clusterCountText(cluster, imgCount) {
+    const nVideos = cluster.scenes.filter(s => s.isVideo).length;
+    const nScenes = cluster.scenes.length - nVideos;
+    const parts = [];
+    if (nScenes) parts.push(`${nScenes} scene${nScenes === 1 ? '' : 's'} · ${imgCount} image${imgCount === 1 ? '' : 's'}`);
+    if (nVideos) parts.push(KestrelVideos.countText(nVideos));
+    return parts.join(' · ');
+  }
+
   // One timeline node: a rail dot sized by image count, a time-range header
   // and an empty card grid, which is returned for the caller to fill.
   function buildTimelineNode(cluster, isLast, maxImgCountInFolder, timelineEl) {
@@ -412,7 +423,7 @@
     // Centre the dot on the time text, whatever its size.
     dot.style.marginTop = Math.max(0, _HEADER_TEXT_CENTER_PX - dotSize / 2) + 'px';
     // Title gives a fallback tooltip for folks who want the raw number.
-    dot.title = `${cluster.scenes.length} scene${cluster.scenes.length === 1 ? '' : 's'} · ${imgCount} image${imgCount === 1 ? '' : 's'}`;
+    dot.title = _clusterCountText(cluster, imgCount);
     const line = document.createElement('div');
     line.className = 'timeline-line' + (isLast ? ' last' : '');
     railCol.appendChild(dot);
@@ -441,8 +452,7 @@
 
     const countSpan = document.createElement('span');
     countSpan.className = 'timeline-node-count muted';
-    countSpan.textContent =
-      `${cluster.scenes.length} scene${cluster.scenes.length === 1 ? '' : 's'} · ${imgCount} image${imgCount === 1 ? '' : 's'}`;
+    countSpan.textContent = _clusterCountText(cluster, imgCount);
     hdr.appendChild(countSpan);
 
     contentCol.appendChild(hdr);
@@ -704,7 +714,7 @@
     for (let i = 0; i < scenes.length; i += BATCH) {
       if (ctx.isStale()) return false;
       const frag = document.createDocumentFragment();
-      for (const s of scenes.slice(i, i + BATCH)) frag.appendChild(buildCard(s, ctx));
+      for (const s of scenes.slice(i, i + BATCH)) frag.appendChild(s.isVideo ? KestrelVideos.buildCard(s) : buildCard(s, ctx));
       gridEl.appendChild(frag);
     }
     return true;

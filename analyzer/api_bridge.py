@@ -35,6 +35,7 @@ from settings_bridge import (
 )
 from bird_catalog_bridge import BirdCatalogBridgeMixin
 from editor_bridge import EditorBridgeMixin
+from video_bridge import VideoBridgeMixin
 
 try:
     from kestrel_analyzer.exposure_compensation import preserve_highlights_for_stops as _preserve_highlights_for_stops
@@ -573,7 +574,7 @@ def _move_no_overwrite(src: str, dst: str) -> None:
     _unlink_src_or_rollback(src, dst)
 
 
-class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, EditorBridgeMixin):
+class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, EditorBridgeMixin, VideoBridgeMixin):
     """JavaScript API exposed to webview for native file/folder operations."""
 
     # Extension → MIME type map used by read_image_file (avoids mimetypes.guess_type overhead)
@@ -1366,8 +1367,6 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
 
             self._track_cache_root(parent_folder)
             self._refresh_bird_links_async(kestrel_dir)
-            
-            
             return {
                 'success': True,
                 'data': data,
