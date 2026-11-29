@@ -378,6 +378,8 @@
   // the size of a 20-shot one.
   const _DOT_MIN_PX = 8;
   const _DOT_MAX_PX = 26;
+  // Middle of the time text in .timeline-node-header (8px padding + half its 18px line).
+  const _HEADER_TEXT_CENTER_PX = 17;
 
   function _clusterImageCount(cluster) {
     let n = 0;
@@ -407,6 +409,8 @@
     const dotSize = _dotSizePx(imgCount, maxImgCountInFolder);
     dot.style.width = dotSize + 'px';
     dot.style.height = dotSize + 'px';
+    // Centre the dot on the time text, whatever its size.
+    dot.style.marginTop = Math.max(0, _HEADER_TEXT_CENTER_PX - dotSize / 2) + 'px';
     // Title gives a fallback tooltip for folks who want the raw number.
     dot.title = `${cluster.scenes.length} scene${cluster.scenes.length === 1 ? '' : 's'} · ${imgCount} image${imgCount === 1 ? '' : 's'}`;
     const line = document.createElement('div');

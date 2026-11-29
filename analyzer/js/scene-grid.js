@@ -277,7 +277,7 @@
           const folderScenes = fd.folderPath
             ? scenes.filter(s => (s.representative?.__rootPath || '') === fd.folderPath)
             : scenes;
-          const strip = KestrelFavorites.buildStrip(folderScenes);
+          const strip = KestrelFavorites.buildStrip(folderScenes, fd.folderPath);
           if (strip) bodyEl.appendChild(strip);
         }
 

@@ -143,3 +143,54 @@ def test_a_favorite_is_the_scene_preview_ahead_of_accepted_photos():
     assert out["bestFav"] == "fav"
     assert out["rejectedFav"] == "favRejected"
     assert out["noFav"] == "acc"
+
+
+_CUSTOM_SCENE = os.path.join(_ANALYZER_DIR, "js", "custom-scene.js")
+
+_CUSTOM_HARNESS = textwrap.dedent(
+    """
+    const fs = require('fs');
+    global.window = global;
+    const classes = new Set();
+    const els = {};
+    const fakeEl = (id) => els[id] || (els[id] = {
+      id, textContent: '', disabled: false, listeners: {},
+      classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c) },
+      addEventListener(t, f) { this.listeners[t] = f; }, after() {}, click() {},
+    });
+    global.document = {
+      getElementById: (id) => (id === 'sceneViewInSceneBtn' ? null : fakeEl(id)),
+      createElement: () => fakeEl('sceneViewInSceneBtn'),
+      querySelectorAll: () => [],
+    };
+    const r1 = { filename: 'b' }, r2 = { filename: 'a' }, other = { filename: 'z' };
+    global.scenes = [{ id: 7, images: [other, r2] }, { id: 9, images: [r1] }];
+    const opened = [];
+    global.openSceneDialog = async (s, i) => { opened.push([s, i]); };
+    eval(fs.readFileSync(process.argv[1], 'utf8'));
+    (async () => {
+      await KestrelCustomScene.open({ key: 'favorites:/p', title: 'Favorites', rows: [r1, r2], startIndex: 5 });
+      const [scene, idx] = opened[0];
+      const shownClass = classes.has('is-custom-scene');
+      els.sceneDlg.listeners.close();
+      console.log(JSON.stringify({
+        custom: scene.custom, order: scene.images.map(r => r.filename), idx,
+        title: els.sceneTopbarTitle.textContent, shownClass, afterClose: classes.has('is-custom-scene'),
+        sceneOfR2: KestrelCustomScene.sceneOfRow(r2).id,
+      }));
+    })();
+    """
+)
+
+
+@pytest.mark.skipif(_NODE is None, reason="no node runtime available")
+def test_custom_scene_opens_the_given_rows_in_order_and_finds_their_real_scene():
+    res = subprocess.run([_NODE, "-e", _CUSTOM_HARNESS, _CUSTOM_SCENE], capture_output=True, text=True, timeout=30)
+    assert res.returncode == 0, res.stderr
+    out = json.loads(res.stdout)
+    assert out["custom"] == {"key": "favorites:/p", "title": "Favorites"}
+    assert out["order"] == ["b", "a"]  # kept as given, not re-sorted
+    assert out["idx"] == 1  # start index clamped to the set
+    assert out["title"] == "Favorites · 2 photos"
+    assert out["shownClass"] is True and out["afterClose"] is False
+    assert out["sceneOfR2"] == 7

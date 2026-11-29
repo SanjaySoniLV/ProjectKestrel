@@ -192,8 +192,8 @@
     showToast(msg, 5000);
   }
 
-  function buildStripCard(fav) {
-    const { row, scene } = fav;
+  function buildStripCard(favs, i, key) {
+    const { row } = favs[i];
     const card = document.createElement('div');
     card.className = 'fav-strip-card';
     card.title = row.filename || '';
@@ -202,9 +202,9 @@
     applyThumbnailExposureToImg(img, row);
     lazyLoadImg(img, () => getBlobUrlForPath(row.export_path || row.crop_path, row.__rootPath));
     card.appendChild(img);
+    // Browse every favorite in the viewer, starting from this one.
     card.addEventListener('click', () => {
-      const idx = Math.max(0, (scene.images || []).indexOf(row));
-      openSceneDialog(scene.id, idx);
+      void KestrelCustomScene.open({ key, title: TEXT.strip, rows: favs.map(f => f.row), startIndex: i });
     });
     // Un-hearting here removes the photo from the strip, so re-render.
     decorateCard(card, row, () => renderScenes());
@@ -216,7 +216,7 @@
    * ``sceneList`` is every scene of the folder, not just the filtered ones,
    * so the strip still shows picks while "To review" hides their scenes.
    */
-  function buildStrip(sceneList) {
+  function buildStrip(sceneList, folderKey = '') {
     const favs = collectFavorites(sceneList);
     if (!favs.length) return null;
     const collapsed = !!getSetting(STRIP_COLLAPSED_KEY, false);
@@ -261,7 +261,7 @@
 
     const rowEl = document.createElement('div');
     rowEl.className = 'fav-strip-row';
-    for (const f of favs) rowEl.appendChild(buildStripCard(f));
+    favs.forEach((f, i) => rowEl.appendChild(buildStripCard(favs, i, `favorites:${folderKey}`)));
 
     el.append(head, rowEl);
     return el;

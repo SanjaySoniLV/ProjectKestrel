@@ -78,7 +78,7 @@
   border: 2px solid var(--bg);
   box-shadow: 0 0 0 3px rgba(58, 100, 200, 0.18);
   flex-shrink: 0;
-  margin-top: 13px;
+  box-sizing: border-box; /* the inline size is the whole dot; JS centres it on the time */
   z-index: 1;
   transition: transform .15s ease, box-shadow .15s ease;
 }
@@ -128,9 +128,11 @@
   box-shadow: 0 0 0 3px rgba(74,82,102,0.18);
 }
 
-/* Inside a timeline node, cards are a bit denser */
+/* Inside a timeline node, cards are a bit denser and line up with the
+   time header instead of carrying the flat grid's 16px inset. */
 .timeline-grid {
   gap: 10px;
+  padding: 0;
 }
 
 /* -------------------------------------------------------------------------
@@ -262,33 +264,31 @@
 /* Heart on the View button while "Only scenes with favorites" is on. */
 .tfb-more-btn .tfb-fav-mark { color: var(--favorite); }
 
-/* ── Favorites strip (js/favorites.js): a folder's favorites above its timeline ── */
+/* ── Favorites strip (js/favorites.js): a folder's favorites above its timeline.
+   No box of its own: a heading line and a row of photos on the page background. ── */
 .fav-strip {
-  margin: var(--space-2) var(--space-3) var(--space-1);
-  padding: var(--space-2) var(--space-3) var(--space-3);
-  background: var(--card);
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius-md);
+  margin: var(--space-3) var(--space-4) var(--space-2);
 }
-.fav-strip.collapsed { padding-bottom: var(--space-2); }
 .fav-strip-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+  min-height: 28px;
 }
 .fav-strip-toggle {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-1);
+  padding: 0;
   border: 0;
   background: transparent;
-  color: var(--text);
+  color: var(--text-2);
   font-size: var(--fs-md);
   font-weight: 600;
   cursor: pointer;
 }
+.fav-strip-toggle:hover { color: var(--text); }
 .fav-strip-toggle .k-icon { color: var(--favorite); }
 .fav-strip-caret {
   font-size: var(--fs-2xs);
@@ -300,6 +300,9 @@
   color: var(--muted);
   font-weight: 400;
 }
+/* "Open all" belongs to the open strip only. */
+.fav-strip.collapsed .fav-strip-open,
+.fav-strip.collapsed .fav-strip-row { display: none; }
 .fav-strip-row {
   display: flex;
   gap: var(--space-2);
@@ -307,7 +310,6 @@
   overflow-x: auto;
   padding-bottom: var(--space-1);
 }
-.fav-strip.collapsed .fav-strip-row { display: none; }
 .fav-strip-card {
   position: relative;
   flex: 0 0 auto;
