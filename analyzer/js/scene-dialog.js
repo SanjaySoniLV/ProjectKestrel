@@ -1143,9 +1143,9 @@
         if (showSci) c.classList.add('chip--with-sci');
         const primary = document.createElement('span');
         primary.className = 'chip-primary';
-        primary.textContent = name;
+        primary.textContent = T.species(name);
         c.appendChild(primary);
-        let titleStr = name;
+        let titleStr = T.species(name);
         if (showSci) {
           const sciText = _resolvePillSci(name, allTerms);
           if (sciText) {
@@ -1299,7 +1299,7 @@
         return (
           `<div class="${cls}" data-combo-index="${i}" data-combo-name="${escapeHtml(name)}">` +
             `<div class="chip-combo-left">` +
-              `<span class="chip-combo-name">${escapeHtml(name)}</span>` +
+              `<span class="chip-combo-name">${escapeHtml(T.species(name))}</span>` +
               sciHtml +
             `</div>` +
             `<div class="chip-combo-right">${codeHtml}${famHtml}</div>` +
@@ -1347,7 +1347,7 @@
         return (
           `<div class="${cls}" data-combo-index="${i}" data-combo-name="${escapeHtml(name)}">` +
             `<div class="chip-combo-left">` +
-              `<span class="chip-combo-name">${escapeHtml(name)}</span>` +
+              `<span class="chip-combo-name">${escapeHtml(T.species(name))}</span>` +
               sciHtml +
             `</div>` +
             `<div class="chip-combo-right">${orderHtml}</div>` +
@@ -1390,7 +1390,7 @@
       const sciHtml = showSci
         ? `<span class="chip-sci"><em>${escapeHtml(sci)}</em></span>` : '';
       const cls = showSci ? `${chipClass} chip--with-sci` : chipClass;
-      return `<span class="${cls}"><span class="chip-primary">${escapeHtml(primary)}</span>${sciHtml}${removeBtn}</span>`;
+      return `<span class="${cls}"><span class="chip-primary">${escapeHtml(T.species(primary))}</span>${sciHtml}${removeBtn}</span>`;
     }
 
     /** Add a species to the draft and, if the species is in the taxonomy map,

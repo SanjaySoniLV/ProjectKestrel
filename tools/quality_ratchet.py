@@ -23,6 +23,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import i18n_check  # noqa: E402  (a sibling script in tools/)
+
 ROOT = Path(__file__).resolve().parents[1]
 ANALYZER = ROOT / "analyzer"
 BASELINE = ROOT / "tools" / "quality_baseline.json"
@@ -58,6 +61,8 @@ def measure() -> dict:
         "html_inline_styles": 0,
         "css_important": 0,
         "tombstone_comments": 0,
+        # English UI text not yet marked for translation (see tools/i18n_check.py).
+        "untranslated_ui_text": i18n_check.untranslated_text(),
         "big_file_lines": {},
     }
     for p in _src_files((".py",)):

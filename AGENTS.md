@@ -148,6 +148,11 @@ Reviewers check these rules; automatic checks cover some of them.
   style for one feature.
 - User-visible text is plain and sentence case, uses the words in `WORD_LIST.md`, and lives in the
   HTML or in one constant block per feature, not concatenated inside logic.
+- User-visible text is translated (`js/i18n.js`). Mark static text in the HTML with `data-i18n`
+  (and attributes with `data-i18n-attr="title aria-label"`); in JS write `T('English text')`,
+  `T('{count} scenes', { count })` or `T.n(n, '{n} photo', '{n} photos')`, never a sentence
+  built by concatenation. Species names go through `T.species(name)` for display only; stored data
+  stays English. The quality ratchet counts unmarked UI text, so new text must be marked.
 
 **Security boundaries (non-negotiable)**
 - `api_bridge.py` is the only path from JS into privileged code. Any bridge method that takes a

@@ -6,9 +6,9 @@
     "analyzer/js/cloud-compute.js": 2331,
     "analyzer/js/perch.js": 1702,
     "analyzer/js/queue.js": 1662,
-    "analyzer/js/scene-dialog.js": 2924,
+    "analyzer/js/scene-dialog.js": 2919,
     "analyzer/kestrel_analyzer/pipeline.py": 2459,
-    "analyzer/visualizer.html": 1800,
+    "analyzer/visualizer.html": 1765,
     "analyzer/visualizer.py": 1614
   },
   "css_hex_outside_tokens": 608,
@@ -18,5 +18,6 @@
   "py_dual_import_fallbacks": 103,
   "py_except_exception_pass": 163,
   "py_long_functions": 21,
-  "tombstone_comments": 36
+  "tombstone_comments": 36,
+  "untranslated_ui_text": 981
 }

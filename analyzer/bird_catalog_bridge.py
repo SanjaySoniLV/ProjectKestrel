@@ -219,3 +219,28 @@ class BirdCatalogBridgeMixin:
         except Exception as e:
             error(f'[API] get_family_sci_map error: {e}')
             return {'success': False, 'error': str(e), 'map': {}}
+
+    def get_bird_name_languages(self):
+        """Languages with translated bird names, for the Settings menu."""
+        try:
+            from kestrel_analyzer.bird_names import available_languages
+            return {'success': True, 'languages': available_languages()}
+        except Exception as e:
+            error(f'[API] get_bird_name_languages error: {e}')
+            return {'success': False, 'error': str(e), 'languages': []}
+
+    def get_bird_name_translations(self, lang=None):
+        """Return ``{english_name: translated_name}`` for ``lang``.
+
+        ``lang`` is checked against the shipped code shape before any file is
+        opened; no caller-supplied path is ever used.
+        """
+        try:
+            from kestrel_analyzer.bird_names import is_valid_code, load_names
+            code = str(lang or '').strip().lower()
+            if not is_valid_code(code):
+                return {'success': False, 'error': 'invalid language code', 'map': {}}
+            return {'success': True, 'lang': code, 'map': load_names(code)}
+        except Exception as e:
+            error(f'[API] get_bird_name_translations error: {e}')
+            return {'success': False, 'error': str(e), 'map': {}}

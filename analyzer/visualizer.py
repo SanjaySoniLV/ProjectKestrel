@@ -36,7 +36,6 @@ from http.server import SimpleHTTPRequestHandler
 from datetime import datetime, timezone
 from typing import Optional, TextIO
 
-# --- Extracted modules ---
 from settings_utils import (
     load_persisted_settings,
     save_persisted_settings,
@@ -45,6 +44,7 @@ from settings_utils import (
 from queue_manager import _queue_manager
 from api_bridge import Api
 from local_server import HOST, bind_server_with_fallback
+from ui_language import start_url
 
 # Telemetry — failsafe import (never blocks startup)
 try:
@@ -885,7 +885,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_GET(self):  # type: ignore[override]
-        if self.path in ('/', '/index.html'):
+        if self.path.split('?', 1)[0] in ('/', '/index.html'):
             # Prefer analyzer/visualizer.html when present (merged layout).
             # Check multiple locations across dev, frozen, and installed builds.
             def _find_visualizer():
@@ -1315,7 +1315,7 @@ def main():
 
     if args.root:
         log('Default root (client-supplied):', args.root)
-    url = f'http://{HOST}:{args.port}/'
+    url = start_url(HOST, args.port)
     if not WEBVIEW_IMPORT_SUCCESS:
         raise RuntimeError('pywebview is required. Browser-only mode is no longer supported.')
     log('Windowed mode enabled; using pywebview')

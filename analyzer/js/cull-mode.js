@@ -592,7 +592,7 @@
     if (showSpecies) {
       const sp = document.createElement('span');
       sp.className = 'cm-sc-sp';
-      sp.textContent = ` · ${scene.species}`;
+      sp.textContent = ` · ${T.species(scene.species)}`;
       l1.appendChild(sp);
     }
     const nb = scene.rows.filter(r => isNoBird(r) && !isFirm(r)).length;
@@ -685,7 +685,7 @@
       s.textContent = TEXT.favoritesSub;
     } else if (S.cur) {
       const same = S.scenes.filter(x => x.species === S.cur.species);
-      t.textContent = S.cur.species;
+      t.textContent = T.species(S.cur.species);
       s.textContent = (S.group === 'species' ? `Scene ${same.indexOf(S.cur) + 1} of ${same.length} for this bird · ` : '')
         + `${S.cur.rows.length} photos · ${timeLabel(S.cur.time)}`;
     }

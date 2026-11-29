@@ -203,9 +203,9 @@
       if (ctx.showSciOnCards) c.classList.add('chip--with-sci');
       const primary = document.createElement('span');
       primary.className = 'chip-primary';
-      primary.textContent = firstPill;
+      primary.textContent = T.species(firstPill);
       c.appendChild(primary);
-      let titleStr = firstPill;
+      let titleStr = T.species(firstPill);
       if (ctx.showSciOnCards) {
         const sciText = _resolvePillSci(firstPill, cardPills);
         if (sciText) {

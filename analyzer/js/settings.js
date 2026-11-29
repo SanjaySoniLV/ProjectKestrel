@@ -424,6 +424,8 @@
         }
       }
 
+      if (window.KestrelLanguageSettings) await KestrelLanguageSettings.fill();
+
       // ── Species & Region section ─────────────────────────────────────────
       const showSciCb = document.getElementById('showScientificNames');
       if (showSciCb) showSciCb.checked = !!getSetting('show_scientific_names', false);
@@ -519,6 +521,7 @@
         quality_feedback_mode: qualityFeedbackMode,
         bird_regions: finalRegions,
         show_scientific_names: showScientificNames,
+        ...(window.KestrelLanguageSettings ? KestrelLanguageSettings.read(existing) : {}),
         keybindings: window.KestrelKeyboardSettings ? KestrelKeyboardSettings.apply() : existing.keybindings,
       };
       _autoSaveEnabled = autoSaveEnabled;
@@ -533,6 +536,7 @@
         try { await window.pywebview.api.save_settings_data(settings); } catch (_) { }
       }
       document.getElementById('settingsDlg').close();
+      if (window.KestrelLanguageSettings) KestrelLanguageSettings.applyIfChanged(existing, settings);
       // If rating profile changed and folders are loaded, reapply immediately
       const thresholdsChanged =
         ratingProfile !== prevProfile ||
