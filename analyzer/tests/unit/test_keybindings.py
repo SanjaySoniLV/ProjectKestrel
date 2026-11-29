@@ -187,3 +187,43 @@ def test_sanitizer_drops_unknown_actions_and_bad_keys():
     assert out["keybindings"] == {"accept": ["m", "Num7"], "close": ["Backspace"]}
     assert settings_utils._sanitize_settings_payload({"keybindings": "nope"})["keybindings"] == {}
     assert all(re.match(r"^\S{1,16}$", k) for keys in out["keybindings"].values() for k in keys)
+
+
+_PRIMARY_SUBJECT = os.path.join(_ANALYZER_DIR, "js", "primary-subject.js")
+
+
+def _crop_hint(overrides: dict, focused: bool) -> str | None:
+    """psCropHint() from js/primary-subject.js, with the scene stubbed."""
+    script = _PRELUDE + textwrap.dedent(
+        """
+        global._currentScene = { images: [{}, {}] };
+        global._cropStateKey = () => 'row';
+        global.rootPath = '';
+        // One eval, so the stubs below see the file's const _ps.
+        eval(fs.readFileSync(process.argv[3], 'utf8') + `
+          _psBirdOf = () => ({ key: 'b1', bird: 1, margin: 1, minMargin: 0 });
+          _psFocusHere = () => FOCUSED;
+          _ps.focus = { key: 'b1' };
+          out.hint = psCropHint({}, 0);`);
+        console.log(JSON.stringify(out));
+        """
+    ).replace("FOCUSED", "true" if focused else "false")
+    res = subprocess.run(
+        [_NODE, "-e", script, _KEYS, json.dumps(overrides), _PRIMARY_SUBJECT],
+        capture_output=True, text=True, timeout=30,
+    )
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout)["hint"]
+
+
+@needs_node
+def test_focus_bird_hint_shows_the_bound_key():
+    default = _crop_hint({}, focused=False)
+    assert "<kbd>S</kbd>" in default and "<kbd>F</kbd>" not in default
+    assert "<kbd>S</kbd>" in _crop_hint({}, focused=True)
+
+
+@needs_node
+def test_focus_bird_hint_follows_a_rebound_key():
+    out = _crop_hint({"focusBird": ["g"]}, focused=False)
+    assert "<kbd>G</kbd>" in out and "<kbd>S</kbd>" not in out

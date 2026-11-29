@@ -82,13 +82,15 @@
     }
 
     // Hint under the active box (static markup only, no data): how to focus on this bird.
+    // The key comes from KestrelKeys so the hint follows the user's own binding.
     function psCropHint(row, idx) {
       const b = _psBirdOf(row, idx);
       if (!b || (_currentScene?.images?.length || 0) < 2) return null;
+      const key = window.KestrelKeys ? KestrelKeys.hint('focusBird', { first: true }) : '';
       if (_psFocusHere(row) && _ps.focus.key === b.key) {
-        return '<span><kbd>F</kbd></span><span>Undo focus</span>';
+        return key ? `<span>${key}</span><span>Undo focus</span>` : null;
       }
-      return '<span><kbd>Shift+Click</kbd> / <kbd>F</kbd></span><span>Focus scene on this bird</span>';
+      return `<span><kbd>Shift+Click</kbd>${key ? ` / ${key}` : ''}</span><span>Focus scene on this bird</span>`;
     }
 
     async function _psRestore(f) {
