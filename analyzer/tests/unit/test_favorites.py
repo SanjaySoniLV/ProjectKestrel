@@ -185,7 +185,8 @@ _CUSTOM_HARNESS = textwrap.dedent(
 
 @pytest.mark.skipif(_NODE is None, reason="no node runtime available")
 def test_custom_scene_opens_the_given_rows_in_order_and_finds_their_real_scene():
-    res = subprocess.run([_NODE, "-e", _CUSTOM_HARNESS, _CUSTOM_SCENE], capture_output=True, text=True, timeout=30)
+    # Node prints UTF-8; decode it as such so the "·" survives on Windows.
+    res = subprocess.run([_NODE, "-e", _CUSTOM_HARNESS, _CUSTOM_SCENE], capture_output=True, encoding="utf-8", timeout=30)
     assert res.returncode == 0, res.stderr
     out = json.loads(res.stdout)
     assert out["custom"] == {"key": "favorites:/p", "title": "Favorites"}
