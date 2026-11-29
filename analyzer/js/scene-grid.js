@@ -271,6 +271,16 @@
           sceneGrid.appendChild(bodyEl);
         }
 
+        // Favorites strip above the timeline. Hidden while searching: the
+        // results are a ranked list, not a folder.
+        if (!_searchOn && !_smartActive) {
+          const folderScenes = fd.folderPath
+            ? scenes.filter(s => (s.representative?.__rootPath || '') === fd.folderPath)
+            : scenes;
+          const strip = KestrelFavorites.buildStrip(folderScenes);
+          if (strip) bodyEl.appendChild(strip);
+        }
+
         let finished;
         if (groupByTime) {
           finished = SceneGridParts.buildTimeline(fd, bodyEl, ctx);

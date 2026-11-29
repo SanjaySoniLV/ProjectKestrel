@@ -261,3 +261,66 @@
 
 /* Heart on the View button while "Only scenes with favorites" is on. */
 .tfb-more-btn .tfb-fav-mark { color: var(--favorite); }
+
+/* ── Favorites strip (js/favorites.js): a folder's favorites above its timeline ── */
+.fav-strip {
+  margin: var(--space-2) var(--space-3) var(--space-1);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+}
+.fav-strip.collapsed { padding-bottom: var(--space-2); }
+.fav-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.fav-strip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+.fav-strip-toggle .k-icon { color: var(--favorite); }
+.fav-strip-caret {
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  transition: transform .15s;
+}
+.fav-strip.collapsed .fav-strip-caret { transform: rotate(-90deg); }
+.fav-strip-count {
+  color: var(--muted);
+  font-weight: 400;
+}
+.fav-strip-row {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+}
+.fav-strip.collapsed .fav-strip-row { display: none; }
+.fav-strip-card {
+  position: relative;
+  flex: 0 0 auto;
+  height: 120px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--chip);
+  cursor: pointer;
+}
+.fav-strip-card img {
+  display: block;
+  height: 100%;
+  width: auto;
+  min-width: 80px;
+}
+.fav-strip-card:hover { outline: 2px solid var(--focus); outline-offset: -2px; }

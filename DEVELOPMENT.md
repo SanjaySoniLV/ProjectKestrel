@@ -25,6 +25,7 @@ ProjectKestrel/
 │   ├── cull_session.py              # Culling-pass history + undo, Cull mode session, Revert / Reset
 │   ├── metadata_writer.py           # XMP sidecar writer
 │   ├── editor_launch.py             # Open photos in external editors
+│   ├── editor_bridge.py             # Editor-launch bridge methods (mixin on `Api`)
 │   ├── folder_inspector.py          # Lightweight folder probing (no ML)
 │   ├── shutdown_watch.py            # OS-shutdown / logoff detection
 │   ├── kestrel_telemetry.py         # Cloudflare Worker API client (failsafe)
