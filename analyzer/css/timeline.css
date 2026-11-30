@@ -331,9 +331,8 @@
 .video-thumb { display: grid; place-items: center; color: var(--subtle); font-size: 28px; }
 .video-thumb > .k-icon,
 .fav-strip-video > .k-icon { grid-area: 1 / 1; }
-.video-thumb > img { position: absolute; inset: 0; object-fit: cover; }
-.video-thumb > img:not([src]),
-.fav-strip-video > img:not([src]) { visibility: hidden; }
+.video-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; visibility: hidden; }
+.video-poster.ready { visibility: visible; }
 .video-badge {
   position: absolute;
   left: var(--space-1);
@@ -361,7 +360,6 @@
 .video-card:hover .fav-heart,
 .fav-strip-video:hover .fav-heart { opacity: 1; }
 .fav-strip-video { display: grid; place-items: center; min-width: 180px; color: var(--subtle); font-size: 24px; }
-.fav-strip-video > img { position: absolute; inset: 0; width: 100%; min-width: 0; object-fit: cover; }
 
 .video-viewer {
   width: 100vw;
