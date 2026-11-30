@@ -434,6 +434,23 @@ def count_editor_opens(n: int) -> None:
         _save_store(store)
 
 
+def update_sync(sent: dict | None = None, removed: list | None = None,
+                enabled: bool | None = None, clear: bool = False) -> None:
+    """Record account-sync progress (stats_sync.py): the opt-in and what was sent."""
+    with _STORE_LOCK:
+        store = load_store()
+        state = store.get('sync') if isinstance(store.get('sync'), dict) else {}
+        done = {} if clear or not isinstance(state.get('sent'), dict) else state['sent']
+        done.update(sent or {})
+        for fid in removed or []:
+            done.pop(fid, None)
+        state['sent'] = done
+        if enabled is not None:
+            state['enabled'] = bool(enabled)
+        store['sync'] = state
+        _save_store(store)
+
+
 # ── Totals ───────────────────────────────────────────────────────────────────
 
 _SUMMED = ('photos', 'bird_photos', 'birds_detected', 'animal_photos', 'animals_detected', 'scenes',

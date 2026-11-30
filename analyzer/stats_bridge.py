@@ -10,6 +10,7 @@ import os
 import re
 
 import photo_stats
+import stats_sync
 from settings_utils import error, info, load_persisted_settings
 
 _PNG_PREFIX = 'data:image/png;base64,'
@@ -33,7 +34,9 @@ class StatsBridgeMixin:
             settings = load_persisted_settings()
             totals['processed'] = int(settings.get('kestrel_impact_total_files') or 0)
             totals['compute_hours'] = round(float(settings.get('kestrel_impact_total_seconds') or 0) / 3600, 1)
-            return {'success': True, 'stats': totals, 'folders': photo_stats.folder_list(store)}
+            self._stats_sync_soon(store)
+            return {'success': True, 'stats': totals, 'folders': photo_stats.folder_list(store),
+                    'sync': self._stats_sync_status(store)}
         except Exception as e:
             error(f'[API] get_photo_stats error: {e}')
             return {'success': False, 'error': str(e)}
@@ -45,9 +48,62 @@ class StatsBridgeMixin:
                 return {'success': False, 'error': 'Unknown folder'}
             if not photo_stats.set_folder_excluded(folder_id, bool(excluded)):
                 return {'success': False, 'error': 'Unknown folder'}
+            self._stats_sync_soon()
             return {'success': True}
         except Exception as e:
             error(f'[API] set_stats_folder_excluded error: {e}')
+            return {'success': False, 'error': str(e)}
+
+    # ── Account sync (opt-in; stats_sync.py) ────────────────────────────────
+
+    def _stats_signed_in(self) -> bool:
+        _token, _dev, err = self._check_auth_token()
+        return err is None
+
+    def _stats_sync_status(self, store: dict) -> dict:
+        state = stats_sync.sync_state(store)
+        pending, _removed = stats_sync.plan(store)
+        return {'enabled': state['enabled'], 'signed_in': self._stats_signed_in(),
+                'synced': len(state['sent']), 'pending': len(pending)}
+
+    def _stats_sync_soon(self, store: dict | None = None) -> None:
+        """Start a background sync when the user opted in and is signed in."""
+        try:
+            store = store if store is not None else photo_stats.load_store()
+            if not stats_sync.sync_state(store)['enabled']:
+                return
+            from kestrel_analyzer.pipeline_version import read_app_version
+            # The telemetry machine ID keys this computer's counters; without one
+            # only folders are sent.
+            machine_id = str(load_persisted_settings().get('machine_id') or '')
+            stats_sync.run_async(lambda: self._auth_make_client()[0], load_persisted_settings,
+                                 machine_id, (read_app_version() or '')[:32])
+        except Exception as e:  # sync is optional: never break the stats pane
+            error(f'[API] stats sync error: {e}')
+
+    def set_stats_sync(self, enabled):
+        """Turn account sync on or off. Turning it off keeps what was synced."""
+        try:
+            photo_stats.update_sync(enabled=bool(enabled))
+            if enabled:
+                self._stats_sync_soon()
+            return {'success': True, 'sync': self._stats_sync_status(photo_stats.load_store())}
+        except Exception as e:
+            error(f'[API] set_stats_sync error: {e}')
+            return {'success': False, 'error': str(e)}
+
+    def delete_synced_stats(self):
+        """Delete the stats stored with the account and turn sync off."""
+        try:
+            client, err = self._auth_make_client()
+            if err:
+                return {'success': False, 'error': err.get('error', 'not signed in')}
+            client.delete_photo_stats()
+            photo_stats.update_sync(enabled=False, clear=True)
+            info('[API] synced stats deleted')
+            return {'success': True, 'sync': self._stats_sync_status(photo_stats.load_store())}
+        except Exception as e:
+            error(f'[API] delete_synced_stats error: {e}')
             return {'success': False, 'error': str(e)}
 
     def _queue_stats_backfill(self, root_real: str, kestrel_dir: str) -> None:

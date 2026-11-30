@@ -121,6 +121,9 @@
         }
       }
 
+      // Signing in sends any stats the user chose to sync (the bridge checks the opt-in).
+      if (signedIn && window.KestrelStats) void window.KestrelStats.load();
+
       // H6: show + populate the notification bell when signed in.
       if (window.KestrelNotifications) {
         try { window.KestrelNotifications.onAuthState(signedIn); } catch (_) {}

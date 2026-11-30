@@ -225,3 +225,124 @@ def test_milestone_shows_kept_and_rejected_as_shares_and_favorites_as_a_count():
     assert out == [{'key': 'accepted', 'label': 'Kept', 'value': '20%'},
                    {'key': 'rejected', 'label': 'Rejected', 'value': '65%'},
                    {'key': 'favorites', 'label': 'Favorites', 'value': '120'}]
+
+
+# ── Account sync (stats_sync.py) ──────────────────────────────────────────────
+
+class _FakeClient:
+    def __init__(self):
+        self.bodies = []
+
+    def sync_photo_stats(self, body):
+        self.bodies.append(json.loads(json.dumps(body)))
+        return {'ok': True}
+
+
+def _two_folders(tmp_path):
+    a = _folder(tmp_path / 'a', ROWS, crops=False)
+    b = _folder(tmp_path / 'b', ROWS[:2], crops=False)
+    photo_stats.collect_folder(*a)
+    photo_stats.collect_folder(*b)
+    return a, b
+
+
+SETTINGS = {'kestrel_impact_total_files': 1234, 'kestrel_impact_total_seconds': 7200.5}
+MACHINE = '11111111-2222-3333-4444-555555555555'
+
+
+def test_sync_sends_nothing_until_the_user_opts_in(tmp_path):
+    import stats_sync
+    _two_folders(tmp_path)
+    client = _FakeClient()
+    assert stats_sync.run(client, SETTINGS, MACHINE, '7.4.0') == {'folders': 0, 'removed': 0}
+    assert client.bodies == []
+
+
+def test_sync_sends_numbers_never_paths_then_only_changes(tmp_path):
+    import stats_sync
+    a, _b = _two_folders(tmp_path)
+    photo_stats.update_sync(enabled=True)
+    client = _FakeClient()
+    assert stats_sync.run(client, SETTINGS, MACHINE, '7.4.0') == {'folders': 2, 'removed': 0}
+    body = client.bodies[0]
+    assert body['counters'] == {'machine_id': MACHINE, 'processed': 1234, 'compute_seconds': 7200, 'editor_opens': 0}
+    sent = body['folders'][0]
+    assert {'folder_id', 'updated', 'stats_version', 'bird_photos', 'species_photos', 'months'} <= set(sent)
+    text = json.dumps(body)
+    assert str(tmp_path) not in text and 'path' not in sent and 'name' not in sent and 'history' not in sent
+
+    # Nothing changed: only the counters go again.
+    client = _FakeClient()
+    stats_sync.run(client, SETTINGS, MACHINE, '7.4.0')
+    assert [b['folders'] for b in client.bodies] == [[]]
+
+    # A re-summarised folder is sent again; a removed one is deleted remotely.
+    os.utime(os.path.join(a[1], 'kestrel_database.csv'), (1, 1))
+    store = photo_stats.load_store()
+    fid_a = photo_stats.folder_id(a[0], a[1], store)
+    store['folders'][fid_a]['updated'] += 5
+    photo_stats._save_store(store)
+    other = next(f for f in store['folders'] if f != fid_a)
+    photo_stats.set_folder_excluded(other, True)
+    client = _FakeClient()
+    assert stats_sync.run(client, SETTINGS, MACHINE, '7.4.0') == {'folders': 1, 'removed': 1}
+    assert client.bodies[0]['removed'] == [other]
+    assert stats_sync.plan(photo_stats.load_store()) == ([], [])
+
+
+def test_sync_batches_and_skips_counters_without_a_machine_id(tmp_path, monkeypatch):
+    import stats_sync
+    monkeypatch.setattr(stats_sync, 'BATCH', 1)
+    _two_folders(tmp_path)
+    photo_stats.update_sync(enabled=True)
+    client = _FakeClient()
+    stats_sync.run(client, SETTINGS, '', '7.4.0')
+    assert [len(b['folders']) for b in client.bodies] == [1, 1]
+    assert all('counters' not in b for b in client.bodies)
+
+
+def test_a_failed_send_is_retried_next_time(tmp_path):
+    import stats_sync
+    _two_folders(tmp_path)
+    photo_stats.update_sync(enabled=True)
+
+    class Down:
+        def sync_photo_stats(self, body):
+            raise OSError('offline')
+
+    with pytest.raises(OSError):
+        stats_sync.run(Down(), SETTINGS, MACHINE, '7.4.0')
+    assert len(stats_sync.plan(photo_stats.load_store())[0]) == 2
+
+
+def test_sync_status_line():
+    assert _js("S.syncStatus({enabled: true, synced: 12, pending: 0})") == '12 folders synced'
+    assert _js("S.syncStatus({enabled: true, synced: 3, pending: 1})") == '1 folder waiting to sync'
+    assert _js("S.syncStatus({enabled: false, synced: 3, pending: 0})") == ''
+
+
+def test_bridge_reports_sync_state_and_only_syncs_when_signed_in(tmp_path, monkeypatch):
+    import stats_bridge
+    import stats_sync
+    started = []
+    monkeypatch.setattr(stats_sync, 'run_async', lambda *a, **k: started.append(a) or True)
+
+    class Bridge(stats_bridge.StatsBridgeMixin):
+        signed_in = False
+
+        def _check_auth_token(self):
+            return (('t', None, None) if self.signed_in
+                    else (None, None, {'success': False, 'error': 'not_signed_in'}))
+
+        def _auth_make_client(self):
+            return object(), None
+
+    _two_folders(tmp_path)
+    br = Bridge()
+    res = br.get_photo_stats()
+    assert res['sync'] == {'enabled': False, 'signed_in': False, 'synced': 0, 'pending': 2}
+    assert started == []
+    br.signed_in = True
+    res = br.set_stats_sync(True)
+    assert res['success'] and res['sync']['enabled'] and res['sync']['signed_in']
+    assert len(started) == 1

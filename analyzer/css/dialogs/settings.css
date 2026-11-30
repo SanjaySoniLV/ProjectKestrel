@@ -445,6 +445,8 @@ dialog.kdlg.settings-dlg[open] {
 .stats-top-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
 .stats-top-title { font-size: var(--fs-md); color: var(--text-2); font-weight: 500; }
 .stats-share-side .k-seg { margin-bottom: var(--space-1); }
+.stats-sync .k-row { padding-left: 0; padding-right: 0; }
+.stats-sync-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 28px; }
 .stats-folders { margin-top: var(--space-5); }
 .stats-folders > summary { cursor: pointer; font-size: var(--fs-base); font-weight: 600; }
 .stats-folders > .k-row-hint { margin: var(--space-2) 0; color: var(--muted); font-size: var(--fs-sm); }

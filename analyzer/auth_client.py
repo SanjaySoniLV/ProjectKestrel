@@ -153,3 +153,12 @@ class AuthClient:
         return self._request(
             "DELETE", f"/v1/me/notifications/{quote(str(notif_id), safe='')}"
         )
+
+    # ── Photography stats (opt-in sync; stats_sync.py) ──────────────────────
+    def sync_photo_stats(self, body: dict) -> dict:
+        """POST /v1/me/stats/sync — folders, removed folder IDs, counters."""
+        return self._request("POST", "/v1/me/stats/sync", body)
+
+    def delete_photo_stats(self) -> dict:
+        """DELETE /v1/me/stats — forget everything synced."""
+        return self._request("DELETE", "/v1/me/stats")

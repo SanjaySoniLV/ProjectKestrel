@@ -48,6 +48,13 @@
     cardLead: T('I’ve taken'),
     cardTopTitle: T('My top 5 species by photos'),
     cardMost: T('Most photographed'),
+    syncTitle: T('Your account'),
+    syncLabel: T('Sync my stats to my account'),
+    syncHint: T('Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.'),
+    syncSignIn: T('Sign in to keep your stats with your Kestrel account.'),
+    syncDelete: T('Delete synced stats'),
+    syncDeleted: T('Your synced stats were deleted.'),
+    syncFailed: T('That didn’t work. Check your connection and try again.'),
   };
   const CARD_W = 1080;
   const CARD_H = 1350;
@@ -57,6 +64,7 @@
   let topMode = 'photos';
   let cardKind = 'overview';
   let scrollToShare = false;
+  let sync = null;
 
   async function load() {
     const api = window.pywebview && window.pywebview.api;
@@ -65,6 +73,7 @@
       const res = await api.get_photo_stats();
       cached = (res && res.success && res.stats) ? res.stats : null;
       folders = (res && Array.isArray(res.folders)) ? res.folders : [];
+      sync = (res && res.sync) || null;
     } catch (e) {
       console.warn('[stats] could not load stats:', e);
       cached = null;
@@ -222,6 +231,67 @@
     return wrap;
   }
 
+  /** Opt-in account sync: a switch when signed in, a sign-in hint otherwise. */
+  function syncStatus(st) {
+    if (!st || !st.enabled) return '';
+    if (st.pending > 0) return T.n(st.pending, '{n} folder waiting to sync', '{n} folders waiting to sync');
+    return T.n(st.synced, '{n} folder synced', '{n} folders synced');
+  }
+
+  function syncBlock(st) {
+    const wrap = h('div', 'stats-sync');
+    if (!st || !st.signed_in) {
+      wrap.append(h('p', 'k-row-hint', TEXT.syncSignIn));
+      return wrap;
+    }
+    const row = h('div', 'k-row');
+    const label = h('label', 'k-row-label', TEXT.syncLabel);
+    label.htmlFor = 'statsSyncSwitch';
+    label.append(h('span', 'k-row-hint', TEXT.syncHint));
+    const sw = h('input', 'k-switch');
+    sw.type = 'checkbox';
+    sw.id = 'statsSyncSwitch';
+    sw.checked = !!st.enabled;
+    sw.addEventListener('change', () => { void setSync(sw.checked); });
+    row.append(label, sw);
+    wrap.append(row);
+    const foot = h('div', 'stats-sync-foot');
+    foot.append(h('span', 'k-row-hint', syncStatus(st)));
+    if (st.synced > 0) {
+      const del = h('button', 'k-btn--sm k-btn--quiet', TEXT.syncDelete);
+      del.type = 'button';
+      del.addEventListener('click', () => { void deleteSynced(); });
+      foot.append(del);
+    }
+    wrap.append(foot);
+    return wrap;
+  }
+
+  async function setSync(enabled) {
+    const api = window.pywebview && window.pywebview.api;
+    if (!api || !api.set_stats_sync) return;
+    try {
+      const res = await api.set_stats_sync(enabled);
+      if (res && res.sync) sync = res.sync;
+    } catch (e) {
+      console.warn('[stats] could not change sync:', e);
+    }
+    await open();
+  }
+
+  async function deleteSynced() {
+    const api = window.pywebview && window.pywebview.api;
+    if (!api || !api.delete_synced_stats) return;
+    try {
+      const res = await api.delete_synced_stats();
+      showToast(res && res.success ? TEXT.syncDeleted : TEXT.syncFailed);
+    } catch (e) {
+      console.warn('[stats] could not delete synced stats:', e);
+      showToast(TEXT.syncFailed);
+    }
+    await open();
+  }
+
   function folderList() {
     const det = h('details', 'stats-folders');
     det.append(h('summary', '', `${TEXT.folders} (${fmt(folders.filter(f => !f.excluded).length)})`));
@@ -295,6 +365,7 @@
     section(pane, TEXT.found, tiles(found(s)));
     section(pane, TEXT.habits, tiles(habits(s)));
     if (s.bird_photos > 0) section(pane, TEXT.share, shareBlock(s));
+    section(pane, TEXT.syncTitle, syncBlock(sync));
     pane.append(folderList());
     if (scrollToShare) {
       scrollToShare = false;
@@ -508,5 +579,5 @@
     }
   }
 
-  window.KestrelStats = { load, open, culling, found, habits, overviewTiles, drawCard, milestoneCull, milestoneBlock, openAtShare, current: () => cached };
+  window.KestrelStats = { load, open, culling, found, habits, overviewTiles, drawCard, milestoneCull, milestoneBlock, openAtShare, syncStatus, current: () => cached };
 })();
