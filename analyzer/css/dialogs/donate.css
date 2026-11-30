@@ -19,7 +19,7 @@
   color: #f5d98b;
 }
 /* ── Donation prompt dialog ────────────────────────────────────
-   Outer sizing comes from .kdlg--sm on the parent <dialog>. */
+   Outer sizing comes from .kdlg--md on the parent <dialog>. */
 .donate-dlg {
   display: flex;
   flex-direction: column;
@@ -52,31 +52,43 @@
   height: auto;
 }
 .donate-main-btn:hover { filter: brightness(1.15); }
-.donate-dlg-close-btn {
-  font-size: var(--fs-sm);
-  background: transparent;
-  border: none;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 4px 8px;
-  transition: color .15s;
-}
-.donate-dlg-close-btn:hover { color: var(--text); background: transparent; border: none; }
-
-.donate-dlg p.donate-dlg-fineprint {
-  font-size: var(--fs-sm);
-  color: #607080;
-}
-.donate-dlg-btns #donateDlgFeedbackBtn {
+/* Close sits in the corner so the three actions read as one row. */
+.donate-dlg { position: relative; }
+.donate-dlg-x { position: absolute; top: 10px; right: 10px; }
+/* Sized to their labels; longer translations wrap onto a second row. */
+.donate-dlg-btns button {
+  flex: 1 1 auto;
   font-size: var(--fs-md);
-  padding: 13px 20px;
+  padding: 11px 14px;
   height: auto;
-}
-.donate-dlg-btns #donateDlgShareBtn {
-  font-size: var(--fs-md);
-  padding: 13px 20px;
-  height: auto;
+  white-space: nowrap;
 }
 .donate-dlg-btns #donateDlgShareBtn[hidden] { display: none; }
-/* The stats lead the milestone prompt; Support and Feedback follow. */
-.donate-dlg-btns #donateDlgShareBtn { order: -1; flex-basis: 100%; }
+
+/* Milestone stats: top species thumbnails, then culling numbers. */
+.donate-dlg-stats { width: 100%; }
+.donate-dlg-stats-inner { display: flex; flex-direction: column; gap: 18px; }
+.donate-dlg-stats[hidden] { display: none; }
+.donate-dlg-species { display: flex; gap: 10px; justify-content: center; }
+.donate-dlg-sp { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.donate-dlg-sp img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+.donate-dlg-sp-name { font-size: var(--fs-sm); color: var(--text); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.donate-dlg-sp-count { font-size: var(--fs-xs); color: var(--muted); }
+.donate-dlg-cull { display: flex; gap: 10px; }
+.donate-dlg-cull > div {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 8px;
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+.donate-dlg-cull-value { font-size: 20px; font-weight: 700; color: var(--brand); }
+.donate-dlg-cull-label { font-size: var(--fs-sm); color: var(--muted); }

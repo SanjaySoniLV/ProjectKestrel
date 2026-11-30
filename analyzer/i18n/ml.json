@@ -700,7 +700,6 @@
       "one": "അതിന്റെ {n} നിരസിച്ചത് _KESTREL_Rejects-ൽ ഉണ്ട്.",
       "other": "അതിന്റെ {n} നിരസിച്ചവ _KESTREL_Rejects-ൽ ഉണ്ട്."
     },
-    "I’m a student and birder building Kestrel on my own. It stays free, local and open source because the people who find it useful chip in. If it saved you time, please consider supporting me, or tell me what to improve.": "Kestrel ഞാൻ ഒറ്റയ്ക്ക് നിർമ്മിക്കുന്ന ഒരു വിദ്യാർത്ഥിയും പക്ഷിനിരീക്ഷകനുമാണ് ഞാൻ. ഇത് ഉപയോഗപ്രദമെന്ന് കണ്ടവർ സംഭാവന നൽകുന്നതുകൊണ്ട് ഇത് സൗജന്യവും പ്രാദേശികവും തുറന്ന ഉറവിടവുമായി തുടരുന്നു. ഇത് നിങ്ങളുടെ സമയം ലാഭിച്ചെങ്കിൽ എന്നെ പിന്തുണയ്ക്കുന്നത് പരിഗണിക്കുക, അല്ലെങ്കിൽ എന്ത് മെച്ചപ്പെടുത്തണമെന്ന് പറയുക.",
     "Job history": "ജോലി ചരിത്രം",
     "Job history unavailable in this build.": "ഈ ബിൽഡിൽ ജോലി ചരിത്രം ലഭ്യമല്ല.",
     "Job ID": "ജോബ് ID",
@@ -1128,7 +1127,6 @@
     "Private (only you)": "സ്വകാര്യം (നിങ്ങൾ മാത്രം)",
     "Progress so far is kept; running the upgrade again resumes where it stopped.": "ഇതുവരെയുള്ള പുരോഗതി നിലനിർത്തും; അപ്‌ഗ്രേഡ് വീണ്ടും പ്രവർത്തിപ്പിച്ചാൽ നിർത്തിയിടത്തുനിന്ന് തുടരും.",
     "Project Kestrel": "Project Kestrel",
-    "Project Kestrel is free & open-source. Every <a>contribution</a> helps keep it growing.": "Project Kestrel സൗജന്യവും തുറന്ന ഉറവിടവുമാണ്. ഓരോ <a>സംഭാവനയും</a> അത് വളരാൻ സഹായിക്കുന്നു.",
     "Project Kestrel uses machine learning to organize your bird photography — helping you review photos more efficiently, search through your library, and quickly find the ones you want to edit and share.<br><br>Click <b>Next</b> and we’ll auto-load some <b>sample bird photos</b> so you can see Kestrel in action.": "Project Kestrel നിങ്ങളുടെ പക്ഷി ഫോട്ടോഗ്രാഫി ക്രമീകരിക്കാൻ മെഷീൻ ലേണിങ് ഉപയോഗിക്കുന്നു — ഫോട്ടോകൾ കൂടുതൽ കാര്യക്ഷമമായി പരിശോധിക്കാനും ലൈബ്രറിയിൽ തിരയാനും എഡിറ്റ് ചെയ്ത് പങ്കിടാൻ ആഗ്രഹിക്കുന്നവ വേഗം കണ്ടെത്താനും സഹായിക്കുന്നു.<br><br>Kestrel പ്രവർത്തനത്തിൽ കാണാൻ <b>അടുത്തത്</b> ക്ലിക്ക് ചെയ്യുക; ഞങ്ങൾ ചില <b>സാമ്പിൾ പക്ഷി ഫോട്ടോകൾ</b> സ്വയം ലോഡ് ചെയ്യും.",
     "Project Kestrel v{number}": "Project Kestrel v{number}",
     "Proposed grouping": "നിർദ്ദേശിച്ച ഗ്രൂപ്പിംഗ്",
@@ -1350,7 +1348,6 @@
     "Send bug report": "ബഗ് റിപ്പോർട്ട് അയയ്ക്കുക",
     "Send crash reports": "ക്രാഷ് റിപ്പോർട്ടുകൾ അയയ്ക്കുക",
     "Send feedback": "ഫീഡ്ബാക്ക് അയയ്ക്കുക",
-    "Send Feedback": "ഫീഡ്ബാക്ക് അയയ്ക്കുക",
     "Send feedback, report a bug, or share a suggestion": "ഫീഡ്ബാക്ക് അയയ്ക്കുക, ബഗ് റിപ്പോർട്ട് ചെയ്യുക, അല്ലെങ്കിൽ ഒരു നിർദ്ദേശം പങ്കിടുക",
     "Send report": "റിപ്പോർട്ട് അയയ്ക്കുക",
     "Sending…": "അയയ്ക്കുന്നു…",
@@ -2209,7 +2206,6 @@
     "Removed from your stats": "നിങ്ങളുടെ സ്ഥിതിവിവരക്കണക്കിൽ നിന്ന് നീക്കം ചെയ്തു",
     "Save image": "ചിത്രം സംരക്ഷിക്കുക",
     "Saved {name}.": "{name} സംരക്ഷിച്ചു.",
-    "See your stats": "നിങ്ങളുടെ സ്ഥിതിവിവരക്കണക്കുകൾ കാണുക",
     "Share your stats": "നിങ്ങളുടെ സ്ഥിതിവിവരക്കണക്കുകൾ പങ്കിടുക",
     "Since Project Kestrel v{version}": "Project Kestrel v{version} മുതൽ",
     "Stats": "സ്ഥിതിവിവരക്കണക്കുകൾ",
@@ -2228,10 +2224,6 @@
     "photos": {
       "one": "ഫോട്ടോ",
       "other": "ഫോട്ടോകൾ"
-    },
-    "{birds} bird photos of {n} species so far. Your most photographed is the {top}.": {
-      "one": "ഇതുവരെ {n} ഇനത്തിലുള്ള {birds} പക്ഷി ഫോട്ടോകൾ. ഏറ്റവും കൂടുതൽ എടുത്തത് {top} ആണ്.",
-      "other": "ഇതുവരെ {n} ഇനങ്ങളിലുള്ള {birds} പക്ഷി ഫോട്ടോകൾ. ഏറ്റവും കൂടുതൽ എടുത്തത് {top} ആണ്."
     },
     "{hours} hours of analysis on your computer": "നിങ്ങളുടെ കമ്പ്യൂട്ടറിൽ {hours} മണിക്കൂർ വിശകലനം",
     "{n} photos, updated {date}": {

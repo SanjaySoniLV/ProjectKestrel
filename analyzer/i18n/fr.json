@@ -720,7 +720,6 @@
       "many": "Ses {n} photos rejetées sont dans _KESTREL_Rejects.",
       "other": "Ses {n} photos rejetées sont dans _KESTREL_Rejects."
     },
-    "I’m a student and birder building Kestrel on my own. It stays free, local and open source because the people who find it useful chip in. If it saved you time, please consider supporting me, or tell me what to improve.": "Je suis étudiant et ornithologue amateur, et je développe Kestrel seul. Il reste gratuit, local et open source grâce aux personnes qui le trouvent utile et qui contribuent. S’il vous a fait gagner du temps, pensez à me soutenir, ou dites-moi ce qu’il faut améliorer.",
     "Job history": "Historique des tâches",
     "Job history unavailable in this build.": "Historique des tâches indisponible dans cette version.",
     "Job ID": "ID de la tâche",
@@ -1160,7 +1159,6 @@
     "Private (only you)": "Privée (vous seul)",
     "Progress so far is kept; running the upgrade again resumes where it stopped.": "La progression est conservée ; relancer la mise à niveau reprend là où elle s’est arrêtée.",
     "Project Kestrel": "Project Kestrel",
-    "Project Kestrel is free & open-source. Every <a>contribution</a> helps keep it growing.": "Project Kestrel est gratuit et open source. Chaque <a>contribution</a> l’aide à grandir.",
     "Project Kestrel uses machine learning to organize your bird photography — helping you review photos more efficiently, search through your library, and quickly find the ones you want to edit and share.<br><br>Click <b>Next</b> and we’ll auto-load some <b>sample bird photos</b> so you can see Kestrel in action.": "Project Kestrel utilise l’apprentissage automatique pour organiser vos photos d’oiseaux — pour vous aider à examiner vos photos plus efficacement, à faire des recherches dans votre bibliothèque et à trouver rapidement celles que vous voulez retoucher et partager.<br><br>Cliquez sur <b>Suivant</b> et nous chargerons automatiquement quelques <b>photos d’oiseaux d’exemple</b> pour vous montrer Kestrel en action.",
     "Project Kestrel v{number}": "Project Kestrel v{number}",
     "Proposed grouping": "Regroupement proposé",
@@ -1393,7 +1391,6 @@
     "Send bug report": "Envoyer un rapport de bug",
     "Send crash reports": "Envoyer les rapports de plantage",
     "Send feedback": "Envoyer des commentaires",
-    "Send Feedback": "Envoyer des commentaires",
     "Send feedback, report a bug, or share a suggestion": "Envoyez des commentaires, signalez un bug ou partagez une suggestion",
     "Send report": "Envoyer le rapport",
     "Sending…": "Envoi…",
@@ -2317,7 +2314,6 @@
     "Removed from your stats": "Retiré de vos statistiques",
     "Save image": "Enregistrer l’image",
     "Saved {name}.": "{name} enregistré.",
-    "See your stats": "Voir vos statistiques",
     "Share your stats": "Partagez vos statistiques",
     "Since Project Kestrel v{version}": "Depuis Project Kestrel v{version}",
     "Stats": "Statistiques",
@@ -2336,10 +2332,6 @@
     "photos": {
       "one": "photo",
       "other": "photos"
-    },
-    "{birds} bird photos of {n} species so far. Your most photographed is the {top}.": {
-      "one": "{birds} photos d’oiseaux de {n} espèce jusqu’ici. Votre sujet le plus photographié : {top}.",
-      "other": "{birds} photos d’oiseaux de {n} espèces jusqu’ici. Votre sujet le plus photographié : {top}."
     },
     "{hours} hours of analysis on your computer": "{hours} heures d’analyse sur votre ordinateur",
     "{n} photos, updated {date}": {

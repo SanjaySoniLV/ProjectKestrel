@@ -332,20 +332,14 @@
 
     /** Heading + subline for the milestone prompt. Pure, so it can be tested
      *  outside the app. run is null at startup (there is no "this run").
-     *  With lifetime stats (photo-stats.js) the milestone counts bird photos
-     *  and the copy is about the photographer, not about Kestrel. */
+     *  With lifetime stats (photo-stats.js) the copy is about the photographer,
+     *  not about Kestrel. */
     function buildDonatePromptCopy(milestone, run, stats) {
-      const fmt = (n) => Number(n).toLocaleString();
+      const fmt = (n) => T.number(Number(n));
       const files = Number(run?.filesThisRun) || 0;
       if (stats && Number(stats.bird_photos) > 0) {
-        const heading = T('You’ve taken more than {count} photos!', { count: fmt(milestone) });
-        const first = (stats.top_by_photos || [])[0];
-        const subline = first
-          ? T.n(stats.species_count, '{birds} bird photos of {n} species so far. Your most photographed is the {top}.',
-            '{birds} bird photos of {n} species so far. Your most photographed is the {top}.',
-            { birds: fmt(stats.bird_photos), top: T.species(first.name) })
-          : '';
-        return { heading, subline };
+        // The stats block (KestrelStats.milestoneBlock) carries the rest.
+        return { heading: T('You’ve taken more than {count} photos!', { count: fmt(milestone) }), subline: '' };
       }
       if (files >= DONATE_RUN_COPY_MIN_FILES) {
         const scenes = Number(run.scenes) || 0;
@@ -400,8 +394,14 @@
       if (!dlg || document.querySelector('dialog[open]')) return false;
       const milestone = donateMilestoneFor(totalFiles);
       const copy = buildDonatePromptCopy(milestone, run, stats);
+      const hasStats = !!(stats && Number(stats.bird_photos) > 0 && window.KestrelStats);
       const shareBtn = document.getElementById('donateDlgShareBtn');
-      if (shareBtn) shareBtn.hidden = !(stats && Number(stats.bird_photos) > 0);
+      if (shareBtn) shareBtn.hidden = !hasStats;
+      const statsEl = document.getElementById('donateDlgStats');
+      if (statsEl) {
+        statsEl.replaceChildren(...(hasStats ? [window.KestrelStats.milestoneBlock(stats)] : []));
+        statsEl.hidden = !hasStats;
+      }
       const headingEl = document.getElementById('donateDlgHeading');
       const sublineEl = document.getElementById('donateDlgSubline');
       if (headingEl) headingEl.textContent = copy.heading;

@@ -59,7 +59,7 @@ const block = src.slice(start, end);
 function makeEnv(opts) {
   const calls = [];
   const els = {};
-  const el = (id) => (els[id] = els[id] || { id, textContent: '', hidden: false });
+  const el = (id) => (els[id] = els[id] || { id, textContent: '', hidden: false, replaceChildren() {} });
   const listeners = [];
   const dlg = el('donateDlg');
   dlg.open = false;
@@ -210,9 +210,10 @@ class TestPromptCopy:
         assert c["subline"] == ""
 
     def test_stats_copy_is_about_the_photographer(self, js_results):
+        # Top species and culling numbers follow in the stats block, not the subline.
         c = js_results["copy"]["stats"]
         assert c["heading"] == "You\u2019ve taken more than 50,000 photos!"
-        assert c["subline"] == "52,314 bird photos of 143 species so far. Your most photographed is the Song Sparrow."
+        assert c["subline"] == ""
 
     def test_stats_copy_without_species_has_no_subline(self, js_results):
         c = js_results["copy"]["stats_no_species"]
@@ -307,7 +308,8 @@ class TestFrontendWiring:
         html = _read("visualizer.html")
         assert 'id="donateDlgHeading"' in html
         assert 'id="donateDlgSubline"' in html
-        assert "consider supporting me" in html
+        assert 'id="donateDlgStats"' in html
+        assert "Kestrel is my passion project!" in html
 
 
 # ---------------------------------------------------------------------------

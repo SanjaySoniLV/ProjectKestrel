@@ -680,7 +680,6 @@
     "Its {n} rejects are in _KESTREL_Rejects.": {
       "other": "其 {n} 张淘汰的照片在 _KESTREL_Rejects 中。"
     },
-    "I’m a student and birder building Kestrel on my own. It stays free, local and open source because the people who find it useful chip in. If it saved you time, please consider supporting me, or tell me what to improve.": "我是一名学生和观鸟爱好者，独自开发 Kestrel。它之所以能保持免费、本地运行和开源，是因为觉得它有用的人们在支持它。如果它为你节省了时间，请考虑支持我，或者告诉我需要改进什么。",
     "Job history": "任务历史",
     "Job history unavailable in this build.": "此版本中无法查看任务历史。",
     "Job ID": "任务 ID",
@@ -1096,7 +1095,6 @@
     "Private (only you)": "私密（仅限自己）",
     "Progress so far is kept; running the upgrade again resumes where it stopped.": "目前的进度会保留；再次运行升级会从中断处继续。",
     "Project Kestrel": "Project Kestrel",
-    "Project Kestrel is free & open-source. Every <a>contribution</a> helps keep it growing.": "Project Kestrel 免费且开源。每一份<a>支持</a>都能帮助它继续成长。",
     "Project Kestrel uses machine learning to organize your bird photography — helping you review photos more efficiently, search through your library, and quickly find the ones you want to edit and share.<br><br>Click <b>Next</b> and we’ll auto-load some <b>sample bird photos</b> so you can see Kestrel in action.": "Project Kestrel 使用机器学习整理你的鸟类照片 — 帮助你更高效地审阅照片、搜索图库，并快速找到想要编辑和分享的照片。<br><br>点击<b>下一步</b>，我们会自动加载一些<b>鸟类示例照片</b>，让你看看 Kestrel 的实际效果。",
     "Project Kestrel v{number}": "Project Kestrel v{number}",
     "Proposed grouping": "建议的分组",
@@ -1307,7 +1305,6 @@
     "Send bug report": "发送错误报告",
     "Send crash reports": "发送崩溃报告",
     "Send feedback": "发送反馈",
-    "Send Feedback": "发送反馈",
     "Send feedback, report a bug, or share a suggestion": "发送反馈、报告错误或分享建议",
     "Send report": "发送报告",
     "Sending…": "正在发送…",
@@ -2101,7 +2098,6 @@
     "Removed from your stats": "已从统计中移除",
     "Save image": "保存图片",
     "Saved {name}.": "已保存 {name}。",
-    "See your stats": "查看统计",
     "Share your stats": "分享你的统计",
     "Since Project Kestrel v{version}": "自 Project Kestrel v{version} 起",
     "Stats": "统计",
@@ -2118,9 +2114,6 @@
     },
     "photos": {
       "other": "张照片"
-    },
-    "{birds} bird photos of {n} species so far. Your most photographed is the {top}.": {
-      "other": "目前已拍摄 {birds} 张鸟类照片，涵盖 {n} 个物种。你拍得最多的是{top}。"
     },
     "{hours} hours of analysis on your computer": "在你的电脑上完成了 {hours} 小时的分析",
     "{n} photos, updated {date}": {

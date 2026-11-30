@@ -389,6 +389,7 @@
       });
       document.getElementById('donateDlgShareBtn').addEventListener('click', function() {
         dlg.close();
+        if (window.KestrelStats) window.KestrelStats.openAtShare();
         setTimeout(function() { void showSettings('stats'); }, 150);
       });
       document.getElementById('donateDlgClose').addEventListener('click', function() {

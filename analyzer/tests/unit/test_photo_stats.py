@@ -218,3 +218,10 @@ def test_habits_and_overview_card_tiles():
     # Three tiles leave room for birds detected.
     assert [t['label'] for t in tiles] == ['Species', 'Birds detected', 'Rejected', 'Photos per burst']
     assert tiles[2]['value'] == '65%'
+
+
+def test_milestone_shows_kept_and_rejected_as_shares_and_favorites_as_a_count():
+    out = _js(f"S.milestoneCull({BASE}, accepted: 2000, rejected: 6500, favorites: 120, editor_opens: 40}})")
+    assert out == [{'key': 'accepted', 'label': 'Kept', 'value': '20%'},
+                   {'key': 'rejected', 'label': 'Rejected', 'value': '65%'},
+                   {'key': 'favorites', 'label': 'Favorites', 'value': '120'}]

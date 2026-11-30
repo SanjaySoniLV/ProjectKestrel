@@ -680,7 +680,6 @@
     "Its {n} rejects are in _KESTREL_Rejects.": {
       "other": "{n} penolakannya ada di _KESTREL_Rejects."
     },
-    "I’m a student and birder building Kestrel on my own. It stays free, local and open source because the people who find it useful chip in. If it saved you time, please consider supporting me, or tell me what to improve.": "Saya seorang mahasiswa dan pengamat burung yang membangun Kestrel sendirian. Aplikasi ini tetap gratis, lokal, dan terbuka karena orang-orang yang merasa terbantu ikut berkontribusi. Jika ini menghemat waktu Anda, pertimbangkan untuk mendukung saya, atau beri tahu apa yang perlu diperbaiki.",
     "Job history": "Riwayat tugas",
     "Job history unavailable in this build.": "Riwayat tugas tidak tersedia di build ini.",
     "Job ID": "ID Tugas",
@@ -1096,7 +1095,6 @@
     "Private (only you)": "Pribadi (hanya Anda)",
     "Progress so far is kept; running the upgrade again resumes where it stopped.": "Kemajuan sejauh ini tetap tersimpan; menjalankan peningkatan lagi akan dilanjutkan dari titik berhenti.",
     "Project Kestrel": "Project Kestrel",
-    "Project Kestrel is free & open-source. Every <a>contribution</a> helps keep it growing.": "Project Kestrel gratis dan bersumber terbuka. Setiap <a>kontribusi</a> membantu agar terus berkembang.",
     "Project Kestrel uses machine learning to organize your bird photography — helping you review photos more efficiently, search through your library, and quickly find the ones you want to edit and share.<br><br>Click <b>Next</b> and we’ll auto-load some <b>sample bird photos</b> so you can see Kestrel in action.": "Project Kestrel menggunakan machine learning untuk mengatur fotografi burung Anda — membantu Anda meninjau foto lebih efisien, mencari di pustaka Anda, dan dengan cepat menemukan foto yang ingin Anda sunting dan bagikan.<br><br>Klik <b>Berikutnya</b> dan kami akan memuat beberapa <b>foto burung contoh</b> secara otomatis agar Anda dapat melihat Kestrel beraksi.",
     "Project Kestrel v{number}": "Project Kestrel v{number}",
     "Proposed grouping": "Pengelompokan yang diusulkan",
@@ -1307,7 +1305,6 @@
     "Send bug report": "Kirim laporan bug",
     "Send crash reports": "Kirim laporan crash",
     "Send feedback": "Kirim masukan",
-    "Send Feedback": "Kirim Masukan",
     "Send feedback, report a bug, or share a suggestion": "Kirim masukan, laporkan bug, atau bagikan saran",
     "Send report": "Kirim laporan",
     "Sending…": "Mengirim…",
@@ -2101,7 +2098,6 @@
     "Removed from your stats": "Dihapus dari statistik Anda",
     "Save image": "Simpan gambar",
     "Saved {name}.": "Tersimpan {name}.",
-    "See your stats": "Lihat statistik Anda",
     "Share your stats": "Bagikan statistik Anda",
     "Since Project Kestrel v{version}": "Sejak Project Kestrel v{version}",
     "Stats": "Statistik",
@@ -2118,9 +2114,6 @@
     },
     "photos": {
       "other": "foto"
-    },
-    "{birds} bird photos of {n} species so far. Your most photographed is the {top}.": {
-      "other": "{birds} foto burung dari {n} spesies sejauh ini. Burung yang paling sering Anda foto adalah {top}."
     },
     "{hours} hours of analysis on your computer": "{hours} jam analisis di komputer Anda",
     "{n} photos, updated {date}": {

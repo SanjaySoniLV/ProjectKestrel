@@ -700,7 +700,6 @@
       "one": "इसकी {n} अस्वीकृत फ़ोटो _KESTREL_Rejects में है।",
       "other": "इसकी {n} अस्वीकृत फ़ोटो _KESTREL_Rejects में हैं।"
     },
-    "I’m a student and birder building Kestrel on my own. It stays free, local and open source because the people who find it useful chip in. If it saved you time, please consider supporting me, or tell me what to improve.": "मैं एक छात्र और बर्डर हूँ और Kestrel अकेले बना रहा हूँ। यह मुफ़्त, लोकल और ओपन सोर्स इसलिए है क्योंकि जिन्हें यह उपयोगी लगता है, वे सहयोग करते हैं। अगर इससे आपका समय बचा, तो कृपया मेरा समर्थन करने पर विचार करें, या बताएँ कि क्या सुधारूँ।",
     "Job history": "जॉब इतिहास",
     "Job history unavailable in this build.": "इस बिल्ड में जॉब इतिहास उपलब्ध नहीं है।",
     "Job ID": "जॉब ID",
@@ -1128,7 +1127,6 @@
     "Private (only you)": "निजी (केवल आप)",
     "Progress so far is kept; running the upgrade again resumes where it stopped.": "अब तक की प्रगति बनी रहती है; अपग्रेड फिर से चलाने पर वह वहीं से शुरू होता है जहाँ रुका था।",
     "Project Kestrel": "Project Kestrel",
-    "Project Kestrel is free & open-source. Every <a>contribution</a> helps keep it growing.": "Project Kestrel मुफ़्त और ओपन-सोर्स है। हर <a>योगदान</a> इसे आगे बढ़ाने में मदद करता है।",
     "Project Kestrel uses machine learning to organize your bird photography — helping you review photos more efficiently, search through your library, and quickly find the ones you want to edit and share.<br><br>Click <b>Next</b> and we’ll auto-load some <b>sample bird photos</b> so you can see Kestrel in action.": "Project Kestrel मशीन लर्निंग से आपकी पक्षी फ़ोटोग्राफ़ी को व्यवस्थित करता है — ताकि आप फ़ोटो की समीक्षा ज़्यादा कुशलता से कर सकें, अपनी लाइब्रेरी में खोज सकें, और जल्दी से वे फ़ोटो ढूँढ सकें जिन्हें आप एडिट और साझा करना चाहते हैं।<br><br><b>अगला</b> पर क्लिक करें और हम कुछ <b>नमूना पक्षी फ़ोटो</b> अपने-आप लोड कर देंगे ताकि आप Kestrel को काम करते देख सकें।",
     "Project Kestrel v{number}": "Project Kestrel v{number}",
     "Proposed grouping": "प्रस्तावित समूहन",
@@ -1350,7 +1348,6 @@
     "Send bug report": "बग रिपोर्ट भेजें",
     "Send crash reports": "क्रैश रिपोर्ट भेजें",
     "Send feedback": "फ़ीडबैक भेजें",
-    "Send Feedback": "फ़ीडबैक भेजें",
     "Send feedback, report a bug, or share a suggestion": "फ़ीडबैक भेजें, बग की रिपोर्ट करें, या कोई सुझाव दें",
     "Send report": "रिपोर्ट भेजें",
     "Sending…": "भेजा जा रहा है…",
@@ -2209,7 +2206,6 @@
     "Removed from your stats": "आँकड़ों से हटाया गया",
     "Save image": "तस्वीर सहेजें",
     "Saved {name}.": "{name} सहेजा गया।",
-    "See your stats": "अपने आँकड़े देखें",
     "Share your stats": "अपने आँकड़े साझा करें",
     "Since Project Kestrel v{version}": "Project Kestrel v{version} से",
     "Stats": "आँकड़े",
@@ -2228,10 +2224,6 @@
     "photos": {
       "one": "फ़ोटो",
       "other": "फ़ोटो"
-    },
-    "{birds} bird photos of {n} species so far. Your most photographed is the {top}.": {
-      "one": "अब तक {n} प्रजाति, {birds} पक्षी-फ़ोटो। सबसे ज़्यादा फ़ोटो: {top}।",
-      "other": "अब तक {n} प्रजातियों की {birds} पक्षी-फ़ोटो। सबसे ज़्यादा फ़ोटो: {top}।"
     },
     "{hours} hours of analysis on your computer": "आपके कंप्यूटर पर {hours} घंटे का विश्लेषण",
     "{n} photos, updated {date}": {

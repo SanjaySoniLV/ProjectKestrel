@@ -56,6 +56,7 @@
   let folders = [];
   let topMode = 'photos';
   let cardKind = 'overview';
+  let scrollToShare = false;
 
   async function load() {
     const api = window.pywebview && window.pywebview.api;
@@ -124,6 +125,14 @@
     return out.slice(0, 4);
   }
 
+  /** Culling numbers for the milestone prompt: kept and rejected as a share of
+   *  all photos, favorites as a count. At most three, editor opens left out. */
+  function milestoneCull(s) {
+    return culling(s).filter(t => t.key !== 'editor').map(t => (t.key === 'favorites'
+      ? { key: t.key, label: t.label, value: t.value }
+      : { key: t.key, label: t.label, value: T('{pct}%', { pct: pct(s[t.key], s.photos) }) }));
+  }
+
   // ── Pane ─────────────────────────────────────────────────────────────────
 
   const h = (tag, cls, text) => {
@@ -180,6 +189,36 @@
     head.append(h('span', 'stats-top-title', TEXT.topTitle), seg);
     wrap.append(head, list);
     draw();
+    return wrap;
+  }
+
+  /** Stats block for the milestone prompt: top 3 species, then culling numbers. */
+  function milestoneBlock(s) {
+    const wrap = h('div', 'donate-dlg-stats-inner');
+    const top = (s.top_by_photos || []).slice(0, 3);
+    if (top.length) {
+      const row = h('div', 'donate-dlg-species');
+      for (const sp of top) {
+        const cell = h('div', 'donate-dlg-sp');
+        const img = h('img');
+        img.alt = '';
+        if (sp.crop) img.src = sp.crop;
+        cell.append(img, h('span', 'donate-dlg-sp-name', T.species(sp.name)),
+          h('span', 'donate-dlg-sp-count', T.n(sp.count, '{n} photo', '{n} photos')));
+        row.append(cell);
+      }
+      wrap.append(row);
+    }
+    const cull = milestoneCull(s);
+    if (cull.length) {
+      const row = h('div', 'donate-dlg-cull');
+      for (const t of cull) {
+        const cell = h('div');
+        cell.append(h('span', 'donate-dlg-cull-value', t.value), h('span', 'donate-dlg-cull-label', t.label));
+        row.append(cell);
+      }
+      wrap.append(row);
+    }
     return wrap;
   }
 
@@ -245,14 +284,27 @@
       hero.append(h('span', 'stats-hero-sub', T('{hours} hours of analysis on your computer', { hours: T.number(Number(s.compute_hours)) })));
     }
     pane.append(hero);
+    // Species lead: they say more about the photographer than the counts below.
+    if ((s.top_by_photos || []).length) {
+      const sec = h('section', 'stats-section');
+      sec.append(topList(s));
+      pane.append(sec);
+    }
     const cull = culling(s);
     if (cull.length) section(pane, TEXT.culling, tiles(cull));
-    const foundSec = [tiles(found(s))];
-    if ((s.top_by_photos || []).length) foundSec.push(topList(s));
-    section(pane, TEXT.found, ...foundSec);
+    section(pane, TEXT.found, tiles(found(s)));
     section(pane, TEXT.habits, tiles(habits(s)));
     if (s.bird_photos > 0) section(pane, TEXT.share, shareBlock(s));
     pane.append(folderList());
+    if (scrollToShare) {
+      scrollToShare = false;
+      pane.querySelector('.stats-share')?.scrollIntoView({ block: 'center' });
+    }
+  }
+
+  /** Open the pane at the share cards (the milestone prompt's Share button). */
+  function openAtShare() {
+    scrollToShare = true;
   }
 
   async function open() {
@@ -375,26 +427,54 @@
     });
   }
 
+  /** Split a name into at most two lines that fit `maxW` at the current font. */
+  function _wrap2(ctx, text, maxW) {
+    if (ctx.measureText(text).width <= maxW) return [text];
+    const words = text.split(' ');
+    let best = null;
+    for (let i = 1; i < words.length; i++) {
+      const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+      const wid = Math.max(ctx.measureText(a).width, ctx.measureText(b).width);
+      if (!best || wid < best.wid) best = { lines: [a, b], wid };
+    }
+    return best ? best.lines.map(l => _fit(ctx, l, maxW)) : [_fit(ctx, text, maxW)];
+  }
+
+  /** Top 5 card: three photos on the first row, two centred below, each with
+   *  its name and photo count underneath, so the birds get most of the card.
+   *  Long names wrap onto a second line rather than shrinking. */
   function _drawTop(ctx, c, font, s, crops) {
-    const pad = 72;
+    const pad = 72, gap = 28;
     ctx.fillStyle = c('--text');
     _fitText(ctx, TEXT.cardTopTitle, pad, pad + 56, CARD_W - 2 * pad, 56, 700, font);
-    const row = 196, gap = 22;
-    let y = pad + 104;
-    (s.top_by_photos || []).forEach((sp, i) => {
-      ctx.fillStyle = c('--card');
-      ctx.beginPath(); ctx.roundRect(pad, y, CARD_W - 2 * pad, row, 28); ctx.fill();
-      if (crops[i]) _cover(ctx, crops[i], pad + 16, y + 16, row - 32, row - 32, 22);
-      const tx = pad + row + 12;
-      ctx.fillStyle = c('--brand');
-      ctx.font = `700 44px ${font}`;
-      ctx.fillText(`#${i + 1}`, tx, y + 76);
+    const w = (CARD_W - 2 * pad - 2 * gap) / 3;
+    const imgH = Math.round(w * 1.2);
+    const cellH = imgH + 150;
+    const top = (s.top_by_photos || []).slice(0, 5);
+    top.forEach((sp, i) => {
+      const row = i < 3 ? 0 : 1;
+      const inRow = row === 0 ? Math.min(3, top.length) : top.length - 3;
+      const col = row === 0 ? i : i - 3;
+      const left = (CARD_W - (inRow * w + (inRow - 1) * gap)) / 2;
+      const x = left + col * (w + gap);
+      const y = pad + 110 + row * (cellH + 24);
+      if (crops[i]) _cover(ctx, crops[i], x, y, w, imgH, 24);
+      else {
+        ctx.fillStyle = c('--card');
+        ctx.beginPath(); ctx.roundRect(x, y, w, imgH, 24); ctx.fill();
+      }
+      ctx.textAlign = 'center';
       ctx.fillStyle = c('--text');
-      _fitText(ctx, T.species(sp.name), tx + 86, y + 76, CARD_W - pad - tx - 110, 44, 700, font);
-      ctx.fillStyle = c('--text-2');
-      ctx.font = `500 36px ${font}`;
-      ctx.fillText(T.n(sp.count, '{n} photo', '{n} photos'), tx, y + 140);
-      y += row + gap;
+      ctx.font = `700 34px ${font}`;
+      let ty = y + imgH + 48;
+      for (const line of _wrap2(ctx, T.species(sp.name), w - 8)) {
+        ctx.fillText(line, x + w / 2, ty);
+        ty += 40;
+      }
+      ctx.fillStyle = c('--muted');
+      ctx.font = `500 28px ${font}`;
+      ctx.fillText(T.n(sp.count, '{n} photo', '{n} photos'), x + w / 2, ty + 2);
+      ctx.textAlign = 'left';
     });
   }
 
@@ -428,5 +508,5 @@
     }
   }
 
-  window.KestrelStats = { load, open, culling, found, habits, overviewTiles, drawCard, current: () => cached };
+  window.KestrelStats = { load, open, culling, found, habits, overviewTiles, drawCard, milestoneCull, milestoneBlock, openAtShare, current: () => cached };
 })();
