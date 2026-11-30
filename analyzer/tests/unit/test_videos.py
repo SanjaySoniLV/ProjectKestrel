@@ -219,3 +219,48 @@ def test_js_merges_videos_into_a_capture_time_grid():
     data = json.loads(res.stdout)
     assert data["out"] == ["v0", "s1", "s5", "v6", "s9", "v10", "vNaN"]
     assert data["dur"] == ["1:01", "1:02:05", ""]
+
+
+_THUMB = textwrap.dedent(
+    """
+    const fs = require('fs');
+    global.window = global;
+    const made = [];
+    const node = (tag) => {
+      const n = { tagName: tag, children: [], classList: { add() {}, toggle() {} }, dataset: {}, isConnected: true,
+        setAttribute() {}, addEventListener() {}, appendChild(c) { this.children.push(c); return c; },
+        append(...c) { this.children.push(...c); } };
+      made.push(n);
+      return n;
+    };
+    global.document = { getElementById: () => null, createElement: node, createTextNode: (t) => ({ t }) };
+    global.getSetting = (k, d) => d;
+    global.hasPywebviewApi = true;
+    global.pywebview = { api: { video_stream_url: async () => ({ success: true, url: '/media/tok' }) } };
+    global.KestrelIcon = { el: (n) => ({ icon: n }) };
+    global.KestrelFavorites = { COL: 'favorite', syncButton() {} };
+    const watched = [];
+    global.IntersectionObserver = class { constructor(cb) { this.cb = cb; } observe(t) { watched.push([this, t]); } unobserve() {} };
+    eval(fs.readFileSync(process.argv[1], 'utf8'));
+    const item = { key: 'r\\nclip.MP4', root: 'r', video: { filename: 'clip.MP4', playable: true, duration: 8 } };
+    window.KestrelVideos.buildCard(item);
+    (async () => {
+      for (const [obs, t] of watched) obs.cb([{ isIntersecting: true, target: t }]);
+      await new Promise(r => setTimeout(r, 10));
+      const vids = made.filter(n => n.tagName === 'video');
+      console.log(JSON.stringify({ tags: [...new Set(made.map(n => n.tagName))], src: vids.map(v => v.src), muted: vids.map(v => v.muted) }));
+    })();
+    """
+)
+
+
+@pytest.mark.skipif(_NODE is None, reason="no node runtime available")
+def test_card_thumbnail_is_the_paused_video_not_a_canvas_copy():
+    # A canvas copy of a GPU-decoded frame is black in WebView2, so the card
+    # shows the video element itself, paused near the start.
+    res = subprocess.run([_NODE, "-e", _THUMB, os.path.join(_ANALYZER_DIR, "js", "videos.js")],
+                         capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert res.returncode == 0, res.stderr
+    data = json.loads(res.stdout)
+    assert "canvas" not in data["tags"] and "img" not in data["tags"]
+    assert data["src"] == ["/media/tok#t=0.5"] and data["muted"] == [True]

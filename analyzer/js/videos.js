@@ -8,7 +8,7 @@
 //
 // The bridge lists each folder's videos (list_folder_videos) and issues a
 // local /media/<token> URL to play one (video_stream_url). Card thumbnails
-// are a frame grabbed in the page, since Kestrel has no video decoder of its
+// are the paused video element, since Kestrel has no video decoder of its
 // own.
 (function () {
   const TEXT = {
@@ -29,12 +29,9 @@
   };
   const SHOW_KEY = 'showVideos';
   const RESCAN_MS = 5 * 60 * 1000;
-  const POSTER_WIDTH = 480;
-  const POSTER_TIMEOUT_MS = 15000;
 
   const api = () => (typeof hasPywebviewApi !== 'undefined' && hasPywebviewApi ? window.pywebview?.api : null);
   const _byRoot = new Map(); // root -> { at, videos, pending }
-  const _posters = new Map(); // key -> Promise<blob url | null>
   const _streams = new Map(); // key -> Promise<url | null>
 
   function enabled() {
@@ -145,52 +142,39 @@
     return p;
   }
 
-  /** A blob URL of a frame near the start, or null when the format won't play here. */
-  function posterFor(item) {
-    if (!item.video.playable) return Promise.resolve(null);
-    if (_posters.has(item.key)) return _posters.get(item.key);
-    const p = streamUrl(item).then(url => (url ? grabFrame(url) : null));
-    _posters.set(item.key, p);
-    return p;
-  }
+  // Thumbnails are the video element itself, paused on a frame near the
+  // start (#t= media fragment), not a frame copied to a canvas: WebView2
+  // decodes camera H.264/HEVC on the GPU, and a canvas copy of a
+  // GPU-decoded frame comes back black.
+  const POSTER_AT_S = 0.5;
+  const _posterObserver = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        if (!en.isIntersecting) continue;
+        _posterObserver.unobserve(en.target);
+        en.target._loadPoster?.();
+      }
+    }, { rootMargin: '300px' })
+    : null;
 
-  function grabFrame(url) {
-    return new Promise((resolve) => {
-      const el = document.createElement('video');
-      el.muted = true;
-      el.preload = 'auto';
-      el.playsInline = true;
-      let done = false;
-      const finish = (val) => {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        el.removeAttribute('src');
-        el.load();
-        resolve(val);
-      };
-      const timer = setTimeout(() => finish(null), POSTER_TIMEOUT_MS);
-      el.addEventListener('loadedmetadata', () => {
-        el.currentTime = Math.min(0.5, (el.duration || 1) / 2);
-      });
-      el.addEventListener('seeked', () => {
-        const w = el.videoWidth, h = el.videoHeight;
-        if (!w || !h) { finish(null); return; }
-        const scale = Math.min(1, POSTER_WIDTH / w);
-        const c = document.createElement('canvas');
-        c.width = Math.round(w * scale);
-        c.height = Math.round(h * scale);
-        try {
-          c.getContext('2d').drawImage(el, 0, 0, c.width, c.height);
-          c.toBlob(b => finish(b ? URL.createObjectURL(b) : null), 'image/jpeg', 0.82);
-        } catch (e) {
-          console.warn('[videos] frame grab failed', e);
-          finish(null);
-        }
-      });
-      el.addEventListener('error', () => finish(null));
-      el.src = url;
-    });
+  function posterVideo(item) {
+    const v = document.createElement('video');
+    v.className = 'video-poster';
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = 'none';
+    v.disablePictureInPicture = true;
+    v.setAttribute('aria-hidden', 'true');
+    v.tabIndex = -1;
+    v.addEventListener('loadeddata', () => v.classList.add('ready'));
+    v._loadPoster = async () => {
+      const url = await streamUrl(item);
+      if (!url || !v.isConnected) return;
+      v.preload = 'metadata';
+      v.src = `${url}#t=${POSTER_AT_S}`;
+    };
+    if (_posterObserver) _posterObserver.observe(v); else void v._loadPoster();
+    return v;
   }
 
   // ── Cards ──
@@ -217,10 +201,7 @@
     const th = document.createElement('div');
     th.className = className;
     th.appendChild(KestrelIcon.el('video'));
-    const img = document.createElement('img');
-    img.alt = item.video.filename;
-    lazyLoadImg(img, () => posterFor(item));
-    th.appendChild(img);
+    if (item.video.playable) th.appendChild(posterVideo(item));
     const badge = document.createElement('span');
     badge.className = 'video-badge';
     badge.append(KestrelIcon.el('play'));
