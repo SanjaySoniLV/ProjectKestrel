@@ -412,6 +412,55 @@ def collect_folder_async(root: str, kestrel_dir: str, only_if_stale: bool = True
     return True
 
 
+_refresh_lock = threading.Lock()
+_refresh_running = False
+
+
+def stale_folders(store: dict) -> list[tuple[str, str]]:
+    """(root, .kestrel dir) of every counted folder whose database changed since
+    its last summary: an analysis that was still running, or a Cloud Compute
+    merge, when the folder was summarised. Folders that are offline are skipped."""
+    out = []
+    for entry in store.get('folders', {}).values():
+        if not isinstance(entry, dict) or entry.get('excluded') or not entry.get('path'):
+            continue
+        root = str(entry['path'])
+        kdir = os.path.join(root, '.kestrel')
+        if needs_refresh(root, kdir, store):
+            out.append((root, kdir))
+    return out
+
+
+def refresh_stale_async(skip=None, done=None) -> bool:
+    """Re-summarise stale folders in one background thread. ``skip(root)`` leaves
+    a folder that is being written right now; ``done(n)`` runs afterwards."""
+    global _refresh_running
+    with _refresh_lock:
+        if _refresh_running:
+            return False
+        _refresh_running = True
+
+    def _work():
+        global _refresh_running
+        n = 0
+        try:
+            for root, kdir in stale_folders(load_store()):
+                if skip is not None and skip(root):
+                    continue
+                if collect_folder(root, kdir) is not None:
+                    n += 1
+            if done is not None:
+                done(n)
+        except Exception as e:  # worker thread: stats must never break browsing
+            warn(f'[stats] refreshing stale folders failed: {e}')
+        finally:
+            with _refresh_lock:
+                _refresh_running = False
+
+    threading.Thread(target=_work, name='kestrel-photo-stats-refresh', daemon=True).start()
+    return True
+
+
 def set_folder_excluded(fid: str, excluded: bool) -> bool:
     """Remove a folder from the totals (or add it back). False if unknown."""
     with _STORE_LOCK:

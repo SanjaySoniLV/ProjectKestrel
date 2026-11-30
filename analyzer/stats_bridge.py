@@ -34,6 +34,7 @@ class StatsBridgeMixin:
             settings = load_persisted_settings()
             totals['processed'] = int(settings.get('kestrel_impact_total_files') or 0)
             totals['compute_hours'] = round(float(settings.get('kestrel_impact_total_seconds') or 0) / 3600, 1)
+            self._stats_refresh_stale()
             self._stats_sync_soon(store)
             return {'success': True, 'stats': totals, 'folders': photo_stats.folder_list(store),
                     'sync': self._stats_sync_status(store)}
@@ -105,6 +106,23 @@ class StatsBridgeMixin:
         except Exception as e:
             error(f'[API] delete_synced_stats error: {e}')
             return {'success': False, 'error': str(e)}
+
+    def _stats_refresh_stale(self) -> None:
+        """Bring folders whose database changed since their summary up to date.
+
+        A folder opened mid-analysis, or merged from Cloud Compute after it was
+        summarised, is caught here the next time stats load, without reopening it.
+        Folders the local queue is writing are left for the run's own summary.
+        """
+        try:
+            from queue_manager import _queue_manager
+
+            def _after(n: int) -> None:
+                if n:
+                    self._stats_sync_soon()
+            photo_stats.refresh_stale_async(skip=_queue_manager.has_running_writer, done=_after)
+        except Exception as e:  # stats must never break the pane
+            error(f'[API] stats refresh error: {e}')
 
     def _queue_stats_backfill(self, root_real: str, kestrel_dir: str) -> None:
         """Summarise a just-opened folder if its stats entry is missing or stale.

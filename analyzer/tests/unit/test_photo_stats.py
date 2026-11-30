@@ -346,3 +346,49 @@ def test_bridge_reports_sync_state_and_only_syncs_when_signed_in(tmp_path, monke
     res = br.set_stats_sync(True)
     assert res['success'] and res['sync']['enabled'] and res['sync']['signed_in']
     assert len(started) == 1
+
+
+def _rewrite_csv(kestrel_dir, rows):
+    with open(os.path.join(kestrel_dir, 'kestrel_database.csv'), 'w', newline='', encoding='utf-8') as f:
+        w = csv.DictWriter(f, fieldnames=FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+
+
+def _refresh(skip=None):
+    import threading
+    done = threading.Event()
+    counted = []
+    assert photo_stats.refresh_stale_async(skip=skip, done=lambda n: (counted.append(n), done.set()))
+    assert done.wait(10)
+    return counted[0]
+
+
+def test_a_folder_summarised_mid_analysis_is_caught_up_without_reopening(tmp_path):
+    # Opened while an analysis (or a Cloud Compute merge) had written 2 photos.
+    root, k = _folder(tmp_path / 'outing', ROWS[:2], crops=False)
+    photo_stats.collect_folder(root, k)
+    assert photo_stats.aggregate(photo_stats.load_store())['photos'] == 2
+    # The run finishes later, outside this app's queue.
+    _rewrite_csv(k, ROWS)
+    assert photo_stats.stale_folders(photo_stats.load_store()) == [(os.path.realpath(root), os.path.join(os.path.realpath(root), '.kestrel'))]
+    assert _refresh() == 1
+    store = photo_stats.load_store()
+    assert photo_stats.aggregate(store)['photos'] == 7
+    assert len(store['folders']) == 1 and photo_stats.stale_folders(store) == []
+
+
+def test_refresh_leaves_folders_being_written_and_removed_or_offline_ones(tmp_path):
+    import shutil
+    busy = _folder(tmp_path / 'busy', ROWS[:1], crops=False)
+    gone = _folder(tmp_path / 'gone', ROWS[:1], crops=False)
+    removed = _folder(tmp_path / 'removed', ROWS[:1], crops=False)
+    for f in (busy, gone, removed):
+        photo_stats.collect_folder(*f)
+        _rewrite_csv(f[1], ROWS)
+    store = photo_stats.load_store()
+    fid = photo_stats.folder_id(removed[0], removed[1], store)
+    photo_stats.set_folder_excluded(fid, True)
+    shutil.rmtree(gone[0])
+    assert [r for r, _ in photo_stats.stale_folders(photo_stats.load_store())] == [os.path.realpath(busy[0])]
+    assert _refresh(skip=lambda root: True) == 0
