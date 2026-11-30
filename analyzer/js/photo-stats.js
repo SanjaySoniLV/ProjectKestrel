@@ -71,7 +71,7 @@
     return cached;
   }
 
-  const fmt = (n) => Number(n || 0).toLocaleString();
+  const fmt = (n) => T.number(Number(n || 0));
   const pct = (part, whole) => (whole > 0 && part > 0 ? Math.max(1, Math.round((100 * part) / whole)) : 0);
   const year = (iso) => (/^\d{4}/.test(iso || '') ? iso.slice(0, 4) : '');
 
@@ -104,9 +104,9 @@
   }
 
   function habits(s) {
-    const out = [{ key: 'burst', label: TEXT.burst, value: Number(s.avg_burst || 0).toLocaleString() }];
+    const out = [{ key: 'burst', label: TEXT.burst, value: T.number(Number(s.avg_burst || 0)) }];
     if (s.avg_shoot > 0) out.push({ key: 'shoot', label: TEXT.shoot, value: fmt(s.avg_shoot) });
-    if (s.compute_hours > 0) out.push({ key: 'hours', label: TEXT.hours, value: Number(s.compute_hours).toLocaleString() });
+    if (s.compute_hours > 0) out.push({ key: 'hours', label: TEXT.hours, value: T.number(Number(s.compute_hours)) });
     if (year(s.first_taken)) out.push({ key: 'since', label: TEXT.since, value: year(s.first_taken) });
     return out;
   }
@@ -119,7 +119,7 @@
     if (rej) out.push({ label: TEXT.rejected, value: T('{pct}%', { pct: pct(s.rejected, s.photos) }) });
     const fav = cull.find(t => t.key === 'favorites');
     if (fav) out.push({ label: TEXT.favorites, value: fav.value });
-    out.push({ label: TEXT.burst, value: Number(s.avg_burst || 0).toLocaleString() });
+    out.push({ label: TEXT.burst, value: T.number(Number(s.avg_burst || 0)) });
     if (out.length < 4 && s.birds_detected > 0) out.splice(1, 0, { label: TEXT.birdsDetected, value: fmt(s.birds_detected) });
     return out.slice(0, 4);
   }
@@ -242,7 +242,7 @@
     hero.append(h('span', 'stats-hero-lead', TEXT.processedLead), h('span', 'stats-hero-num', fmt(s.processed || s.photos)),
       h('span', 'stats-hero-unit', T.n(s.processed || s.photos, 'photo', 'photos')));
     if (s.compute_hours > 0) {
-      hero.append(h('span', 'stats-hero-sub', T('{hours} hours of analysis on your computer', { hours: Number(s.compute_hours).toLocaleString() })));
+      hero.append(h('span', 'stats-hero-sub', T('{hours} hours of analysis on your computer', { hours: T.number(Number(s.compute_hours)) })));
     }
     pane.append(hero);
     const cull = culling(s);
