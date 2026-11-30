@@ -795,6 +795,7 @@
       <button data-i18n type="button" data-settings-section="previews">Previews</button>
       <button data-i18n type="button" data-settings-section="performance">Performance</button>
       <button data-i18n type="button" data-settings-section="privacy">Privacy</button>
+      <button data-i18n type="button" data-settings-section="stats">Stats</button>
     </nav>
     <div class="settings-body">
 
@@ -859,7 +860,7 @@
       </section>
 
       <section class="settings-pane hidden" data-settings-pane="keyboard" id="keysPane"></section>
-
+      <section class="settings-pane hidden" data-settings-pane="stats" id="statsPane"></section>
       <section class="settings-pane hidden" data-settings-pane="species">
         <h4 data-i18n class="settings-pane-title">Species</h4>
         <p data-i18n class="settings-pane-intro">Where you photograph birds, and how species names are shown.</p>
@@ -1673,11 +1674,11 @@
       <div class="donate-dlg-btns">
         <button data-i18n class="donate-main-btn" id="donateDlgGoBtn"><i class="k-icon k-icon--heart" aria-hidden="true"></i> Support Project Kestrel</button>
         <button data-i18n class="donate-feedback-btn primary" id="donateDlgFeedbackBtn"><i class="k-icon k-icon--message" aria-hidden="true"></i> Send Feedback</button>
+        <button data-i18n class="donate-share-btn" id="donateDlgShareBtn" hidden>Share your stats</button>
       </div>
       <button data-i18n id="donateDlgClose" class="donate-dlg-close-btn">Close</button>
     </div>
   </dialog>
-
   <!-- Version Update Toast Notification -->
   <div id="versionUpdateToast">
     <div class="vu-head">
@@ -1723,6 +1724,7 @@
   <script src="js/primary-subject.js"></script>
   <script src="js/favorites.js"></script>
   <script src="js/videos.js"></script>
+  <script src="js/photo-stats.js"></script>
   <script src="js/cull-logic.js"></script>
   <script src="js/cull-stage.js"></script>
   <script src="js/cull-flow.js"></script>
@@ -1746,9 +1748,7 @@
   <script src="js/culling.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/welcome.js"></script>
-
   <script src="js/module-check.js"></script>
-
   <!-- Scroll position indicator: shows current folder/time section while scrolling -->
   <div id="scrollPositionIndicator" aria-hidden="true"></div>
 

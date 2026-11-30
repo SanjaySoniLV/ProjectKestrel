@@ -413,3 +413,28 @@ dialog.kdlg.settings-dlg[open] {
 }
 .keys-conflict > span { flex: 1 1 200px; }
 .keys-foot { margin-top: var(--space-4); }
+
+/* Settings > Stats (js/photo-stats.js) */
+.stats-empty { color: var(--muted); font-size: var(--fs-md); margin: var(--space-4) 0; }
+.stats-hero { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; }
+.stats-hero-lead { color: var(--muted); font-size: var(--fs-base); flex-basis: 100%; }
+.stats-hero-num { font-size: 40px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stats-hero-unit { color: var(--text-2); font-size: var(--fs-lg); }
+.stats-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--space-2); }
+.stats-tile {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: var(--space-3); background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius-lg);
+}
+.stats-tile-value { color: var(--brand); font-size: var(--fs-2xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+.stats-tile-label { color: var(--muted); font-size: var(--fs-sm); }
+.stats-subtitle { margin: var(--space-5) 0 var(--space-2); font-size: var(--fs-base); font-weight: 600; }
+.stats-top { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.stats-top-item { display: flex; align-items: center; gap: var(--space-3); }
+.stats-top-crop { width: 40px; height: 40px; border-radius: var(--radius-pill); object-fit: cover; background: var(--chip); flex: none; }
+.stats-top-crop--none { visibility: hidden; }
+.stats-top-name { flex: 1; min-width: 0; color: var(--text); font-size: var(--fs-base); }
+.stats-top-count { color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.stats-share { display: flex; gap: var(--space-4); align-items: flex-start; margin-top: var(--space-5); flex-wrap: wrap; }
+.stats-card-preview { width: 216px; height: 270px; border-radius: var(--radius-lg); border: 1px solid var(--card-border); flex: none; }
+.stats-share-side { flex: 1 1 180px; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.stats-share-side .k-row-hint { margin: 0; color: var(--muted); font-size: var(--fs-sm); }

@@ -72,3 +72,9 @@
   padding: 13px 20px;
   height: auto;
 }
+.donate-dlg-btns #donateDlgShareBtn {
+  font-size: var(--fs-md);
+  padding: 13px 20px;
+  height: auto;
+}
+.donate-dlg-btns #donateDlgShareBtn[hidden] { display: none; }

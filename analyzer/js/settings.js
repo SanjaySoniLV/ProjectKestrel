@@ -300,7 +300,7 @@
       } catch (_) { }
     }
 
-    const SETTINGS_SECTIONS = ['general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy'];
+    const SETTINGS_SECTIONS = ['general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy', 'stats'];
 
     /** Show one Settings section (the nav on the left picks it). */
     function showSettingsSection(section) {
@@ -317,9 +317,10 @@
       });
       const body = dlg.querySelector('.settings-body');
       if (body) body.scrollTop = 0;
+      if (id === 'stats' && window.KestrelStats) void window.KestrelStats.open();
     }
 
-    /** Open Settings, optionally at one section ('general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy'). */
+    /** Open Settings, optionally at one section ('general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy', 'stats'). */
     async function showSettings(section = 'general') {
       showSettingsSection(typeof section === 'string' ? section : 'general');
       // Refresh local cache from persisted settings before rendering values.

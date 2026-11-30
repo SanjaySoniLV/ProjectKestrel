@@ -387,6 +387,10 @@
           document.getElementById('feedbackDlg').showModal();
         }, 150);
       });
+      document.getElementById('donateDlgShareBtn').addEventListener('click', function() {
+        dlg.close();
+        setTimeout(function() { void showSettings('stats'); }, 150);
+      });
       document.getElementById('donateDlgClose').addEventListener('click', function() {
         dlg.close();
       });

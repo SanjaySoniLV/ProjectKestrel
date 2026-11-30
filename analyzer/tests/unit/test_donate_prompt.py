@@ -98,6 +98,9 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
     no_scenes: pure.buildDonatePromptCopy(5000, { filesThisRun: 2400, scenes: 0 }),
     small_run: pure.buildDonatePromptCopy(1000, { filesThisRun: 49, scenes: 3 }),
     startup: pure.buildDonatePromptCopy(25000, null),
+    stats: pure.buildDonatePromptCopy(50000, { filesThisRun: 2400, scenes: 180 },
+      { bird_photos: 52314, species_count: 143, top_species: [{ name: 'Song Sparrow', scenes: 90 }] }),
+    stats_no_species: pure.buildDonatePromptCopy(1000, null, { bird_photos: 1200, species_count: 0, top_species: [] }),
   };
   out.milestones = [999, 1000, 4999, 5000, 250000, 300000, 350000, 999999, 1000000, 5000000].map((n) => pure.donateMilestoneFor(n));
   out.runs = {
@@ -204,6 +207,16 @@ class TestPromptCopy:
     def test_startup_has_lifetime_copy_only(self, js_results):
         c = js_results["copy"]["startup"]
         assert c["heading"] == "You\u2019ve organized over 25,000 photos with Kestrel!"
+        assert c["subline"] == ""
+
+    def test_stats_copy_is_about_the_photographer(self, js_results):
+        c = js_results["copy"]["stats"]
+        assert c["heading"] == "You\u2019ve taken more than 50,000 bird photos!"
+        assert c["subline"] == "That\u2019s 143 species so far, and your most photographed is the Song Sparrow."
+
+    def test_stats_copy_without_species_has_no_subline(self, js_results):
+        c = js_results["copy"]["stats_no_species"]
+        assert c["heading"] == "You\u2019ve taken more than 1,000 bird photos!"
         assert c["subline"] == ""
 
     def test_milestone_rounds_down(self, js_results):
