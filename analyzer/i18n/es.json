@@ -2289,6 +2289,64 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "No se pudieron abrir las favoritas en {editor}. Revisa el editor en Ajustes.",
     "Set Local Root in Settings to open originals.": "Define la raíz local en Ajustes para abrir los originales.",
     "View in scene": "Ver en la escena",
-    "Open the scene this photo belongs to": "Abrir la escena a la que pertenece esta foto"
+    "Open the scene this photo belongs to": "Abrir la escena a la que pertenece esta foto",
+    "Add back": "Volver a añadir",
+    "Animals detected": "Animales detectados",
+    "Bird photos": "Fotos de aves",
+    "Birds and wildlife": "Aves y fauna",
+    "Birds detected": "Aves detectadas",
+    "By photos": "Por fotos",
+    "By scenes": "Por escenas",
+    "Culling": "Criba",
+    "Folders in your stats": "Carpetas en tus estadísticas",
+    "Hours of analysis": "Horas de análisis",
+    "How you photograph": "Cómo fotografías",
+    "I’ve taken": "He hecho",
+    "Kept": "Conservadas",
+    "Kestrel has processed": "Kestrel ha procesado",
+    "Most photographed": "Las más fotografiadas",
+    "My top 5 species by photos": "Mis 5 especies más fotografiadas",
+    "Open or analyze a folder to see your stats here.": "Abre o analiza una carpeta para ver tus estadísticas aquí.",
+    "Opened in your editor": "Abiertas en tu editor",
+    "Overview": "Resumen",
+    "Photographing since": "Fotografías desde",
+    "Photos per burst": "Fotos por ráfaga",
+    "Photos per day out": "Fotos por día de salida",
+    "Rejected": "Rechazadas",
+    "Remove": "Quitar",
+    "Removed from your stats": "Quitada de tus estadísticas",
+    "Save image": "Guardar imagen",
+    "Saved {name}.": "Se ha guardado {name}.",
+    "See your stats": "Ver tus estadísticas",
+    "Share your stats": "Comparte tus estadísticas",
+    "Since Project Kestrel v{version}": "Desde Project Kestrel v{version}",
+    "Stats": "Estadísticas",
+    "Stats count every folder you have opened since Project Kestrel v{version}. Open an older folder once to add it.": "Las estadísticas cuentan cada carpeta que has abierto desde Project Kestrel v{version}. Abre una carpeta antigua una vez para añadirla.",
+    "The image could not be saved.": "No se ha podido guardar la imagen.",
+    "The picture shows your numbers and species only, never where your photos are. Bird thumbnails stay on this computer.": "La imagen solo muestra tus números y especies, nunca dónde están tus fotos. Las miniaturas de aves se quedan en este ordenador.",
+    "Top 5 species": "Top 5 especies",
+    "Wildlife photos": "Fotos de fauna",
+    "Your photography across every folder you have opened in Kestrel.": "Tu fotografía en todas las carpetas que has abierto en Kestrel.",
+    "Your top 5 species": "Tus 5 especies principales",
+    "You’ve taken more than {count} photos!": "¡Has hecho más de {count} fotos!",
+    "bird photos": {
+      "one": "foto de ave",
+      "other": "fotos de aves"
+    },
+    "photos": {
+      "one": "foto",
+      "other": "fotos"
+    },
+    "{birds} bird photos of {n} species so far. Your most photographed is the {top}.": {
+      "one": "{birds} fotos de aves de {n} especie hasta ahora. Tu especie más fotografiada: {top}.",
+      "other": "{birds} fotos de aves de {n} especies hasta ahora. Tu especie más fotografiada: {top}."
+    },
+    "{hours} hours of analysis on your computer": "{hours} horas de análisis en tu ordenador",
+    "{n} photos, updated {date}": {
+      "one": "{n} foto, actualizada {date}",
+      "other": "{n} fotos, actualizada {date}"
+    },
+    "{pct}%": "{pct} %",
+    "{pct}% of {total} photos": "{pct} % de {total} fotos"
   }
 }

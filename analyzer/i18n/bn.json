@@ -2181,6 +2181,64 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "{editor}-এ পছন্দের ছবি খোলা যায়নি। সেটিংসে এডিটর দেখুন।",
     "Set Local Root in Settings to open originals.": "মূল ছবি খুলতে সেটিংসে লোকাল রুট সেট করুন।",
     "View in scene": "দৃশ্যে দেখুন",
-    "Open the scene this photo belongs to": "এই ছবিটি যে দৃশ্যের অংশ, সেটি খুলুন"
+    "Open the scene this photo belongs to": "এই ছবিটি যে দৃশ্যের অংশ, সেটি খুলুন",
+    "Add back": "আবার যোগ করুন",
+    "Animals detected": "শনাক্ত প্রাণী",
+    "Bird photos": "পাখির ছবি",
+    "Birds and wildlife": "পাখি ও বন্যপ্রাণী",
+    "Birds detected": "শনাক্ত পাখি",
+    "By photos": "ছবি অনুযায়ী",
+    "By scenes": "দৃশ্য অনুযায়ী",
+    "Culling": "বাছাই",
+    "Folders in your stats": "পরিসংখ্যানের ফোল্ডার",
+    "Hours of analysis": "বিশ্লেষণের ঘণ্টা",
+    "How you photograph": "আপনি কীভাবে ছবি তোলেন",
+    "I’ve taken": "আমি তুলেছি",
+    "Kept": "রাখা",
+    "Kestrel has processed": "Kestrel প্রক্রিয়া করেছে",
+    "Most photographed": "সবচেয়ে বেশি তোলা",
+    "My top 5 species by photos": "ছবির হিসাবে আমার শীর্ষ 5 প্রজাতি",
+    "Open or analyze a folder to see your stats here.": "এখানে আপনার পরিসংখ্যান দেখতে একটি ফোল্ডার খুলুন বা বিশ্লেষণ করুন।",
+    "Opened in your editor": "আপনার সম্পাদকে খোলা",
+    "Overview": "সারসংক্ষেপ",
+    "Photographing since": "ছবি তোলা শুরু",
+    "Photos per burst": "প্রতি বার্স্টে ছবি",
+    "Photos per day out": "প্রতি শুটিং-দিনে গড় ছবি",
+    "Rejected": "বাদ দেওয়া",
+    "Remove": "সরান",
+    "Removed from your stats": "পরিসংখ্যান থেকে সরানো হয়েছে",
+    "Save image": "ছবি সংরক্ষণ করুন",
+    "Saved {name}.": "{name} সংরক্ষিত হয়েছে।",
+    "See your stats": "আপনার পরিসংখ্যান দেখুন",
+    "Share your stats": "আপনার পরিসংখ্যান শেয়ার করুন",
+    "Since Project Kestrel v{version}": "Project Kestrel v{version} থেকে",
+    "Stats": "পরিসংখ্যান",
+    "Stats count every folder you have opened since Project Kestrel v{version}. Open an older folder once to add it.": "Project Kestrel v{version} থেকে আপনার খোলা প্রতিটি ফোল্ডার পরিসংখ্যানে গোনা হয়। কোনো পুরোনো ফোল্ডার একবার খুললেই তা যোগ হবে।",
+    "The image could not be saved.": "ছবিটি সংরক্ষণ করা যায়নি।",
+    "The picture shows your numbers and species only, never where your photos are. Bird thumbnails stay on this computer.": "এই ছবিতে শুধু আপনার সংখ্যা ও প্রজাতি থাকে, আপনার ছবি কোথায় আছে তা কখনও নয়। পাখির থাম্বনেইল এই কম্পিউটারেই থাকে।",
+    "Top 5 species": "শীর্ষ 5 প্রজাতি",
+    "Wildlife photos": "বন্যপ্রাণীর ছবি",
+    "Your photography across every folder you have opened in Kestrel.": "Kestrel-এ খোলা প্রতিটি ফোল্ডারের আপনার ছবির হিসাব।",
+    "Your top 5 species": "আপনার শীর্ষ 5 প্রজাতি",
+    "You’ve taken more than {count} photos!": "আপনি {count}-এর বেশি ছবি তুলেছেন!",
+    "bird photos": {
+      "one": "পাখির ছবি",
+      "other": "পাখির ছবি"
+    },
+    "photos": {
+      "one": "ছবি",
+      "other": "ছবি"
+    },
+    "{birds} bird photos of {n} species so far. Your most photographed is the {top}.": {
+      "one": "এখন পর্যন্ত {n}টি প্রজাতির {birds}টি পাখির ছবি। সবচেয়ে বেশি তোলা প্রজাতি: {top}।",
+      "other": "এখন পর্যন্ত {n}টি প্রজাতির {birds}টি পাখির ছবি। সবচেয়ে বেশি তোলা প্রজাতি: {top}।"
+    },
+    "{hours} hours of analysis on your computer": "আপনার কম্পিউটারে {hours} ঘণ্টার বিশ্লেষণ",
+    "{n} photos, updated {date}": {
+      "one": "{n}টি ছবি, {date} তারিখে আপডেট",
+      "other": "{n}টি ছবি, {date} তারিখে আপডেট"
+    },
+    "{pct}%": "{pct}%",
+    "{pct}% of {total} photos": "{total}টি ছবির মধ্যে {pct}%"
   }
 }

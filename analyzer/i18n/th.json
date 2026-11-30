@@ -2073,6 +2073,60 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "เปิดรายการโปรดใน {editor} ไม่สำเร็จ โปรดตรวจสอบโปรแกรมแก้ไขในการตั้งค่า",
     "Set Local Root in Settings to open originals.": "ตั้งค่าตำแหน่งรากภายในเครื่องในการตั้งค่าเพื่อเปิดต้นฉบับ",
     "View in scene": "ดูในฉาก",
-    "Open the scene this photo belongs to": "เปิดฉากที่ภาพนี้อยู่"
+    "Open the scene this photo belongs to": "เปิดฉากที่ภาพนี้อยู่",
+    "Add back": "เพิ่มกลับ",
+    "Animals detected": "พบสัตว์",
+    "Bird photos": "ภาพนก",
+    "Birds and wildlife": "นกและสัตว์ป่า",
+    "Birds detected": "พบนก",
+    "By photos": "ตามจำนวนภาพ",
+    "By scenes": "ตามจำนวนฉาก",
+    "Culling": "การคัดภาพ",
+    "Folders in your stats": "โฟลเดอร์ในสถิติของคุณ",
+    "Hours of analysis": "ชั่วโมงการวิเคราะห์",
+    "How you photograph": "วิธีการถ่ายภาพของคุณ",
+    "I’ve taken": "ฉันถ่ายไปแล้ว",
+    "Kept": "เก็บไว้",
+    "Kestrel has processed": "Kestrel ประมวลผลไปแล้ว",
+    "Most photographed": "ถ่ายบ่อยที่สุด",
+    "My top 5 species by photos": "ชนิดนก 5 อันดับแรกของฉันตามจำนวนภาพ",
+    "Open or analyze a folder to see your stats here.": "เปิดหรือวิเคราะห์โฟลเดอร์เพื่อดูสถิติของคุณที่นี่",
+    "Opened in your editor": "เปิดในโปรแกรมแก้ไขของคุณแล้ว",
+    "Overview": "ภาพรวม",
+    "Photographing since": "ถ่ายภาพตั้งแต่ปี",
+    "Photos per burst": "ภาพต่อ burst",
+    "Photos per day out": "ภาพต่อวันที่ออกถ่าย",
+    "Rejected": "ปฏิเสธ",
+    "Remove": "ลบ",
+    "Removed from your stats": "นำออกจากสถิติของคุณแล้ว",
+    "Save image": "บันทึกรูปภาพ",
+    "Saved {name}.": "บันทึก {name} แล้ว",
+    "See your stats": "ดูสถิติของคุณ",
+    "Share your stats": "แชร์สถิติของคุณ",
+    "Since Project Kestrel v{version}": "ตั้งแต่ Project Kestrel v{version}",
+    "Stats": "สถิติ",
+    "Stats count every folder you have opened since Project Kestrel v{version}. Open an older folder once to add it.": "สถิติจะนับทุกโฟลเดอร์ที่คุณเปิดตั้งแต่ Project Kestrel v{version} เปิดโฟลเดอร์เก่าอีกครั้งหนึ่งครั้งเพื่อเพิ่มเข้าไป",
+    "The image could not be saved.": "ไม่สามารถบันทึกรูปภาพได้",
+    "The picture shows your numbers and species only, never where your photos are. Bird thumbnails stay on this computer.": "รูปภาพแสดงเฉพาะตัวเลขและชนิดนกของคุณ ไม่แสดงว่าภาพของคุณถ่ายที่ไหน ภาพขนาดย่อของนกจะอยู่ในคอมพิวเตอร์เครื่องนี้เท่านั้น",
+    "Top 5 species": "ชนิดนก 5 อันดับแรก",
+    "Wildlife photos": "ภาพสัตว์ป่า",
+    "Your photography across every folder you have opened in Kestrel.": "การถ่ายภาพของคุณในทุกโฟลเดอร์ที่เคยเปิดใน Kestrel",
+    "Your top 5 species": "ชนิดนก 5 อันดับแรกของคุณ",
+    "You’ve taken more than {count} photos!": "คุณถ่ายภาพไปมากกว่า {count} ภาพแล้ว!",
+    "bird photos": {
+      "other": "ภาพนก"
+    },
+    "photos": {
+      "other": "ภาพ"
+    },
+    "{birds} bird photos of {n} species so far. Your most photographed is the {top}.": {
+      "other": "ถ่ายภาพนกไปแล้ว {birds} ภาพ จาก {n} ชนิด จนถึงตอนนี้ ชนิดที่ถ่ายบ่อยที่สุดคือ {top}"
+    },
+    "{hours} hours of analysis on your computer": "{hours} ชั่วโมงของการวิเคราะห์บนคอมพิวเตอร์ของคุณ",
+    "{n} photos, updated {date}": {
+      "other": "{n} ภาพ อัปเดตเมื่อ {date}"
+    },
+    "{pct}%": "{pct}%",
+    "{pct}% of {total} photos": "{pct}% จาก {total} ภาพ"
   }
 }

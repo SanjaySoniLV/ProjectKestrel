@@ -2073,6 +2073,60 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "Tidak dapat membuka favorit di {editor}. Periksa editor di Pengaturan.",
     "Set Local Root in Settings to open originals.": "Atur Root Lokal di Pengaturan untuk membuka file asli.",
     "View in scene": "Lihat di adegan",
-    "Open the scene this photo belongs to": "Buka adegan tempat foto ini berada"
+    "Open the scene this photo belongs to": "Buka adegan tempat foto ini berada",
+    "Add back": "Tambahkan lagi",
+    "Animals detected": "Hewan terdeteksi",
+    "Bird photos": "Foto burung",
+    "Birds and wildlife": "Burung dan satwa liar",
+    "Birds detected": "Burung terdeteksi",
+    "By photos": "Menurut foto",
+    "By scenes": "Menurut adegan",
+    "Culling": "Seleksi",
+    "Folders in your stats": "Folder dalam statistik Anda",
+    "Hours of analysis": "Jam analisis",
+    "How you photograph": "Cara Anda memotret",
+    "I’ve taken": "Saya telah memotret",
+    "Kept": "Diterima",
+    "Kestrel has processed": "Kestrel telah memproses",
+    "Most photographed": "Paling sering difoto",
+    "My top 5 species by photos": "5 spesies teratas saya menurut foto",
+    "Open or analyze a folder to see your stats here.": "Buka atau analisis folder untuk melihat statistik Anda di sini.",
+    "Opened in your editor": "Dibuka di editor Anda",
+    "Overview": "Ringkasan",
+    "Photographing since": "Memotret sejak",
+    "Photos per burst": "Foto per burst",
+    "Photos per day out": "Foto per hari pemotretan",
+    "Rejected": "Ditolak",
+    "Remove": "Hapus",
+    "Removed from your stats": "Dihapus dari statistik Anda",
+    "Save image": "Simpan gambar",
+    "Saved {name}.": "Tersimpan {name}.",
+    "See your stats": "Lihat statistik Anda",
+    "Share your stats": "Bagikan statistik Anda",
+    "Since Project Kestrel v{version}": "Sejak Project Kestrel v{version}",
+    "Stats": "Statistik",
+    "Stats count every folder you have opened since Project Kestrel v{version}. Open an older folder once to add it.": "Statistik menghitung setiap folder yang pernah Anda buka sejak Project Kestrel v{version}. Buka folder lama sekali untuk menambahkannya.",
+    "The image could not be saved.": "Gambar tidak dapat disimpan.",
+    "The picture shows your numbers and species only, never where your photos are. Bird thumbnails stay on this computer.": "Gambar hanya menampilkan angka dan spesies Anda, tidak pernah lokasi foto Anda. Thumbnail burung tetap di komputer ini.",
+    "Top 5 species": "5 spesies teratas",
+    "Wildlife photos": "Foto satwa liar",
+    "Your photography across every folder you have opened in Kestrel.": "Fotografi Anda di setiap folder yang pernah Anda buka di Kestrel.",
+    "Your top 5 species": "5 spesies teratas Anda",
+    "You’ve taken more than {count} photos!": "Anda telah memotret lebih dari {count} foto!",
+    "bird photos": {
+      "other": "foto burung"
+    },
+    "photos": {
+      "other": "foto"
+    },
+    "{birds} bird photos of {n} species so far. Your most photographed is the {top}.": {
+      "other": "{birds} foto burung dari {n} spesies sejauh ini. Burung yang paling sering Anda foto adalah {top}."
+    },
+    "{hours} hours of analysis on your computer": "{hours} jam analisis di komputer Anda",
+    "{n} photos, updated {date}": {
+      "other": "{n} foto, diperbarui {date}"
+    },
+    "{pct}%": "{pct}%",
+    "{pct}% of {total} photos": "{pct}% dari {total} foto"
   }
 }

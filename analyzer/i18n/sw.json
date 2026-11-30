@@ -2181,6 +2181,64 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "Imeshindwa kufungua vipendwa kwenye {editor}. Angalia kihariri kwenye Mipangilio.",
     "Set Local Root in Settings to open originals.": "Weka Mzizi wa Ndani kwenye Mipangilio ili kufungua picha asili.",
     "View in scene": "Ona kwenye tukio",
-    "Open the scene this photo belongs to": "Fungua tukio ambalo picha hii ni sehemu yake"
+    "Open the scene this photo belongs to": "Fungua tukio ambalo picha hii ni sehemu yake",
+    "Add back": "Rudisha",
+    "Animals detected": "Wanyama waliogunduliwa",
+    "Bird photos": "Picha za ndege",
+    "Birds and wildlife": "Ndege na wanyamapori",
+    "Birds detected": "Ndege waliogunduliwa",
+    "By photos": "Kwa picha",
+    "By scenes": "Kwa matukio",
+    "Culling": "Kuchuja",
+    "Folders in your stats": "Folda katika takwimu zako",
+    "Hours of analysis": "Saa za uchambuzi",
+    "How you photograph": "Jinsi unavyopiga picha",
+    "I’ve taken": "Nimepiga",
+    "Kept": "Zimehifadhiwa",
+    "Kestrel has processed": "Kestrel imechakata",
+    "Most photographed": "Iliyopigwa picha zaidi",
+    "My top 5 species by photos": "Spishi 5 kuu nilizopiga picha zaidi",
+    "Open or analyze a folder to see your stats here.": "Fungua au chambua folda ili kuona takwimu zako hapa.",
+    "Opened in your editor": "Imefunguliwa kwenye kihariri chako",
+    "Overview": "Muhtasari",
+    "Photographing since": "Unapiga picha tangu",
+    "Photos per burst": "Picha kwa kila mfululizo",
+    "Photos per day out": "Picha kwa siku ya upigaji",
+    "Rejected": "Zilizokataliwa",
+    "Remove": "Ondoa",
+    "Removed from your stats": "Imeondolewa kwenye takwimu zako",
+    "Save image": "Hifadhi picha",
+    "Saved {name}.": "Imehifadhi {name}.",
+    "See your stats": "Tazama takwimu zako",
+    "Share your stats": "Shiriki takwimu zako",
+    "Since Project Kestrel v{version}": "Tangu Project Kestrel v{version}",
+    "Stats": "Takwimu",
+    "Stats count every folder you have opened since Project Kestrel v{version}. Open an older folder once to add it.": "Takwimu zinahesabu kila folda uliyofungua tangu Project Kestrel v{version}. Fungua folda ya zamani mara moja ili kuiongeza.",
+    "The image could not be saved.": "Picha haikuweza kuhifadhiwa.",
+    "The picture shows your numbers and species only, never where your photos are. Bird thumbnails stay on this computer.": "Picha inaonyesha takwimu zako na spishi pekee, si mahali picha zako zilipo. Picha ndogo za ndege zinabaki kwenye kompyuta hii.",
+    "Top 5 species": "Spishi 5 kuu",
+    "Wildlife photos": "Picha za wanyamapori",
+    "Your photography across every folder you have opened in Kestrel.": "Upigaji picha wako katika kila folda uliyowahi kufungua kwenye Kestrel.",
+    "Your top 5 species": "Spishi 5 kuu zako",
+    "You’ve taken more than {count} photos!": "Umepiga zaidi ya picha {count}!",
+    "bird photos": {
+      "one": "picha ya ndege",
+      "other": "picha za ndege"
+    },
+    "photos": {
+      "one": "picha",
+      "other": "picha"
+    },
+    "{birds} bird photos of {n} species so far. Your most photographed is the {top}.": {
+      "one": "Hadi sasa, una picha {birds} za ndege za spishi {n}. Ile unayopiga zaidi ni {top}.",
+      "other": "Hadi sasa, una picha {birds} za ndege za spishi {n}. Ile unayopiga zaidi ni {top}."
+    },
+    "{hours} hours of analysis on your computer": "saa {hours} za uchambuzi kwenye kompyuta yako",
+    "{n} photos, updated {date}": {
+      "one": "picha {n}, imesasishwa {date}",
+      "other": "picha {n}, imesasishwa {date}"
+    },
+    "{pct}%": "{pct}%",
+    "{pct}% of {total} photos": "{pct}% ya picha {total}"
   }
 }
