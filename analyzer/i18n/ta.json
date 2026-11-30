@@ -1728,7 +1728,7 @@
     "Use your perch storage more efficiently by culling the folder in Cull mode first.": "முதலில் தேர்வுப் பயன்முறையில் கோப்புறையைத் தேர்வு செய்வதன் மூலம் உங்கள் perch சேமிப்பகத்தை மேலும் திறம்படப் பயன்படுத்துங்கள்.",
     "Used when GPU analysis is on. Auto uses the GPU on Windows and the CPU on macOS, where the GPU can't run these models.": "GPU பகுப்பாய்வு இயக்கத்தில் இருக்கும்போது பயன்படுகிறது. தானியங்கி Windows இல் GPU ஐயும், macOS இல் CPU ஐயும் பயன்படுத்தும்; macOS இல் GPU இந்த மாதிரிகளை இயக்க முடியாது.",
     "Uses extra GPU software made for your graphics hardware to speed up analysis. Setup downloads it from Windows and tests Kestrel's models on this computer. If anything fails, Kestrel uses standard GPU acceleration.": "பகுப்பாய்வை வேகப்படுத்த உங்கள் கிராபிக்ஸ் வன்பொருளுக்காக உருவாக்கப்பட்ட கூடுதல் GPU மென்பொருளைப் பயன்படுத்துகிறது. அமைப்பு அதை Windows இலிருந்து பதிவிறக்கி, இந்தக் கணினியில் Kestrel இன் மாதிரிகளைச் சோதிக்கும். எதுவும் தோல்வியுற்றால், Kestrel நிலையான GPU முடுக்கத்தைப் பயன்படுத்தும்.",
-    "v(Arctic Tern (FP 3))": "v(ஆர்க்டிக் டெர்ன் (FP 3))",
+    "v(Arctic Tern (FP 3))": "v(Arctic Tern (FP 3))",
     "vendor acceleration": "உற்பத்தியாளர் முடுக்கம்",
     "Very lenient": "மிகவும் தளர்வானது",
     "Very strict": "மிகவும் கடுமையானது",
