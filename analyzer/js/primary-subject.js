@@ -78,7 +78,7 @@
       if (!b) return null;
       const unsure = b.margin < b.minMargin ? '?' : '';
       const focused = _psFocusHere(row) && _ps.focus.key === b.key;
-      return `${focused ? '◎ ' : ''}Bird ${b.bird}${unsure}`;
+      return (focused ? '◎ ' : '') + T('Bird {bird}', { bird: b.bird }) + unsure;
     }
 
     // Hint under the active box (static markup only, no data): how to focus on this bird.
@@ -86,9 +86,9 @@
       const b = _psBirdOf(row, idx);
       if (!b || (_currentScene?.images?.length || 0) < 2) return null;
       if (_psFocusHere(row) && _ps.focus.key === b.key) {
-        return '<span><kbd>F</kbd></span><span>Undo focus</span>';
+        return '<span><kbd>F</kbd></span><span data-i18n>Undo focus</span>';
       }
-      return '<span><kbd>Shift+Click</kbd> / <kbd>F</kbd></span><span>Focus scene on this bird</span>';
+      return '<span><kbd>Shift+Click</kbd> / <kbd>F</kbd></span><span data-i18n>Focus scene on this bird</span>';
     }
 
     async function _psRestore(f) {
@@ -106,14 +106,14 @@
       if (!scene || !row) return;
       await _psLoadLinks(_psRoot(row));
       const b = _psBirdOf(row, pos);
-      if (!b) { showToast('No bird links for this photo yet (needs an analysis version 3.0 folder)', 2600); return; }
+      if (!b) { showToast(T('No bird links for this photo yet (needs an analysis version 3.0 folder)'), 2600); return; }
       const sameAgain = _psFocusHere(row) && _ps.focus.key === b.key;
       if (_psFocusHere(row)) await _psRestore(_ps.focus);
       if (sameAgain) {
         _ps.focus = null;
         await _resortAndFocusSceneImage(row, true);
         await renderScenes();
-        showToast(`Focus on Bird ${b.bird} undone`, 1800);
+        showToast(T('Focus on Bird {bird} undone', { bird: b.bird }), 1800);
         return;
       }
       const f = { sceneId: String(scene.id), key: b.key, bird: b.bird, prev: new Map(), unsure: 0, missing: 0, found: 0 };
@@ -129,8 +129,10 @@
       _ps.focus = f;
       await _resortAndFocusSceneImage(row, true);
       await renderScenes();
-      showToast(`Focused on Bird ${b.bird}: primary crop in ${f.found} of ${scene.images.length} photos`
-        + (f.unsure ? ` (${f.unsure} unsure)` : '') + ' · F again to undo', 3500);
+      const vars = { bird: b.bird, found: f.found, total: scene.images.length, unsure: f.unsure };
+      showToast(f.unsure
+        ? T('Focused on Bird {bird}: primary crop in {found} of {total} photos ({unsure} unsure) · F again to undo', vars)
+        : T('Focused on Bird {bird}: primary crop in {found} of {total} photos · F again to undo', vars), 3500);
     }
 
     function psFocusActive() {
@@ -171,8 +173,8 @@
       if (hit && hit.margin >= hit.minMargin) return;
       const badge = document.createElement('div');
       badge.className = `ps-badge ${hit ? 'unsure' : 'missing'}`;
-      badge.textContent = hit ? `Bird ${hit.bird}?` : `no Bird ${_ps.focus.bird}`;
-      badge.title = hit ? 'Unsure match for the focused bird' : 'The focused bird was not found in this photo';
+      badge.textContent = hit ? T('Bird {bird}?', { bird: hit.bird }) : T('no Bird {bird}', { bird: _ps.focus.bird });
+      badge.title = hit ? T('Unsure match for the focused bird') : T('The focused bird was not found in this photo');
       if (!hit) card.classList.add('ps-missing');
       card.querySelector('.filmstrip-thumb')?.appendChild(badge);
     }
@@ -184,7 +186,7 @@
       if (cropBox && _psFocusHere(row) && !_psFindBird(row, _ps.focus.key)) {
         const note = document.createElement('div');
         note.className = 'ps-crop-note';
-        note.textContent = `Bird ${_ps.focus.bird} not found in this photo — showing its usual crop`;
+        note.textContent = T('Bird {bird} not found in this photo — showing its usual crop', { bird: _ps.focus.bird });
         cropBox.appendChild(note);
       }
       if (!_ps.showIds || !row) return;

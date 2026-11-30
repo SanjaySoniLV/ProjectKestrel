@@ -85,12 +85,12 @@
     }
 
     const RATING_PROFILE_HINTS = {
-      very_strict: 'Only the sharpest photos reach 4 or 5 stars.',
-      strict: 'A higher bar than Balanced for 4 and 5 stars.',
-      balanced: 'Balanced suits most photographers.',
-      lenient: 'A lower bar than Balanced for 4 and 5 stars.',
-      very_lenient: 'The lowest bar for 4 and 5 stars.',
-      custom: 'Set the quality each star needs yourself.',
+      very_strict: T('Only the sharpest photos reach 4 or 5 stars.'),
+      strict: T('A higher bar than Balanced for 4 and 5 stars.'),
+      balanced: T('Balanced suits most photographers.'),
+      lenient: T('A lower bar than Balanced for 4 and 5 stars.'),
+      very_lenient: T('The lowest bar for 4 and 5 stars.'),
+      custom: T('Set the quality each star needs yourself.'),
     };
 
     // Hint and ★1–★5 strip for the selected rating style. Each band's width is
@@ -112,7 +112,7 @@
         band.dataset.star = String(star);
         band.style.flex = String(Math.max(0.001, edges[star] - edges[star - 1]));
         band.textContent = star === 1 ? '★1' : `★${star} ≥ ${Number(edges[star - 1]).toFixed(2)}`;
-        band.title = `${star} star${star === 1 ? '' : 's'}: quality ${Number(edges[star - 1]).toFixed(2)} to ${Number(edges[star]).toFixed(2)}`;
+        band.title = T.n(star, '{n} star: quality {from} to {to}', '{n} stars: quality {from} to {to}', { from: Number(edges[star - 1]).toFixed(2), to: Number(edges[star]).toFixed(2) });
         strip.appendChild(band);
       }
     }
@@ -150,11 +150,11 @@
         btn.dataset.thresholdKey = key;
         btn.style.left = (t[key] * 100) + '%';
         btn.setAttribute('role', 'slider');
-        btn.setAttribute('aria-label', `Minimum quality score for ${star} stars`);
+        btn.setAttribute('aria-label', T('Minimum quality score for {star} stars', { star: star }));
         btn.setAttribute('aria-valuemin', '0');
         btn.setAttribute('aria-valuemax', '1');
         btn.setAttribute('aria-valuenow', t[key].toFixed(2));
-        btn.title = `★${star} starts at ${t[key].toFixed(2)}`;
+        btn.title = T('★{star} starts at {value}', { star: star, value: t[key].toFixed(2) });
         const label = document.createElement('span');
         label.textContent = '★' + star;
         btn.appendChild(label);
@@ -347,7 +347,7 @@
           const path = await window.pywebview.api.choose_application();
           if (path) customPath.value = path;
         } else {
-          showToast('Browse is only available in the desktop app', 3000);
+          showToast(T('Browse is only available in the desktop app'), 3000);
         }
       };
       document.getElementById('treeScanDepth').value = getSetting('treeScanDepth', 3);
@@ -373,7 +373,7 @@
       const lbl = document.getElementById('settingsAnalyticsLabel');
       cb.checked = optedIn === true;
       // The switch already shows on/off; only say so when nothing was chosen yet.
-      lbl.textContent = consentShown ? '' : 'You have not chosen yet.';
+      lbl.textContent = consentShown ? '' : T('You have not chosen yet.');
 
       // Crash reports default ON (opt-out).
       const crashCb = document.getElementById('settingsCrashReports');
@@ -424,6 +424,8 @@
         }
       }
 
+      if (window.KestrelLanguageSettings) await KestrelLanguageSettings.fill();
+
       // ── Species & Region section ─────────────────────────────────────────
       const showSciCb = document.getElementById('showScientificNames');
       if (showSciCb) showSciCb.checked = !!getSetting('show_scientific_names', false);
@@ -436,7 +438,7 @@
         const meta = _birdCatalogMeta || { regions: [], default_regions: ['NA'] };
         const selected = new Set(_getCurrentBirdRegions());
         if (!Array.isArray(meta.regions) || meta.regions.length === 0) {
-          regionsPicker.innerHTML = '<span class="k-row-hint">Region list unavailable. Kestrel uses North America.</span>';
+          regionsPicker.innerHTML = '<span class="k-row-hint" data-i18n>Region list unavailable. Kestrel uses North America.</span>';
         } else {
           regionsPicker.innerHTML = meta.regions.map(r => {
             const checked = selected.has(r.code) ? 'checked' : '';
@@ -519,6 +521,7 @@
         quality_feedback_mode: qualityFeedbackMode,
         bird_regions: finalRegions,
         show_scientific_names: showScientificNames,
+        ...(window.KestrelLanguageSettings ? KestrelLanguageSettings.read(existing) : {}),
         keybindings: window.KestrelKeyboardSettings ? KestrelKeyboardSettings.apply() : existing.keybindings,
       };
       _autoSaveEnabled = autoSaveEnabled;
@@ -533,6 +536,7 @@
         try { await window.pywebview.api.save_settings_data(settings); } catch (_) { }
       }
       document.getElementById('settingsDlg').close();
+      if (window.KestrelLanguageSettings) KestrelLanguageSettings.applyIfChanged(existing, settings);
       // If rating profile changed and folders are loaded, reapply immediately
       const thresholdsChanged =
         ratingProfile !== prevProfile ||
@@ -545,7 +549,7 @@
         try {
           if (dirty && typeof saveCsv === 'function') await saveCsv();
           if (typeof reloadCurrentFolders === 'function') await reloadCurrentFolders();
-          showToast(`Quality scorer: ${qualityModel === 'legacy' ? 'older sharpness model' : 'newer sharpness model'}`, 3000);
+          showToast(T('Quality scorer: {value}', { value: qualityModel === 'legacy' ? 'older sharpness model' : 'newer sharpness model' }), 3000);
         } catch (e) {
           console.warn('[quality_model] reload failed', e);
         }

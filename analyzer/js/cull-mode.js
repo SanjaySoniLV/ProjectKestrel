@@ -11,62 +11,62 @@
 // the rules.
 (function () {
   const TEXT = {
-    title: 'Cull mode',
-    tour: 'How it works',
-    passBadge: 'Pass {n} ▾',
-    passBadgeView: 'Pass {n} · read-only ▾',
-    passDoneAt: 'Pass {n} finished {time}',
-    scenesDone: '{d} of {t} scenes done',
-    bySpecies: 'By species',
-    byTime: 'By time',
-    allScenes: 'All scenes',
-    unconfirmed: 'Unconfirmed',
-    favorites: 'Favorites',
+    title: T('Cull mode'),
+    tour: T('How it works'),
+    passBadge: T('Pass {n} ▾'),
+    passBadgeView: T('Pass {n} · read-only ▾'),
+    passDoneAt: T('Pass {n} finished {time}'),
+    scenesDone: T('{d} of {t} scenes done'),
+    bySpecies: T('By species'),
+    byTime: T('By time'),
+    allScenes: T('All scenes'),
+    unconfirmed: T('Unconfirmed'),
+    favorites: T('Favorites'),
     favoritesSub: 'across the folder',
-    favoritesEmpty: 'Press F on any photo to add it here.',
-    startingPicks: 'Starting picks',
-    history: 'Culling history',
-    finish: 'Finish…',
-    exit: 'Exit',
-    full: 'Full image',
-    crop: 'Bird crop',
-    holdToZoom: 'Click and hold to zoom',
-    rawZoom: 'RAW Zoom',
-    exposure: 'Exposure Adjustment',
+    favoritesEmpty: T('Press F on any photo to add it here.'),
+    startingPicks: T('Starting picks'),
+    history: T('Culling history'),
+    finish: T('Finish…'),
+    exit: T('Exit'),
+    full: T('Full image'),
+    crop: T('Bird crop'),
+    holdToZoom: T('Click and hold to zoom'),
+    rawZoom: T('RAW Zoom'),
+    exposure: T('Exposure Adjustment'),
     clipped: 'clipped',
-    clippedTitle: 'Share of the uncorrected image with blown highlights. Click to show the clipping mask.',
-    sharpest: 'Sharpest first',
-    capture: 'Capture order',
-    accept: 'Accept',
-    reject: 'Reject',
-    acceptAll: 'Accept all',
-    rejectAll: 'Reject all',
-    favorite: 'Favorite',
-    savedAsYouGo: 'Saved as you go',
-    skip: 'Skip',
-    confirmNext: 'Confirm and next',
-    finishShort: 'Finish',
-    readOnlyFoot: 'Read-only: this pass is finished',
-    noBird: 'No bird found',
-    noBirdBody: "Kestrel didn't detect a bird here, so it has no Quality or stars. Your starting picks {rule} these; check it and decide.",
-    yours: 'Your decision',
-    confirmed: 'Confirmed',
-    suggestion: "Kestrel's suggestion",
-    inRejects: 'In Kestrel rejects',
-    birds: '{n} birds',
-    allConfirmed: 'Every scene is confirmed. Press Finish.',
-    readOnlyToast: 'Pass {n} is read-only. Go back to pass {cur} to change decisions.',
-    cutMoved: "Moved Kestrel's cut for this scene",
-    cutTitle: "Kestrel's cut. Drag to move it.",
-    everySceneDone: 'Every scene is confirmed. Finish when you are ready.',
-    noLinks: 'No bird links for this photo yet (needs an analysis version 3.0 folder)',
-    focusOn: 'Focused on Bird {bird} in {n} photos',
-    focusOff: 'Focus on Bird {bird} undone',
-    mainBird: 'Main bird set to {i} of {n}',
-    unknownSpecies: 'Unknown species',
+    clippedTitle: T('Share of the uncorrected image with blown highlights. Click to show the clipping mask.'),
+    sharpest: T('Sharpest first'),
+    capture: T('Capture order'),
+    accept: T('Accept'),
+    reject: T('Reject'),
+    acceptAll: T('Accept all'),
+    rejectAll: T('Reject all'),
+    favorite: T('Favorite'),
+    savedAsYouGo: T('Saved as you go'),
+    skip: T('Skip'),
+    confirmNext: T('Confirm and next'),
+    finishShort: T('Finish'),
+    readOnlyFoot: T('Read-only: this pass is finished'),
+    noBird: T('No bird found'),
+    noBirdBody: T('Kestrel didn\'t detect a bird here, so it has no Quality or stars. Your starting picks {rule} these; check it and decide.'),
+    yours: T('Your decision'),
+    confirmed: T('Confirmed'),
+    suggestion: T('Kestrel\'s suggestion'),
+    inRejects: T('In Kestrel rejects'),
+    birds: T('{n} birds'),
+    allConfirmed: T('Every scene is confirmed. Press Finish.'),
+    readOnlyToast: T('Pass {n} is read-only. Go back to pass {cur} to change decisions.'),
+    cutMoved: T('Moved Kestrel\'s cut for this scene'),
+    cutTitle: T('Kestrel\'s cut. Drag to move it.'),
+    everySceneDone: T('Every scene is confirmed. Finish when you are ready.'),
+    noLinks: T('No bird links for this photo yet (needs an analysis version 3.0 folder)'),
+    focusOn: T('Focused on Bird {bird} in {n} photos'),
+    focusOff: T('Focus on Bird {bird} undone'),
+    mainBird: T('Main bird set to {i} of {n}'),
+    unknownSpecies: T('Unknown species'),
     keys: {
-      photo: 'photo', firstLast: 'first / last', flip: 'accept / reject', fav: 'favorite',
-      prevScene: 'previous scene', all: 'whole scene', switchBird: 'switch bird', focus: 'focus bird',
+      photo: T('photo'), firstLast: T('first / last'), flip: T('accept / reject'), fav: T('favorite'),
+      prevScene: T('previous scene'), all: T('whole scene'), switchBird: T('switch bird'), focus: T('focus bird'),
     },
   };
   const fill = (s, p) => String(s).replace(/\{(\w+)\}/g, (_, k) => (p && k in p ? String(p[k]) : ''));
@@ -555,7 +555,7 @@
     el('.cm-fill').style.width = `${total ? (100 * (finished ? total : done)) / total : 0}%`;
     const c = counts(shownRows());
     const tally = el('.cm-tally');
-    tally.innerHTML = `<span class="cm-a">${c.a}</span> accepted · <span class="cm-r">${c.r}</span> rejected`
+    tally.innerHTML = T('<span class="cm-a">{a}</span> accepted · <span class="cm-r">{r}</span> rejected', { a: c.a, r: c.r })
       + (c.nb ? ` · <span class="cm-warn" title="${escapeHtml(TEXT.noBird)}">${KestrelIcon('warning')} ${c.nb}</span>` : '');
     el('[data-act="finish"]').disabled = !!v;
     el('[data-act="picks"]').disabled = !!v;
@@ -588,11 +588,11 @@
     row.dataset.scene = scene.id;
     const l1 = document.createElement('div');
     l1.className = 'cm-sc-l1';
-    l1.textContent = `${timeLabel(scene.time)} · ${scene.rows.length} photos`;
+    l1.textContent = `${timeLabel(scene.time)} · ${T.n(scene.rows.length, '{n} photo', '{n} photos')}`;
     if (showSpecies) {
       const sp = document.createElement('span');
       sp.className = 'cm-sc-sp';
-      sp.textContent = ` · ${scene.species}`;
+      sp.textContent = ` · ${T.species(scene.species)}`;
       l1.appendChild(sp);
     }
     const nb = scene.rows.filter(r => isNoBird(r) && !isFirm(r)).length;
@@ -641,7 +641,7 @@
         nm.textContent = sp;
         const sub = document.createElement('div');
         sub.className = 'cm-sp-sub';
-        sub.textContent = `${ss.length} scene${ss.length === 1 ? '' : 's'} · ${ss.reduce((a, s) => a + s.rows.length, 0)} photos`;
+        sub.textContent = T.n(ss.length, '{n} scene', '{n} scenes') + ' · ' + T.n(ss.reduce((a, s) => a + s.rows.length, 0), '{n} photo', '{n} photos');
         txt.append(nm, sub);
         const ct = document.createElement('span');
         ct.className = 'cm-sp-ct' + (d === ss.length ? ' is-done' : '');
@@ -685,9 +685,9 @@
       s.textContent = TEXT.favoritesSub;
     } else if (S.cur) {
       const same = S.scenes.filter(x => x.species === S.cur.species);
-      t.textContent = S.cur.species;
-      s.textContent = (S.group === 'species' ? `Scene ${same.indexOf(S.cur) + 1} of ${same.length} for this bird · ` : '')
-        + `${S.cur.rows.length} photos · ${timeLabel(S.cur.time)}`;
+      t.textContent = T.species(S.cur.species);
+      s.textContent = (S.group === 'species' ? T('Scene {i} of {n} for this bird', { i: same.indexOf(S.cur) + 1, n: same.length }) + ' · ' : '')
+        + `${T.n(S.cur.rows.length, '{n} photo', '{n} photos')} · ${timeLabel(S.cur.time)}`;
     }
     h.append(t, s);
   }
@@ -697,15 +697,16 @@
     el('[data-seg="thumb"]').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.thumb));
     S.el.querySelectorAll('[data-act="all"]').forEach((b) => { b.disabled = !!(viewPass() || S.favView || !S.cur); });
     const c = el('.cm-stripcount');
-    if (S.favView) { c.textContent = `${currentList().length} ${TEXT.favorites.toLowerCase()}`; return; }
+    if (S.favView) { c.textContent = T.n(currentList().length, '{n} favorite', '{n} favorites'); return; }
     if (!S.cur) { c.textContent = ''; return; }
     const list = currentList();
     const k = counts(list);
     const nb = list.filter(isNoBird).length;
-    c.innerHTML = `${list.length} photos · <span class="cm-a">${k.a} accepted</span> · <span class="cm-r">${k.r} rejected</span>`
-      + (nb ? ` · <span class="cm-warn">${KestrelIcon('warning')} ${nb} with no bird</span>` : '');
+    c.innerHTML = escapeHtml(T.n(list.length, '{n} photo', '{n} photos'))
+      + ` · <span class="cm-a">${escapeHtml(T('{n} accepted', { n: k.a }))}</span> · <span class="cm-r">${escapeHtml(T('{n} rejected', { n: k.r }))}</span>`
+      + (nb ? ` · <span class="cm-warn">${KestrelIcon('warning')} ${escapeHtml(T('{n} with no bird', { n: nb }))}</span>` : '');
     const hidden = viewPass() || !S.scope ? 0 : liveRows().filter(r => String(r.scene_count) === S.cur.id && !S.scope.has(r.filename)).length;
-    if (hidden) c.insertAdjacentText('beforeend', ` · ${hidden} rejected in pass ${S.session.current - 1}, hidden`);
+    if (hidden) c.insertAdjacentText('beforeend', ' · ' + T('{n} rejected in pass {pass}, hidden', { n: hidden, pass: S.session.current - 1 }));
   }
 
   function thumbPath(r) {
@@ -845,7 +846,8 @@
     }
     const q = document.createElement('span');
     q.className = 'cm-q';
-    q.textContent = `${isNoBird(r) ? '' : `Quality ${parseNumber(r.quality).toFixed(2)} · `}${list.indexOf(r) + 1} of ${list.length} · ${timeLabel(rowTime(r))}`;
+    q.textContent = (isNoBird(r) ? '' : T('Quality {q}', { q: parseNumber(r.quality).toFixed(2) }) + ' · ')
+      + T('{i} of {n}', { i: list.indexOf(r) + 1, n: list.length }) + ' · ' + timeLabel(rowTime(r));
     box.appendChild(q);
     if (!r.__moved) {
       const fav = document.createElement('button');
@@ -1098,12 +1100,12 @@
   }
 
   async function enter(rootPath) {
-    if (!window.pywebview?.api?.get_cull_session) { showToast('Cull mode needs the desktop app', 4000); return; }
+    if (!window.pywebview?.api?.get_cull_session) { showToast(T('Cull mode needs the desktop app'), 4000); return; }
     if (!rootPath) return;
     if (S.active) await exit();
     if (typeof closeSceneDialog === 'function' && document.getElementById('sceneDlg')?.open) closeSceneDialog();
     S.root = rootPath;
-    if (!liveRows().length) { showToast('No photos loaded for this folder', 3000); return; }
+    if (!liveRows().length) { showToast(T('No photos loaded for this folder'), 3000); return; }
     S.active = true;
     S.view = null; S.favView = false; S.filter = 'all'; S.notice = ''; S.cur = null; S.sel = null;
     S.order = getSetting('cull_mode_order', 'quality') === 'time' ? 'time' : 'quality';

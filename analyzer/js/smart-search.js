@@ -185,11 +185,11 @@
     /** "Species filter" / "Family filter" / … and the tag names a chip filters on. */
     function _smartChipDescribe(c) {
       const labels = (c.labels && c.labels.length) ? c.labels : [c.label];
-      if (c.kind === 'species') return { head: 'Species filter', name: c.label };
-      if (c.kind === 'family') return { head: 'Family filter', name: c.label };
-      if (c.kind === 'group') return { head: 'Species group filter', name: labels.join(', ') };
+      if (c.kind === 'species') return { head: T('Species filter'), name: c.label };
+      if (c.kind === 'family') return { head: T('Family filter'), name: c.label };
+      if (c.kind === 'group') return { head: T('Species group filter'), name: labels.join(', ') };
       const kindLabel = SMART_CHIP_KIND_LABEL[c.kind] || c.kind || 'tag';
-      return { head: `${kindLabel.charAt(0).toUpperCase()}${kindLabel.slice(1)} filter`, name: c.label || c.text };
+      return { head: T('{kind} filter', { kind: kindLabel.charAt(0).toUpperCase() + kindLabel.slice(1) }), name: c.label || c.text };
     }
 
     function _smartShowChipTip(pill, c) {
@@ -212,10 +212,10 @@
       head.appendChild(k);
       head.appendChild(document.createTextNode(d.name));
       if (c.scientific) line(c.scientific, 'smart-chip-tip-sci');
-      if (c.fuzzy) line(`Matched “${c.text}” despite a typo.`);
-      line(c.hits ? `${c.hits} photo${c.hits === 1 ? '' : 's'} in the open folders.` : 'No photos with this tag in the open folders.',
+      if (c.fuzzy) line(T('Matched “{text}” despite a typo.', { text: c.text }));
+      line(c.hits ? T.n(c.hits, '{n} photo in the open folders.', '{n} photos in the open folders.') : T('No photos with this tag in the open folders.'),
         c.hits ? 'smart-search-muted' : 'smart-chip-none');
-      line(`Click × to search “${c.text}” as plain text instead.`, 'smart-search-muted');
+      line(T('Click × to search “{text}” as plain text instead.', { text: c.text }), 'smart-search-muted');
       tip.classList.remove('hidden');
       const br = box.getBoundingClientRect();
       const pr = pill.getBoundingClientRect();
@@ -286,7 +286,7 @@
         const x = document.createElement('button');
         x.type = 'button';
         x.className = 'smart-pill-x';
-        x.setAttribute('aria-label', `Remove ${d.head.toLowerCase()} ${d.name}`);
+        x.setAttribute('aria-label', T('Remove {filter} {name}', { filter: d.head.toLowerCase(), name: d.name }));
         x.textContent = '×';
         x.addEventListener('mousedown', (ev) => ev.preventDefault()); // keep the input's focus
         x.addEventListener('click', (ev) => {
@@ -355,8 +355,8 @@
       const upgrading = _smartUpgradeRunning();
       idxBtn?.classList.toggle('hidden', upgrading || _smart.unavailable || upgradable.length === 0);
       if (idxBtn) {
-        idxBtn.textContent = upgradable.length > 1 ? `Upgrade ${upgradable.length} folders` : 'Upgrade folder';
-        idxBtn.title = 'Upgrade to analysis version 3.0 using the crops Kestrel already saved: new species IDs, the sharpness score and the smart-search index. No re-analysis, never changes your ratings, culls or tags. Runs on this computer only.';
+        idxBtn.textContent = upgradable.length > 1 ? T('Upgrade {count} folders', { count: upgradable.length }) : T('Upgrade folder');
+        idxBtn.title = T('Upgrade to analysis version 3.0 using the crops Kestrel already saved: new species IDs, the sharpness score and the smart-search index. No re-analysis, never changes your ratings, culls or tags. Runs on this computer only.');
       }
 
       // The status sits right-aligned inside the search box, so each message is short;
@@ -372,35 +372,35 @@
         return span;
       };
       const done = () => { bar.title = tips.join('\n'); };
-      if (_smart.unavailable) { add('Smart search unavailable', '', 'Smart search is not available in this build (model files missing).'); return done(); }
-      if (_smart.error) { add('Search failed', '', `Smart search failed: ${_smart.error}`); return done(); }
+      if (_smart.unavailable) { add(T('Smart search unavailable'), '', T('Smart search is not available in this build (model files missing).')); return done(); }
+      if (_smart.error) { add(T('Search failed'), '', T('Smart search failed: {error}', { error: _smart.error })); return done(); }
       const totalIndexed = _smart.needsIndex.reduce((a, n) => a + (n.indexed || 0), 0);
       const nothingIndexed = q && _smart.scores && _smart.scores.size === 0 && _smart.needsIndex.length > 0 && totalIndexed === 0;
       if (nothingIndexed && !_smart.chips.length) {
-        add('Not indexed for smart search', 'smart-search-warn', 'Describing a scene needs smart search, and these folders aren’t indexed for it yet (they were analysed before analysis version 3.0). Upgrading reads the crops Kestrel already saved — no re-analysis. Species and family names still filter normally.');
+        add(T('Not indexed for smart search'), 'smart-search-warn', T('Describing a scene needs smart search, and these folders aren’t indexed for it yet (they were analysed before analysis version 3.0). Upgrading reads the crops Kestrel already saved — no re-analysis. Species and family names still filter normally.'));
         return done();
       }
-      if (_smart.pending && !_smart.scores) { add('Searching…'); return done(); }
+      if (_smart.pending && !_smart.scores) { add(T('Searching…')); return done(); }
       if (q) {
-        const scenes = `${_smart.matchCount} scene${_smart.matchCount === 1 ? '' : 's'}`;
+        const scenes = T.n(_smart.matchCount, '{n} scene', '{n} scenes');
         const filters = _smartChipNames();
-        if (_smart.mode === 'filter' && filters) add(`${scenes}, by quality`, '', `${scenes} of ${filters}, sorted by quality`);
-        else if (_smart.semantic && filters) add(`${scenes} for “${_smart.semantic}”`, '', `${scenes} for “${_smart.semantic}”, filtered to ${filters}`);
-        else if (_smart.semantic) add(`${scenes} for “${_smart.semantic}”`);
+        if (_smart.mode === 'filter' && filters) add(T('{scenes}, by quality', { scenes: scenes }), '', T('{scenes} of {filters}, sorted by quality', { scenes: scenes, filters: filters }));
+        else if (_smart.semantic && filters) add(T('{scenes} for “{semantic}”', { scenes: scenes, semantic: _smart.semantic }), '', T('{scenes} for “{semantic}”, filtered to {filters}', { scenes: scenes, semantic: _smart.semantic, filters: filters }));
+        else if (_smart.semantic) add(T('{scenes} for “{semantic}”', { scenes: scenes, semantic: _smart.semantic }));
         else add(scenes);
       }
       if (_smart.needsIndex.length) {
         const missing = _smart.needsIndex.reduce((a, n) => a + Math.max(0, (n.total || 0) - (n.indexed || 0)), 0);
         if (missing > 0) {
-          const long = `${missing} photo${missing === 1 ? '' : 's'} need the analysis version 3 upgrade before smart search can see them`
-            + (upgrading ? ' (upgrading — see the analysis queue).' : '.');
-          add(upgrading ? ` · ${missing} upgrading` : ` · ${missing} not indexed`, 'smart-search-muted', long);
+          const long = T.n(missing, '{n} photo needs the analysis version 3 upgrade before smart search can see it', '{n} photos need the analysis version 3 upgrade before smart search can see them')
+            + (upgrading ? ' ' + T('(upgrading — see the analysis queue).') : '.');
+          add(upgrading ? ' ' + T('· {missing} upgrading', { missing: missing }) : ' ' + T('· {missing} not indexed', { missing: missing }), 'smart-search-muted', long);
         }
       }
       if (_smart.reanalyze.length) {
         const r = _smart.reanalyze[0];
         const who = `${_smartFolderName(r.root)}${_smart.reanalyze.length > 1 ? ` (+${_smart.reanalyze.length - 1})` : ''}`;
-        add(' · needs analyzing again', 'smart-search-muted', `${who}: ${r.reason || 'analyze this folder again to use smart search.'}`);
+        add(' ' + T('· needs analyzing again'), 'smart-search-muted', `${who}: ${r.reason || T('analyze this folder again to use smart search.')}`);
       }
       done();
     }
@@ -552,8 +552,8 @@
 
     /** Why an upgrade request was refused, as toast text. */
     function _smartUpgradeRefusal(res) {
-      if (res?.error === 'analysis_running') return 'this folder is being analyzed; upgrade it once analysis finishes.';
-      if (res?.error === 'reanalyze_required') return res.reason || 'analyze this folder again to use smart search.';
+      if (res?.error === 'analysis_running') return T('this folder is being analyzed; upgrade it once analysis finishes.');
+      if (res?.error === 'reanalyze_required') return res.reason || T('analyze this folder again to use smart search.');
       return String(res?.error || 'unknown error');
     }
 
@@ -586,8 +586,8 @@
           queued += 1;
           if (typeof window.queueTrackUpgradeJob === 'function') window.queueTrackUpgradeJob(r.job_id);
         } else if (!(quietSkips && (r?.error === 'current' || r?.error === 'not_analyzed'))) {
-          const why = r?.error === 'current' ? 'already on analysis version 3.0.' : _smartUpgradeRefusal(r);
-          showToast(`Couldn’t upgrade ${_smartFolderName(r?.path || '')}: ${why}`, 6000);
+          const why = r?.error === 'current' ? T('already on analysis version 3.0.') : _smartUpgradeRefusal(r);
+          showToast(T('Couldn’t upgrade {smartFolderName}: {why}', { smartFolderName: _smartFolderName(r?.path || ''), why: why }), 6000);
         }
       }
       return queued;
@@ -614,10 +614,10 @@
     function smartSearchOnUpgradeFinished(u) {
       try { window.invalidateFolderPipelineStatus?.(); } catch (_) { }
       const name = u?.name || _smartFolderName(u?.path || '');
-      if (u.status === 'error') showToast(`Upgrade of ${name} failed: ${u.error || 'unknown error'}`, 6000);
-      else if (u.status === 'stopped') showToast(`Upgrade of ${name} paused because analysis started. Try again when it finishes.`, 6000);
-      else if (u.status === 'cancelled') showToast(`Upgrade of ${name} stopped — run it again to resume.`, 5000);
-      else if (u.status === 'done') showToast(`Upgraded ${name} to analysis version 3.0 — species, quality and smart search are up to date.`, 5000);
+      if (u.status === 'error') showToast(T('Upgrade of {name} failed: {error}', { name: name, error: u.error || T('unknown error') }), 6000);
+      else if (u.status === 'stopped') showToast(T('Upgrade of {name} paused because analysis started. Try again when it finishes.', { name: name }), 6000);
+      else if (u.status === 'cancelled') showToast(T('Upgrade of {name} stopped — run it again to resume.', { name: name }), 5000);
+      else if (u.status === 'done') showToast(T('Upgraded {name} to analysis version 3.0 — species, quality and smart search are up to date.', { name: name }), 5000);
       if (u.status !== 'done' && u.status !== 'cancelled') { _smartUpdateUi(); return; }
       // The upgrade rewrote species / quality columns: reload what is open so
       // the grid shows them (and so a later save cannot write the old values back).
@@ -658,14 +658,14 @@
       if (box) {
         const lead = document.createElement('span');
         lead.className = 'smart-search-muted';
-        lead.textContent = 'Try:';
+        lead.textContent = T('Try:');
         box.appendChild(lead);
         for (const ex of SMART_SEARCH_EXAMPLES) {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'smart-example-link';
           b.textContent = ex;
-          b.title = `Search for “${ex}”`;
+          b.title = T('Search for “{ex}”', { ex: ex });
           b.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus, avoid blur race
           b.addEventListener('click', () => {
             input.value = ex;

@@ -35,10 +35,6 @@
         return i === -1 ? s : s.slice(i + 1);
     }
 
-    function _repairPlural(n, one, many) {
-        return `${n} ${n === 1 ? one : many}`;
-    }
-
     /**
      * Find a stored diff for a path, tolerating case differences.
      *
@@ -83,9 +79,9 @@
         const diff = _repairLookup(rootPath)?.diff;
         if (!diff || diff.scan_status !== 'ok' || !diff.has_drift) return '';
         const parts = [];
-        if (diff.missing?.length) parts.push(`${diff.missing.length} not found`);
-        if (diff.renamed?.length) parts.push(`${diff.renamed.length} renamed`);
-        if (diff.new?.length) parts.push(`${diff.new.length} unanalyzed`);
+        if (diff.missing?.length) parts.push(T('{count} not found', { count: diff.missing.length }));
+        if (diff.renamed?.length) parts.push(T('{count} renamed', { count: diff.renamed.length }));
+        if (diff.new?.length) parts.push(T('{count} unanalyzed', { count: diff.new.length }));
         return parts.join(' · ');
     }
 
@@ -138,8 +134,8 @@
             if (show) {
                 const summary = folderDriftSummary(root);
                 btn.title = summary
-                    ? `Kestrel data and photos no longer match: ${summary}`
-                    : 'Repair this folder’s Kestrel data';
+                    ? T('Kestrel data and photos no longer match: {summary}', { summary: summary })
+                    : T('Repair this folder’s Kestrel data');
             }
         });
 
@@ -203,7 +199,7 @@
         }
         if (names.length > shown.length) {
             const more = document.createElement('div');
-            more.textContent = `… and ${names.length - shown.length} more`;
+            more.textContent = T('… and {count} more', { count: names.length - shown.length });
             more.style.color = '#6a7d9c';
             list.appendChild(more);
         }
@@ -268,13 +264,10 @@
         // Anything other than a clean read means we do not know what is in this
         // folder, so we describe the problem and offer no actions at all.
         if (!diff || diff.scan_status !== 'ok') {
-            const box = _repairSection('Kestrel couldn’t read this folder');
+            const box = _repairSection(T('Kestrel couldn’t read this folder'));
             _repairText(box,
-                'The folder is there, but its contents could not be listed. That usually '
-                + 'means a drive or network share is disconnected or still reconnecting, or '
-                + 'that Kestrel’s permission to read the folder needs to be granted again.');
-            _repairText(box, 'No analysis data has been changed. Reconnect the drive or reopen '
-                + 'the folder, and Kestrel will check again.');
+                T('The folder is there, but its contents could not be listed. That usually means a drive or network share is disconnected or still reconnecting, or that Kestrel’s permission to read the folder needs to be granted again.'));
+            _repairText(box, T('No analysis data has been changed. Reconnect the drive or reopen the folder, and Kestrel will check again.'));
             if (diff?.scan_error) {
                 const detail = document.createElement('div');
                 detail.style.cssText = 'font-family:monospace;font-size:11px;color:#6a7d9c;margin-top:4px';
@@ -292,10 +285,8 @@
         if (diff.renamed?.length) {
             sections++;
             const box = _repairSection(
-                `${_repairPlural(diff.renamed.length, 'photo appears', 'photos appear')} to have been renamed`);
-            _repairText(box, 'Kestrel matched these by file size. Check the pairs below before '
-                + 'confirming — applying a wrong match would move a photo’s rating and '
-                + 'culling decision onto a different photo.');
+                T.n(diff.renamed.length, '{n} photo appears to have been renamed', '{n} photos appear to have been renamed'));
+            _repairText(box, T('Kestrel matched these by file size. Check the pairs below before confirming — applying a wrong match would move a photo’s rating and culling decision onto a different photo.'));
             const list = document.createElement('div');
             list.style.cssText = 'font-family:monospace;font-size:11px;max-height:140px;'
                 + 'overflow:auto;color:#8fa3c8;margin-top:2px';
@@ -306,10 +297,10 @@
             }
             box.appendChild(list);
             const actions = _repairActions(box);
-            _repairButton(actions, 'Update Kestrel Data', async () => {
+            _repairButton(actions, T('Update Kestrel Data'), async () => {
                 const res = await window.pywebview.api.repair_apply_renames(root, diff.renamed);
-                if (!res?.success) { showToast('Repair failed: ' + (res?.error || ''), 6000); return; }
-                await _repairAfterAction(root, `Updated ${_repairPlural(res.renamed, 'renamed photo', 'renamed photos')}.`);
+                if (!res?.success) { showToast(T('Repair failed: {error}', { error: res?.error || '' }), 6000); return; }
+                await _repairAfterAction(root, T.n(res.renamed, 'Updated {n} renamed photo.', 'Updated {n} renamed photos.'));
             }, { primary: true });
             body.appendChild(box);
         }
@@ -317,17 +308,16 @@
         // ---- Missing, with a located subfolder --------------------------------
         for (const hit of (diff.subfolder_hits || [])) {
             sections++;
-            const box = _repairSection(`Found in “${hit.name}”`);
+            const box = _repairSection(T('Found in “{name}”', { name: hit.name }));
             _repairText(box,
-                `${_repairPlural(hit.count, 'photo', 'photos')} Kestrel couldn’t find here `
-                + `appear to be in the “${hit.name}” subfolder.`);
+                T.n(hit.count, '{n} photo Kestrel couldn’t find here appears to be in the “{name}” subfolder.', '{n} photos Kestrel couldn’t find here appear to be in the “{name}” subfolder.', { name: hit.name }));
             _repairFileList(box, hit.filenames);
             const actions = _repairActions(box);
-            _repairButton(actions, `Move Analysis Data to “${hit.name}”`, async () => {
+            _repairButton(actions, T('Move Analysis Data to “{name}”', { name: hit.name }), async () => {
                 const res = await window.pywebview.api.repair_relocate(root, hit.path, hit.filenames);
-                if (!res?.success) { showToast('Move failed: ' + (res?.error || ''), 6000); return; }
+                if (!res?.success) { showToast(T('Move failed: {error}', { error: res?.error || '' }), 6000); return; }
                 await _repairAfterAction(root,
-                    `Moved analysis data for ${_repairPlural(res.moved, 'photo', 'photos')} to “${hit.name}”.`);
+                    T.n(res.moved, 'Moved analysis data for {n} photo to “{name}”.', 'Moved analysis data for {n} photos to “{name}”.', { name: hit.name }));
             }, { primary: true });
             body.appendChild(box);
         }
@@ -338,18 +328,16 @@
             const total = diff.db_rows || 0;
             const allGone = total > 0 && diff.missing.length >= total;
             const box = _repairSection(
-                `Kestrel couldn’t find ${_repairPlural(diff.missing.length, 'photo', 'photos')} on the disk`);
+                T.n(diff.missing.length, 'Kestrel couldn’t find {n} photo on the disk', 'Kestrel couldn’t find {n} photos on the disk'));
             if (allGone) {
                 // Every photo gone with nothing new in its place is far more
                 // often a folder the user emptied on purpose than a deletion
                 // they want Kestrel to act on, so lead with the cautious reading.
-                _repairText(box, 'Every photo this folder had analysis data for is gone. If you '
-                    + 'moved them somewhere else, point Kestrel at their new home rather than '
-                    + 'deleting the data — that keeps your ratings and culling decisions.');
+                _repairText(box, T('Every photo this folder had analysis data for is gone. If you moved them somewhere else, point Kestrel at their new home rather than deleting the data — that keeps your ratings and culling decisions.'));
             }
             _repairFileList(box, diff.missing);
             const actions = _repairActions(box);
-            _repairButton(actions, 'I moved them…', async () => {
+            _repairButton(actions, T('I moved them…'), async () => {
                 // choose_directory returns a list of paths (empty if cancelled).
                 const picked = await window.pywebview.api.choose_directory();
                 const dest = Array.isArray(picked) ? picked[0] : picked;
@@ -357,22 +345,22 @@
                 const res = await window.pywebview.api.repair_relocate(root, dest, diff.missing);
                 if (!res?.success) {
                     showToast(res?.reason === 'destination_has_kestrel'
-                        ? 'That folder already has Kestrel analysis data. Moving into an already-analyzed folder isn’t supported yet.'
-                        : 'Move failed: ' + (res?.error || ''), 7000);
+                        ? T('That folder already has Kestrel analysis data. Moving into an already-analyzed folder isn’t supported yet.')
+                        : T('Move failed: {error}', { error: res?.error || '' }), 7000);
                     return;
                 }
                 if (!res.moved) {
-                    showToast('None of those photos are in that folder.', 5000);
+                    showToast(T('None of those photos are in that folder.'), 5000);
                     return;
                 }
                 await _repairAfterAction(root,
-                    `Moved analysis data for ${_repairPlural(res.moved, 'photo', 'photos')}.`);
+                    T.n(res.moved, 'Moved analysis data for {n} photo.', 'Moved analysis data for {n} photos.'));
             }, { primary: true });
-            _repairButton(actions, 'I deleted them', async () => {
+            _repairButton(actions, T('I deleted them'), async () => {
                 const res = await window.pywebview.api.repair_forget_missing(root, diff.missing);
-                if (!res?.success) { showToast('Repair failed: ' + (res?.error || ''), 6000); return; }
+                if (!res?.success) { showToast(T('Repair failed: {error}', { error: res?.error || '' }), 6000); return; }
                 await _repairAfterAction(root,
-                    `Removed analysis data for ${_repairPlural(res.removed, 'photo', 'photos')}.`);
+                    T.n(res.removed, 'Removed analysis data for {n} photo.', 'Removed analysis data for {n} photos.'));
             }, { danger: true });
             body.appendChild(box);
         }
@@ -381,9 +369,8 @@
         if (diff.new?.length) {
             sections++;
             const box = _repairSection(
-                `${_repairPlural(diff.new.length, 'photo has', 'photos have')} not been analyzed`);
-            _repairText(box, 'These are in the folder but have no Kestrel analysis data yet. '
-                + 'Analyze the folder to include them — already-analyzed photos are skipped.');
+                T.n(diff.new.length, '{n} photo has not been analyzed', '{n} photos have not been analyzed'));
+            _repairText(box, T('These are in the folder but have no Kestrel analysis data yet. Analyze the folder to include them — already-analyzed photos are skipped.'));
             _repairFileList(box, diff.new);
             body.appendChild(box);
         }
@@ -391,18 +378,16 @@
         // ---- Rejected (interrupted cull) -------------------------------------
         if (diff.rejected?.length) {
             sections++;
-            const box = _repairSection('Rejected photos');
+            const box = _repairSection(T('Rejected photos'));
             _repairText(box,
-                `${_repairPlural(diff.rejected.length, 'photo is', 'photos are')} in the `
-                + '_KESTREL_Rejects folder but still has analysis data here. This normally '
-                + 'clears itself; it can linger if a culling move was interrupted.');
+                T.n(diff.rejected.length, '{n} photo is in the _KESTREL_Rejects folder but still has analysis data here. This normally clears itself; it can linger if a culling move was interrupted.', '{n} photos are in the _KESTREL_Rejects folder but still have analysis data here. This normally clears itself; it can linger if a culling move was interrupted.'));
             _repairFileList(box, diff.rejected);
             body.appendChild(box);
         }
 
         if (!sections) {
-            const box = _repairSection('Nothing to repair');
-            _repairText(box, 'This folder’s photos and Kestrel data are in sync.');
+            const box = _repairSection(T('Nothing to repair'));
+            _repairText(box, T('This folder’s photos and Kestrel data are in sync.'));
             body.appendChild(box);
         }
 

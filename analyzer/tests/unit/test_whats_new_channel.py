@@ -24,7 +24,7 @@ _HARNESS = r"""
 const vm = require('vm'), fs = require('fs');
 const [utilPath, path, channel] = process.argv.slice(1);
 const banner = { innerHTML: '', classList: { remove() {}, add() {} }, querySelector: () => null };
-const ctx = vm.createContext({
+const ctx = vm.createContext({ T: globalThis.T, 
   console,
   hasPywebviewApi: true,
   window: { pywebview: { api: {

@@ -249,7 +249,7 @@
         const s = document.createElement('span');
         s.className = 'star';
         s.textContent = '☆';
-        s.title = 'Click to set rating';
+        s.title = T('Click to set rating');
         // Click only — hover preview is handled by delegated listeners below
         s.addEventListener('click', (ev) => { ev.stopPropagation(); setRating(row, i, 'manual'); render(); });
         wrap.appendChild(s);
@@ -273,8 +273,11 @@
       const totalImages = sceneList.reduce((acc, s) => acc + s.imageCount, 0);
       const totalScenes = sceneList.length;
       const allScenes = new Set(rows.map(r => r.scene_count)).size;
-      const dirtyMark = dirty ? ' • unsaved changes' : '';
-      setStatus(`Showing ${totalScenes} scenes with ${totalImages} images${totalScenes < allScenes ? ` (filtered from ${allScenes})` : ''}${dirtyMark}`);
+      const counts = { scenes: T.number(totalScenes), images: T.number(totalImages), all: T.number(allScenes) };
+      const shown = totalScenes < allScenes
+        ? T('Showing {scenes} scenes with {images} images (filtered from {all})', counts)
+        : T('Showing {scenes} scenes with {images} images', counts);
+      setStatus(shown + (dirty ? ' ' + T('• unsaved changes') : ''));
     }
 
     // Render: Scenes — grouped by folder when multiple folders are loaded

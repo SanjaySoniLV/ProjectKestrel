@@ -67,7 +67,7 @@ function makeEnv(opts) {
   dlg.close = () => { dlg.open = false; listeners.forEach((f) => f()); };
   const state = { shown: (opts.shown || []).slice(), otherDialogOpen: !!opts.otherDialogOpen };
   const ctx = {
-    calls, els, state,
+    T: globalThis.T, calls, els, state,
     hasPywebviewApi: true,
     window: { pywebview: { api: { record_donate_event: (d) => calls.push(d) } } },
     _ensureSupportUrl: async () => 'u',

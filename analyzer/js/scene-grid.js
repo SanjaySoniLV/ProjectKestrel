@@ -35,18 +35,18 @@
       menu.className = 'folder-group-actions-menu';
 
       const items = [
-        { icon: 'folder-open', label: 'Open in File Explorer',
+        { icon: 'folder-open', label: T('Open in File Explorer'),
           run: () => window.pywebview.api.open_file_explorer(folderPath) },
-        { icon: 'file-text', label: 'Write Photo Metadata',
+        { icon: 'file-text', label: T('Write Photo Metadata'),
           run: () => writeMetadataForFolder(folderPath) },
-        { icon: 'gear', label: 'Folder settings…',
+        { icon: 'gear', label: T('Folder settings…'),
           run: () => openFolderSettingsDialog(folderPath) },
         ...(_isUpgradableTo3(pipelineStatus) ? [
-          { icon: 'sparkle', label: 'Upgrade to Analysis Version 3.0…',
+          { icon: 'sparkle', label: T('Upgrade to Analysis Version 3.0…'),
             run: () => upgradeFolderToV3(folderPath) },
         ] : []),
         { divider: true },
-        { icon: 'trash', label: 'Clear Kestrel Analysis Data', danger: true,
+        { icon: 'trash', label: T('Clear Kestrel Analysis Data'), danger: true,
           run: () => {
             const folderName = (folderPath || '').split(/[\\/]/).filter(Boolean).pop() || folderPath;
             clearKestrelDataForFolder(folderPath, folderName, refreshCallback);
@@ -83,11 +83,11 @@
       const up = st?.upgrade || {};
       const name = (folderPath || '').split(/[\\/]/).filter(Boolean).pop() || folderPath;
       if (up.status === 'current') {
-        showToast(`${name} is already on analysis version 3.0.`, 4000);
+        showToast(T('{name} is already on analysis version 3.0.', { name: name }), 4000);
         return;
       }
       if (up.status === 'reanalyze' || up.status === 'not_analyzed') {
-        showToast(`${name}: ${up.reason || 'analyze this folder again to use analysis version 3.0.'}`, 7000);
+        showToast(`${name}: ${up.reason || T('analyze this folder again to use analysis version 3.0.')}`, 7000);
         return;
       }
       const ok = await KestrelDialog.confirm('upgradeFolder', { name, skipped: '' });
@@ -119,8 +119,8 @@
     /** Header label for a folder's analysis pipeline ("Pipeline 2.0.4"). */
     function _pipelineVersionLabel(up) {
       if (!up || up.status === 'not_analyzed') return '';
-      if ((Number(up.pipeline_major) || 0) >= 3) return 'Analysis version 3.0';
-      return up.version ? `Analysis version ${up.version}` : 'Analysis version < 2.0';
+      if ((Number(up.pipeline_major) || 0) >= 3) return T('Analysis version 3.0');
+      return up.version ? T('Analysis version {version}', { version: up.version }) : T('Analysis version < 2.0');
     }
 
     /** Show/hide every header Upgrade button from its folder's status and the
@@ -133,7 +133,7 @@
         const fp = btn.dataset.folderPath;
         const queued = busy.has(String(fp).replace(/\\/g, '/'));
         btn.disabled = queued;
-        btn.innerHTML = queued ? `${KestrelIcon('hourglass')} In upgrade queue` : `${KestrelIcon('sparkle')} Upgrade to 3.0`;
+        btn.innerHTML = queued ? `${KestrelIcon('hourglass')} ${escapeHtml(T('In upgrade queue'))}` : `${KestrelIcon('sparkle')} ${escapeHtml(T('Upgrade to 3.0'))}`;
         btn.classList.toggle('hidden', !(queued || btn.dataset.upgradable === '1'));
       }
       syncUpgradeAllButton();
@@ -161,8 +161,8 @@
       const needReanalysis = statuses.filter(u => u?.status === 'reanalyze').length;
       if (!targets.length) {
         showToast(needReanalysis
-          ? `No loaded folder can be upgraded in place; ${needReanalysis} need${needReanalysis === 1 ? 's' : ''} to be analyzed again.`
-          : 'All loaded folders are already on analysis version 3.0.', 6000);
+          ? T.n(needReanalysis, 'No loaded folder can be upgraded in place; {n} needs to be analyzed again.', 'No loaded folder can be upgraded in place; {n} need to be analyzed again.')
+          : T('All loaded folders are already on analysis version 3.0.'), 6000);
         return;
       }
       const skipped = needReanalysis ? KestrelDialog.text('upgradeFoldersSkipped', { count: needReanalysis }) : '';
@@ -306,7 +306,7 @@
       if (n >= 2) {
         bar.classList.remove('hidden');
         const lbl = document.getElementById('selectActionLabel');
-        if (lbl) lbl.textContent = `${n} scene${n === 1 ? '' : 's'} selected`;
+        if (lbl) lbl.textContent = T.n(n, '{n} scene selected', '{n} scenes selected');
       } else {
         bar.classList.add('hidden');
       }
@@ -373,7 +373,7 @@
       if (typeof smartSearchOnInput === 'function') await smartSearchOnInput(); else await renderScenes();
       const card = sceneGrid.querySelector(`.card[data-scene-id="${CSS.escape(sid)}"]`);
       if (!card) {
-        showToast('That scene is hidden by the review-state filter.', 4000);
+        showToast(T('That scene is hidden by the review-state filter.'), 4000);
         return;
       }
       _lastSelectedIdx = _visibleSceneOrder.indexOf(sid);
@@ -470,7 +470,7 @@
         if (_finalizeSceneReview(id)) n += 1;
       }
       if (!n) return;
-      setStatus(`Confirmed species on ${n} scene${n === 1 ? '' : 's'}.`);
+      setStatus(T.n(n, 'Confirmed species on {n} scene.', 'Confirmed species on {n} scenes.'));
       renderScenes();
     }
 
@@ -479,8 +479,8 @@
       let photos = 0;
       for (const id of selectedSceneIds) photos += rejectUndecidedRows(getSceneRows(id));
       setStatus(photos
-        ? `Rejected ${photos} undecided photo${photos === 1 ? '' : 's'} in ${selectedSceneIds.size} scenes.`
-        : 'Every photo in the selected scenes already has a decision.');
+        ? T.n(photos, 'Rejected {n} undecided photo in {size} scenes.', 'Rejected {n} undecided photos in {size} scenes.', { size: selectedSceneIds.size })
+        : T('Every photo in the selected scenes already has a decision.'));
       if (photos) renderScenes();
     }
 
@@ -531,7 +531,7 @@
       }
       if (changed) {
         markDirty(rpForMerge);
-        setStatus(`Merged ${ids.length} scenes into #${targetCount}. ${changed} rows updated.`);
+        setStatus(T('Merged {count} scenes into #{targetCount}. {changed} rows updated.', { count: ids.length, targetCount: targetCount, changed: changed }));
       }
       selectedSceneIds.clear();
       _lastSelectedIdx = -1;

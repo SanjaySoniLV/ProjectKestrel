@@ -130,7 +130,7 @@ class TestDialogWiring(unittest.TestCase):
         self.assertRegex(self.html, r'id="regroupApplyBtn"[^>]*disabled')
 
     def test_module_self_check_lists_it(self):
-        self.assertIn("'scene-regroup.js',   'openRegroupDialog'", self.html)
+        self.assertIn("'scene-regroup.js',   'openRegroupDialog'", _read("js", "module-check.js"))
 
 
 class TestRegroupFrontend(unittest.TestCase):
@@ -236,9 +236,9 @@ class TestRegroupFrontend(unittest.TestCase):
         body = self.src.split("function _regroupBoundaryLabel", 1)[1].split(
             "\n    function ", 1)[0]
         self.assertIn("time gap", body)
-        self.assertIn("> ${_regroupFormatGap(d.threshold)} threshold", body)
+        self.assertIn("threshold: _regroupFormatGap(d.threshold)", body)
         self.assertIn("similarity", body)
-        self.assertIn("< ${Number(d.threshold).toFixed(2)} threshold", body)
+        self.assertIn("threshold: Number(d.threshold).toFixed(2)", body)
 
     def test_boundary_labels_only_appear_in_the_proposed_view(self):
         body = self.src.split("function _regroupRenderList", 1)[1].split(

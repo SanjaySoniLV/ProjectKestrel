@@ -21,9 +21,7 @@
     // out by name; add entries here if another vendor's codec starts showing
     // up in the wild.
     const RAW_WARN_MESSAGES = {
-      '.nef': 'Your Nikon .NEF RAW files are encoded using an unsupported '
-        + 'compression type and will lead to poor results. Consider changing '
-        + 'your compression type.',
+      '.nef': T('Your Nikon .NEF RAW files are encoded using an unsupported compression type and will lead to poor results. Consider changing your compression type.'),
     };
 
     // Suppressed for this session only (× button). Cleared on next launch.

@@ -52,7 +52,7 @@ const vm = require('vm');
 const [src, payload] = process.argv.slice(1);
 const { filter, favOnly, scenes, current, direction, startIndex, splitMode } = JSON.parse(payload);
 const opened = [], toasts = [];
-const ctx = vm.createContext({
+const ctx = vm.createContext({ T: globalThis.T, 
   console, JSON, Array, String, Math,
   scenes,
   _currentScene: scenes.find(s => s.id === current),

@@ -359,6 +359,40 @@ caller. All ML model loading is lazy and triggered by
   toggle the `.hidden` class.
 - Dialogs use the `.kdlg` system in `css/dialogs/kdlg.css`.
 
+### Translations
+
+- **Interface text.** The English text is the key. `analyzer/i18n/<code>.json`
+  maps it to the translation (`{"strings": {"Open folder": "Ordner öffnen"}}`;
+  a plural is `{"one": …, "few": …, "other": …}` following the
+  `Intl.PluralRules` categories). Anything a language lacks shows in English,
+  so changing English text never breaks the UI; it just needs translating again.
+- **Marking text.** In the HTML, `data-i18n` translates an element's own text
+  (or, with a value, uses that value as the key), and
+  `data-i18n-attr="title aria-label"` translates those attributes. A sentence
+  with inline elements (`<b>`, `<kbd>`, a link) is one key with
+  `data-i18n-rich`: the key is the inner HTML with bare tags
+  (`Press <kbd>Enter</kbd> to confirm`), and the translation may move the
+  tags but must keep the same ones. In JS, use `T()`, `T.n()` for counts and
+  `T.species()` for bird names; markup built in JS can use `data-i18n` too,
+  because a `MutationObserver` translates nodes added later.
+- **How the language is chosen.** `visualizer.py` puts the saved choice in the
+  start URL (`?lang=de&birds=same`, `ui_language.py`) because pywebview's
+  private-mode `localStorage` is empty at launch. `js/i18n.js` loads in `<head>`,
+  reads the language file synchronously and translates the page before it is
+  shown, so `T()` works at parse time and constant blocks can call it. Changing
+  the language in Settings reloads the page and reopens the open folders.
+- **Bird names.** `tools/build_bird_names_i18n.py` builds
+  `models/birds/names/<code>.json.gz` from the IOC Multiling list (27
+  languages). They are display-only and load from the bridge after startup.
+- **Checking.** `python tools/i18n_check.py --lang de` lists missing, unused
+  and broken strings; `--write-missing` adds the missing ones as `""` for a
+  translator. Adding a language is a new `<code>.json` plus one line in
+  `LANGUAGES` in `js/i18n.js`.
+- **Reports.** Feedback has an "A translation problem" type. It is sent as a
+  bug report whose description starts with the language and the screen the
+  user was on. Tests that run frontend modules under Node get `T` from
+  `tests/node_i18n_prelude.js`.
+
 ### Settings flow
 
 1. Backend persists `settings.json` at a platform-specific path
