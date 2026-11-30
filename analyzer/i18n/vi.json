@@ -2044,6 +2044,35 @@
     "✕ Cancel": "✕ Hủy",
     "✗ Error": "✗ Lỗi",
     "✗ Reject": "✗ Từ chối",
-    "✗ Upgrade failed": "✗ Nâng cấp thất bại"
+    "✗ Upgrade failed": "✗ Nâng cấp thất bại",
+    "Video": "Video",
+    "{n} videos": {
+      "other": "{n} video"
+    },
+    "Show videos": "Hiện video",
+    "Show the videos in your folders on the timeline. Kestrel only shows them and never changes them.": "Hiện video trong thư mục của bạn trên dòng thời gian. Kestrel chỉ hiển thị chúng và không bao giờ thay đổi chúng.",
+    "Previous video": "Video trước",
+    "Next video": "Video tiếp theo",
+    "This video format can’t play inside Kestrel.": "Định dạng video này không thể phát trong Kestrel.",
+    "Open in your video player": "Mở trong trình phát video của bạn",
+    "Could not open the video.": "Không mở được video.",
+    "Kestrel shows your videos but never changes, moves or tags them.": "Kestrel chỉ hiển thị video của bạn, không bao giờ thay đổi, di chuyển hay gắn thẻ chúng.",
+    "Ideas for how Kestrel should handle videos? Send feedback": "Có ý tưởng về cách Kestrel nên xử lý video? Gửi phản hồi",
+    "An idea for videos: ": "Một ý tưởng về video: ",
+    "Could not save the favorite. Check that Kestrel can write to this folder.": "Không lưu được mục yêu thích. Kiểm tra xem Kestrel có quyền ghi vào thư mục này không.",
+    "Show or hide favorites": "Hiện hoặc ẩn mục yêu thích",
+    "Open all in {editor}": "Mở tất cả trong {editor}",
+    "Open the originals of these favorites in {editor}": "Mở ảnh gốc của các mục yêu thích này trong {editor}",
+    "Opened {n} favorites in {editor}": {
+      "other": "Đã mở {n} mục yêu thích trong {editor}"
+    },
+    "Opened {n} favorites in {editor}. {skipped} could not be found.": {
+      "other": "Đã mở {n} mục yêu thích trong {editor}. {skipped} không tìm thấy."
+    },
+    "Opened the first {n} favorites in {editor}": "Đã mở {n} mục yêu thích đầu tiên trong {editor}",
+    "Could not open favorites in {editor}. Check the editor in Settings.": "Không mở được mục yêu thích trong {editor}. Kiểm tra trình chỉnh sửa trong Cài đặt.",
+    "Set Local Root in Settings to open originals.": "Đặt Thư mục gốc cục bộ trong Cài đặt để mở ảnh gốc.",
+    "View in scene": "Xem trong cảnh",
+    "Open the scene this photo belongs to": "Mở cảnh chứa ảnh này"
   }
 }

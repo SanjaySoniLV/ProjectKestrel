@@ -2254,6 +2254,41 @@
     "✕ Cancel": "✕ Annuler",
     "✗ Error": "✗ Erreur",
     "✗ Reject": "✗ Rejeter",
-    "✗ Upgrade failed": "✗ Échec de la mise à niveau"
+    "✗ Upgrade failed": "✗ Échec de la mise à niveau",
+    "Video": "Vidéo",
+    "{n} videos": {
+      "one": "{n} vidéo",
+      "many": "{n} vidéos",
+      "other": "{n} vidéos"
+    },
+    "Show videos": "Afficher les vidéos",
+    "Show the videos in your folders on the timeline. Kestrel only shows them and never changes them.": "Affiche les vidéos de vos dossiers dans la chronologie. Kestrel se contente de les afficher et ne les modifie jamais.",
+    "Previous video": "Vidéo précédente",
+    "Next video": "Vidéo suivante",
+    "This video format can’t play inside Kestrel.": "Ce format vidéo ne peut pas être lu dans Kestrel.",
+    "Open in your video player": "Ouvrir dans votre lecteur vidéo",
+    "Could not open the video.": "Impossible d’ouvrir la vidéo.",
+    "Kestrel shows your videos but never changes, moves or tags them.": "Kestrel affiche vos vidéos, mais ne les modifie, ne les déplace ni ne les étiquette jamais.",
+    "Ideas for how Kestrel should handle videos? Send feedback": "Des idées sur la façon dont Kestrel devrait gérer les vidéos ? Envoyer des commentaires",
+    "An idea for videos: ": "Une idée pour les vidéos : ",
+    "Could not save the favorite. Check that Kestrel can write to this folder.": "Impossible d’enregistrer le favori. Vérifiez que Kestrel peut écrire dans ce dossier.",
+    "Show or hide favorites": "Afficher ou masquer les favoris",
+    "Open all in {editor}": "Tout ouvrir dans {editor}",
+    "Open the originals of these favorites in {editor}": "Ouvrir les originaux de ces favoris dans {editor}",
+    "Opened {n} favorites in {editor}": {
+      "one": "{n} favori ouvert dans {editor}",
+      "many": "{n} favoris ouverts dans {editor}",
+      "other": "{n} favoris ouverts dans {editor}"
+    },
+    "Opened {n} favorites in {editor}. {skipped} could not be found.": {
+      "one": "{n} favori ouvert dans {editor}. Introuvables : {skipped}",
+      "many": "{n} favoris ouverts dans {editor}. Introuvables : {skipped}",
+      "other": "{n} favoris ouverts dans {editor}. Introuvables : {skipped}"
+    },
+    "Opened the first {n} favorites in {editor}": "Les {n} premiers favoris ouverts dans {editor}",
+    "Could not open favorites in {editor}. Check the editor in Settings.": "Impossible d’ouvrir les favoris dans {editor}. Vérifiez l’éditeur dans les Paramètres.",
+    "Set Local Root in Settings to open originals.": "Définissez la racine locale dans les Paramètres pour ouvrir les originaux.",
+    "View in scene": "Voir dans la scène",
+    "Open the scene this photo belongs to": "Ouvrir la scène à laquelle appartient cette photo"
   }
 }

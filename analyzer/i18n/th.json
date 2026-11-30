@@ -2044,6 +2044,35 @@
     "✕ Cancel": "✕ ยกเลิก",
     "✗ Error": "✗ ข้อผิดพลาด",
     "✗ Reject": "✗ ปฏิเสธ",
-    "✗ Upgrade failed": "✗ การอัปเกรดไม่สำเร็จ"
+    "✗ Upgrade failed": "✗ การอัปเกรดไม่สำเร็จ",
+    "Video": "วิดีโอ",
+    "{n} videos": {
+      "other": "{n} วิดีโอ"
+    },
+    "Show videos": "แสดงวิดีโอ",
+    "Show the videos in your folders on the timeline. Kestrel only shows them and never changes them.": "แสดงวิดีโอในโฟลเดอร์ของคุณบนไทม์ไลน์ Kestrel เพียงแสดงวิดีโอเท่านั้นและไม่เปลี่ยนแปลงวิดีโอเลย",
+    "Previous video": "วิดีโอก่อนหน้า",
+    "Next video": "วิดีโอถัดไป",
+    "This video format can’t play inside Kestrel.": "รูปแบบวิดีโอนี้ไม่สามารถเล่นใน Kestrel ได้",
+    "Open in your video player": "เปิดในโปรแกรมเล่นวิดีโอของคุณ",
+    "Could not open the video.": "ไม่สามารถเปิดวิดีโอได้",
+    "Kestrel shows your videos but never changes, moves or tags them.": "Kestrel แสดงวิดีโอของคุณ แต่จะไม่เปลี่ยนแปลง ย้าย หรือติดแท็กวิดีโอเหล่านั้น",
+    "Ideas for how Kestrel should handle videos? Send feedback": "มีไอเดียว่า Kestrel ควรจัดการวิดีโออย่างไร? ส่งความคิดเห็น",
+    "An idea for videos: ": "ไอเดียเกี่ยวกับวิดีโอ: ",
+    "Could not save the favorite. Check that Kestrel can write to this folder.": "บันทึกรายการโปรดไม่สำเร็จ โปรดตรวจสอบว่า Kestrel สามารถเขียนลงในโฟลเดอร์นี้ได้",
+    "Show or hide favorites": "แสดงหรือซ่อนรายการโปรด",
+    "Open all in {editor}": "เปิดทั้งหมดใน {editor}",
+    "Open the originals of these favorites in {editor}": "เปิดต้นฉบับของรายการโปรดเหล่านี้ใน {editor}",
+    "Opened {n} favorites in {editor}": {
+      "other": "เปิดรายการโปรด {n} รายการใน {editor} แล้ว"
+    },
+    "Opened {n} favorites in {editor}. {skipped} could not be found.": {
+      "other": "เปิดรายการโปรด {n} รายการใน {editor} แล้ว {skipped} รายการไม่พบ"
+    },
+    "Opened the first {n} favorites in {editor}": "เปิดรายการโปรด {n} รายการแรกใน {editor} แล้ว",
+    "Could not open favorites in {editor}. Check the editor in Settings.": "เปิดรายการโปรดใน {editor} ไม่สำเร็จ โปรดตรวจสอบโปรแกรมแก้ไขในการตั้งค่า",
+    "Set Local Root in Settings to open originals.": "ตั้งค่าตำแหน่งรากภายในเครื่องในการตั้งค่าเพื่อเปิดต้นฉบับ",
+    "View in scene": "ดูในฉาก",
+    "Open the scene this photo belongs to": "เปิดฉากที่ภาพนี้อยู่"
   }
 }

@@ -2044,6 +2044,35 @@
     "✕ Cancel": "✕ Batal",
     "✗ Error": "✗ Galat",
     "✗ Reject": "✗ Tolak",
-    "✗ Upgrade failed": "✗ Peningkatan gagal"
+    "✗ Upgrade failed": "✗ Peningkatan gagal",
+    "Video": "Video",
+    "{n} videos": {
+      "other": "{n} video"
+    },
+    "Show videos": "Tampilkan video",
+    "Show the videos in your folders on the timeline. Kestrel only shows them and never changes them.": "Tampilkan video di folder Anda pada linimasa. Kestrel hanya menampilkannya dan tidak pernah mengubahnya.",
+    "Previous video": "Video sebelumnya",
+    "Next video": "Video berikutnya",
+    "This video format can’t play inside Kestrel.": "Format video ini tidak dapat diputar di dalam Kestrel.",
+    "Open in your video player": "Buka di pemutar video Anda",
+    "Could not open the video.": "Tidak dapat membuka video.",
+    "Kestrel shows your videos but never changes, moves or tags them.": "Kestrel menampilkan video Anda, tetapi tidak pernah mengubah, memindahkan, atau memberi tag padanya.",
+    "Ideas for how Kestrel should handle videos? Send feedback": "Punya ide tentang cara Kestrel menangani video? Kirim masukan",
+    "An idea for videos: ": "Sebuah ide untuk video: ",
+    "Could not save the favorite. Check that Kestrel can write to this folder.": "Tidak dapat menyimpan favorit. Pastikan Kestrel dapat menulis ke folder ini.",
+    "Show or hide favorites": "Tampilkan atau sembunyikan favorit",
+    "Open all in {editor}": "Buka semua di {editor}",
+    "Open the originals of these favorites in {editor}": "Buka file asli dari favorit ini di {editor}",
+    "Opened {n} favorites in {editor}": {
+      "other": "Dibuka {n} favorit di {editor}"
+    },
+    "Opened {n} favorites in {editor}. {skipped} could not be found.": {
+      "other": "Dibuka {n} favorit di {editor}. {skipped} tidak dapat ditemukan."
+    },
+    "Opened the first {n} favorites in {editor}": "Dibuka {n} favorit pertama di {editor}",
+    "Could not open favorites in {editor}. Check the editor in Settings.": "Tidak dapat membuka favorit di {editor}. Periksa editor di Pengaturan.",
+    "Set Local Root in Settings to open originals.": "Atur Root Lokal di Pengaturan untuk membuka file asli.",
+    "View in scene": "Lihat di adegan",
+    "Open the scene this photo belongs to": "Buka adegan tempat foto ini berada"
   }
 }

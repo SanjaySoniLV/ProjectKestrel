@@ -11,11 +11,9 @@
 // are a frame grabbed in the page, since Kestrel has no video decoder of its
 // own.
 (function () {
-  const T = window.T || ((s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m)) : s));
-  const Tn = (n, one, many, v) => (window.T && window.T.n ? window.T.n(n, one, many, v) : T(n === 1 ? one : many, { n, ...v }));
   const TEXT = {
     video: () => T('Video'),
-    count: (n) => Tn(n, '{n} video', '{n} videos'),
+    count: (n) => T.n(n, '{n} video', '{n} videos'),
     show: () => T('Show videos'),
     showTitle: () => T('Show the videos in your folders on the timeline. Kestrel only shows them and never changes them.'),
     close: () => T('Close'),

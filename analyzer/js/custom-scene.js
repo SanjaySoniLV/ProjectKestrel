@@ -11,9 +11,9 @@
 // top bar. Future presentations (video scenes, search picks) can reuse this.
 (function () {
   const TEXT = {
-    viewInScene: 'View in scene',
-    viewInSceneTitle: 'Open the scene this photo belongs to',
-    photos: (n) => `${n} photo${n === 1 ? '' : 's'}`,
+    viewInScene: T('View in scene'),
+    viewInSceneTitle: T('Open the scene this photo belongs to'),
+    photos: (n) => T.n(n, '{n} photo', '{n} photos'),
   };
   const DLG_CLASS = 'is-custom-scene';
 
@@ -69,7 +69,7 @@
     setOrderToggleEnabled(false);
     await openSceneDialog(scene, Math.min(Math.max(0, startIndex), images.length - 1));
     const titleEl = document.getElementById('sceneTopbarTitle');
-    if (titleEl) titleEl.textContent = `${title} · ${TEXT.photos(images.length)}`;
+    if (titleEl) titleEl.textContent = title + ' · ' + TEXT.photos(images.length);
   }
 
   // Leaving a custom scene (close, or View in scene) restores the normal viewer.

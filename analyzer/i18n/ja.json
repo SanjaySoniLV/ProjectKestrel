@@ -2044,6 +2044,35 @@
     "✕ Cancel": "✕ キャンセル",
     "✗ Error": "✗ エラー",
     "✗ Reject": "✗ 不採用",
-    "✗ Upgrade failed": "✗ アップグレード失敗"
+    "✗ Upgrade failed": "✗ アップグレード失敗",
+    "Video": "動画",
+    "{n} videos": {
+      "other": "{n} 本の動画"
+    },
+    "Show videos": "動画を表示",
+    "Show the videos in your folders on the timeline. Kestrel only shows them and never changes them.": "フォルダー内の動画をタイムラインに表示します。Kestrel は表示するだけで、動画を変更することはありません。",
+    "Previous video": "前の動画",
+    "Next video": "次の動画",
+    "This video format can’t play inside Kestrel.": "この動画形式は Kestrel 内で再生できません。",
+    "Open in your video player": "動画プレーヤーで開く",
+    "Could not open the video.": "動画を開けませんでした。",
+    "Kestrel shows your videos but never changes, moves or tags them.": "Kestrel は動画を表示しますが、変更・移動・タグ付けは一切しません。",
+    "Ideas for how Kestrel should handle videos? Send feedback": "Kestrel で動画をどう扱うか、アイデアはありますか？ フィードバックを送信",
+    "An idea for videos: ": "動画についてのアイデア：",
+    "Could not save the favorite. Check that Kestrel can write to this folder.": "お気に入りを保存できませんでした。Kestrel がこのフォルダーに書き込めるか確認してください。",
+    "Show or hide favorites": "お気に入りを表示／非表示",
+    "Open all in {editor}": "すべて {editor} で開く",
+    "Open the originals of these favorites in {editor}": "これらのお気に入りの元データを {editor} で開く",
+    "Opened {n} favorites in {editor}": {
+      "other": "{n} 枚のお気に入りを {editor} で開きました"
+    },
+    "Opened {n} favorites in {editor}. {skipped} could not be found.": {
+      "other": "{n} 枚のお気に入りを {editor} で開きました。{skipped} 枚は見つかりませんでした。"
+    },
+    "Opened the first {n} favorites in {editor}": "最初の {n} 枚のお気に入りを {editor} で開きました",
+    "Could not open favorites in {editor}. Check the editor in Settings.": "お気に入りを {editor} で開けませんでした。設定で編集ソフトを確認してください。",
+    "Set Local Root in Settings to open originals.": "元の写真を開くには、設定でローカルルートを指定してください。",
+    "View in scene": "シーンで表示",
+    "Open the scene this photo belongs to": "この写真が含まれるシーンを開く"
   }
 }

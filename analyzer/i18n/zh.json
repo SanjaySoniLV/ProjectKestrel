@@ -2044,6 +2044,35 @@
     "✕ Cancel": "✕ 取消",
     "✗ Error": "✗ 错误",
     "✗ Reject": "✗ 淘汰",
-    "✗ Upgrade failed": "✗ 升级失败"
+    "✗ Upgrade failed": "✗ 升级失败",
+    "Video": "视频",
+    "{n} videos": {
+      "other": "{n} 个视频"
+    },
+    "Show videos": "显示视频",
+    "Show the videos in your folders on the timeline. Kestrel only shows them and never changes them.": "在时间线上显示文件夹中的视频。Kestrel 只会显示它们，从不更改它们。",
+    "Previous video": "上一个视频",
+    "Next video": "下一个视频",
+    "This video format can’t play inside Kestrel.": "此视频格式无法在 Kestrel 内播放。",
+    "Open in your video player": "在视频播放器中打开",
+    "Could not open the video.": "无法打开视频。",
+    "Kestrel shows your videos but never changes, moves or tags them.": "Kestrel 会显示你的视频，但从不更改、移动或标记它们。",
+    "Ideas for how Kestrel should handle videos? Send feedback": "对于 Kestrel 应如何处理视频有想法？发送反馈",
+    "An idea for videos: ": "关于视频的想法：",
+    "Could not save the favorite. Check that Kestrel can write to this folder.": "无法保存收藏。请检查 Kestrel 是否有权写入此文件夹。",
+    "Show or hide favorites": "显示或隐藏收藏",
+    "Open all in {editor}": "全部在 {editor} 中打开",
+    "Open the originals of these favorites in {editor}": "在 {editor} 中打开这些收藏的原图",
+    "Opened {n} favorites in {editor}": {
+      "other": "已在 {editor} 中打开 {n} 张收藏照片"
+    },
+    "Opened {n} favorites in {editor}. {skipped} could not be found.": {
+      "other": "已在 {editor} 中打开 {n} 张收藏照片。{skipped} 张未找到。"
+    },
+    "Opened the first {n} favorites in {editor}": "已在 {editor} 中打开前 {n} 张收藏照片",
+    "Could not open favorites in {editor}. Check the editor in Settings.": "无法在 {editor} 中打开收藏。请在设置中检查修图软件。",
+    "Set Local Root in Settings to open originals.": "在设置中设置本地根目录，才能打开原图。",
+    "View in scene": "在场景中查看",
+    "Open the scene this photo belongs to": "打开此照片所属的场景"
   }
 }

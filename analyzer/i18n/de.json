@@ -2149,6 +2149,38 @@
     "✕ Cancel": "✕ Abbrechen",
     "✗ Error": "✗ Fehler",
     "✗ Reject": "✗ Ablehnen",
-    "✗ Upgrade failed": "✗ Upgrade fehlgeschlagen"
+    "✗ Upgrade failed": "✗ Upgrade fehlgeschlagen",
+    "Video": "Video",
+    "{n} videos": {
+      "one": "{n} Video",
+      "other": "{n} Videos"
+    },
+    "Show videos": "Videos anzeigen",
+    "Show the videos in your folders on the timeline. Kestrel only shows them and never changes them.": "Zeigt die Videos in Ihren Ordnern in der Zeitachse an. Kestrel zeigt sie nur an und verändert sie nie.",
+    "Previous video": "Vorheriges Video",
+    "Next video": "Nächstes Video",
+    "This video format can’t play inside Kestrel.": "Dieses Videoformat kann nicht in Kestrel abgespielt werden.",
+    "Open in your video player": "In Ihrem Videoplayer öffnen",
+    "Could not open the video.": "Das Video konnte nicht geöffnet werden.",
+    "Kestrel shows your videos but never changes, moves or tags them.": "Kestrel zeigt Ihre Videos an, verändert, verschiebt oder versieht sie aber nie mit Tags.",
+    "Ideas for how Kestrel should handle videos? Send feedback": "Ideen, wie Kestrel mit Videos umgehen soll? Feedback senden",
+    "An idea for videos: ": "Eine Idee für Videos: ",
+    "Could not save the favorite. Check that Kestrel can write to this folder.": "Der Favorit konnte nicht gespeichert werden. Prüfen Sie, ob Kestrel in diesen Ordner schreiben kann.",
+    "Show or hide favorites": "Favoriten ein- oder ausblenden",
+    "Open all in {editor}": "Alle in {editor} öffnen",
+    "Open the originals of these favorites in {editor}": "Die Originale dieser Favoriten in {editor} öffnen",
+    "Opened {n} favorites in {editor}": {
+      "one": "{n} Favorit in {editor} geöffnet",
+      "other": "{n} Favoriten in {editor} geöffnet"
+    },
+    "Opened {n} favorites in {editor}. {skipped} could not be found.": {
+      "one": "{n} Favorit in {editor} geöffnet. Nicht gefunden: {skipped}",
+      "other": "{n} Favoriten in {editor} geöffnet. Nicht gefunden: {skipped}"
+    },
+    "Opened the first {n} favorites in {editor}": "Die ersten {n} Favoriten in {editor} geöffnet",
+    "Could not open favorites in {editor}. Check the editor in Settings.": "Favoriten konnten nicht in {editor} geöffnet werden. Prüfen Sie das Bildbearbeitungsprogramm in den Einstellungen.",
+    "Set Local Root in Settings to open originals.": "Legen Sie in den Einstellungen den lokalen Stammordner fest, um Originale zu öffnen.",
+    "View in scene": "In Szene anzeigen",
+    "Open the scene this photo belongs to": "Die Szene öffnen, zu der dieses Foto gehört"
   }
 }

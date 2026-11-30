@@ -2359,6 +2359,44 @@
     "✕ Cancel": "✕ Отмена",
     "✗ Error": "✗ Ошибка",
     "✗ Reject": "✗ Отклонить",
-    "✗ Upgrade failed": "✗ Не удалось обновить"
+    "✗ Upgrade failed": "✗ Не удалось обновить",
+    "Video": "Видео",
+    "{n} videos": {
+      "one": "{n} видео",
+      "few": "{n} видео",
+      "many": "{n} видео",
+      "other": "{n} видео"
+    },
+    "Show videos": "Показывать видео",
+    "Show the videos in your folders on the timeline. Kestrel only shows them and never changes them.": "Показывать видео из ваших папок на хронологии. Kestrel только показывает их и никогда не меняет.",
+    "Previous video": "Предыдущее видео",
+    "Next video": "Следующее видео",
+    "This video format can’t play inside Kestrel.": "Этот формат видео не может воспроизводиться в Kestrel.",
+    "Open in your video player": "Открыть в видеоплеере",
+    "Could not open the video.": "Не удалось открыть видео.",
+    "Kestrel shows your videos but never changes, moves or tags them.": "Kestrel показывает ваши видео, но никогда не изменяет, не перемещает и не добавляет к ним теги.",
+    "Ideas for how Kestrel should handle videos? Send feedback": "Идеи о том, как Kestrel должен работать с видео? Отправить отзыв",
+    "An idea for videos: ": "Идея для видео: ",
+    "Could not save the favorite. Check that Kestrel can write to this folder.": "Не удалось сохранить в избранное. Проверьте, может ли Kestrel записывать в эту папку.",
+    "Show or hide favorites": "Показать или скрыть избранное",
+    "Open all in {editor}": "Открыть все в {editor}",
+    "Open the originals of these favorites in {editor}": "Открыть оригиналы этого избранного в {editor}",
+    "Opened {n} favorites in {editor}": {
+      "one": "Открыто в {editor}: {n} в избранном",
+      "few": "Открыто в {editor}: {n} в избранном",
+      "many": "Открыто в {editor}: {n} в избранном",
+      "other": "Открыто в {editor}: {n} в избранном"
+    },
+    "Opened {n} favorites in {editor}. {skipped} could not be found.": {
+      "one": "Открыто в {editor}: {n} в избранном. Не найдено: {skipped}",
+      "few": "Открыто в {editor}: {n} в избранном. Не найдено: {skipped}",
+      "many": "Открыто в {editor}: {n} в избранном. Не найдено: {skipped}",
+      "other": "Открыто в {editor}: {n} в избранном. Не найдено: {skipped}"
+    },
+    "Opened the first {n} favorites in {editor}": "Открыты первые {n} в избранном в {editor}",
+    "Could not open favorites in {editor}. Check the editor in Settings.": "Не удалось открыть избранное в {editor}. Проверьте редактор в настройках.",
+    "Set Local Root in Settings to open originals.": "Укажите локальный корень в настройках, чтобы открывать оригиналы.",
+    "View in scene": "Показать в сцене",
+    "Open the scene this photo belongs to": "Открыть сцену, к которой относится это фото"
   }
 }

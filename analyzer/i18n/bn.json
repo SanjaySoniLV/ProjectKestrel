@@ -2149,6 +2149,38 @@
     "✕ Cancel": "✕ বাতিল করুন",
     "✗ Error": "✗ ত্রুটি",
     "✗ Reject": "✗ বাদ",
-    "✗ Upgrade failed": "✗ আপগ্রেড ব্যর্থ হয়েছে"
+    "✗ Upgrade failed": "✗ আপগ্রেড ব্যর্থ হয়েছে",
+    "Video": "ভিডিও",
+    "{n} videos": {
+      "one": "{n}টি ভিডিও",
+      "other": "{n}টি ভিডিও"
+    },
+    "Show videos": "ভিডিও দেখান",
+    "Show the videos in your folders on the timeline. Kestrel only shows them and never changes them.": "আপনার ফোল্ডারের ভিডিও টাইমলাইনে দেখান। Kestrel শুধু সেগুলো দেখায়, কখনো বদলায় না।",
+    "Previous video": "আগের ভিডিও",
+    "Next video": "পরের ভিডিও",
+    "This video format can’t play inside Kestrel.": "এই ভিডিও ফরম্যাট Kestrel-এর ভেতরে চলবে না।",
+    "Open in your video player": "আপনার ভিডিও প্লেয়ারে খুলুন",
+    "Could not open the video.": "ভিডিওটি খোলা যায়নি।",
+    "Kestrel shows your videos but never changes, moves or tags them.": "Kestrel আপনার ভিডিও দেখায়, কিন্তু কখনো বদলায়, সরায় বা ট্যাগ করে না।",
+    "Ideas for how Kestrel should handle videos? Send feedback": "Kestrel কীভাবে ভিডিও সামলাবে, সে বিষয়ে কোনো ধারণা আছে? মতামত পাঠান",
+    "An idea for videos: ": "ভিডিও নিয়ে একটি ধারণা: ",
+    "Could not save the favorite. Check that Kestrel can write to this folder.": "পছন্দ সংরক্ষণ করা যায়নি। Kestrel এই ফোল্ডারে লিখতে পারছে কিনা দেখুন।",
+    "Show or hide favorites": "পছন্দ দেখান বা লুকান",
+    "Open all in {editor}": "সবগুলো {editor}-এ খুলুন",
+    "Open the originals of these favorites in {editor}": "এই পছন্দের মূল ছবিগুলো {editor}-এ খুলুন",
+    "Opened {n} favorites in {editor}": {
+      "one": "{n}টি পছন্দের ছবি {editor}-এ খোলা হয়েছে",
+      "other": "{n}টি পছন্দের ছবি {editor}-এ খোলা হয়েছে"
+    },
+    "Opened {n} favorites in {editor}. {skipped} could not be found.": {
+      "one": "{n}টি পছন্দের ছবি {editor}-এ খোলা হয়েছে। {skipped}টি খুঁজে পাওয়া যায়নি।",
+      "other": "{n}টি পছন্দের ছবি {editor}-এ খোলা হয়েছে। {skipped}টি খুঁজে পাওয়া যায়নি।"
+    },
+    "Opened the first {n} favorites in {editor}": "প্রথম {n}টি পছন্দের ছবি {editor}-এ খোলা হয়েছে",
+    "Could not open favorites in {editor}. Check the editor in Settings.": "{editor}-এ পছন্দের ছবি খোলা যায়নি। সেটিংসে এডিটর দেখুন।",
+    "Set Local Root in Settings to open originals.": "মূল ছবি খুলতে সেটিংসে লোকাল রুট সেট করুন।",
+    "View in scene": "দৃশ্যে দেখুন",
+    "Open the scene this photo belongs to": "এই ছবিটি যে দৃশ্যের অংশ, সেটি খুলুন"
   }
 }

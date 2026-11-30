@@ -2149,6 +2149,38 @@
     "✕ Cancel": "✕ റദ്ദാക്കുക",
     "✗ Error": "✗ പിശക്",
     "✗ Reject": "✗ നിരസിക്കുക",
-    "✗ Upgrade failed": "✗ അപ്‌ഗ്രേഡ് പരാജയപ്പെട്ടു"
+    "✗ Upgrade failed": "✗ അപ്‌ഗ്രേഡ് പരാജയപ്പെട്ടു",
+    "Video": "വീഡിയോ",
+    "{n} videos": {
+      "one": "{n} വീഡിയോ",
+      "other": "{n} വീഡിയോകൾ"
+    },
+    "Show videos": "വീഡിയോകൾ കാണിക്കുക",
+    "Show the videos in your folders on the timeline. Kestrel only shows them and never changes them.": "നിങ്ങളുടെ ഫോൾഡറുകളിലെ വീഡിയോകൾ ടൈംലൈനിൽ കാണിക്കുക. Kestrel അവ കാണിക്കുക മാത്രമേ ചെയ്യൂ, ഒരിക്കലും മാറ്റില്ല.",
+    "Previous video": "മുൻപത്തെ വീഡിയോ",
+    "Next video": "അടുത്ത വീഡിയോ",
+    "This video format can’t play inside Kestrel.": "ഈ വീഡിയോ ഫോർമാറ്റ് Kestrel-നുള്ളിൽ പ്ലേ ചെയ്യാനാകില്ല.",
+    "Open in your video player": "നിങ്ങളുടെ വീഡിയോ പ്ലെയറിൽ തുറക്കുക",
+    "Could not open the video.": "വീഡിയോ തുറക്കാനായില്ല.",
+    "Kestrel shows your videos but never changes, moves or tags them.": "Kestrel നിങ്ങളുടെ വീഡിയോകൾ കാണിക്കുന്നു, പക്ഷേ അവ ഒരിക്കലും മാറ്റുകയോ നീക്കുകയോ ടാഗ് ചെയ്യുകയോ ഇല്ല.",
+    "Ideas for how Kestrel should handle videos? Send feedback": "വീഡിയോകളെ Kestrel എങ്ങനെ കൈകാര്യം ചെയ്യണം എന്നതിന് ആശയങ്ങളുണ്ടോ? ഫീഡ്ബാക്ക് അയയ്ക്കുക",
+    "An idea for videos: ": "വീഡിയോകളെക്കുറിച്ചുള്ള ഒരു ആശയം: ",
+    "Could not save the favorite. Check that Kestrel can write to this folder.": "പ്രിയപ്പെട്ടത് സേവ് ചെയ്യാനായില്ല. ഈ ഫോൾഡറിൽ എഴുതാൻ Kestrel-ന് അനുമതിയുണ്ടോ എന്ന് പരിശോധിക്കുക.",
+    "Show or hide favorites": "പ്രിയപ്പെട്ടവ കാണിക്കുക അല്ലെങ്കിൽ മറയ്ക്കുക",
+    "Open all in {editor}": "എല്ലാം {editor}-ൽ തുറക്കുക",
+    "Open the originals of these favorites in {editor}": "ഈ പ്രിയപ്പെട്ടവയുടെ ഒറിജിനലുകൾ {editor}-ൽ തുറക്കുക",
+    "Opened {n} favorites in {editor}": {
+      "one": "{n} പ്രിയപ്പെട്ടത് {editor}-ൽ തുറന്നു",
+      "other": "{n} പ്രിയപ്പെട്ടവ {editor}-ൽ തുറന്നു"
+    },
+    "Opened {n} favorites in {editor}. {skipped} could not be found.": {
+      "one": "{n} പ്രിയപ്പെട്ടത് {editor}-ൽ തുറന്നു. {skipped} കണ്ടെത്താനായില്ല.",
+      "other": "{n} പ്രിയപ്പെട്ടവ {editor}-ൽ തുറന്നു. {skipped} കണ്ടെത്താനായില്ല."
+    },
+    "Opened the first {n} favorites in {editor}": "ആദ്യത്തെ {n} പ്രിയപ്പെട്ടവ {editor}-ൽ തുറന്നു",
+    "Could not open favorites in {editor}. Check the editor in Settings.": "പ്രിയപ്പെട്ടവ {editor}-ൽ തുറക്കാനായില്ല. ക്രമീകരണങ്ങളിൽ എഡിറ്റർ പരിശോധിക്കുക.",
+    "Set Local Root in Settings to open originals.": "ഒറിജിനലുകൾ തുറക്കാൻ ക്രമീകരണങ്ങളിൽ പ്രാദേശിക റൂട്ട് സജ്ജമാക്കുക.",
+    "View in scene": "സീനിൽ കാണുക",
+    "Open the scene this photo belongs to": "ഈ ഫോട്ടോ ഉൾപ്പെടുന്ന സീൻ തുറക്കുക"
   }
 }

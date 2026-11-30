@@ -2149,6 +2149,38 @@
     "✕ Cancel": "✕ Ghairi",
     "✗ Error": "✗ Hitilafu",
     "✗ Reject": "✗ Kataa",
-    "✗ Upgrade failed": "✗ Uboreshaji umeshindwa"
+    "✗ Upgrade failed": "✗ Uboreshaji umeshindwa",
+    "Video": "Video",
+    "{n} videos": {
+      "one": "video {n}",
+      "other": "video {n}"
+    },
+    "Show videos": "Onyesha video",
+    "Show the videos in your folders on the timeline. Kestrel only shows them and never changes them.": "Onyesha video za kwenye folda zako kwenye rekodi ya muda. Kestrel inaonyesha tu na haibadilishi kamwe.",
+    "Previous video": "Video iliyotangulia",
+    "Next video": "Video inayofuata",
+    "This video format can’t play inside Kestrel.": "Muundo huu wa video hauwezi kuchezwa ndani ya Kestrel.",
+    "Open in your video player": "Fungua kwenye kicheza video chako",
+    "Could not open the video.": "Imeshindwa kufungua video.",
+    "Kestrel shows your videos but never changes, moves or tags them.": "Kestrel inaonyesha video zako lakini haibadilishi, haihamishi wala kuziwekea lebo kamwe.",
+    "Ideas for how Kestrel should handle videos? Send feedback": "Una mawazo ya jinsi Kestrel inavyopaswa kushughulikia video? Tuma maoni",
+    "An idea for videos: ": "Wazo kuhusu video: ",
+    "Could not save the favorite. Check that Kestrel can write to this folder.": "Imeshindwa kuhifadhi kipendwa. Angalia kama Kestrel inaweza kuandika kwenye folda hii.",
+    "Show or hide favorites": "Onyesha au ficha vipendwa",
+    "Open all in {editor}": "Fungua zote kwenye {editor}",
+    "Open the originals of these favorites in {editor}": "Fungua picha asili za vipendwa hivi kwenye {editor}",
+    "Opened {n} favorites in {editor}": {
+      "one": "Imefungua kipendwa {n} kwenye {editor}",
+      "other": "Imefungua vipendwa {n} kwenye {editor}"
+    },
+    "Opened {n} favorites in {editor}. {skipped} could not be found.": {
+      "one": "Imefungua kipendwa {n} kwenye {editor}. {skipped} havikupatikana.",
+      "other": "Imefungua vipendwa {n} kwenye {editor}. {skipped} havikupatikana."
+    },
+    "Opened the first {n} favorites in {editor}": "Vipendwa {n} vya kwanza vimefunguliwa kwenye {editor}",
+    "Could not open favorites in {editor}. Check the editor in Settings.": "Imeshindwa kufungua vipendwa kwenye {editor}. Angalia kihariri kwenye Mipangilio.",
+    "Set Local Root in Settings to open originals.": "Weka Mzizi wa Ndani kwenye Mipangilio ili kufungua picha asili.",
+    "View in scene": "Ona kwenye tukio",
+    "Open the scene this photo belongs to": "Fungua tukio ambalo picha hii ni sehemu yake"
   }
 }

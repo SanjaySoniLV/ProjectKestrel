@@ -2149,6 +2149,38 @@
     "✕ Cancel": "✕ ரத்துசெய்",
     "✗ Error": "✗ பிழை",
     "✗ Reject": "✗ நிராகரி",
-    "✗ Upgrade failed": "✗ மேம்படுத்தல் தோல்வியடைந்தது"
+    "✗ Upgrade failed": "✗ மேம்படுத்தல் தோல்வியடைந்தது",
+    "Video": "வீடியோ",
+    "{n} videos": {
+      "one": "{n} வீடியோ",
+      "other": "{n} வீடியோக்கள்"
+    },
+    "Show videos": "வீடியோக்களைக் காட்டு",
+    "Show the videos in your folders on the timeline. Kestrel only shows them and never changes them.": "உங்கள் கோப்புறைகளில் உள்ள வீடியோக்களை காலவரிசையில் காட்டு. Kestrel அவற்றைக் காட்டுகிறது மட்டுமே, ஒருபோதும் மாற்றுவதில்லை.",
+    "Previous video": "முந்தைய வீடியோ",
+    "Next video": "அடுத்த வீடியோ",
+    "This video format can’t play inside Kestrel.": "இந்த வீடியோ வடிவம் Kestrel-க்குள் இயங்காது.",
+    "Open in your video player": "உங்கள் வீடியோ பிளேயரில் திற",
+    "Could not open the video.": "வீடியோவைத் திறக்க முடியவில்லை.",
+    "Kestrel shows your videos but never changes, moves or tags them.": "Kestrel உங்கள் வீடியோக்களைக் காட்டுகிறது, ஆனால் அவற்றை ஒருபோதும் மாற்றுவதில்லை, நகர்த்துவதில்லை அல்லது குறியிடுவதில்லை.",
+    "Ideas for how Kestrel should handle videos? Send feedback": "Kestrel வீடியோக்களை எவ்வாறு கையாள வேண்டும் என்பதற்கான யோசனைகள் உள்ளதா? கருத்தை அனுப்பு",
+    "An idea for videos: ": "வீடியோக்களுக்கான ஒரு யோசனை: ",
+    "Could not save the favorite. Check that Kestrel can write to this folder.": "பிடித்ததைச் சேமிக்க முடியவில்லை. இந்தக் கோப்புறையில் Kestrel எழுத முடியுமா என்று சரிபார்க்கவும்.",
+    "Show or hide favorites": "பிடித்தவைகளைக் காட்டு அல்லது மறை",
+    "Open all in {editor}": "அனைத்தையும் {editor} இல் திற",
+    "Open the originals of these favorites in {editor}": "இந்தப் பிடித்தவற்றின் அசல்களை {editor} இல் திற",
+    "Opened {n} favorites in {editor}": {
+      "one": "{n} பிடித்த படம் {editor} இல் திறக்கப்பட்டது",
+      "other": "{n} பிடித்த படங்கள் {editor} இல் திறக்கப்பட்டன"
+    },
+    "Opened {n} favorites in {editor}. {skipped} could not be found.": {
+      "one": "{n} பிடித்த படம் {editor} இல் திறக்கப்பட்டது. {skipped} கண்டறியப்படவில்லை.",
+      "other": "{n} பிடித்த படங்கள் {editor} இல் திறக்கப்பட்டன. {skipped} கண்டறியப்படவில்லை."
+    },
+    "Opened the first {n} favorites in {editor}": "முதல் {n} பிடித்தவைகள் {editor} இல் திறக்கப்பட்டன",
+    "Could not open favorites in {editor}. Check the editor in Settings.": "{editor} இல் பிடித்தவைகளைத் திறக்க முடியவில்லை. அமைப்புகளில் எடிட்டரைச் சரிபார்க்கவும்.",
+    "Set Local Root in Settings to open originals.": "அசல்களைத் திறக்க அமைப்புகளில் உள்ளூர் மூலத்தை அமைக்கவும்.",
+    "View in scene": "காட்சியில் காண்க",
+    "Open the scene this photo belongs to": "இந்தப் படம் சேர்ந்த காட்சியைத் திற"
   }
 }
