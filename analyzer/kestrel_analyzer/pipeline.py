@@ -79,6 +79,7 @@ from .ml import siglip
 from .ml import providers as provider_diag
 from .bird_catalog import resolve_species_regions
 from . import embedding_store
+from . import quality_candidates as quality_candidates_mod
 from . import quality_model as quality_model_mod
 from .ml.quality import QualityClassifier
 
@@ -130,6 +131,7 @@ class AnalysisPipeline:
         self.sn_sam: Optional[DetectorSAMHQWrapper] = None
         self.species_clf: Optional[BioClipSpeciesClassifier] = None
         self.quality_clf: Optional[QualityClassifier] = None
+        self.quality_candidates: Optional[dict] = None  # {column: v4 classifier}, see quality_candidates.py
         # Pipeline 3.0.0: SigLIP 2 image tower (search embeddings + optional
         # siglip quality scorer) and the BioCLIP false-positive gate. Both best-effort: a
         # missing asset logs a warning and analysis carries on (quality then
@@ -742,6 +744,7 @@ class AnalysisPipeline:
             # the new coord recreates.
             self.species_clf = None
             self.quality_clf = None
+            self.quality_candidates = None
             self.siglip_img = None
         # Share the wrapper's coordinator with the species/quality classifiers
         # so demote/promote rebuilds every session in the run together. Without
@@ -757,6 +760,8 @@ class AnalysisPipeline:
                 normalization_data_path=str(QUALITY_NORMALIZATION_DATA_PATH),
                 coord=coord,
             )
+        if self.quality_candidates is None:
+            self.quality_candidates = quality_candidates_mod.load(coord)
         self._load_v3_extras(coord)
         if not getattr(coord, "_pipeline_fallback_listener", False):
             coord.add_fallback_listener(self._on_cpu_fallback)
@@ -1888,9 +1893,12 @@ class AnalysisPipeline:
                             _t = time.perf_counter()
                             q_legacy = float(self.quality_clf.classify(item["quality_crop"], item["quality_mask"]))
                             self._timing_add("legacy_quality", _t)
+                            _t = time.perf_counter()
+                            q_cand = quality_candidates_mod.score(self.quality_candidates or {}, item)
+                            self._timing_add("quality_candidates", _t)
                             item["quality_siglip"] = round(q_siglip, 6) if q_siglip >= 0 else -1.0
                             item["quality_legacy"] = round(q_legacy, 6) if q_legacy >= 0 else -1.0
-                            quality_score = quality_model_mod.effective(q_siglip, q_legacy, quality_model)
+                            quality_score = quality_model_mod.effective(q_siglip, q_legacy, quality_model, q_cand)
                             item["quality"] = quality_score
                             item["rating"] = quality_to_rating(quality_score, rating_thresholds)
                         if quality_cb:
@@ -1945,6 +1953,7 @@ class AnalysisPipeline:
                                 "siglip_embedding": i.get("siglip_embedding"),
                                 "quality_siglip": i.get("quality_siglip", -1.0),
                                 "quality_legacy": i.get("quality_legacy", -1.0),
+                                **quality_candidates_mod.fields(i),
                                 "animal_score": i.get("animal_score"),
                                 "route": i.get("route"),
                             }
@@ -2065,6 +2074,7 @@ class AnalysisPipeline:
                                 "quality": float(crop_item.get("quality", -1.0)),
                                 "quality_siglip": float(crop_item.get("quality_siglip", -1.0)),
                                 "quality_legacy": float(crop_item.get("quality_legacy", -1.0)),
+                                **quality_candidates_mod.fields(crop_item),
                                 "rating": int(crop_item.get("rating", 0)),
                                 "exposure_correction": float(crop_item.get("exposure_correction", 0.0)),
                                 "exposure_pipeline": str(crop_item.get("exposure_pipeline", "legacy_auto_bright_v1") or "legacy_auto_bright_v1"),
@@ -2118,6 +2128,7 @@ class AnalysisPipeline:
                             "primary_crop_index": primary_crop_index,
                             "quality_siglip": primary_crop.get("quality_siglip", -1.0),
                             "quality_legacy": primary_crop.get("quality_legacy", -1.0),
+                            **quality_candidates_mod.fields(primary_crop),
                         }
                     )
 

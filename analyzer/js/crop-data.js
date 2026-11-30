@@ -277,6 +277,8 @@
       // Pipeline 3.0.0 keeps both scorers' raw outputs next to the effective one.
       if ('quality_siglip' in crop) row.quality_siglip = _numberOr(crop.quality_siglip, -1);
       if ('quality_legacy' in crop) row.quality_legacy = _numberOr(crop.quality_legacy, -1);
+      // Experimental quality v4 candidate scores (quality_exp*), when the folder has them.
+      for (const k of Object.keys(crop)) if (k.startsWith('quality_exp')) row[k] = _numberOr(crop[k], -1);
       row.exposure_correction = _numberOr(crop.exposure_correction, _numberOr(row.exposure_correction, 0));
       row.exposure_pipeline = getRowExposurePipelineMode(crop);
       row.exposure_subject_stops = _numberOr(crop.exposure_subject_stops, _numberOr(row.exposure_subject_stops, 0));

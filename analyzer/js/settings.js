@@ -8,6 +8,27 @@
     function saveSettings(obj) { localStorage.setItem(SETTINGS_KEY, JSON.stringify(obj || {})); }
     function getSetting(k, def) { const s = loadSettings(); return (k in s) ? s[k] : def; }
 
+    // Experimental quality v4 candidates (kestrel_analyzer/quality_candidates.py). Their scores
+    // exist only in folders analyzed while the candidate models were installed; elsewhere the
+    // backend falls back to the original model's score.
+    const QUALITY_CANDIDATE_LABELS = {
+      exp07_last: 'Experimental v4: exp07, epoch 7',
+      exp07_best: 'Experimental v4: exp07, epoch 1',
+      exp08_best: 'Experimental v4: exp08, 512 px',
+    };
+    function _qualityModelValue(v) {
+      return (v === 'siglip' || v in QUALITY_CANDIDATE_LABELS) ? v : 'legacy';
+    }
+    function _addQualityCandidateOptions(sel) {
+      for (const [id, label] of Object.entries(QUALITY_CANDIDATE_LABELS)) {
+        if (sel.querySelector(`option[value="${id}"]`)) continue;
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = label;
+        sel.appendChild(opt);
+      }
+    }
+
     // ── Custom rating profile ─────────────────────────────────────────────────
     // The 'custom' profile's cutoffs live in the rating_thresholds_custom
     // setting instead of RATING_PROFILES. This editor is the only place they
@@ -394,7 +415,10 @@
       const rawPreviewCb = document.getElementById('settingsRawEmbeddedPreview');
       if (rawPreviewCb) rawPreviewCb.checked = getSetting('raw_use_embedded_preview', false) === true;
       const qualityModelSel = document.getElementById('settingsQualityModel');
-      if (qualityModelSel) qualityModelSel.value = getSetting('quality_model', 'legacy') === 'siglip' ? 'siglip' : 'legacy';
+      if (qualityModelSel) {
+        _addQualityCandidateOptions(qualityModelSel);
+        qualityModelSel.value = _qualityModelValue(getSetting('quality_model', 'legacy'));
+      }
       const qfModeSel = document.getElementById('settingsQualityFeedbackMode');
       if (qfModeSel) {
         const qm = String(getSetting('quality_feedback_mode', 'ask') || 'ask');
@@ -473,7 +497,7 @@
       const rawPreviewCb2 = document.getElementById('settingsRawEmbeddedPreview');
       const rawUseEmbeddedPreview = rawPreviewCb2 ? rawPreviewCb2.checked : getSetting('raw_use_embedded_preview', false) === true;
       const qualityModelEl = document.getElementById('settingsQualityModel');
-      const qualityModel = qualityModelEl && qualityModelEl.value === 'siglip' ? 'siglip' : 'legacy';
+      const qualityModel = _qualityModelValue(qualityModelEl && qualityModelEl.value);
       const qfModeEl = document.getElementById('settingsQualityFeedbackMode');
       const qualityFeedbackMode = qfModeEl && ['ask', 'always', 'never'].includes(qfModeEl.value) ? qfModeEl.value : 'ask';
       const towerEl = document.getElementById('settingsTowerDevice');
@@ -544,12 +568,13 @@
       // Quality scorer switch: the backend rewrites each folder's effective
       // `quality` from the stored scores when its CSV is next read, so save
       // pending edits and reload what is open (no re-analysis).
-      const qualityModelChanged = (existing.quality_model === 'siglip' ? 'siglip' : 'legacy') !== qualityModel;
+      const qualityModelChanged = _qualityModelValue(existing.quality_model) !== qualityModel;
       if (qualityModelChanged && rows.length > 0) {
         try {
           if (dirty && typeof saveCsv === 'function') await saveCsv();
           if (typeof reloadCurrentFolders === 'function') await reloadCurrentFolders();
-          showToast(T('Quality scorer: {value}', { value: qualityModel === 'legacy' ? 'older sharpness model' : 'newer sharpness model' }), 3000);
+          const qmLabel = QUALITY_CANDIDATE_LABELS[qualityModel] || (qualityModel === 'legacy' ? 'older sharpness model' : 'newer sharpness model');
+          showToast(T('Quality scorer: {value}', { value: qmLabel }), 3000);
         } catch (e) {
           console.warn('[quality_model] reload failed', e);
         }
