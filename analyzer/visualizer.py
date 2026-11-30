@@ -45,6 +45,7 @@ from queue_manager import _queue_manager
 from api_bridge import Api
 from local_server import HOST, bind_server_with_fallback
 from ui_language import start_url
+import media_server
 
 # Telemetry — failsafe import (never blocks startup)
 try:
@@ -885,22 +886,21 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_GET(self):  # type: ignore[override]
+        # Timeline videos by bridge-issued token (read-only; see media_server.py).
+        if self.path.startswith(media_server.ROUTE_PREFIX):
+            media_server.serve(self, self.path)
+            return
         if self.path.split('?', 1)[0] in ('/', '/index.html'):
             # Prefer analyzer/visualizer.html when present (merged layout).
             # Check multiple locations across dev, frozen, and installed builds.
             def _find_visualizer():
                 # List of relative paths to try (from various base dirs)
-                candidates = [
-                    'analyzer/visualizer.html',
-                    'visualizer.html',
-                ]
-                
+                candidates = ['analyzer/visualizer.html', 'visualizer.html']
                 # Check from CWD
                 for rel in candidates:
                     full = os.path.join(os.getcwd(), rel)
                     if os.path.exists(full):
                         return '/' + rel
-                
                 # Check from exe dir (frozen/installed)
                 try:
                     exe_dir = os.path.dirname(sys.executable)
@@ -911,7 +911,6 @@ class Handler(SimpleHTTPRequestHandler):
                             return '/' + rel
                 except Exception:
                     pass
-                
                 # Check PyInstaller _MEIPASS
                 meipass = getattr(sys, '_MEIPASS', None)
                 if meipass:
@@ -919,10 +918,9 @@ class Handler(SimpleHTTPRequestHandler):
                         full = os.path.join(meipass, rel)
                         if os.path.exists(full):
                             return '/' + rel
-                
                 # Default fallback
                 return '/analyzer/visualizer.html'
-            
+
             self.path = _find_visualizer()
         return super().do_GET()
 

@@ -34,6 +34,8 @@ from settings_bridge import (
     SettingsBridgeMixin,
 )
 from bird_catalog_bridge import BirdCatalogBridgeMixin
+from editor_bridge import EditorBridgeMixin
+from video_bridge import VideoBridgeMixin
 
 try:
     from kestrel_analyzer.exposure_compensation import preserve_highlights_for_stops as _preserve_highlights_for_stops
@@ -49,14 +51,6 @@ except ImportError:
             if stops > 0.0:
                 return 0.85
             return 0.0
-
-try:
-    from editor_launch import launch as _launch_editor
-except ImportError:
-    try:
-        from analyzer.editor_launch import launch as _launch_editor
-    except ImportError:
-        _launch_editor = None
 
 # macOS App Sandbox helpers. Import-safe everywhere (no-ops off-mac / off-sandbox);
 # used only by the Mac App Store build to route folder access through powerbox +
@@ -348,12 +342,6 @@ _ALLOWED_ROOT = os.environ.get('KESTREL_ALLOWED_ROOT')
 if _ALLOWED_ROOT:
     _ALLOWED_ROOT = os.path.abspath(os.path.expanduser(_ALLOWED_ROOT))
 
-_ALLOWED_EDITORS = {
-    'system', 'darktable', 'lightroom', 'photoshop', 'capture_one',
-    'affinity', 'gimp', 'rawtherapee', 'luminar', 'dxo', 'on1',
-    'acdsee', 'paintshop', 'faststone', 'xnview', 'irfanview', 'custom',
-}
-
 # Editor-launch allowlist tracks the analyzer's supported formats so any
 # file Kestrel can analyze can also be opened in the configured editor.
 _DEFAULT_EDITOR_EXTENSIONS = list(_RAW_EXTENSIONS) + list(_JPEG_EXTENSIONS)
@@ -586,7 +574,7 @@ def _move_no_overwrite(src: str, dst: str) -> None:
     _unlink_src_or_rollback(src, dst)
 
 
-class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
+class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, EditorBridgeMixin, VideoBridgeMixin):
     """JavaScript API exposed to webview for native file/folder operations."""
 
     # Extension → MIME type map used by read_image_file (avoids mimetypes.guess_type overhead)
@@ -1379,8 +1367,6 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
 
             self._track_cache_root(parent_folder)
             self._refresh_bird_links_async(kestrel_dir)
-            
-            
             return {
                 'success': True,
                 'data': data,
@@ -3074,44 +3060,6 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
             return {'success': True}
         except Exception as e:
             error(f'[API] open_folder({path!r}) error: {e}')
-            return {'success': False, 'error': str(e)}
-
-    def open_in_editor(self, root: str, relative: str, editor: str = 'system'):
-        """Open a photo in the configured editor via pywebview (desktop-only path)."""
-        try:
-            if _launch_editor is None:
-                return {'success': False, 'error': 'Editor launcher unavailable'}
-
-            target, resolved_root = self._resolve_editor_target(root, relative)
-            if not target:
-                return {'success': False, 'error': 'Invalid path'}
-            if not self._is_within_root(target, resolved_root):
-                return {'success': False, 'error': 'Path escapes allowed root'}
-            if not os.path.exists(target):
-                return {'success': False, 'error': 'File not found', 'path': target}
-            if not self._editor_extension_allowed(target):
-                return {
-                    'success': False,
-                    'error': 'Extension not allowed',
-                    'path': target,
-                    'allowed': sorted(_ALLOWED_EDITOR_EXTENSIONS),
-                }
-
-            editor_name = str(editor or 'system').strip().lower()
-            if editor_name not in _ALLOWED_EDITORS:
-                editor_name = 'system'
-
-            # Under the App Sandbox, hold security-scoped access to the folder
-            # while LaunchServices hands the file to the editor (no-op off
-            # sandbox; editor_launch itself routes through NSWorkspace there).
-            if _mac_sandbox is not None and _mac_sandbox.is_sandboxed():
-                with _mac_sandbox.access_for(resolved_root):
-                    _launch_editor(target, editor_name)
-            else:
-                _launch_editor(target, editor_name)
-            return {'success': True, 'path': target}
-        except Exception as e:
-            error(f'[API] open_in_editor error: {e}')
             return {'success': False, 'error': str(e)}
 
     def open_url(self, url: str):

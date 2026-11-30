@@ -169,11 +169,26 @@ def _find_on1_exes() -> list[str]:
 
 
 def launch(path: str, editor: str):
-    path = os.path.abspath(path)
-    debug(f"[LAUNCH] requested path={path!r} editor={editor!r} platform={sys.platform}")
-    if not os.path.exists(path):
-        warn(f"[LAUNCH] path does not exist: {path}")
-        raise FileNotFoundError(path)
+    """Open one photo in ``editor``."""
+    launch_many([path], editor)
+
+
+def launch_many(paths: list[str], editor: str):
+    """Open several photos in ``editor`` with one launch where the editor allows it.
+
+    Editors that take file arguments get every path in a single command, so a
+    single-instance editor such as darktable imports them together instead of a
+    second copy failing on its locked library. Openers that take one file
+    (Windows' default handler, xdg-open, the macOS sandbox) are called per file.
+    """
+    paths = [os.path.abspath(p) for p in paths]
+    if not paths:
+        return
+    debug(f"[LAUNCH] requested {len(paths)} path(s) first={paths[0]!r} editor={editor!r} platform={sys.platform}")
+    for path in paths:
+        if not os.path.exists(path):
+            warn(f"[LAUNCH] path does not exist: {path}")
+            raise FileNotFoundError(path)
 
     # Custom editor: load path from settings and validate before exec.
     # We can't prove the user-chosen binary is benign, but we can refuse the
@@ -186,20 +201,18 @@ def launch(path: str, editor: str):
         if custom_exe:
             # Audit log every custom-editor launch so the trail is obvious if
             # something goes sideways.
-            info(f'[editor] launching custom editor: exe={custom_exe!r} target={path!r}')
+            info(f'[editor] launching custom editor: exe={custom_exe!r} targets={paths!r}')
             try:
                 if sys.platform == 'darwin' and _sandboxed() and custom_exe.endswith('.app'):
-                    # Sandbox: open the file with the user-chosen .app via
+                    # Sandbox: open the files with the user-chosen .app via
                     # NSWorkspace; the .app was bookmarked when picked.
-                    if _mac_sandbox.open_in_app_at_path(path, custom_exe):
-                        return
-                    if _mac_sandbox.open_default(path):
+                    if all(_mac_sandbox.open_in_app_at_path(p, custom_exe) for p in paths):
                         return
                     warn(f'[editor] sandbox NSWorkspace open failed for {custom_exe!r}; falling back')
                 elif sys.platform == 'darwin' and custom_exe.endswith('.app'):
-                    subprocess.Popen(['open', '-a', custom_exe, path]); return
+                    subprocess.Popen(['open', '-a', custom_exe, *paths]); return
                 else:
-                    subprocess.Popen([custom_exe, path]); return
+                    subprocess.Popen([custom_exe, *paths]); return
             except Exception as e:
                 warn(f'Custom editor launch failed ({custom_exe}): {e}, falling back to system default')
         else:
@@ -356,11 +369,12 @@ def launch(path: str, editor: str):
             for exe in candidates:
                 if exe and os.path.exists(exe):
                     try:
-                        subprocess.Popen([exe, path]); return
+                        subprocess.Popen([exe, *paths]); return
                     except Exception:
                         continue
             warn(f'{editor} not found on Windows, falling back to system default')
-        os.startfile(path)  # type: ignore[attr-defined]
+        for path in paths:
+            os.startfile(path)  # type: ignore[attr-defined]
         return
 
     # macOS
@@ -375,7 +389,7 @@ def launch(path: str, editor: str):
             if _sandboxed():
                 for app_name in apps_to_try:
                     try:
-                        if _mac_sandbox.open_in_app_named(path, app_name):
+                        if all(_mac_sandbox.open_in_app_named(p, app_name) for p in paths):
                             debug(f"[LAUNCH] macOS sandbox: opened with {app_name!r}")
                             return
                     except Exception as e:
@@ -384,7 +398,7 @@ def launch(path: str, editor: str):
             else:
                 for app_name in apps_to_try:
                     try:
-                        cmd = ['open', '-a', app_name, path]
+                        cmd = ['open', '-a', app_name, *paths]
                         debug(f"[LAUNCH] macOS: running: {cmd}")
                         subprocess.Popen(cmd)
                         return
@@ -395,21 +409,21 @@ def launch(path: str, editor: str):
 
         # Sandbox system-default: NSWorkspace open / reveal (no subprocess).
         if _sandboxed():
-            try:
-                if _mac_sandbox.open_default(path):
-                    return
-            except Exception as e:
-                debug(f"[LAUNCH] macOS sandbox open_default raised: {e}")
-            try:
-                if _mac_sandbox.reveal_in_finder(path):
-                    return
-            except Exception as e:
-                debug(f"[LAUNCH] macOS sandbox reveal raised: {e}")
+            for path in paths:
+                try:
+                    if _mac_sandbox.open_default(path):
+                        continue
+                except Exception as e:
+                    debug(f"[LAUNCH] macOS sandbox open_default raised: {e}")
+                try:
+                    _mac_sandbox.reveal_in_finder(path)
+                except Exception as e:
+                    debug(f"[LAUNCH] macOS sandbox reveal raised: {e}")
             return
 
         # System default: try a couple of strategies and log results
         try:
-            cmd = ['open', path]
+            cmd = ['open', *paths]
             debug(f"[LAUNCH] macOS: trying system open: {cmd}")
             p = subprocess.run(cmd, check=False)
             debug(f"[LAUNCH] macOS: open returned code {p.returncode}")
@@ -426,7 +440,7 @@ def launch(path: str, editor: str):
 
         # Last resort: reveal in Finder
         try:
-            cmd = ['open', '-R', path]
+            cmd = ['open', '-R', *paths]
             debug(f"[LAUNCH] macOS: fallback reveal: {cmd}")
             subprocess.Popen(cmd)
             return
@@ -438,7 +452,8 @@ def launch(path: str, editor: str):
     if entry:
         for cmd_args in entry.get('linux', []):
             try:
-                subprocess.Popen(cmd_args + [path]); return
+                subprocess.Popen(cmd_args + paths); return
             except FileNotFoundError:
                 continue
-    subprocess.Popen(['xdg-open', path])
+    for path in paths:
+        subprocess.Popen(['xdg-open', path])

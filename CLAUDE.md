@@ -19,6 +19,8 @@ The rest of this file adds detail for working on the code.
        │            local-only HTTP server (127.0.0.1) that serves ONLY static
        │            files via GET (visualizer.html, analyzer/js/*.js, assets)
        │            under a strict CSP. The handler implements do_GET only.
+       │            /media/<token> streams one timeline video read-only; the
+       │            bridge issues tokens (video_bridge.py, media_server.py).
        │            The old HTTP control API (/settings, /queue/*, /open) was
        │            removed — do not add control routes back.
        ▼

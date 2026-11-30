@@ -547,28 +547,20 @@
       return _EDITOR_DISPLAY_NAMES[key] || T('Editor');
     }
 
+    /** The folder root to send with an editor launch for ``row`` ('' if none is known). */
+    function editorRootForRow(row) {
+      // Same order as getBlobUrlForPath (which loads the thumbnails): the row's
+      // own root, the loaded folder, the settings hint, then a root inferred
+      // from the absolute export / crop paths.
+      return (row.__rootPath || '').trim()
+        || rootPath
+        || (loadSettings().rootHint || '').trim()
+        || inferRootFromAbsPath(row.export_path) || inferRootFromAbsPath(row.crop_path) || '';
+    }
+
     async function openInEditor(row) {
       const origRel = (row.filename || '').replace(/^[\\/]+/, '');
-      const settings = loadSettings();
-
-      // Use the same root-finding logic as getBlobUrlForPath (which successfully loads thumbnails)
-      // PRIORITY 1: Row-specific root (set when loaded from a folder or multi-load)
-      let rootToSend = (row.__rootPath || '').trim();
-
-      // PRIORITY 2: Global rootPath (set when loading CSV from a folder)
-      if (!rootToSend && rootPath) {
-        rootToSend = rootPath;
-      }
-
-      // PRIORITY 3: Settings hint (explicit user configuration)
-      if (!rootToSend) {
-        rootToSend = (settings.rootHint || '').trim();
-      }
-
-      // PRIORITY 4: Infer from absolute paths in CSV
-      if (!rootToSend) {
-        rootToSend = inferRootFromAbsPath(row.export_path) || inferRootFromAbsPath(row.crop_path) || '';
-      }
+      const rootToSend = editorRootForRow(row);
 
       if (!origRel) { setStatus(T('No filename available for this row.')); return; }
       if (!rootToSend) { setStatus(T('Set Local Root in Settings to enable launching originals.')); showSettings(); return; }

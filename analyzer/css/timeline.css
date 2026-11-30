@@ -78,7 +78,7 @@
   border: 2px solid var(--bg);
   box-shadow: 0 0 0 3px rgba(58, 100, 200, 0.18);
   flex-shrink: 0;
-  margin-top: 13px;
+  box-sizing: border-box; /* the inline size is the whole dot; JS centres it on the time */
   z-index: 1;
   transition: transform .15s ease, box-shadow .15s ease;
 }
@@ -128,9 +128,11 @@
   box-shadow: 0 0 0 3px rgba(74,82,102,0.18);
 }
 
-/* Inside a timeline node, cards are a bit denser */
+/* Inside a timeline node, cards are a bit denser and line up with the
+   time header instead of carrying the flat grid's 16px inset. */
 .timeline-grid {
   gap: 10px;
+  padding: 0;
 }
 
 /* -------------------------------------------------------------------------
@@ -261,3 +263,161 @@
 
 /* Heart on the View button while "Only scenes with favorites" is on. */
 .tfb-more-btn .tfb-fav-mark { color: var(--favorite); }
+
+/* ── Favorites strip (js/favorites.js): a folder's favorites above its timeline.
+   No box of its own: a heading line and a row of photos on the page background. ── */
+.fav-strip {
+  margin: var(--space-3) var(--space-4) var(--space-2);
+}
+.fav-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 28px;
+}
+.fav-strip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+.fav-strip-toggle:hover { color: var(--text); }
+.fav-strip-toggle .k-icon { color: var(--favorite); }
+.fav-strip-caret {
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  transition: transform .15s;
+}
+.fav-strip.collapsed .fav-strip-caret { transform: rotate(-90deg); }
+.fav-strip-count {
+  color: var(--muted);
+  font-weight: 400;
+}
+/* "Open all" belongs to the open strip only. */
+.fav-strip.collapsed .fav-strip-open,
+.fav-strip.collapsed .fav-strip-row { display: none; }
+.fav-strip-row {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+}
+.fav-strip-card {
+  position: relative;
+  flex: 0 0 auto;
+  height: 120px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--chip);
+  cursor: pointer;
+}
+.fav-strip-card img {
+  display: block;
+  height: 100%;
+  width: auto;
+  min-width: 80px;
+}
+.fav-strip-card:hover { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+/* ── Videos (js/videos.js): video cards on the timeline and the full-screen viewer ── */
+.video-thumb { display: grid; place-items: center; color: var(--subtle); font-size: 28px; }
+.video-thumb > .k-icon,
+.fav-strip-video > .k-icon { grid-area: 1 / 1; }
+.video-thumb > img { position: absolute; inset: 0; object-fit: cover; }
+.video-thumb > img:not([src]),
+.fav-strip-video > img:not([src]) { visibility: hidden; }
+.video-badge {
+  position: absolute;
+  left: var(--space-1);
+  bottom: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, .6);
+  color: var(--white);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+.video-badge .k-icon { font-size: 9px; }
+.video-card .body { padding: var(--space-2) var(--space-3) var(--space-3); }
+.video-card-name {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.video-card { cursor: pointer; }
+.video-card:hover .fav-heart,
+.fav-strip-video:hover .fav-heart { opacity: 1; }
+.fav-strip-video { display: grid; place-items: center; min-width: 180px; color: var(--subtle); font-size: 24px; }
+.fav-strip-video > img { position: absolute; inset: 0; width: 100%; min-width: 0; object-fit: cover; }
+
+.video-viewer {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+.video-viewer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.video-viewer::backdrop { background: var(--bg); }
+.vv-top { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
+.vv-title { display: flex; flex: 1; align-items: baseline; gap: var(--space-3); min-width: 0; }
+.vv-name { overflow: hidden; font-size: var(--fs-base); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.vv-when { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+.vv-close,
+.vv-nav {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.vv-close { width: 32px; height: 32px; font-size: var(--fs-lg); }
+.vv-close:hover,
+.vv-nav:not(:disabled):hover { background: var(--hover); color: var(--text); }
+.vv-stage {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  min-height: 0;
+  padding: 0 var(--space-2);
+}
+.vv-player,
+.vv-unplayable { grid-column: 2; grid-row: 1; }
+.vv-player { width: 100%; height: 100%; min-height: 0; background: var(--bg); }
+.vv-player.hidden { display: none; }
+.vv-unplayable { display: grid; justify-items: center; gap: var(--space-3); color: var(--text-2); }
+.vv-unplayable.hidden { display: none; }
+.vv-nav { width: 40px; height: 64px; font-size: 32px; line-height: 1; }
+.vv-nav:disabled { opacity: .2; cursor: default; }
+.vv-nav:last-child { grid-column: 3; }
+.vv-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  color: var(--subtle);
+  font-size: var(--fs-sm);
+}
+.vv-feedback { padding: 0; border: 0; background: none; color: var(--brand); font: inherit; line-height: inherit; cursor: pointer; }
+.vv-feedback:hover { text-decoration: underline; }
