@@ -14,7 +14,9 @@ from kestrel_analyzer.database import BASE_COLUMNS
 
 # Frontend modules call the global T() from js/i18n.js. Tests that run them
 # under Node get it from this prelude (vm contexts pass globalThis.T in).
-_NODE_PRELUDE = Path(__file__).parent / "node_i18n_prelude.js"
+# Node treats a backslash in NODE_OPTIONS as an escape, so the Windows path is
+# passed with forward slashes.
+_NODE_PRELUDE = (Path(__file__).parent / "node_i18n_prelude.js").as_posix()
 os.environ["NODE_OPTIONS"] = (os.environ.get("NODE_OPTIONS", "") + f' --require "{_NODE_PRELUDE}"').strip()
 
 
