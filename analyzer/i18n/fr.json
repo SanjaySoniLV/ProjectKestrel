@@ -2339,6 +2339,7 @@
       "other": "{n} photos, mise à jour {date}"
     },
     "{pct}%": "{pct} %",
-    "{pct}% of {total} photos": "{pct} % sur {total} photos"
+    "{pct}% of {total} photos": "{pct} % sur {total} photos",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "Je suis étudiant et photographe d’oiseaux. Kestrel est mon projet passion !"
   }
 }

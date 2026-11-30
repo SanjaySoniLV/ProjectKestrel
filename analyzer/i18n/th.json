@@ -2120,6 +2120,7 @@
       "other": "{n} ภาพ อัปเดตเมื่อ {date}"
     },
     "{pct}%": "{pct}%",
-    "{pct}% of {total} photos": "{pct}% จาก {total} ภาพ"
+    "{pct}% of {total} photos": "{pct}% จาก {total} ภาพ",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "ผมเป็นนักศึกษาและช่างภาพนก Kestrel คือโปรเจกต์แห่งความหลงใหลของผม!"
   }
 }

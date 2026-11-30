@@ -2120,6 +2120,7 @@
       "other": "{n} 枚・{date} に更新"
     },
     "{pct}%": "{pct}%",
-    "{pct}% of {total} photos": "{total} 枚中 {pct}%"
+    "{pct}% of {total} photos": "{total} 枚中 {pct}%",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "私は学生であり、野鳥写真家です。Kestrelは私の情熱プロジェクトです！"
   }
 }

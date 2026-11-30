@@ -2453,6 +2453,7 @@
       "other": "{n} фото, обновлено {date}"
     },
     "{pct}%": "{pct} %",
-    "{pct}% of {total} photos": "{pct} % от {total} фото"
+    "{pct}% of {total} photos": "{pct} % от {total} фото",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "Я студент и фотограф птиц. Kestrel — мой любимый проект!"
   }
 }

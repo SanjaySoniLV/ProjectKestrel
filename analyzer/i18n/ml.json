@@ -2231,6 +2231,7 @@
       "other": "{n} ഫോട്ടോകൾ, {date}-ൽ പുതുക്കി"
     },
     "{pct}%": "{pct}%",
-    "{pct}% of {total} photos": "{total} ഫോട്ടോകളിൽ {pct}%"
+    "{pct}% of {total} photos": "{total} ഫോട്ടോകളിൽ {pct}%",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "ഞാനൊരു വിദ്യാർത്ഥിയും പക്ഷി ഫോട്ടോഗ്രാഫറുമാണ്. Kestrel എന്റെ ഇഷ്ടപ്പെട്ട പ്രോജക്റ്റാണ്!"
   }
 }

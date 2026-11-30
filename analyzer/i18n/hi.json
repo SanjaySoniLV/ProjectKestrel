@@ -2231,6 +2231,7 @@
       "other": "{n} फ़ोटो, {date} को अपडेट हुईं"
     },
     "{pct}%": "{pct}%",
-    "{pct}% of {total} photos": "{total} फ़ोटो में से {pct}%"
+    "{pct}% of {total} photos": "{total} फ़ोटो में से {pct}%",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "मैं एक छात्र और पक्षी फ़ोटोग्राफ़र हूँ। Kestrel मेरा जुनून वाला प्रोजेक्ट है!"
   }
 }

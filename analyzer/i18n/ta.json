@@ -2231,6 +2231,7 @@
       "other": "{n} படங்கள், {date} அன்று புதுப்பிக்கப்பட்டது"
     },
     "{pct}%": "{pct}%",
-    "{pct}% of {total} photos": "{total} படங்களில் {pct}%"
+    "{pct}% of {total} photos": "{total} படங்களில் {pct}%",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "நான் ஒரு மாணவன், பறவைப் புகைப்படக் கலைஞனும் கூட. Kestrel என் ஆர்வத் திட்டம்!"
   }
 }

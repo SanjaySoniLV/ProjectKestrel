@@ -2231,6 +2231,7 @@
       "other": "picha {n}, imesasishwa {date}"
     },
     "{pct}%": "{pct}%",
-    "{pct}% of {total} photos": "{pct}% ya picha {total}"
+    "{pct}% of {total} photos": "{pct}% ya picha {total}",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "Mimi ni mwanafunzi na mpiga picha wa ndege. Kestrel ni mradi wangu wa shauku!"
   }
 }

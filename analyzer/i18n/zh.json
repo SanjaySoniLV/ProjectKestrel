@@ -2120,6 +2120,7 @@
       "other": "{n} 张照片，更新于 {date}"
     },
     "{pct}%": "{pct}%",
-    "{pct}% of {total} photos": "共 {total} 张照片的 {pct}%"
+    "{pct}% of {total} photos": "共 {total} 张照片的 {pct}%",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "我是一名学生，也是一名鸟类摄影师。Kestrel 是我的热情项目！"
   }
 }

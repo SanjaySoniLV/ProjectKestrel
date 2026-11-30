@@ -2120,6 +2120,7 @@
       "other": "{n} ảnh, cập nhật {date}"
     },
     "{pct}%": "{pct}%",
-    "{pct}% of {total} photos": "{pct}% trong tổng số {total} ảnh"
+    "{pct}% of {total} photos": "{pct}% trong tổng số {total} ảnh",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "Tôi là sinh viên và cũng là nhiếp ảnh gia chim. Kestrel là dự án đam mê của tôi!"
   }
 }
