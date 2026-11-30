@@ -2232,6 +2232,21 @@
     },
     "{pct}%": "{pct}%",
     "{pct}% of {total} photos": "{total}টি ছবির মধ্যে {pct}%",
-    "I’m a student and a bird photographer. Kestrel is my passion project!": "আমি একজন ছাত্র এবং একজন পাখি-আলোকচিত্রী। Kestrel আমার প্যাশন প্রকল্প!"
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "আমি একজন ছাত্র এবং একজন পাখি-আলোকচিত্রী। Kestrel আমার প্যাশন প্রকল্প!",
+    "Your account": "আপনার অ্যাকাউন্ট",
+    "Sync my stats to my account": "আমার পরিসংখ্যান আমার অ্যাকাউন্টে সিঙ্ক করুন",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "শুধু সংখ্যা ও পাখির প্রজাতির নাম সিঙ্ক করা হয়, যাতে আপনার পরিসংখ্যান অন্য কম্পিউটারেও আপনার সঙ্গী থাকে। পাখির থাম্বনেইল ও ফোল্ডারের অবস্থান এই কম্পিউটারেই থাকে।",
+    "Sign in to keep your stats with your Kestrel account.": "আপনার Kestrel অ্যাকাউন্টে পরিসংখ্যান রাখতে সাইন ইন করুন।",
+    "Delete synced stats": "সিঙ্ক করা পরিসংখ্যান মুছুন",
+    "Your synced stats were deleted.": "আপনার সিঙ্ক করা পরিসংখ্যান মুছে ফেলা হয়েছে।",
+    "That didn’t work. Check your connection and try again.": "কাজটি হয়নি। আপনার সংযোগ দেখে আবার চেষ্টা করুন।",
+    "{n} folders synced": {
+      "one": "{n}টি ফোল্ডার সিঙ্ক হয়েছে",
+      "other": "{n}টি ফোল্ডার সিঙ্ক হয়েছে"
+    },
+    "{n} folders waiting to sync": {
+      "one": "{n}টি ফোল্ডার সিঙ্কের অপেক্ষায়",
+      "other": "{n}টি ফোল্ডার সিঙ্কের অপেক্ষায়"
+    }
   }
 }

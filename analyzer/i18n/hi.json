@@ -2232,6 +2232,21 @@
     },
     "{pct}%": "{pct}%",
     "{pct}% of {total} photos": "{total} फ़ोटो में से {pct}%",
-    "I’m a student and a bird photographer. Kestrel is my passion project!": "मैं एक छात्र और पक्षी फ़ोटोग्राफ़र हूँ। Kestrel मेरा जुनून वाला प्रोजेक्ट है!"
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "मैं एक छात्र और पक्षी फ़ोटोग्राफ़र हूँ। Kestrel मेरा जुनून वाला प्रोजेक्ट है!",
+    "Your account": "आपका खाता",
+    "Sync my stats to my account": "मेरे आँकड़े मेरे खाते में सिंक करें",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "सिंक में केवल संख्याएँ और पक्षी प्रजातियों के नाम जाते हैं, ताकि आपके आँकड़े दूसरे कंप्यूटरों पर भी आपके साथ रहें। पक्षियों के थंबनेल और फ़ोल्डर के स्थान इसी कंप्यूटर पर रहते हैं।",
+    "Sign in to keep your stats with your Kestrel account.": "अपने Kestrel खाते में आँकड़े रखने के लिए साइन इन करें।",
+    "Delete synced stats": "सिंक किए गए आँकड़े हटाएँ",
+    "Your synced stats were deleted.": "आपके सिंक किए गए आँकड़े हटा दिए गए हैं।",
+    "That didn’t work. Check your connection and try again.": "कुछ गड़बड़ हुई। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
+    "{n} folders synced": {
+      "one": "{n} फ़ोल्डर सिंक हुआ",
+      "other": "{n} फ़ोल्डर सिंक हुए"
+    },
+    "{n} folders waiting to sync": {
+      "one": "{n} फ़ोल्डर सिंक होने के इंतज़ार में है",
+      "other": "{n} फ़ोल्डर सिंक होने के इंतज़ार में हैं"
+    }
   }
 }

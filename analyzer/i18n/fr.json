@@ -2340,6 +2340,21 @@
     },
     "{pct}%": "{pct} %",
     "{pct}% of {total} photos": "{pct} % sur {total} photos",
-    "I’m a student and a bird photographer. Kestrel is my passion project!": "Je suis étudiant et photographe d’oiseaux. Kestrel est mon projet passion !"
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "Je suis étudiant et photographe d’oiseaux. Kestrel est mon projet passion !",
+    "Your account": "Votre compte",
+    "Sync my stats to my account": "Synchroniser mes statistiques avec mon compte",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "Seuls les nombres et les noms d’espèces sont synchronisés, afin que vos statistiques vous suivent sur d’autres ordinateurs. Les miniatures d’oiseaux et les emplacements des dossiers restent sur cet ordinateur.",
+    "Sign in to keep your stats with your Kestrel account.": "Connectez-vous pour conserver vos statistiques avec votre compte Kestrel.",
+    "Delete synced stats": "Supprimer les statistiques synchronisées",
+    "Your synced stats were deleted.": "Vos statistiques synchronisées ont été supprimées.",
+    "That didn’t work. Check your connection and try again.": "Une erreur s’est produite. Vérifiez votre connexion et réessayez.",
+    "{n} folders synced": {
+      "one": "{n} dossier synchronisé",
+      "other": "{n} dossiers synchronisés"
+    },
+    "{n} folders waiting to sync": {
+      "one": "{n} dossier en attente de synchronisation",
+      "other": "{n} dossiers en attente de synchronisation"
+    }
   }
 }

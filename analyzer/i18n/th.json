@@ -2121,6 +2121,19 @@
     },
     "{pct}%": "{pct}%",
     "{pct}% of {total} photos": "{pct}% จาก {total} ภาพ",
-    "I’m a student and a bird photographer. Kestrel is my passion project!": "ผมเป็นนักศึกษาและช่างภาพนก Kestrel คือโปรเจกต์แห่งความหลงใหลของผม!"
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "ผมเป็นนักศึกษาและช่างภาพนก Kestrel คือโปรเจกต์แห่งความหลงใหลของผม!",
+    "Your account": "บัญชีของคุณ",
+    "Sync my stats to my account": "ซิงค์สถิติของฉันกับบัญชีของฉัน",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "ซิงค์เฉพาะตัวเลขและชื่อชนิดนก เพื่อให้สถิติของคุณตามไปยังคอมพิวเตอร์เครื่องอื่นได้ ภาพขนาดย่อของนกและตำแหน่งโฟลเดอร์จะยังคงอยู่ในคอมพิวเตอร์เครื่องนี้",
+    "Sign in to keep your stats with your Kestrel account.": "ลงชื่อเข้าใช้เพื่อเก็บสถิติไว้กับบัญชี Kestrel ของคุณ",
+    "Delete synced stats": "ลบสถิติที่ซิงค์แล้ว",
+    "Your synced stats were deleted.": "ลบสถิติที่ซิงค์แล้วเรียบร้อยแล้ว",
+    "That didn’t work. Check your connection and try again.": "ดำเนินการไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "{n} folders synced": {
+      "other": "ซิงค์แล้ว {n} โฟลเดอร์"
+    },
+    "{n} folders waiting to sync": {
+      "other": "{n} โฟลเดอร์รอการซิงค์"
+    }
   }
 }

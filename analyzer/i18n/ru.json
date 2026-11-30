@@ -2454,6 +2454,25 @@
     },
     "{pct}%": "{pct} %",
     "{pct}% of {total} photos": "{pct} % от {total} фото",
-    "I’m a student and a bird photographer. Kestrel is my passion project!": "Я студент и фотограф птиц. Kestrel — мой любимый проект!"
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "Я студент и фотограф птиц. Kestrel — мой любимый проект!",
+    "Your account": "Ваш аккаунт",
+    "Sync my stats to my account": "Синхронизировать мою статистику с аккаунтом",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "Синхронизируются только числа и названия видов птиц, чтобы ваша статистика была доступна на других компьютерах. Миниатюры птиц и расположение папок остаются на этом компьютере.",
+    "Sign in to keep your stats with your Kestrel account.": "Войдите, чтобы сохранить статистику в вашем аккаунте Kestrel.",
+    "Delete synced stats": "Удалить синхронизированную статистику",
+    "Your synced stats were deleted.": "Синхронизированная статистика удалена.",
+    "That didn’t work. Check your connection and try again.": "Не получилось. Проверьте подключение и попробуйте ещё раз.",
+    "{n} folders synced": {
+      "one": "{n} папка синхронизирована",
+      "few": "{n} папки синхронизированы",
+      "many": "{n} папок синхронизировано",
+      "other": "{n} папки синхронизированы"
+    },
+    "{n} folders waiting to sync": {
+      "one": "{n} папка ждёт синхронизации",
+      "few": "{n} папки ждут синхронизации",
+      "many": "{n} папок ждут синхронизации",
+      "other": "{n} папки ждут синхронизации"
+    }
   }
 }

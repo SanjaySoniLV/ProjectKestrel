@@ -2232,6 +2232,21 @@
     },
     "{pct}%": "{pct}%",
     "{pct}% of {total} photos": "{pct}% ya picha {total}",
-    "I’m a student and a bird photographer. Kestrel is my passion project!": "Mimi ni mwanafunzi na mpiga picha wa ndege. Kestrel ni mradi wangu wa shauku!"
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "Mimi ni mwanafunzi na mpiga picha wa ndege. Kestrel ni mradi wangu wa shauku!",
+    "Your account": "Akaunti yako",
+    "Sync my stats to my account": "Sawazisha takwimu zangu kwenye akaunti yangu",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "Nambari na majina ya spishi pekee ndizo zinazosawazishwa, ili takwimu zako zikufuate kwenye kompyuta nyingine. Picha ndogo za ndege na maeneo ya folda hubaki kwenye kompyuta hii.",
+    "Sign in to keep your stats with your Kestrel account.": "Ingia ili kuhifadhi takwimu zako kwenye akaunti yako ya Kestrel.",
+    "Delete synced stats": "Futa takwimu zilizosawazishwa",
+    "Your synced stats were deleted.": "Takwimu zako zilizosawazishwa zimefutwa.",
+    "That didn’t work. Check your connection and try again.": "Hilo halikufanikiwa. Angalia muunganisho wako kisha ujaribu tena.",
+    "{n} folders synced": {
+      "one": "Folda {n} imesawazishwa",
+      "other": "Folda {n} zimesawazishwa"
+    },
+    "{n} folders waiting to sync": {
+      "one": "Folda {n} inasubiri kusawazishwa",
+      "other": "Folda {n} zinasubiri kusawazishwa"
+    }
   }
 }

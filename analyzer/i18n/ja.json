@@ -2121,6 +2121,19 @@
     },
     "{pct}%": "{pct}%",
     "{pct}% of {total} photos": "{total} 枚中 {pct}%",
-    "I’m a student and a bird photographer. Kestrel is my passion project!": "私は学生であり、野鳥写真家です。Kestrelは私の情熱プロジェクトです！"
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "私は学生であり、野鳥写真家です。Kestrelは私の情熱プロジェクトです！",
+    "Your account": "アカウント",
+    "Sync my stats to my account": "統計をアカウントに同期",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "同期されるのは数値と鳥の種名のみなので、別のコンピューターでも統計を利用できます。鳥のサムネイルとフォルダーの場所はこのコンピューターに残ります。",
+    "Sign in to keep your stats with your Kestrel account.": "Kestrel アカウントで統計を保存するにはサインインしてください。",
+    "Delete synced stats": "同期した統計を削除",
+    "Your synced stats were deleted.": "同期した統計を削除しました。",
+    "That didn’t work. Check your connection and try again.": "うまくいきませんでした。接続を確認して、もう一度お試しください。",
+    "{n} folders synced": {
+      "other": "{n} 個のフォルダーを同期しました"
+    },
+    "{n} folders waiting to sync": {
+      "other": "{n} 個のフォルダーが同期待ちです"
+    }
   }
 }

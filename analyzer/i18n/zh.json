@@ -2121,6 +2121,19 @@
     },
     "{pct}%": "{pct}%",
     "{pct}% of {total} photos": "共 {total} 张照片的 {pct}%",
-    "I’m a student and a bird photographer. Kestrel is my passion project!": "我是一名学生，也是一名鸟类摄影师。Kestrel 是我的热情项目！"
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "我是一名学生，也是一名鸟类摄影师。Kestrel 是我的热情项目！",
+    "Your account": "你的账户",
+    "Sync my stats to my account": "将我的统计数据同步到账户",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "仅同步数字和物种名称，以便你的统计数据在其他电脑上也可用。鸟类缩略图和文件夹位置仅保存在这台电脑上。",
+    "Sign in to keep your stats with your Kestrel account.": "登录后可将统计数据保存到你的 Kestrel 账户。",
+    "Delete synced stats": "删除已同步的统计数据",
+    "Your synced stats were deleted.": "已同步的统计数据已删除。",
+    "That didn’t work. Check your connection and try again.": "操作失败。请检查网络连接后重试。",
+    "{n} folders synced": {
+      "other": "已同步 {n} 个文件夹"
+    },
+    "{n} folders waiting to sync": {
+      "other": "{n} 个文件夹等待同步"
+    }
   }
 }

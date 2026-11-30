@@ -2121,6 +2121,19 @@
     },
     "{pct}%": "{pct}%",
     "{pct}% of {total} photos": "{pct}% trong tổng số {total} ảnh",
-    "I’m a student and a bird photographer. Kestrel is my passion project!": "Tôi là sinh viên và cũng là nhiếp ảnh gia chim. Kestrel là dự án đam mê của tôi!"
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "Tôi là sinh viên và cũng là nhiếp ảnh gia chim. Kestrel là dự án đam mê của tôi!",
+    "Your account": "Tài khoản của bạn",
+    "Sync my stats to my account": "Đồng bộ thống kê của tôi với tài khoản",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "Chỉ số liệu và tên loài chim được đồng bộ, để thống kê của bạn theo bạn sang các máy tính khác. Ảnh thu nhỏ của chim và vị trí thư mục vẫn ở trên máy tính này.",
+    "Sign in to keep your stats with your Kestrel account.": "Đăng nhập để giữ thống kê của bạn cùng tài khoản Kestrel.",
+    "Delete synced stats": "Xóa thống kê đã đồng bộ",
+    "Your synced stats were deleted.": "Thống kê đã đồng bộ của bạn đã được xóa.",
+    "That didn’t work. Check your connection and try again.": "Không thành công. Hãy kiểm tra kết nối và thử lại.",
+    "{n} folders synced": {
+      "other": "Đã đồng bộ {n} thư mục"
+    },
+    "{n} folders waiting to sync": {
+      "other": "{n} thư mục đang chờ đồng bộ"
+    }
   }
 }

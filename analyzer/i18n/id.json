@@ -2121,6 +2121,19 @@
     },
     "{pct}%": "{pct}%",
     "{pct}% of {total} photos": "{pct}% dari {total} foto",
-    "I’m a student and a bird photographer. Kestrel is my passion project!": "Saya seorang mahasiswa dan fotografer burung. Kestrel adalah proyek kesayangan saya!"
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "Saya seorang mahasiswa dan fotografer burung. Kestrel adalah proyek kesayangan saya!",
+    "Your account": "Akun Anda",
+    "Sync my stats to my account": "Sinkronkan statistik saya ke akun saya",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "Hanya angka dan nama spesies yang disinkronkan, sehingga statistik Anda ikut ke komputer lain. Thumbnail burung dan lokasi folder tetap di komputer ini.",
+    "Sign in to keep your stats with your Kestrel account.": "Masuk untuk menyimpan statistik Anda di akun Kestrel.",
+    "Delete synced stats": "Hapus statistik yang disinkronkan",
+    "Your synced stats were deleted.": "Statistik yang disinkronkan telah dihapus.",
+    "That didn’t work. Check your connection and try again.": "Gagal. Periksa koneksi Anda dan coba lagi.",
+    "{n} folders synced": {
+      "other": "{n} folder disinkronkan"
+    },
+    "{n} folders waiting to sync": {
+      "other": "{n} folder menunggu disinkronkan"
+    }
   }
 }
