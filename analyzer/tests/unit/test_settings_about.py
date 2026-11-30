@@ -51,7 +51,7 @@ REQUIREMENT_CREDITS = {
 def _run(expr: str):
     script = f"""
 const vm = require('vm');
-const ctx = {{ window: {{}}, document: {{ getElementById: () => null }}, T: globalThis.T }};
+const ctx = {{ window: {{}}, document: {{ getElementById: () => null, querySelector: () => null }}, T: globalThis.T }};
 vm.createContext(ctx);
 vm.runInContext(require('fs').readFileSync({json.dumps(str(ABOUT))}, 'utf8'), ctx);
 const A = ctx.window.KestrelAboutSettings;
@@ -68,12 +68,14 @@ def test_split_version_separates_release_name_and_number():
     assert _run("A.splitVersion('')") == {"name": "", "number": ""}
 
 
-def test_every_credit_has_a_name_purpose_and_https_link():
+def test_every_credit_has_a_name_maker_and_https_link():
     credits = _run("A.CREDITS")
-    for group in credits.values():
-        for c in group:
-            assert c["name"] and c["what"] and c["by"], c
+    for group, items in credits.items():
+        for c in items:
+            assert c["name"] and c["by"], c
             assert c["url"].startswith("https://"), c
+            # Models and data say what they do; libraries don't (that text would drift with the code).
+            assert bool(c.get("what")) == (group != "software"), c
 
 
 def _requirement_names() -> set[str]:

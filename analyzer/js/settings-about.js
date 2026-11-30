@@ -1,6 +1,7 @@
 // Settings > About: which release this is, and thanks to the open-source
 // projects Kestrel is built on. Project names, people and licence names stay
-// in English (they are names); what each project does is translated.
+// in English (they are names). Models and data say what they do in Kestrel;
+// libraries don't, because that changes with the code and is more to translate.
 (function () {
   'use strict';
 
@@ -43,20 +44,20 @@
       { name: 'IBP-AOS alpha codes', by: 'Peter Pyle, David DeSante, The Institute for Bird Populations', licence: '', url: 'https://www.birdpop.org/', what: T('Four-letter banding codes for finding a species quickly.') },
     ],
     software: [
-      { name: 'ONNX Runtime', by: 'Microsoft', licence: 'MIT', url: 'https://onnxruntime.ai/', what: T('Runs the models on your computer\'s processor or graphics card.') },
-      { name: 'pywebview', by: 'Roman Sirokov and contributors', licence: 'BSD-3-Clause', url: 'https://pywebview.flowrl.com/', what: T('The app window.') },
-      { name: 'rawpy and LibRaw', by: 'Maik Riechert; LibRaw LLC', licence: 'MIT; LGPL-2.1 / CDDL-1.0', url: 'https://github.com/letmaik/rawpy', what: T('Opens RAW files from hundreds of cameras.') },
-      { name: 'OpenCV', by: 'OpenCV team', licence: 'Apache-2.0', url: 'https://opencv.org/', what: T('Image processing.') },
-      { name: 'Pillow', by: 'Jeffrey A. Clark and contributors', licence: 'MIT-CMU', url: 'https://python-pillow.github.io/', what: T('Reads and writes images.') },
-      { name: 'NumPy', by: 'NumPy developers', licence: 'BSD-3-Clause', url: 'https://numpy.org/', what: T('Fast calculations behind every analysis.') },
-      { name: 'pandas', by: 'pandas development team', licence: 'BSD-3-Clause', url: 'https://pandas.pydata.org/', what: T('Keeps each folder\'s analysis results.') },
-      { name: 'pyexiv2 and Exiv2', by: 'LeoHsiao; Exiv2 team', licence: 'GPL-3.0; GPL-2.0-or-later', url: 'https://exiv2.org/', what: T('Writes star ratings and labels into your photos\' metadata.') },
-      { name: 'ExifRead', by: 'ExifRead contributors', licence: 'BSD-3-Clause', url: 'https://github.com/ianare/exif-py', what: T('Reads camera settings and capture times.') },
-      { name: 'Requests', by: 'Python Software Foundation', licence: 'Apache-2.0', url: 'https://requests.readthedocs.io/', what: T('Talks to Kestrel\'s online services when you use them.') },
-      { name: 'keyring', by: 'Jason R. Coombs', licence: 'MIT', url: 'https://github.com/jaraco/keyring', what: T('Keeps your sign-in safe in your system\'s password store.') },
-      { name: 'PyObjC', by: 'Ronald Oussoren', licence: 'MIT', url: 'https://github.com/ronaldoussoren/pyobjc', what: T('Connects Kestrel to macOS.') },
-      { name: 'PyInstaller', by: 'PyInstaller development team', licence: 'GPL-2.0 with bootloader exception', url: 'https://pyinstaller.org/', what: T('Packages Kestrel into an app you can install.') },
-      { name: 'Python', by: 'Python Software Foundation', licence: 'PSF-2.0', url: 'https://www.python.org/', what: T('The language Kestrel is written in.') },
+      { name: 'ONNX Runtime', by: 'Microsoft', licence: 'MIT', url: 'https://onnxruntime.ai/' },
+      { name: 'pywebview', by: 'Roman Sirokov and contributors', licence: 'BSD-3-Clause', url: 'https://pywebview.flowrl.com/' },
+      { name: 'rawpy and LibRaw', by: 'Maik Riechert; LibRaw LLC', licence: 'MIT; LGPL-2.1 / CDDL-1.0', url: 'https://github.com/letmaik/rawpy' },
+      { name: 'OpenCV', by: 'OpenCV team', licence: 'Apache-2.0', url: 'https://opencv.org/' },
+      { name: 'Pillow', by: 'Jeffrey A. Clark and contributors', licence: 'MIT-CMU', url: 'https://python-pillow.github.io/' },
+      { name: 'NumPy', by: 'NumPy developers', licence: 'BSD-3-Clause', url: 'https://numpy.org/' },
+      { name: 'pandas', by: 'pandas development team', licence: 'BSD-3-Clause', url: 'https://pandas.pydata.org/' },
+      { name: 'pyexiv2 and Exiv2', by: 'LeoHsiao; Exiv2 team', licence: 'GPL-3.0; GPL-2.0-or-later', url: 'https://exiv2.org/' },
+      { name: 'ExifRead', by: 'ExifRead contributors', licence: 'BSD-3-Clause', url: 'https://github.com/ianare/exif-py' },
+      { name: 'Requests', by: 'Python Software Foundation', licence: 'Apache-2.0', url: 'https://requests.readthedocs.io/' },
+      { name: 'keyring', by: 'Jason R. Coombs', licence: 'MIT', url: 'https://github.com/jaraco/keyring' },
+      { name: 'PyObjC', by: 'Ronald Oussoren', licence: 'MIT', url: 'https://github.com/ronaldoussoren/pyobjc' },
+      { name: 'PyInstaller', by: 'PyInstaller development team', licence: 'GPL-2.0 with bootloader exception', url: 'https://pyinstaller.org/' },
+      { name: 'Python', by: 'Python Software Foundation', licence: 'PSF-2.0', url: 'https://www.python.org/' },
     ],
   };
 
@@ -108,7 +109,9 @@
       const head = node('div', 'about-credit-head');
       head.appendChild(link(c.name, c.url, 'about-credit-name'));
       if (c.licence) head.appendChild(node('span', 'k-pill about-credit-licence', c.licence));
-      li.append(head, node('div', 'about-credit-what', c.what), node('div', 'about-credit-by', c.by));
+      li.appendChild(head);
+      if (c.what) li.appendChild(node('div', 'about-credit-what', c.what));
+      li.appendChild(node('div', 'about-credit-by', c.by));
       list.appendChild(li);
     }
     sec.appendChild(list);
@@ -116,8 +119,11 @@
   }
 
   function buildPane() {
-    const pane = document.getElementById('aboutPane');
-    if (!pane) return;
+    const body = document.querySelector('#settingsDlg .settings-body');
+    if (!body) return;
+    const pane = node('section', 'settings-pane hidden');
+    pane.dataset.settingsPane = 'about';
+    body.appendChild(pane);
     const header = node('div', 'about-header');
     const name = node('div', 'about-app-name', 'Project Kestrel');
     name.id = 'aboutAppName';
@@ -139,6 +145,7 @@
       header,
       node('p', 'settings-pane-intro', TEXT.intro),
       infoRow(TEXT.version, 'aboutVersion'),
+      updateRow(),
       infoRow(TEXT.analysis, 'aboutAnalysisVersion'),
       infoRow(TEXT.system, 'aboutSystem'),
       links, copy, thanks,
@@ -147,6 +154,46 @@
       creditList(TEXT.software, CREDITS.software),
       node('p', 'about-notices', TEXT.notices),
     );
+  }
+
+  function updateRow() {
+    const row = node('div', 'about-update hidden');
+    row.id = 'aboutUpdate';
+    return row;
+  }
+
+  // Set by js/auth.js when the release manifest lists a newer version.
+  let update = null;
+
+  /** Show how to get a newer release: store builds update from their store. */
+  async function setUpdate(release) {
+    update = release && release.name ? release : null;
+    const row = document.getElementById('aboutUpdate');
+    if (!row) return;
+    row.classList.toggle('hidden', !update);
+    if (!update) return;
+    const api = window.pywebview?.api;
+    let channel = 'direct';
+    let platform = 'windows';
+    try {
+      channel = (await api?.get_dist_channel?.())?.channel || 'direct';
+      platform = (await api?.get_platform_info?.())?.platform || 'windows';
+      if (platform === 'windows' && (await api?.is_windows_store_app?.())?.is_store) channel = 'msstore';
+    } catch (e) {
+      console.warn('[about] could not tell how this build updates:', e);
+    }
+    if (channel === 'appstore' || channel === 'msstore') {
+      const vars = { name: update.name };
+      const msg = channel === 'appstore'
+        ? T('{name} is available. Update Kestrel from the App Store.', vars)
+        : T('{name} is available. Update Kestrel from the Microsoft Store.', vars);
+      row.replaceChildren(node('span', 'about-update-note', msg));
+      return;
+    }
+    const btn = node('button', 'primary k-btn--sm', T('Update available: {name}', { name: update.name }));
+    btn.type = 'button';
+    btn.addEventListener('click', () => openLink(`${SITE}/download?platform=${encodeURIComponent(platform)}`));
+    row.replaceChildren(btn);
   }
 
   const PLATFORM_NAMES = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
@@ -182,6 +229,7 @@
   async function open() {
     if (!info) info = await load();
     render(info);
+    if (update) await setUpdate(update);
   }
 
   async function copyInfo() {
@@ -202,5 +250,5 @@
   }
 
   buildPane();
-  window.KestrelAboutSettings = { open, splitVersion, CREDITS };
+  window.KestrelAboutSettings = { open, setUpdate, splitVersion, CREDITS };
 })();

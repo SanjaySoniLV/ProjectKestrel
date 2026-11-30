@@ -220,16 +220,11 @@
               </select>
             </label>
             <div data-i18n class="k-section-title tfb-popover-heading">Group</div>
-            <label class="tfb-popover-row">
-              <input id="groupByFolder" type="checkbox" checked />
-              <span data-i18n>By folder</span>
-            </label>
-            <label class="tfb-popover-row">
-              <input id="groupByTime" type="checkbox" />
-              <span data-i18n>By capture time</span>
-            </label>
+            <label class="tfb-popover-row"><input id="groupByFolder" type="checkbox" checked /><span data-i18n>By folder</span></label>
+            <label class="tfb-popover-row"><input id="groupByTime" type="checkbox" /><span data-i18n>By capture time</span></label>
             <div data-i18n class="k-section-title tfb-popover-heading">Cards</div>
             <label class="tfb-popover-row"><input id="showBirdThumbs" type="checkbox" /><span data-i18n>Show bird thumbnails</span></label>
+            <label class="tfb-popover-row"><input id="showVideos" type="checkbox" checked /><span data-i18n>Show videos</span></label>
             <div data-i18n class="k-section-title tfb-popover-heading">Species</div>
             <label class="tfb-popover-row">
               <input id="includeSecondarySpecies" type="checkbox" />
@@ -1005,7 +1000,6 @@
           </select>
         </div>
       </section>
-      <section class="settings-pane hidden" data-settings-pane="about" id="aboutPane"></section>
     </div>
     <div class="settings-footer">
       <span data-i18n class="settings-footer-note">Most changes apply when you press Save.</span>
@@ -1717,7 +1711,7 @@
   <script src="js/scene-zoom.js"></script>
   <script src="js/scene-regroup.js"></script>
   <script src="js/folder-settings.js"></script>
-  <!-- settings.js before scene-dialog.js: scene-dialog's IIFE calls getSetting() at parse time. -->
+  <!-- settings.js before scene-dialog.js: its setupScenePreviewDivider calls getSetting() at parse time. -->
   <script src="js/keybindings.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/settings-language.js"></script>
@@ -1725,8 +1719,10 @@
   <script src="js/settings-about.js"></script>
   <script src="js/enhanced-gpu.js"></script>
   <script src="js/scene-dialog.js"></script>
+  <script src="js/custom-scene.js"></script>
   <script src="js/primary-subject.js"></script>
   <script src="js/favorites.js"></script>
+  <script src="js/videos.js"></script>
   <script src="js/cull-logic.js"></script>
   <script src="js/cull-stage.js"></script>
   <script src="js/cull-flow.js"></script>

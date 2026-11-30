@@ -53,15 +53,18 @@
 
     /**
      * Pick the scene thumbnail so it reflects the user's decisions, not just
-     * raw quality. In order: the best accepted photo; else the best photo the
-     * user has not rejected; else -- every photo was rejected -- the best of
-     * those.
+     * raw quality. In order: the best favorite; else the best accepted photo;
+     * else the best photo the user has not rejected; else -- every photo was
+     * rejected -- the best of those. A favorite wins even when rejected: the
+     * heart is the stronger statement of what the user wants to see.
      *
      * Only manual decisions count. getCullStatus() already returns '' for
      * auto-culled rows, so a scene the user has not touched picks exactly the
      * representative it always did.
      */
     function _pickSceneRepresentative(arr) {
+      const favorites = arr.filter(r => KestrelFavorites.isFavorite(r));
+      if (favorites.length) return _bestByQuality(favorites);
       const accepted = arr.filter(r => getCullStatus(r) === 'accept');
       if (accepted.length) return _bestByQuality(accepted);
       const notRejected = arr.filter(r => getCullStatus(r) !== 'reject');
@@ -101,8 +104,8 @@
 
       const list = [];
       for (const [sceneId, arr] of groups) {
-        // Representative: best accepted, else best non-rejected, else best
-        // overall. See _pickSceneRepresentative.
+        // Representative: best favorite, else best accepted, else best
+        // non-rejected, else best overall. See _pickSceneRepresentative.
         const rep = _pickSceneRepresentative(arr);
         const cullCounts = _cullCounts(arr);
 

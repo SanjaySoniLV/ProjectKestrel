@@ -436,3 +436,5 @@ dialog.kdlg.settings-dlg[open] {
 .about-credit-what { margin-top: 2px; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.4; }
 .about-credit-by { margin-top: 2px; color: var(--subtle); font-size: var(--fs-xs); }
 .about-notices { margin: var(--space-4) 0 var(--space-2); color: var(--muted); font-size: var(--fs-sm); }
+.about-update { margin: var(--space-2) 0; }
+.about-update-note { color: var(--text-2); font-size: var(--fs-md); }

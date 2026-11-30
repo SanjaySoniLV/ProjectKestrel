@@ -540,6 +540,8 @@
         );
         if (!latestVersion) return;
 
+        window.KestrelAboutSettings?.setUpdate(latestVersion)
+          .catch(e => console.warn('[about] update row failed:', e));
         // Show update notification
         showVersionUpdateNotification(latestVersion);
       } catch (e) {

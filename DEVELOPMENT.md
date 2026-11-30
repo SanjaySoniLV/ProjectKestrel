@@ -25,6 +25,10 @@ ProjectKestrel/
 │   ├── cull_session.py              # Culling-pass history + undo, Cull mode session, Revert / Reset
 │   ├── metadata_writer.py           # XMP sidecar writer
 │   ├── editor_launch.py             # Open photos in external editors
+│   ├── editor_bridge.py             # Editor-launch bridge methods (mixin on `Api`)
+│   ├── video_bridge.py              # Timeline video bridge methods (mixin on `Api`)
+│   ├── video_library.py             # Find and date a folder's videos; video favorites store
+│   ├── media_server.py              # Read-only /media/<token> streaming for timeline videos
 │   ├── folder_inspector.py          # Lightweight folder probing (no ML)
 │   ├── shutdown_watch.py            # OS-shutdown / logoff detection
 │   ├── kestrel_telemetry.py         # Cloudflare Worker API client (failsafe)
@@ -140,6 +144,9 @@ For each analyzed folder, Kestrel creates `.kestrel/` containing:
 - `export/` — resized JPEG thumbnails for the UI
 - `crop/` — square bird crops for the UI
 - `culling_TMP/` — RAW preview cache (deleted on app close)
+- `kestrel_videos.json` — favorites for the videos beside the photos (only when
+  one is set). Videos are shown on the timeline but never moved, renamed or
+  written to; this file is the only thing Kestrel writes about them.
 
 ## Testing
 
@@ -408,7 +415,10 @@ caller. All ML model loading is lazy and triggered by
 ## Security Posture
 
 - All control flows through the pywebview JS bridge. The local HTTP server
-  only serves static files (GET) on 127.0.0.1.
+  only serves static files (GET) on 127.0.0.1, plus `/media/<token>`: a
+  read-only stream of one timeline video. The bridge issues a random token
+  only after checking the file is a video directly inside an opened folder;
+  a request can name a token, never a path (`media_server.py`).
 - Bridge methods that accept paths jail every operation under a validated root
   via `_validate_root_dir` + `_is_within_root` + `_resolve_path_in_root`.
 - `metadata_writer._safe_sidecar_path` rejects sidecar filenames containing

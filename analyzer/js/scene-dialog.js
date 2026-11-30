@@ -1843,8 +1843,8 @@
       return _clampScenePreviewSplitRatio(leftPx / usableWidth);
     }
 
-    async function openSceneDialog(sceneId, startIndex = 0) {
-      const scene = scenes.find(s => String(s.id) === String(sceneId));
+    async function openSceneDialog(sceneId, startIndex = 0) {  // sceneId: an id, or a custom scene (js/custom-scene.js)
+      const scene = sceneId?.custom ? sceneId : scenes.find(s => String(s.id) === String(sceneId));
       if (!scene) return;
       currentSceneId = scene.id;
       _currentScene = scene;
@@ -1853,7 +1853,7 @@
       _sceneEditDraft = null;
       currentImageIndex = startIndex;
       // The scene list may have been built before the filmstrip order setting changed.
-      scene.images.splice(0, scene.images.length, ...sortSceneImages(scene.images, getSceneFilmstripOrder()));
+      if (!scene.custom) scene.images.splice(0, scene.images.length, ...sortSceneImages(scene.images, getSceneFilmstripOrder()));
       _applyScenePreviewSplit(_getScenePreviewSplitSetting());
 
       // ── Top bar: title ──
@@ -2049,7 +2049,7 @@
 
     /** Mark the current scene as reviewed (same effect as clicking the button). */
     function _markCurrentSceneReviewed() {
-      if (!_currentScene) return;
+      if (!_currentScene || _currentScene.custom) return;
       _beginSceneEditDraft(_currentScene.id);
       _sceneEditMode = true;
       _finalizeSceneReview(_currentScene.id);
@@ -2063,7 +2063,7 @@
 
     /** Open the inline species/family tag input on the current scene and focus it. */
     function _openInlineTagInputForCurrentScene(type) {
-      if (!_currentScene) return;
+      if (!_currentScene || _currentScene.custom) return;
       if (type !== 'species' && type !== 'family') return;
       _activeTagInputType = type;
       _activeTagInputSceneId = String(_currentScene.id);
@@ -2074,7 +2074,7 @@
 
     /** Clear all species and family tags on the current scene (keeps reviewed state). */
     function _clearAllTagsForCurrentScene() {
-      if (!_currentScene) return;
+      if (!_currentScene || _currentScene.custom) return;
       _beginSceneEditDraft(_currentScene.id);
       _sceneEditMode = true;
       if (_sceneEditDraft) {
@@ -2229,7 +2229,7 @@
 
     /** Re-order the open scene in place so arrow-key navigation follows the visible order. */
     async function _setFilmstripOrder(order) {
-      if (!_currentScene || _splitMode) return;
+      if (!_currentScene || _splitMode || _currentScene.custom) return;
       if (order === getSceneFilmstripOrder()) return;
       mergeSetting(SCENE_FILMSTRIP_ORDER_KEY, order);
       _syncFilmstripOrderToggle();
@@ -2247,7 +2247,7 @@
 
       // Rebuild the scene from authoritative rows so quality changes are
       // reflected immediately in quality-sorted filmstrip order.
-      const refreshed = reloadScene(_currentScene.id) || _currentScene;
+      const refreshed = (!_currentScene.custom && reloadScene(_currentScene.id)) || _currentScene;
       _currentScene = refreshed;
 
       const targetKey = _cropStateKey(targetRow);

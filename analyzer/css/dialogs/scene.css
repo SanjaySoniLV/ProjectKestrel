@@ -1086,3 +1086,15 @@
   overflow: auto;
 }
 #repairDlg .footer { gap: 8px; }
+
+/* ── Custom scene (js/custom-scene.js): a hand-picked set, e.g. all favorites.
+   It has no name, tags or split of its own and keeps its given order. ── */
+#sceneDlg:not(.is-custom-scene) #sceneViewInSceneBtn,
+#sceneDlg.is-custom-scene #scenePencilBtn,
+#sceneDlg.is-custom-scene #sceneReviewSlot,
+#sceneDlg.is-custom-scene #splitSceneBtn,
+#sceneDlg.is-custom-scene #sceneRejectUndecidedBtn,
+#sceneDlg.is-custom-scene #sceneQf { display: none; }
+#sceneDlg.is-custom-scene #sceneTopbarTags { visibility: hidden; }
+#sceneDlg.is-custom-scene #sceneOrderToggle { opacity: .45; }
+.scene-view-in-scene-btn { margin-left: var(--space-2); }

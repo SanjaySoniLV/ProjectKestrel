@@ -381,6 +381,8 @@
   // the size of a 20-shot one.
   const _DOT_MIN_PX = 8;
   const _DOT_MAX_PX = 26;
+  // Middle of the time text in .timeline-node-header (8px padding + half its 18px line).
+  const _HEADER_TEXT_CENTER_PX = 17;
 
   function _clusterImageCount(cluster) {
     let n = 0;
@@ -393,6 +395,17 @@
     if (!Number.isFinite(maxInFolder) || maxInFolder <= 1) return _DOT_MIN_PX + 3;
     const frac = Math.sqrt(imageCount) / Math.sqrt(maxInFolder);
     return Math.round(_DOT_MIN_PX + frac * (_DOT_MAX_PX - _DOT_MIN_PX));
+  }
+
+  // "3 scenes · 40 images · 1 video": video cards (js/videos.js) sit in the
+  // cluster beside scenes but are counted on their own.
+  function _clusterCountText(cluster, imgCount) {
+    const nVideos = cluster.scenes.filter(s => s.isVideo).length;
+    const nScenes = cluster.scenes.length - nVideos;
+    const parts = [];
+    if (nScenes) parts.push(sceneImageCount(nScenes, imgCount));
+    if (nVideos) parts.push(KestrelVideos.countText(nVideos));
+    return parts.join(' · ');
   }
 
   // One timeline node: a rail dot sized by image count, a time-range header
@@ -410,8 +423,10 @@
     const dotSize = _dotSizePx(imgCount, maxImgCountInFolder);
     dot.style.width = dotSize + 'px';
     dot.style.height = dotSize + 'px';
+    // Centre the dot on the time text, whatever its size.
+    dot.style.marginTop = Math.max(0, _HEADER_TEXT_CENTER_PX - dotSize / 2) + 'px';
     // Title gives a fallback tooltip for folks who want the raw number.
-    dot.title = sceneImageCount(cluster.scenes.length, imgCount);
+    dot.title = _clusterCountText(cluster, imgCount);
     const line = document.createElement('div');
     line.className = 'timeline-line' + (isLast ? ' last' : '');
     railCol.appendChild(dot);
@@ -440,7 +455,7 @@
 
     const countSpan = document.createElement('span');
     countSpan.className = 'timeline-node-count muted';
-    countSpan.textContent = sceneImageCount(cluster.scenes.length, imgCount);
+    countSpan.textContent = _clusterCountText(cluster, imgCount);
     hdr.appendChild(countSpan);
 
     contentCol.appendChild(hdr);
@@ -702,7 +717,7 @@
     for (let i = 0; i < scenes.length; i += BATCH) {
       if (ctx.isStale()) return false;
       const frag = document.createDocumentFragment();
-      for (const s of scenes.slice(i, i + BATCH)) frag.appendChild(buildCard(s, ctx));
+      for (const s of scenes.slice(i, i + BATCH)) frag.appendChild(s.isVideo ? KestrelVideos.buildCard(s) : buildCard(s, ctx));
       gridEl.appendChild(frag);
     }
     return true;
