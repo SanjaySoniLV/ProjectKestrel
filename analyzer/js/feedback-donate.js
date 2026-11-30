@@ -297,10 +297,10 @@
       }
     }
 
-    const DONATE_THRESHOLDS = [
-      1000, 5000, 10000, 25000, 50000, 100000, 200000,
-      300000, 400000, 500000, 600000, 700000, 800000, 900000, 1000000,
-    ];
+    // Photos analyzed. The first prompt waits until Kestrel has clearly been
+    // useful; after that the stats change enough to be worth showing often.
+    const DONATE_THRESHOLDS = [2500, 5000, 10000, 15000, 20000, 30000, 40000, 50000, 75000, 100000];
+    const DONATE_STEP_AFTER = 25000;
     // A run smaller than this reads oddly as a headline ("just sorted 12
     // photos"), so the prompt falls back to the lifetime-only copy.
     const DONATE_RUN_COPY_MIN_FILES = 50;
@@ -308,6 +308,8 @@
     /** Largest milestone at or below totalFiles (0 when below the first). */
     function donateMilestoneFor(totalFiles) {
       const total = Number(totalFiles) || 0;
+      const last = DONATE_THRESHOLDS[DONATE_THRESHOLDS.length - 1];
+      if (total >= last) return last + Math.floor((total - last) / DONATE_STEP_AFTER) * DONATE_STEP_AFTER;
       for (let i = DONATE_THRESHOLDS.length - 1; i >= 0; i--) {
         if (total >= DONATE_THRESHOLDS[i]) return DONATE_THRESHOLDS[i];
       }
@@ -336,10 +338,12 @@
       const fmt = (n) => Number(n).toLocaleString();
       const files = Number(run?.filesThisRun) || 0;
       if (stats && Number(stats.bird_photos) > 0) {
-        const heading = T('You’ve taken more than {count} bird photos!', { count: fmt(milestone) });
-        const top = stats.top_species && stats.top_species[0] ? T.species(stats.top_species[0].name) : '';
-        const subline = top
-          ? T.n(stats.species_count, 'That’s {n} species so far, and your most photographed is the {top}.', 'That’s {n} species so far, and your most photographed is the {top}.', { top })
+        const heading = T('You’ve taken more than {count} photos!', { count: fmt(milestone) });
+        const first = (stats.top_by_photos || [])[0];
+        const subline = first
+          ? T.n(stats.species_count, '{birds} bird photos of {n} species so far. Your most photographed is the {top}.',
+            '{birds} bird photos of {n} species so far. Your most photographed is the {top}.',
+            { birds: fmt(stats.bird_photos), top: T.species(first.name) })
           : '';
         return { heading, subline };
       }
@@ -417,23 +421,22 @@
     function _showNextDonateMilestone(total, run, trigger, stats) {
       const shown = _loadDonateThresholdsShown();
       kdebug('[donation] Thresholds already shown:', shown);
-      for (const t of DONATE_THRESHOLDS) {
-        if (total >= t && !shown.includes(t)) {
-          kdebug('[donation] Milestone crossed:', t, '- showing dialog');
-          if (showDonatePrompt(total, run, trigger, stats)) {
-            shown.push(t);
-            _saveDonateThresholdsShown(shown);
-          }
-          return;
-        }
+      // Only the newest milestone is shown; ones skipped past (a large first
+      // analysis, or milestones added in an update) are marked shown with it.
+      const t = donateMilestoneFor(total);
+      if (!t || shown.includes(t)) return;
+      kdebug('[donation] Milestone crossed:', t, '- showing dialog');
+      if (showDonatePrompt(total, run, trigger, stats)) {
+        const below = DONATE_THRESHOLDS.filter(x => x < t);
+        for (let x = DONATE_THRESHOLDS[DONATE_THRESHOLDS.length - 1] + DONATE_STEP_AFTER; x < t; x += DONATE_STEP_AFTER) below.push(x);
+        _saveDonateThresholdsShown(Array.from(new Set([...shown, ...below, t])));
       }
     }
 
-    /** Lifetime bird photos when stats exist, else every photo Kestrel analyzed. */
+    /** Milestones count photos analyzed; the stats only shape the prompt's copy. */
     async function _milestoneCount(filesTotal) {
       const stats = window.KestrelStats ? await window.KestrelStats.load() : null;
-      const birds = Number(stats?.bird_photos) || 0;
-      return birds > 0 ? { total: birds, stats } : { total: Number(filesTotal) || 0, stats: null };
+      return { total: Number(filesTotal) || 0, stats: Number(stats?.bird_photos) > 0 ? stats : null };
     }
 
     /** Check if the cumulative total crosses a donation milestone. Called by
@@ -472,8 +475,8 @@
         }
         const m = await _milestoneCount(total);
         kdebug('[donation] checkDonationThresholdOnStartup: total =', m.total);
-        if (m.total < 1000) {
-          kdebug('[donation] Total < 1000, skipping');
+        if (m.total < DONATE_THRESHOLDS[0]) {
+          kdebug('[donation] Below the first milestone, skipping');
           return;
         }
         // Let the UI settle before showing anything at launch.

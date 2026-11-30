@@ -78,3 +78,5 @@
   height: auto;
 }
 .donate-dlg-btns #donateDlgShareBtn[hidden] { display: none; }
+/* The stats lead the milestone prompt; Support and Feedback follow. */
+.donate-dlg-btns #donateDlgShareBtn { order: -1; flex-basis: 100%; }

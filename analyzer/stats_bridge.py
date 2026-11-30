@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import base64
 import os
+import re
 
 import photo_stats
-from settings_utils import error, info
+from settings_utils import error, info, load_persisted_settings
 
 _PNG_PREFIX = 'data:image/png;base64,'
 _MAX_CARD_BYTES = 12 * 1024 * 1024
@@ -19,16 +20,34 @@ class StatsBridgeMixin:
     """Lifetime photography stats for Settings > Stats and milestone prompts."""
 
     def get_photo_stats(self):
-        """Lifetime totals plus a data URL for each top species' newest crop."""
+        """Lifetime totals, the folder list, and a data URL per top species' crop."""
         try:
             store = photo_stats.load_store()
             totals = photo_stats.aggregate(store)
-            for sp in totals['top_species']:
-                data = photo_stats.crop_bytes(store, sp['name'])
-                sp['crop'] = ('data:image/jpeg;base64,' + base64.b64encode(data).decode('ascii')) if data else ''
-            return {'success': True, 'stats': totals}
+            crops: dict[str, str] = {}
+            for sp in totals['top_by_scenes'] + totals['top_by_photos']:
+                if sp['name'] not in crops:
+                    data = photo_stats.crop_bytes(store, sp['name'])
+                    crops[sp['name']] = ('data:image/jpeg;base64,' + base64.b64encode(data).decode('ascii')) if data else ''
+                sp['crop'] = crops[sp['name']]
+            settings = load_persisted_settings()
+            totals['processed'] = int(settings.get('kestrel_impact_total_files') or 0)
+            totals['compute_hours'] = round(float(settings.get('kestrel_impact_total_seconds') or 0) / 3600, 1)
+            return {'success': True, 'stats': totals, 'folders': photo_stats.folder_list(store)}
         except Exception as e:
             error(f'[API] get_photo_stats error: {e}')
+            return {'success': False, 'error': str(e)}
+
+    def set_stats_folder_excluded(self, folder_id, excluded):
+        """Remove a folder from the stats, or add it back."""
+        try:
+            if not isinstance(folder_id, str) or not re.fullmatch(r'[0-9a-f]{32}', folder_id):
+                return {'success': False, 'error': 'Unknown folder'}
+            if not photo_stats.set_folder_excluded(folder_id, bool(excluded)):
+                return {'success': False, 'error': 'Unknown folder'}
+            return {'success': True}
+        except Exception as e:
+            error(f'[API] set_stats_folder_excluded error: {e}')
             return {'success': False, 'error': str(e)}
 
     def _queue_stats_backfill(self, root_real: str, kestrel_dir: str) -> None:

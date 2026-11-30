@@ -1,20 +1,22 @@
-"""Lifetime photography stats: what the Stats panel, milestones and share card show.
+"""Lifetime photography stats: what Settings > Stats, milestones and share cards show.
 
-Each analyzed folder gets one summary entry in ``<app data>/stats/photo_stats.json``.
-The entry records ``STATS_VERSION`` and the CSV's size and mtime, so a folder
-whose entry is missing, older than this version, or out of date with its CSV
-is summarised again the next time it is opened (the per-folder backfill flag).
-Entries stay after a folder is deleted or its drive is unplugged: the stats
-describe every photo the user has taken, not what is on disk today.
+Each analyzed folder gets one entry in ``<app data>/stats/photo_stats.json``,
+keyed by the folder's random ``folder_id`` (kept in ``.kestrel/kestrel_metadata.json``).
+The ID travels with the folder, so the same folder opened from two computers or
+copied to a backup counts once. When the ID is missing (an older build or a
+Cloud Compute merge rewrote the metadata file) the entry for the same path
+gives it back, so the folder never counts twice on this computer.
 
-The newest crop of each species is kept as a small JPEG under
-``<app data>/stats/crops/`` for the same reason. Nothing is written to
-``.kestrel/``, so the shared folder schema is untouched.
+An entry records ``STATS_VERSION`` and the CSV's size and mtime. A folder whose
+entry is missing, older than this version, or out of date with its CSV is
+summarised again the next time it is opened (the per-folder backfill flag).
+Entries stay after a folder is deleted or its drive is unplugged, because the
+stats describe every photo the user has taken, not what is on disk today. The
+user can remove a folder from the stats; it then stays out until added back.
 
-Entries hold numbers and English species names only. Folder paths are hashed
-into the entry key and never stored, so the file can later be synced without
-leaking where photos live. ``fingerprint`` identifies the same set of photos
-copied to another place or machine, so it is counted once.
+The newest good crop of each species is kept as a small JPEG under
+``<app data>/stats/crops/``. Crops and paths stay on this computer; only the
+numbers and species names are meant to ever leave it.
 
 Nothing here imports UI or bridge code.
 """
@@ -28,20 +30,27 @@ import os
 import re
 import threading
 import time
+import uuid
 from collections import Counter
 
 from kestrel_analyzer.atomic_io import write_bytes_atomic, write_json_atomic
 from settings_utils import _get_user_data_dir, info, warn
 
-#: Bump when a summary's meaning or shape changes; older entries are backfilled.
-STATS_VERSION = 1
+#: Bump when an entry's meaning or shape changes; older entries are backfilled.
+STATS_VERSION = 2
 #: The scene grid's default species-confidence threshold, so stats match what
 #: the user sees with default settings.
 SPECIES_CONFIDENCE = 0.75
-TOP_SPECIES = 5
+#: A crop is kept as a species thumbnail only when the ID and the photo are good.
+CROP_MIN_CONFIDENCE = 0.85
+CROP_MIN_QUALITY = 0.45
 CROP_EDGE_PX = 640
+TOP_SPECIES = 5
 MAX_SPECIES_PER_FOLDER = 2000
+MONTH_TOP_SPECIES = 10
+HISTORY_LEN = 20
 _PLACEHOLDER_SPECIES = {'', 'unknown', 'n/a', 'none', 'nan', 'no bird'}
+_FOLDER_ID_RE = re.compile(r'^[0-9a-f]{32}$')
 _STORE_LOCK = threading.Lock()
 
 
@@ -57,9 +66,8 @@ def _crops_dir() -> str:
     return os.path.join(stats_dir(), 'crops')
 
 
-def folder_key(root: str) -> str:
-    norm = os.path.normcase(os.path.realpath(root))
-    return hashlib.sha256(norm.encode('utf-8', 'surrogatepass')).hexdigest()[:24]
+def _norm_path(root: str) -> str:
+    return os.path.normcase(os.path.realpath(root))
 
 
 def species_slug(name: str) -> str:
@@ -79,126 +87,195 @@ def _is_species(name: str) -> bool:
     return name.strip().lower() not in _PLACEHOLDER_SPECIES
 
 
-def _is_bird_row(row: dict) -> bool:
-    """A photo where Kestrel found a bird: it has a crop and took the bird route.
-
-    Rows with no detection have crop_path "N/A"; wildlife (non-bird) rows carry
-    family "N/A".
-    """
+def _has_subject(row: dict) -> bool:
     crop = (row.get('crop_path') or '').strip()
-    if not crop or crop.upper() == 'N/A':
-        return False
-    return (row.get('family') or '').strip().upper() != 'N/A'
+    return bool(crop) and crop.upper() != 'N/A'
+
+
+def _is_bird_row(row: dict) -> bool:
+    """A photo where Kestrel found a bird. Wildlife rows carry family "N/A"."""
+    return _has_subject(row) and (row.get('family') or '').strip().upper() != 'N/A'
+
+
+def _subject_counts(row: dict) -> tuple[int, int]:
+    """(birds, other animals) detected in one photo, from its crop records."""
+    try:
+        crops = json.loads(row.get('crops_json') or '[]')
+    except ValueError:
+        crops = []
+    if not isinstance(crops, list) or not crops:
+        if not _has_subject(row):
+            return 0, 0
+        return (1, 0) if _is_bird_row(row) else (0, 1)
+    birds = animals = 0
+    row_is_bird = _is_bird_row(row)
+    for c in crops:
+        subject = str(c.get('subject') or '') if isinstance(c, dict) else ''
+        if subject == 'bird' or (not subject and row_is_bird):
+            birds += 1
+        else:
+            animals += 1
+    return birds, animals
 
 
 # ── Summarising one folder ───────────────────────────────────────────────────
 
 def _read_rows(db_path: str) -> list[dict]:
-    with open(db_path, 'r', encoding='utf-8', newline='') as f:
+    with open(db_path, 'r', encoding='utf-8-sig', newline='') as f:
         return list(csv.DictReader(f))
 
 
-def _read_scenedata(kestrel_dir: str) -> dict:
-    path = os.path.join(kestrel_dir, 'kestrel_scenedata.json')
+def _read_json(path: str) -> dict:
     try:
         with open(path, 'r', encoding='utf-8') as f:
             data = json.load(f)
     except FileNotFoundError:
         return {}
     except (OSError, ValueError) as e:
-        warn(f'[stats] scene data unreadable, using the CSV alone: {e}')
+        warn(f'[stats] {os.path.basename(path)} unreadable: {e}')
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def _confident(row: dict) -> str:
+    name = (row.get('species') or '').strip()
+    return name if _is_species(name) and _num(row.get('species_confidence')) >= SPECIES_CONFIDENCE else ''
 
 
 def _scene_species(rows: list[dict], scene: dict | None) -> set[str]:
     """Species of one scene: the user's finalized tags, else confident IDs."""
     tags = (scene or {}).get('user_tags') or {}
     if tags.get('finalized') and isinstance(tags.get('species'), list):
-        named = {str(s) for s in tags['species'] if isinstance(s, str) and _is_species(s)}
+        named = {s for s in tags['species'] if isinstance(s, str) and _is_species(s)}
         if named:
             return named
-    out = set()
-    for r in rows:
-        name = (r.get('species') or '').strip()
-        if _is_species(name) and _num(r.get('species_confidence')) >= SPECIES_CONFIDENCE:
-            out.add(name)
-    return out
+    return {n for n in (_confident(r) for r in rows) if n}
 
 
-def _fingerprint(rows: list[dict]) -> str:
-    h = hashlib.sha256()
-    for name, taken in sorted((r.get('filename') or '', r.get('capture_time') or '') for r in rows):
-        h.update(f'{name}\0{taken}\n'.encode('utf-8', 'surrogatepass'))
-    return h.hexdigest()[:24]
+def _photo_species(row: dict, scene_names: set[str]) -> str:
+    """Species one photo counts toward: the scene's only species, else its own ID."""
+    if len(scene_names) == 1:
+        return next(iter(scene_names))
+    own = _confident(row)
+    return own if own in scene_names or not scene_names else ''
 
 
-def _ratings_counts(scenedata: dict, bird_names: set[str]) -> int:
-    ratings = scenedata.get('image_ratings')
-    if not isinstance(ratings, dict):
-        return 0
-    return sum(1 for fn, v in ratings.items() if fn in bird_names and _num(v) > 0)
+def _crop_candidate(rows: list[dict], name: str) -> dict | None:
+    good = [r for r in rows if (r.get('species') or '') == name
+            and _num(r.get('species_confidence')) >= CROP_MIN_CONFIDENCE
+            and _num(r.get('quality'), -1.0) >= CROP_MIN_QUALITY]
+    if not good:
+        return None
+    best = max(good, key=lambda r: _num(r.get('quality'), -1.0))
+    return {'crop': (best.get('crop_path') or '').strip(), 'quality': round(_num(best.get('quality')), 3)}
 
 
-def summarize_rows(rows: list[dict], scenedata: dict) -> dict:
-    """One folder's summary from its CSV rows and scene data. Pure."""
-    birds = [r for r in rows if _is_bird_row(r)]
+def _month_add(months: dict, row: dict, species: str) -> None:
+    month = (row.get('capture_time') or '')[:7]
+    if not re.fullmatch(r'\d{4}-\d{2}', month):
+        return
+    m = months.setdefault(month, {'bird_photos': 0, 'species': Counter()})
+    m['bird_photos'] += 1
+    if species:
+        m['species'][species] += 1
+
+
+def _tally_scenes(birds: list[dict], scenes_meta: dict) -> dict:
     by_scene: dict[str, list[dict]] = {}
     for r in birds:
         by_scene.setdefault(str(r.get('scene_count') or '0'), []).append(r)
-    scenes_meta = scenedata.get('scenes') if isinstance(scenedata.get('scenes'), dict) else {}
-
-    species_scenes: Counter = Counter()
-    crops: dict[str, dict] = {}
-    for sid, scene_rows in by_scene.items():
-        names = _scene_species(scene_rows, scenes_meta.get(sid))
-        taken = max((r.get('capture_time') or '' for r in scene_rows), default='')
+    out = {'scenes': len(by_scene), 'species_scenes': Counter(), 'species_photos': Counter(),
+           'months': {}, 'crops': {}}
+    for sid, rows in by_scene.items():
+        names = _scene_species(rows, scenes_meta.get(sid))
+        taken = max((r.get('capture_time') or '' for r in rows), default='')
         for name in names:
-            species_scenes[name] += 1
-            matching = [r for r in scene_rows if (r.get('species') or '') == name] or scene_rows
-            best = max(matching, key=lambda r: _num(r.get('quality'), -1.0))
-            if name not in crops or taken >= crops[name]['taken']:
-                crops[name] = {'taken': taken, 'crop': (best.get('crop_path') or '').strip()}
+            out['species_scenes'][name] += 1
+            cand = _crop_candidate(rows, name)
+            if cand and (name not in out['crops'] or taken >= out['crops'][name]['taken']):
+                out['crops'][name] = {'taken': taken, **cand}
+        for r in rows:
+            sp = _photo_species(r, names)
+            if sp:
+                out['species_photos'][sp] += 1
+            _month_add(out['months'], r, sp)
+    return out
 
-    times = sorted(t for t in (r.get('capture_time') or '' for r in birds) if t)
-    culled = Counter((r.get('culled') or '').strip() for r in birds)
-    bird_names = {r.get('filename') or '' for r in birds}
-    top = dict(species_scenes.most_common(MAX_SPECIES_PER_FOLDER))
+
+def summarize_rows(rows: list[dict], scenedata: dict) -> dict:
+    """One folder's numbers from its CSV rows and scene data. Pure."""
+    birds = [r for r in rows if _is_bird_row(r)]
+    scenes_meta = scenedata.get('scenes') if isinstance(scenedata.get('scenes'), dict) else {}
+    t = _tally_scenes(birds, scenes_meta)
+    detected = [_subject_counts(r) for r in rows]
+    timed = [r.get('capture_time') or '' for r in rows if re.match(r'\d{4}-\d{2}-\d{2}', r.get('capture_time') or '')]
+    bird_times = sorted(r.get('capture_time') or '' for r in birds if r.get('capture_time'))
+    culled = Counter((r.get('culled') or '').strip() for r in rows)
+    ratings = scenedata.get('image_ratings') if isinstance(scenedata.get('image_ratings'), dict) else {}
+    keep = set(dict(t['species_scenes'].most_common(MAX_SPECIES_PER_FOLDER))) | set(
+        dict(t['species_photos'].most_common(MAX_SPECIES_PER_FOLDER)))
     return {
-        'version': STATS_VERSION,
-        'fingerprint': _fingerprint(rows),
         'photos': len(rows),
         'bird_photos': len(birds),
-        'scenes': len(by_scene),
-        'species_scenes': top,
-        'first_taken': times[0] if times else '',
-        'last_taken': times[-1] if times else '',
-        'favorites': sum(1 for r in birds if (r.get('favorite') or '').strip() not in ('', '0', 'false')),
+        'birds_detected': sum(b for b, _ in detected),
+        'animal_photos': sum(1 for r in rows if _has_subject(r) and not _is_bird_row(r)),
+        'animals_detected': sum(a for _, a in detected),
+        'scenes': t['scenes'],
+        'shoots': len({ts[:10] for ts in timed}),
+        'timed_photos': len(timed),
+        'species_scenes': {k: v for k, v in t['species_scenes'].items() if k in keep},
+        'species_photos': {k: v for k, v in t['species_photos'].items() if k in keep},
+        'first_taken': bird_times[0] if bird_times else '',
+        'last_taken': bird_times[-1] if bird_times else '',
+        'favorites': sum(1 for r in rows if (r.get('favorite') or '').strip() not in ('', '0', 'false')),
         'accepted': culled.get('accept', 0),
         'rejected': culled.get('reject', 0),
-        'rated': _ratings_counts(scenedata, bird_names),
-        '_crops': {k: v for k, v in crops.items() if k in top},
+        'rated': sum(1 for v in ratings.values() if _num(v) > 0),
+        'months': {m: {'bird_photos': v['bird_photos'], 'species': dict(v['species'].most_common(MONTH_TOP_SPECIES))}
+                   for m, v in sorted(t['months'].items())},
+        '_crops': t['crops'],
     }
 
 
 # ── Store ────────────────────────────────────────────────────────────────────
 
 def load_store() -> dict:
-    try:
-        with open(_store_path(), 'r', encoding='utf-8') as f:
-            data = json.load(f)
-    except FileNotFoundError:
-        data = {}
-    except (OSError, ValueError) as e:
-        warn(f'[stats] stats file unreadable, starting again: {e}')
-        data = {}
-    if not isinstance(data, dict):
-        data = {}
-    if not isinstance(data.get('folders'), dict):
-        data['folders'] = {}
-    if not isinstance(data.get('crops'), dict):
-        data['crops'] = {}
+    data = _read_json(_store_path())
+    for key in ('folders', 'crops', 'counters'):
+        if not isinstance(data.get(key), dict):
+            data[key] = {}
     return data
+
+
+def _save_store(store: dict) -> None:
+    write_json_atomic(_store_path(), store, indent=None)
+
+
+def _entry_for_path(store: dict, root: str) -> tuple[str, dict] | tuple[None, None]:
+    norm = _norm_path(root)
+    for fid, entry in store['folders'].items():
+        if isinstance(entry, dict) and entry.get('path_key') == norm:
+            return fid, entry
+    return None, None
+
+
+def folder_id(root: str, kestrel_dir: str, store: dict) -> str:
+    """The folder's ID from its metadata, restoring or creating it when missing."""
+    meta_path = os.path.join(kestrel_dir, 'kestrel_metadata.json')
+    meta = _read_json(meta_path)
+    fid = str(meta.get('folder_id') or '')
+    if _FOLDER_ID_RE.match(fid):
+        return fid
+    known, _ = _entry_for_path(store, root)
+    fid = known or uuid.uuid4().hex
+    try:
+        write_json_atomic(meta_path, {**meta, 'folder_id': fid})
+    except OSError as e:
+        # A read-only folder (a NAS share, a card) still gets stats on this
+        # computer; another computer will count it separately.
+        warn(f'[stats] could not save the folder ID, using one for this computer only: {e}')
+        fid = known or hashlib.sha256(_norm_path(root).encode('utf-8', 'surrogatepass')).hexdigest()[:32]
+    return fid
 
 
 def _csv_signature(db_path: str) -> tuple[int, float] | None:
@@ -214,7 +291,7 @@ def needs_refresh(root: str, kestrel_dir: str, store: dict | None = None) -> boo
     sig = _csv_signature(os.path.join(kestrel_dir, 'kestrel_database.csv'))
     if sig is None:
         return False
-    entry = (store or load_store())['folders'].get(folder_key(root))
+    _, entry = _entry_for_path(store or load_store(), root)
     if not isinstance(entry, dict) or entry.get('version') != STATS_VERSION:
         return True
     return [entry.get('csv_size'), entry.get('csv_mtime')] != list(sig)
@@ -251,7 +328,7 @@ def _make_thumbnail(src: str) -> bytes | None:
 
 
 def _update_crops(store: dict, kestrel_dir: str, candidates: dict) -> None:
-    """Keep the newest crop of each species as a small JPEG in app data."""
+    """Keep the newest good crop of each species as a small JPEG in app data."""
     for name, cand in candidates.items():
         have = store['crops'].get(name)
         if isinstance(have, dict) and have.get('taken', '') > cand['taken']:
@@ -262,7 +339,7 @@ def _update_crops(store: dict, kestrel_dir: str, candidates: dict) -> None:
             continue
         fname = species_slug(name) + '.jpg'
         write_bytes_atomic(os.path.join(_crops_dir(), fname), data)
-        store['crops'][name] = {'taken': cand['taken'], 'file': fname}
+        store['crops'][name] = {'taken': cand['taken'], 'file': fname, 'quality': cand['quality']}
 
 
 def collect_folder(root: str, kestrel_dir: str) -> dict | None:
@@ -276,16 +353,36 @@ def collect_folder(root: str, kestrel_dir: str) -> dict | None:
     except (OSError, csv.Error, UnicodeDecodeError) as e:
         warn(f'[stats] could not read the folder database: {e}')
         return None
-    summary = summarize_rows(rows, _read_scenedata(kestrel_dir))
+    summary = summarize_rows(rows, _read_json(os.path.join(kestrel_dir, 'kestrel_scenedata.json')))
     candidates = summary.pop('_crops')
-    summary.update(csv_size=sig[0], csv_mtime=sig[1], updated=int(time.time()))
+    now = int(time.time())
     with _STORE_LOCK:
         store = load_store()
-        store['folders'][folder_key(root)] = summary
-        _update_crops(store, kestrel_dir, candidates)
-        write_json_atomic(_store_path(), store, indent=None)
+        fid = folder_id(root, kestrel_dir, store)
+        old_id, old = _entry_for_path(store, root)
+        if old_id and old_id != fid:
+            store['folders'].pop(old_id, None)   # the folder got a new ID: keep one entry
+        prev = store['folders'].get(fid) or old or {}
+        history = list(prev.get('history') or [])[-(HISTORY_LEN - 1):]
+        history.append({'at': now, 'photos': summary['photos'], 'bird_photos': summary['bird_photos']})
+        entry = {
+            **summary,
+            'version': STATS_VERSION,
+            'path': os.path.realpath(root),
+            'path_key': _norm_path(root),
+            'name': os.path.basename(os.path.realpath(root)),
+            'csv_size': sig[0], 'csv_mtime': sig[1],
+            'first_seen': prev.get('first_seen') or now,
+            'updated': now,
+            'excluded': bool(prev.get('excluded')),
+            'history': history,
+        }
+        store['folders'][fid] = entry
+        if not entry['excluded']:
+            _update_crops(store, kestrel_dir, candidates)
+        _save_store(store)
     info(f'[stats] folder summarised: {summary["bird_photos"]} bird photos, {summary["scenes"]} scenes')
-    return summary
+    return entry
 
 
 _inflight: set[str] = set()
@@ -294,7 +391,7 @@ _inflight_lock = threading.Lock()
 
 def collect_folder_async(root: str, kestrel_dir: str, only_if_stale: bool = True) -> bool:
     """Summarise in a background thread; at most one run per folder at a time."""
-    key = folder_key(root)
+    key = _norm_path(root)
     with _inflight_lock:
         if key in _inflight:
             return False
@@ -315,44 +412,74 @@ def collect_folder_async(root: str, kestrel_dir: str, only_if_stale: bool = True
     return True
 
 
+def set_folder_excluded(fid: str, excluded: bool) -> bool:
+    """Remove a folder from the totals (or add it back). False if unknown."""
+    with _STORE_LOCK:
+        store = load_store()
+        entry = store['folders'].get(fid)
+        if not isinstance(entry, dict):
+            return False
+        entry['excluded'] = bool(excluded)
+        _save_store(store)
+    return True
+
+
+def count_editor_opens(n: int) -> None:
+    """Photos sent to the user's editor. Only counted from this version on."""
+    if n <= 0:
+        return
+    with _STORE_LOCK:
+        store = load_store()
+        store['counters']['editor_opens'] = int(_num(store['counters'].get('editor_opens'))) + int(n)
+        _save_store(store)
+
+
 # ── Totals ───────────────────────────────────────────────────────────────────
 
+_SUMMED = ('photos', 'bird_photos', 'birds_detected', 'animal_photos', 'animals_detected', 'scenes',
+           'shoots', 'timed_photos', 'favorites', 'accepted', 'rejected', 'rated')
+
+
 def aggregate(store: dict) -> dict:
-    """Lifetime totals over every folder; copies of one folder count once."""
-    latest: dict[str, dict] = {}
-    for entry in store.get('folders', {}).values():
-        if not isinstance(entry, dict):
-            continue
-        fp = str(entry.get('fingerprint') or id(entry))
-        if fp not in latest or entry.get('updated', 0) > latest[fp].get('updated', 0):
-            latest[fp] = entry
-    entries = list(latest.values())
-
-    def total(field: str) -> int:
-        return int(sum(_num(e.get(field)) for e in entries))
-
-    species: Counter = Counter()
+    """Lifetime totals over every folder the user has not removed."""
+    entries = [e for e in store.get('folders', {}).values() if isinstance(e, dict) and not e.get('excluded')]
+    totals = {k: int(sum(_num(e.get(k)) for e in entries)) for k in _SUMMED}
+    by_scene: Counter = Counter()
+    by_photo: Counter = Counter()
+    months: dict = {}
     for e in entries:
-        for name, n in (e.get('species_scenes') or {}).items():
-            species[name] += int(_num(n))
+        by_scene.update({k: int(_num(v)) for k, v in (e.get('species_scenes') or {}).items()})
+        by_photo.update({k: int(_num(v)) for k, v in (e.get('species_photos') or {}).items()})
+        for m, v in (e.get('months') or {}).items():
+            months[m] = months.get(m, 0) + int(_num((v or {}).get('bird_photos')))
     firsts = [e['first_taken'] for e in entries if e.get('first_taken')]
     lasts = [e['last_taken'] for e in entries if e.get('last_taken')]
-    birds, scenes = total('bird_photos'), total('scenes')
     return {
+        **totals,
         'folders': len(entries),
-        'photos': total('photos'),
-        'bird_photos': birds,
-        'scenes': scenes,
-        'avg_burst': round(birds / scenes, 1) if scenes else 0,
-        'species_count': len(species),
-        'top_species': [{'name': n, 'scenes': c} for n, c in species.most_common(TOP_SPECIES)],
+        'avg_burst': round(totals['bird_photos'] / totals['scenes'], 1) if totals['scenes'] else 0,
+        'avg_shoot': round(totals['timed_photos'] / totals['shoots']) if totals['shoots'] else 0,
+        'species_count': len(set(by_scene) | set(by_photo)),
+        'top_by_scenes': [{'name': n, 'count': c} for n, c in by_scene.most_common(TOP_SPECIES)],
+        'top_by_photos': [{'name': n, 'count': c} for n, c in by_photo.most_common(TOP_SPECIES)],
         'first_taken': min(firsts) if firsts else '',
         'last_taken': max(lasts) if lasts else '',
-        'favorites': total('favorites'),
-        'accepted': total('accepted'),
-        'rejected': total('rejected'),
-        'rated': total('rated'),
+        'months': dict(sorted(months.items())),
+        'editor_opens': int(_num(store.get('counters', {}).get('editor_opens'))),
     }
+
+
+def folder_list(store: dict) -> list[dict]:
+    """Every folder in the stats, newest first, for the folder list in Settings."""
+    out = []
+    for fid, e in store.get('folders', {}).items():
+        if not isinstance(e, dict):
+            continue
+        out.append({'id': fid, 'name': e.get('name') or '', 'path': e.get('path') or '',
+                    'photos': int(_num(e.get('photos'))), 'bird_photos': int(_num(e.get('bird_photos'))),
+                    'updated': int(_num(e.get('updated'))), 'excluded': bool(e.get('excluded')),
+                    'updates': len(e.get('history') or [])})
+    return sorted(out, key=lambda f: f['updated'], reverse=True)
 
 
 def crop_bytes(store: dict, species: str) -> bytes | None:

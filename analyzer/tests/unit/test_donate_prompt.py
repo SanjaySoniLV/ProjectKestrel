@@ -99,10 +99,10 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
     small_run: pure.buildDonatePromptCopy(1000, { filesThisRun: 49, scenes: 3 }),
     startup: pure.buildDonatePromptCopy(25000, null),
     stats: pure.buildDonatePromptCopy(50000, { filesThisRun: 2400, scenes: 180 },
-      { bird_photos: 52314, species_count: 143, top_species: [{ name: 'Song Sparrow', scenes: 90 }] }),
-    stats_no_species: pure.buildDonatePromptCopy(1000, null, { bird_photos: 1200, species_count: 0, top_species: [] }),
+      { bird_photos: 52314, species_count: 143, top_by_photos: [{ name: 'Song Sparrow', count: 900 }] }),
+    stats_no_species: pure.buildDonatePromptCopy(2500, null, { bird_photos: 1200, species_count: 0, top_by_photos: [] }),
   };
-  out.milestones = [999, 1000, 4999, 5000, 250000, 300000, 350000, 999999, 1000000, 5000000].map((n) => pure.donateMilestoneFor(n));
+  out.milestones = [999, 2499, 2500, 4999, 5000, 16000, 99999, 100000, 124999, 125000, 1010000].map((n) => pure.donateMilestoneFor(n));
   out.runs = {
     whole: pure.donateRunFromQueueItem({ files_this_run: 300, total: 300, scene_total: 40 }),
     resumed: pure.donateRunFromQueueItem({ files_this_run: 100, total: 300, scene_total: 40 }),
@@ -135,7 +135,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 
   // Dismissed (Close button / Escape both end in dialog.close()).
   e = makeEnv({ donateLink: false });
-  e._showNextDonateMilestone(1200, null, 'startup');
+  e._showNextDonateMilestone(2600, null, 'startup');
   await flush();
   e.els.donateDlg.close();
   await flush();
@@ -143,19 +143,19 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 
   // Another dialog open: nothing shown, nothing recorded, milestone kept.
   e = makeEnv({ otherDialogOpen: true });
-  e._showNextDonateMilestone(1200, { filesThisRun: 1200, scenes: 90 }, 'analysis');
+  e._showNextDonateMilestone(2600, { filesThisRun: 1200, scenes: 90 }, 'analysis');
   await flush();
   out.blocked = { calls: e.calls, shown: e.state.shown };
 
   // All milestones up to the total already shown: no prompt.
-  e = makeEnv({ shown: [1000, 5000] });
+  e = makeEnv({ shown: [5000] });
   e._showNextDonateMilestone(6000, null, 'startup');
   await flush();
   out.already = { calls: e.calls, shown: e.state.shown };
 
   // Existing user who saw every pre-300k milestone, now past 300k.
   e = makeEnv({ shown: [1000, 5000, 10000, 25000, 50000, 100000, 200000] });
-  e._showNextDonateMilestone(310000, null, 'startup');
+  e._showNextDonateMilestone(310000, null, 'startup', { bird_photos: 52314, species_count: 143, top_by_photos: [{ name: 'Song Sparrow', count: 900 }] });
   await flush();
   out.past300k = { calls: e.calls, shown: e.state.shown,
                    heading: e.els.donateDlgHeading.textContent };
@@ -211,17 +211,17 @@ class TestPromptCopy:
 
     def test_stats_copy_is_about_the_photographer(self, js_results):
         c = js_results["copy"]["stats"]
-        assert c["heading"] == "You\u2019ve taken more than 50,000 bird photos!"
-        assert c["subline"] == "That\u2019s 143 species so far, and your most photographed is the Song Sparrow."
+        assert c["heading"] == "You\u2019ve taken more than 50,000 photos!"
+        assert c["subline"] == "52,314 bird photos of 143 species so far. Your most photographed is the Song Sparrow."
 
     def test_stats_copy_without_species_has_no_subline(self, js_results):
         c = js_results["copy"]["stats_no_species"]
-        assert c["heading"] == "You\u2019ve taken more than 1,000 bird photos!"
+        assert c["heading"] == "You\u2019ve taken more than 2,500 photos!"
         assert c["subline"] == ""
 
     def test_milestone_rounds_down(self, js_results):
         assert js_results["milestones"] == [
-            0, 1000, 1000, 5000, 200000, 300000, 300000, 900000, 1000000, 1000000]
+            0, 0, 2500, 2500, 5000, 15000, 75000, 100000, 100000, 125000, 1000000]
 
     def test_scenes_only_for_whole_folder_runs(self, js_results):
         r = js_results["runs"]
@@ -239,7 +239,8 @@ class TestPromptEvents:
         assert [c["event"] for c in res["calls"]] == ["donate_prompt_shown", "donate_prompt_support"]
         for c in res["calls"]:
             assert c == {"event": c["event"], "milestone": 10000, "trigger": "analysis", "donate_link": True}
-        assert res["shown"] == [1000]  # one milestone per prompt, as before
+        # The newest milestone is shown; the ones skipped past are marked with it.
+        assert res["shown"] == [2500, 5000, 10000]
         assert res["heading"] == "Kestrel just sorted 2,400 photos into 180 scenes"
         assert res["subline"] == "That takes you past 10,000 photos organized with Kestrel."
         assert res["sublineHidden"] is False
@@ -248,7 +249,7 @@ class TestPromptEvents:
         res = js_results["feedback"]
         assert [c["event"] for c in res["calls"]] == ["donate_prompt_shown", "donate_prompt_feedback"]
         assert all(c["trigger"] == "startup" and c["milestone"] == 5000 for c in res["calls"])
-        assert res["shown"] == [1000, 5000]
+        assert res["shown"] == [1000, 2500, 5000]
         assert res["heading"] == "You\u2019ve organized over 5,000 photos with Kestrel!"
         assert res["sublineHidden"] is True
 
@@ -266,14 +267,14 @@ class TestPromptEvents:
     def test_no_prompt_when_milestones_already_shown(self, js_results):
         res = js_results["already"]
         assert res["calls"] == []
-        assert res["shown"] == [1000, 5000]
+        assert res["shown"] == [5000]
 
-    def test_new_300k_milestone_reaches_existing_users(self, js_results):
+    def test_existing_user_sees_one_prompt_at_the_new_cadence(self, js_results):
         res = js_results["past300k"]
         assert [c["event"] for c in res["calls"]] == ["donate_prompt_shown"]
         assert res["calls"][0]["milestone"] == 300000
-        assert res["shown"][-1] == 300000
-        assert res["heading"] == "You’ve organized over 300,000 photos with Kestrel!"
+        assert res["shown"][-1] == 300000 and 275000 in res["shown"] and 2500 in res["shown"]
+        assert res["heading"] == "You’ve taken more than 300,000 photos!"
 
     def test_top_strip_button_event(self, js_results):
         assert js_results["button"]["calls"] == [
