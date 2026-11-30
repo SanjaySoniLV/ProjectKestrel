@@ -2206,6 +2206,9 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "പ്രിയപ്പെട്ടവ {editor}-ൽ തുറക്കാനായില്ല. ക്രമീകരണങ്ങളിൽ എഡിറ്റർ പരിശോധിക്കുക.",
     "Set Local Root in Settings to open originals.": "ഒറിജിനലുകൾ തുറക്കാൻ ക്രമീകരണങ്ങളിൽ പ്രാദേശിക റൂട്ട് സജ്ജമാക്കുക.",
     "View in scene": "സീനിൽ കാണുക",
-    "Open the scene this photo belongs to": "ഈ ഫോട്ടോ ഉൾപ്പെടുന്ന സീൻ തുറക്കുക"
+    "Open the scene this photo belongs to": "ഈ ഫോട്ടോ ഉൾപ്പെടുന്ന സീൻ തുറക്കുക",
+    "Update available: {name}": "അപ്‌ഡേറ്റ് ലഭ്യമാണ്: {name}",
+    "{name} is available. Update Kestrel from the App Store.": "{name} ലഭ്യമാണ്. App Store-ൽ നിന്ന് Kestrel അപ്‌ഡേറ്റ് ചെയ്യുക.",
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} ലഭ്യമാണ്. Microsoft Store-ൽ നിന്ന് Kestrel അപ്‌ഡേറ്റ് ചെയ്യുക."
   }
 }

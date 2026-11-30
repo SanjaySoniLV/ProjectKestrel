@@ -2098,6 +2098,9 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "เปิดรายการโปรดใน {editor} ไม่สำเร็จ โปรดตรวจสอบโปรแกรมแก้ไขในการตั้งค่า",
     "Set Local Root in Settings to open originals.": "ตั้งค่าตำแหน่งรากภายในเครื่องในการตั้งค่าเพื่อเปิดต้นฉบับ",
     "View in scene": "ดูในฉาก",
-    "Open the scene this photo belongs to": "เปิดฉากที่ภาพนี้อยู่"
+    "Open the scene this photo belongs to": "เปิดฉากที่ภาพนี้อยู่",
+    "Update available: {name}": "มีการอัปเดต: {name}",
+    "{name} is available. Update Kestrel from the App Store.": "{name} พร้อมใช้งานแล้ว อัปเดต Kestrel ได้จาก App Store",
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} พร้อมใช้งานแล้ว อัปเดต Kestrel ได้จาก Microsoft Store"
   }
 }

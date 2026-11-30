@@ -2206,6 +2206,9 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "{editor} இல் பிடித்தவைகளைத் திறக்க முடியவில்லை. அமைப்புகளில் எடிட்டரைச் சரிபார்க்கவும்.",
     "Set Local Root in Settings to open originals.": "அசல்களைத் திறக்க அமைப்புகளில் உள்ளூர் மூலத்தை அமைக்கவும்.",
     "View in scene": "காட்சியில் காண்க",
-    "Open the scene this photo belongs to": "இந்தப் படம் சேர்ந்த காட்சியைத் திற"
+    "Open the scene this photo belongs to": "இந்தப் படம் சேர்ந்த காட்சியைத் திற",
+    "Update available: {name}": "புதுப்பிப்பு கிடைக்கிறது: {name}",
+    "{name} is available. Update Kestrel from the App Store.": "{name} கிடைக்கிறது. App Store-இலிருந்து Kestrel-ஐப் புதுப்பிக்கவும்.",
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} கிடைக்கிறது. Microsoft Store-இலிருந்து Kestrel-ஐப் புதுப்பிக்கவும்."
   }
 }

@@ -2098,6 +2098,9 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "お気に入りを {editor} で開けませんでした。設定で編集ソフトを確認してください。",
     "Set Local Root in Settings to open originals.": "元の写真を開くには、設定でローカルルートを指定してください。",
     "View in scene": "シーンで表示",
-    "Open the scene this photo belongs to": "この写真が含まれるシーンを開く"
+    "Open the scene this photo belongs to": "この写真が含まれるシーンを開く",
+    "Update available: {name}": "アップデートがあります：{name}",
+    "{name} is available. Update Kestrel from the App Store.": "{name} が利用できます。App Store から Kestrel をアップデートしてください。",
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} が利用できます。Microsoft Store から Kestrel をアップデートしてください。"
   }
 }

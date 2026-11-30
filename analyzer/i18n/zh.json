@@ -2098,6 +2098,9 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "无法在 {editor} 中打开收藏。请在设置中检查修图软件。",
     "Set Local Root in Settings to open originals.": "在设置中设置本地根目录，才能打开原图。",
     "View in scene": "在场景中查看",
-    "Open the scene this photo belongs to": "打开此照片所属的场景"
+    "Open the scene this photo belongs to": "打开此照片所属的场景",
+    "Update available: {name}": "有可用更新：{name}",
+    "{name} is available. Update Kestrel from the App Store.": "{name} 已可用。请通过 App Store 更新 Kestrel。",
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} 已可用。请通过 Microsoft Store 更新 Kestrel。"
   }
 }

@@ -2098,6 +2098,9 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "Không mở được mục yêu thích trong {editor}. Kiểm tra trình chỉnh sửa trong Cài đặt.",
     "Set Local Root in Settings to open originals.": "Đặt Thư mục gốc cục bộ trong Cài đặt để mở ảnh gốc.",
     "View in scene": "Xem trong cảnh",
-    "Open the scene this photo belongs to": "Mở cảnh chứa ảnh này"
+    "Open the scene this photo belongs to": "Mở cảnh chứa ảnh này",
+    "Update available: {name}": "Có bản cập nhật: {name}",
+    "{name} is available. Update Kestrel from the App Store.": "{name} đã có sẵn. Hãy cập nhật Kestrel từ App Store.",
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} đã có sẵn. Hãy cập nhật Kestrel từ Microsoft Store."
   }
 }

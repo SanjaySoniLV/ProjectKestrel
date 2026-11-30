@@ -2206,6 +2206,9 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "पसंदीदा को {editor} में नहीं खोला जा सका। सेटिंग्स में एडिटर जाँचें।",
     "Set Local Root in Settings to open originals.": "मूल फ़ाइलें खोलने के लिए सेटिंग्स में लोकल रूट सेट करें।",
     "View in scene": "दृश्य में देखें",
-    "Open the scene this photo belongs to": "इस फ़ोटो जिस दृश्य में है, उसे खोलें"
+    "Open the scene this photo belongs to": "इस फ़ोटो जिस दृश्य में है, उसे खोलें",
+    "Update available: {name}": "अपडेट उपलब्ध: {name}",
+    "{name} is available. Update Kestrel from the App Store.": "{name} उपलब्ध है। App Store से Kestrel अपडेट करें।",
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} उपलब्ध है। Microsoft Store से Kestrel अपडेट करें।"
   }
 }

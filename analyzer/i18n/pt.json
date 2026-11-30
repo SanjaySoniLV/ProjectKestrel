@@ -2314,6 +2314,9 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "Não foi possível abrir as favoritas no {editor}. Verifique o editor nas Configurações.",
     "Set Local Root in Settings to open originals.": "Defina a Raiz local em Configurações para abrir os originais.",
     "View in scene": "Ver na cena",
-    "Open the scene this photo belongs to": "Abrir a cena à qual esta foto pertence"
+    "Open the scene this photo belongs to": "Abrir a cena à qual esta foto pertence",
+    "Update available: {name}": "Atualização disponível: {name}",
+    "{name} is available. Update Kestrel from the App Store.": "{name} está disponível. Atualize o Kestrel na App Store.",
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} está disponível. Atualize o Kestrel na Microsoft Store."
   }
 }

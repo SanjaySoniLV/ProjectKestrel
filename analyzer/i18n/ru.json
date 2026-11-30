@@ -2422,6 +2422,9 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "Не удалось открыть избранное в {editor}. Проверьте редактор в настройках.",
     "Set Local Root in Settings to open originals.": "Укажите локальный корень в настройках, чтобы открывать оригиналы.",
     "View in scene": "Показать в сцене",
-    "Open the scene this photo belongs to": "Открыть сцену, к которой относится это фото"
+    "Open the scene this photo belongs to": "Открыть сцену, к которой относится это фото",
+    "Update available: {name}": "Доступно обновление: {name}",
+    "{name} is available. Update Kestrel from the App Store.": "Доступно: {name}. Обновите Kestrel в App Store.",
+    "{name} is available. Update Kestrel from the Microsoft Store.": "Доступно: {name}. Обновите Kestrel в Microsoft Store."
   }
 }

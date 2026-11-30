@@ -2098,6 +2098,9 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "Tidak dapat membuka favorit di {editor}. Periksa editor di Pengaturan.",
     "Set Local Root in Settings to open originals.": "Atur Root Lokal di Pengaturan untuk membuka file asli.",
     "View in scene": "Lihat di adegan",
-    "Open the scene this photo belongs to": "Buka adegan tempat foto ini berada"
+    "Open the scene this photo belongs to": "Buka adegan tempat foto ini berada",
+    "Update available: {name}": "Pembaruan tersedia: {name}",
+    "{name} is available. Update Kestrel from the App Store.": "{name} tersedia. Perbarui Kestrel dari App Store.",
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} tersedia. Perbarui Kestrel dari Microsoft Store."
   }
 }

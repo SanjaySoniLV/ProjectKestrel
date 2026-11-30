@@ -2206,6 +2206,9 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "Imeshindwa kufungua vipendwa kwenye {editor}. Angalia kihariri kwenye Mipangilio.",
     "Set Local Root in Settings to open originals.": "Weka Mzizi wa Ndani kwenye Mipangilio ili kufungua picha asili.",
     "View in scene": "Ona kwenye tukio",
-    "Open the scene this photo belongs to": "Fungua tukio ambalo picha hii ni sehemu yake"
+    "Open the scene this photo belongs to": "Fungua tukio ambalo picha hii ni sehemu yake",
+    "Update available: {name}": "Sasisho linapatikana: {name}",
+    "{name} is available. Update Kestrel from the App Store.": "{name} inapatikana. Sasisha Kestrel kutoka App Store.",
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} inapatikana. Sasisha Kestrel kutoka Microsoft Store."
   }
 }
