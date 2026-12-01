@@ -217,3 +217,21 @@ class TestAppleDoubleFiltering:
 
         result = inspect_folder(str(tmp_path))
         assert result['total'] == 0
+
+
+class TestListImagesUnreadable:
+    """An unreadable folder still returns [], but the reason is logged."""
+
+    def test_permission_error_is_logged(self, tmp_path, monkeypatch, capsys):
+        import folder_inspector
+
+        (tmp_path / "IMG_001.CR3").touch()
+
+        def _deny(_path):
+            raise PermissionError(1, "Operation not permitted")
+
+        monkeypatch.setattr(folder_inspector.os, "listdir", _deny)
+        assert folder_inspector.list_images_in_folder(str(tmp_path)) == []
+        err = capsys.readouterr().err
+        assert "PermissionError" in err
+        assert "Operation not permitted" in err
