@@ -46,6 +46,10 @@ CANDIDATES: Dict[str, Candidate] = {c.id: c for c in (
     Candidate("exp07_last", 1024, "v4 exp07 (epoch 7)"),
     Candidate("exp07_best", 1024, "v4 exp07 (epoch 1)"),
     Candidate("exp08_best", 512, "v4 exp08 (512 px)"),
+    # Occlusion-resilient retrains (synthetic foliage in front of the bird).
+    Candidate("exp13_ep3", 1024, "v5 exp13 (epoch 3)"),
+    Candidate("exp13_best", 1024, "v5 exp13 (epoch 4)"),
+    Candidate("exp14_best", 512, "v5 exp14 (512 px)"),
 )}
 COLUMNS = tuple(c.column for c in CANDIDATES.values())
 

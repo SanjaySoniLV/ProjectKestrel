@@ -69,7 +69,8 @@ _ALLOWED_WILDLIFE_MODEL_MODES = {'fast', 'accurate'}
 # kestrel_analyzer/quality_model.py), and where the int8 BioCLIP / SigLIP
 # image towers run (kestrel_analyzer/ml/providers.py).
 # The exp* ids are the experimental quality v4 candidates (kestrel_analyzer/quality_candidates.py).
-_ALLOWED_QUALITY_MODELS = {'siglip', 'legacy', 'exp07_last', 'exp07_best', 'exp08_best'}
+_ALLOWED_QUALITY_MODELS = {'siglip', 'legacy', 'exp07_last', 'exp07_best', 'exp08_best',
+                           'exp13_ep3', 'exp13_best', 'exp14_best'}
 # Keep in sync with kestrel_analyzer/quality_model.py (DEFAULT_QUALITY_MODEL).
 DEFAULT_QUALITY_MODEL = 'legacy'
 QUALITY_MODEL_MIGRATED_KEY = 'quality_model_legacy_migrated'
