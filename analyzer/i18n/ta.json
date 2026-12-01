@@ -2225,6 +2225,75 @@
     "Website": "இணையதளம்",
     "Update available: {name}": "புதுப்பிப்பு கிடைக்கிறது: {name}",
     "{name} is available. Update Kestrel from the App Store.": "{name} கிடைக்கிறது. App Store-இலிருந்து Kestrel-ஐப் புதுப்பிக்கவும்.",
-    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} கிடைக்கிறது. Microsoft Store-இலிருந்து Kestrel-ஐப் புதுப்பிக்கவும்."
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} கிடைக்கிறது. Microsoft Store-இலிருந்து Kestrel-ஐப் புதுப்பிக்கவும்.",
+    "Add back": "மீண்டும் சேர்",
+    "Animals detected": "கண்டறியப்பட்ட விலங்குகள்",
+    "Bird photos": "பறவைப் படங்கள்",
+    "Birds and wildlife": "பறவைகளும் வனவிலங்குகளும்",
+    "Birds detected": "கண்டறியப்பட்ட பறவைகள்",
+    "By photos": "படங்கள் வாரியாக",
+    "By scenes": "காட்சிகள் வாரியாக",
+    "Culling": "தேர்வு",
+    "Folders in your stats": "புள்ளிவிவரங்களில் உள்ள கோப்புறைகள்",
+    "Hours of analysis": "பகுப்பாய்வு மணிநேரம்",
+    "How you photograph": "நீங்கள் எப்படிப் படமெடுக்கிறீர்கள்",
+    "I’ve taken": "நான் எடுத்தவை",
+    "Kept": "வைத்தவை",
+    "Kestrel has processed": "Kestrel செயலாக்கியவை",
+    "Most photographed": "அதிகம் படமெடுத்தவை",
+    "My top 5 species by photos": "படங்களின்படி என் முதல் 5 இனங்கள்",
+    "Open or analyze a folder to see your stats here.": "உங்கள் புள்ளிவிவரங்களை இங்கே பார்க்க ஒரு கோப்புறையைத் திறக்கவும் அல்லது பகுப்பாய்வு செய்யவும்.",
+    "Opened in your editor": "உங்கள் எடிட்டரில் திறக்கப்பட்டவை",
+    "Overview": "மேலோட்டம்",
+    "Photographing since": "புகைப்படம் எடுக்கத் தொடங்கிய ஆண்டு",
+    "Photos per burst": "ஒரு தொடர் படத்தில் படங்கள்",
+    "Photos per day out": "ஒரு படப்பிடிப்பு நாளுக்கான சராசரி படங்கள்",
+    "Rejected": "நிராகரிக்கப்பட்டவை",
+    "Remove": "நீக்கு",
+    "Removed from your stats": "புள்ளிவிவரங்களிலிருந்து நீக்கப்பட்டது",
+    "Save image": "படத்தைச் சேமி",
+    "Saved {name}.": "{name} சேமிக்கப்பட்டது.",
+    "Share your stats": "உங்கள் புள்ளிவிவரங்களைப் பகிர்",
+    "Since Project Kestrel v{version}": "Project Kestrel v{version} முதல்",
+    "Stats": "புள்ளிவிவரங்கள்",
+    "Stats count every folder you have opened since Project Kestrel v{version}. Open an older folder once to add it.": "Project Kestrel v{version} முதல் நீங்கள் திறந்த ஒவ்வொரு கோப்புறையும் புள்ளிவிவரங்களில் கணக்கிடப்படும். பழைய கோப்புறையை ஒருமுறை திறந்தால் அது சேர்க்கப்படும்.",
+    "The image could not be saved.": "படத்தைச் சேமிக்க முடியவில்லை.",
+    "The picture shows your numbers and species only, never where your photos are. Bird thumbnails stay on this computer.": "இந்தப் படம் உங்கள் எண்ணிக்கைகளையும் இனங்களையும் மட்டுமே காட்டும்; உங்கள் படங்கள் எங்கே உள்ளன என்பதை ஒருபோதும் காட்டாது. பறவைச் சிறுபடங்கள் இந்தக் கணினியிலேயே இருக்கும்.",
+    "Top 5 species": "முதல் 5 இனங்கள்",
+    "Wildlife photos": "வனவிலங்குப் படங்கள்",
+    "Your photography across every folder you have opened in Kestrel.": "Kestrel இல் நீங்கள் திறந்த ஒவ்வொரு கோப்புறையிலும் உள்ள உங்கள் புகைப்படப் பதிவுகள்.",
+    "Your top 5 species": "உங்கள் முதல் 5 இனங்கள்",
+    "You’ve taken more than {count} photos!": "நீங்கள் {count}க்கும் மேற்பட்ட படங்களை எடுத்துள்ளீர்கள்!",
+    "bird photos": {
+      "one": "பறவைப் படங்கள்",
+      "other": "பறவைப் படங்கள்"
+    },
+    "photos": {
+      "one": "படம்",
+      "other": "படங்கள்"
+    },
+    "{hours} hours of analysis on your computer": "உங்கள் கணினியில் {hours} மணி நேர பகுப்பாய்வு",
+    "{n} photos, updated {date}": {
+      "one": "{n} படம், {date} அன்று புதுப்பிக்கப்பட்டது",
+      "other": "{n} படங்கள், {date} அன்று புதுப்பிக்கப்பட்டது"
+    },
+    "{pct}%": "{pct}%",
+    "{pct}% of {total} photos": "{total} படங்களில் {pct}%",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "நான் ஒரு மாணவன், பறவைப் புகைப்படக் கலைஞனும் கூட. Kestrel என் ஆர்வத் திட்டம்!",
+    "Your account": "உங்கள் கணக்கு",
+    "Sync my stats to my account": "என் புள்ளிவிவரங்களை என் கணக்குடன் ஒத்திசை",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "எண்களும் பறவை இனங்களின் பெயர்களும் மட்டுமே ஒத்திசைக்கப்படும், இதனால் உங்கள் புள்ளிவிவரங்கள் மற்ற கணினிகளிலும் உங்களுடன் வரும். பறவைச் சிறு படங்களும் கோப்புறை இருப்பிடங்களும் இந்தக் கணினியிலேயே இருக்கும்.",
+    "Sign in to keep your stats with your Kestrel account.": "உங்கள் Kestrel கணக்கில் புள்ளிவிவரங்களை வைத்திருக்க உள்நுழையவும்.",
+    "Delete synced stats": "ஒத்திசைக்கப்பட்ட புள்ளிவிவரங்களை நீக்கு",
+    "Your synced stats were deleted.": "ஒத்திசைக்கப்பட்ட புள்ளிவிவரங்கள் நீக்கப்பட்டன.",
+    "That didn’t work. Check your connection and try again.": "அது வேலை செய்யவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.",
+    "{n} folders synced": {
+      "one": "{n} கோப்புறை ஒத்திசைக்கப்பட்டது",
+      "other": "{n} கோப்புறைகள் ஒத்திசைக்கப்பட்டன"
+    },
+    "{n} folders waiting to sync": {
+      "one": "ஒத்திசைவுக்காக {n} கோப்புறை காத்திருக்கிறது",
+      "other": "ஒத்திசைவுக்காக {n} கோப்புறைகள் காத்திருக்கின்றன"
+    }
   }
 }

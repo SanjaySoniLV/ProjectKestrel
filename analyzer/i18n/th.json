@@ -2117,6 +2117,70 @@
     "Website": "เว็บไซต์",
     "Update available: {name}": "มีการอัปเดต: {name}",
     "{name} is available. Update Kestrel from the App Store.": "{name} พร้อมใช้งานแล้ว อัปเดต Kestrel ได้จาก App Store",
-    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} พร้อมใช้งานแล้ว อัปเดต Kestrel ได้จาก Microsoft Store"
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} พร้อมใช้งานแล้ว อัปเดต Kestrel ได้จาก Microsoft Store",
+    "Add back": "เพิ่มกลับ",
+    "Animals detected": "พบสัตว์",
+    "Bird photos": "ภาพนก",
+    "Birds and wildlife": "นกและสัตว์ป่า",
+    "Birds detected": "พบนก",
+    "By photos": "ตามจำนวนภาพ",
+    "By scenes": "ตามจำนวนฉาก",
+    "Culling": "การคัดภาพ",
+    "Folders in your stats": "โฟลเดอร์ในสถิติของคุณ",
+    "Hours of analysis": "ชั่วโมงการวิเคราะห์",
+    "How you photograph": "วิธีการถ่ายภาพของคุณ",
+    "I’ve taken": "ฉันถ่ายไปแล้ว",
+    "Kept": "เก็บไว้",
+    "Kestrel has processed": "Kestrel ประมวลผลไปแล้ว",
+    "Most photographed": "ถ่ายบ่อยที่สุด",
+    "My top 5 species by photos": "ชนิดนก 5 อันดับแรกของฉันตามจำนวนภาพ",
+    "Open or analyze a folder to see your stats here.": "เปิดหรือวิเคราะห์โฟลเดอร์เพื่อดูสถิติของคุณที่นี่",
+    "Opened in your editor": "เปิดในโปรแกรมแก้ไขของคุณแล้ว",
+    "Overview": "ภาพรวม",
+    "Photographing since": "ถ่ายภาพตั้งแต่ปี",
+    "Photos per burst": "ภาพต่อ burst",
+    "Photos per day out": "ภาพต่อวันที่ออกถ่าย",
+    "Rejected": "ปฏิเสธ",
+    "Remove": "ลบ",
+    "Removed from your stats": "นำออกจากสถิติของคุณแล้ว",
+    "Save image": "บันทึกรูปภาพ",
+    "Saved {name}.": "บันทึก {name} แล้ว",
+    "Share your stats": "แชร์สถิติของคุณ",
+    "Since Project Kestrel v{version}": "ตั้งแต่ Project Kestrel v{version}",
+    "Stats": "สถิติ",
+    "Stats count every folder you have opened since Project Kestrel v{version}. Open an older folder once to add it.": "สถิติจะนับทุกโฟลเดอร์ที่คุณเปิดตั้งแต่ Project Kestrel v{version} เปิดโฟลเดอร์เก่าอีกครั้งหนึ่งครั้งเพื่อเพิ่มเข้าไป",
+    "The image could not be saved.": "ไม่สามารถบันทึกรูปภาพได้",
+    "The picture shows your numbers and species only, never where your photos are. Bird thumbnails stay on this computer.": "รูปภาพแสดงเฉพาะตัวเลขและชนิดนกของคุณ ไม่แสดงว่าภาพของคุณถ่ายที่ไหน ภาพขนาดย่อของนกจะอยู่ในคอมพิวเตอร์เครื่องนี้เท่านั้น",
+    "Top 5 species": "ชนิดนก 5 อันดับแรก",
+    "Wildlife photos": "ภาพสัตว์ป่า",
+    "Your photography across every folder you have opened in Kestrel.": "การถ่ายภาพของคุณในทุกโฟลเดอร์ที่เคยเปิดใน Kestrel",
+    "Your top 5 species": "ชนิดนก 5 อันดับแรกของคุณ",
+    "You’ve taken more than {count} photos!": "คุณถ่ายภาพไปมากกว่า {count} ภาพแล้ว!",
+    "bird photos": {
+      "other": "ภาพนก"
+    },
+    "photos": {
+      "other": "ภาพ"
+    },
+    "{hours} hours of analysis on your computer": "{hours} ชั่วโมงของการวิเคราะห์บนคอมพิวเตอร์ของคุณ",
+    "{n} photos, updated {date}": {
+      "other": "{n} ภาพ อัปเดตเมื่อ {date}"
+    },
+    "{pct}%": "{pct}%",
+    "{pct}% of {total} photos": "{pct}% จาก {total} ภาพ",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "ผมเป็นนักศึกษาและช่างภาพนก Kestrel คือโปรเจกต์แห่งความหลงใหลของผม!",
+    "Your account": "บัญชีของคุณ",
+    "Sync my stats to my account": "ซิงค์สถิติของฉันกับบัญชีของฉัน",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "ซิงค์เฉพาะตัวเลขและชื่อชนิดนก เพื่อให้สถิติของคุณตามไปยังคอมพิวเตอร์เครื่องอื่นได้ ภาพขนาดย่อของนกและตำแหน่งโฟลเดอร์จะยังคงอยู่ในคอมพิวเตอร์เครื่องนี้",
+    "Sign in to keep your stats with your Kestrel account.": "ลงชื่อเข้าใช้เพื่อเก็บสถิติไว้กับบัญชี Kestrel ของคุณ",
+    "Delete synced stats": "ลบสถิติที่ซิงค์แล้ว",
+    "Your synced stats were deleted.": "ลบสถิติที่ซิงค์แล้วเรียบร้อยแล้ว",
+    "That didn’t work. Check your connection and try again.": "ดำเนินการไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "{n} folders synced": {
+      "other": "ซิงค์แล้ว {n} โฟลเดอร์"
+    },
+    "{n} folders waiting to sync": {
+      "other": "{n} โฟลเดอร์รอการซิงค์"
+    }
   }
 }

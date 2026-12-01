@@ -2117,6 +2117,70 @@
     "Website": "网站",
     "Update available: {name}": "有可用更新：{name}",
     "{name} is available. Update Kestrel from the App Store.": "{name} 已可用。请通过 App Store 更新 Kestrel。",
-    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} 已可用。请通过 Microsoft Store 更新 Kestrel。"
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} 已可用。请通过 Microsoft Store 更新 Kestrel。",
+    "Add back": "重新添加",
+    "Animals detected": "检测到的动物",
+    "Bird photos": "鸟类照片",
+    "Birds and wildlife": "鸟类和野生动物",
+    "Birds detected": "检测到的鸟类",
+    "By photos": "按照片数",
+    "By scenes": "按场景数",
+    "Culling": "筛片",
+    "Folders in your stats": "统计中的文件夹",
+    "Hours of analysis": "分析时长",
+    "How you photograph": "你的拍摄习惯",
+    "I’ve taken": "我拍了",
+    "Kept": "保留",
+    "Kestrel has processed": "Kestrel 已处理",
+    "Most photographed": "拍得最多",
+    "My top 5 species by photos": "按照片数排列的我的前 5 个物种",
+    "Open or analyze a folder to see your stats here.": "打开或分析一个文件夹，即可在此查看统计数据。",
+    "Opened in your editor": "已在修图软件中打开",
+    "Overview": "概览",
+    "Photographing since": "拍摄始于",
+    "Photos per burst": "每次连拍的照片数",
+    "Photos per day out": "每个外拍日的照片数",
+    "Rejected": "淘汰",
+    "Remove": "移除",
+    "Removed from your stats": "已从统计中移除",
+    "Save image": "保存图片",
+    "Saved {name}.": "已保存 {name}。",
+    "Share your stats": "分享你的统计",
+    "Since Project Kestrel v{version}": "自 Project Kestrel v{version} 起",
+    "Stats": "统计",
+    "Stats count every folder you have opened since Project Kestrel v{version}. Open an older folder once to add it.": "自 Project Kestrel v{version} 起，你打开过的每个文件夹都会计入统计。打开一次较早的文件夹即可将其加入。",
+    "The image could not be saved.": "无法保存图片。",
+    "The picture shows your numbers and species only, never where your photos are. Bird thumbnails stay on this computer.": "图片只显示你的数字和物种，绝不显示照片的位置。鸟类缩略图只保存在这台电脑上。",
+    "Top 5 species": "前 5 个物种",
+    "Wildlife photos": "野生动物照片",
+    "Your photography across every folder you have opened in Kestrel.": "你在 Kestrel 中打开过的每个文件夹里的摄影记录。",
+    "Your top 5 species": "你的前 5 个物种",
+    "You’ve taken more than {count} photos!": "你已拍摄超过 {count} 张照片！",
+    "bird photos": {
+      "other": "鸟类照片"
+    },
+    "photos": {
+      "other": "张照片"
+    },
+    "{hours} hours of analysis on your computer": "在你的电脑上完成了 {hours} 小时的分析",
+    "{n} photos, updated {date}": {
+      "other": "{n} 张照片，更新于 {date}"
+    },
+    "{pct}%": "{pct}%",
+    "{pct}% of {total} photos": "共 {total} 张照片的 {pct}%",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "我是一名学生，也是一名鸟类摄影师。Kestrel 是我的热情项目！",
+    "Your account": "你的账户",
+    "Sync my stats to my account": "将我的统计数据同步到账户",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "仅同步数字和物种名称，以便你的统计数据在其他电脑上也可用。鸟类缩略图和文件夹位置仅保存在这台电脑上。",
+    "Sign in to keep your stats with your Kestrel account.": "登录后可将统计数据保存到你的 Kestrel 账户。",
+    "Delete synced stats": "删除已同步的统计数据",
+    "Your synced stats were deleted.": "已同步的统计数据已删除。",
+    "That didn’t work. Check your connection and try again.": "操作失败。请检查网络连接后重试。",
+    "{n} folders synced": {
+      "other": "已同步 {n} 个文件夹"
+    },
+    "{n} folders waiting to sync": {
+      "other": "{n} 个文件夹等待同步"
+    }
   }
 }

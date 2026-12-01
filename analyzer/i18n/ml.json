@@ -2225,6 +2225,75 @@
     "Website": "വെബ്സൈറ്റ്",
     "Update available: {name}": "അപ്‌ഡേറ്റ് ലഭ്യമാണ്: {name}",
     "{name} is available. Update Kestrel from the App Store.": "{name} ലഭ്യമാണ്. App Store-ൽ നിന്ന് Kestrel അപ്‌ഡേറ്റ് ചെയ്യുക.",
-    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} ലഭ്യമാണ്. Microsoft Store-ൽ നിന്ന് Kestrel അപ്‌ഡേറ്റ് ചെയ്യുക."
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} ലഭ്യമാണ്. Microsoft Store-ൽ നിന്ന് Kestrel അപ്‌ഡേറ്റ് ചെയ്യുക.",
+    "Add back": "തിരികെ ചേർക്കുക",
+    "Animals detected": "കണ്ടെത്തിയ മൃഗങ്ങൾ",
+    "Bird photos": "പക്ഷി ഫോട്ടോകൾ",
+    "Birds and wildlife": "പക്ഷികളും വന്യജീവികളും",
+    "Birds detected": "കണ്ടെത്തിയ പക്ഷികൾ",
+    "By photos": "ഫോട്ടോ അനുസരിച്ച്",
+    "By scenes": "സീൻ അനുസരിച്ച്",
+    "Culling": "കള്ളിംഗ്",
+    "Folders in your stats": "നിങ്ങളുടെ സ്ഥിതിവിവരക്കണക്കിലെ ഫോൾഡറുകൾ",
+    "Hours of analysis": "വിശകലന മണിക്കൂറുകൾ",
+    "How you photograph": "നിങ്ങൾ ഫോട്ടോയെടുക്കുന്ന രീതി",
+    "I’ve taken": "ഞാൻ എടുത്തത്",
+    "Kept": "നിലനിർത്തിയത്",
+    "Kestrel has processed": "Kestrel പ്രോസസ് ചെയ്തത്",
+    "Most photographed": "ഏറ്റവും കൂടുതൽ ഫോട്ടോയെടുത്തത്",
+    "My top 5 species by photos": "ഫോട്ടോ അനുസരിച്ച് എന്റെ മുൻനിര 5 ഇനങ്ങൾ",
+    "Open or analyze a folder to see your stats here.": "ഇവിടെ നിങ്ങളുടെ സ്ഥിതിവിവരക്കണക്കുകൾ കാണാൻ ഒരു ഫോൾഡർ തുറക്കുകയോ വിശകലനം ചെയ്യുകയോ ചെയ്യുക.",
+    "Opened in your editor": "നിങ്ങളുടെ എഡിറ്ററിൽ തുറന്നത്",
+    "Overview": "അവലോകനം",
+    "Photographing since": "ഫോട്ടോയെടുക്കുന്നത് മുതൽ",
+    "Photos per burst": "ഒരു ബർസ്റ്റിലെ ഫോട്ടോകൾ",
+    "Photos per day out": "ഒരു യാത്രാദിനത്തിലെ ഫോട്ടോകൾ",
+    "Rejected": "നിരസിച്ചത്",
+    "Remove": "നീക്കം ചെയ്യുക",
+    "Removed from your stats": "നിങ്ങളുടെ സ്ഥിതിവിവരക്കണക്കിൽ നിന്ന് നീക്കം ചെയ്തു",
+    "Save image": "ചിത്രം സംരക്ഷിക്കുക",
+    "Saved {name}.": "{name} സംരക്ഷിച്ചു.",
+    "Share your stats": "നിങ്ങളുടെ സ്ഥിതിവിവരക്കണക്കുകൾ പങ്കിടുക",
+    "Since Project Kestrel v{version}": "Project Kestrel v{version} മുതൽ",
+    "Stats": "സ്ഥിതിവിവരക്കണക്കുകൾ",
+    "Stats count every folder you have opened since Project Kestrel v{version}. Open an older folder once to add it.": "Project Kestrel v{version} മുതൽ നിങ്ങൾ തുറന്ന എല്ലാ ഫോൾഡറുകളും സ്ഥിതിവിവരക്കണക്കിൽ എണ്ണും. പഴയ ഫോൾഡർ ഒരിക്കൽ തുറന്ന് ചേർക്കുക.",
+    "The image could not be saved.": "ചിത്രം സംരക്ഷിക്കാനായില്ല.",
+    "The picture shows your numbers and species only, never where your photos are. Bird thumbnails stay on this computer.": "ചിത്രത്തിൽ നിങ്ങളുടെ കണക്കുകളും ഇനങ്ങളും മാത്രമേയുള്ളൂ; നിങ്ങളുടെ ഫോട്ടോകൾ എവിടെയാണെന്ന് ഒരിക്കലും കാണിക്കില്ല. പക്ഷി തംബ്നെയിലുകൾ ഈ കമ്പ്യൂട്ടറിൽത്തന്നെ തുടരും.",
+    "Top 5 species": "മുൻനിര 5 ഇനങ്ങൾ",
+    "Wildlife photos": "വന്യജീവി ഫോട്ടോകൾ",
+    "Your photography across every folder you have opened in Kestrel.": "Kestrel-ൽ നിങ്ങൾ തുറന്ന എല്ലാ ഫോൾഡറുകളിലെയും നിങ്ങളുടെ ഫോട്ടോഗ്രഫി.",
+    "Your top 5 species": "നിങ്ങളുടെ മുൻനിര 5 ഇനങ്ങൾ",
+    "You’ve taken more than {count} photos!": "നിങ്ങൾ {count} ഫോട്ടോയിലധികം എടുത്തു!",
+    "bird photos": {
+      "one": "പക്ഷി ഫോട്ടോ",
+      "other": "പക്ഷി ഫോട്ടോകൾ"
+    },
+    "photos": {
+      "one": "ഫോട്ടോ",
+      "other": "ഫോട്ടോകൾ"
+    },
+    "{hours} hours of analysis on your computer": "നിങ്ങളുടെ കമ്പ്യൂട്ടറിൽ {hours} മണിക്കൂർ വിശകലനം",
+    "{n} photos, updated {date}": {
+      "one": "{n} ഫോട്ടോ, {date}-ൽ പുതുക്കി",
+      "other": "{n} ഫോട്ടോകൾ, {date}-ൽ പുതുക്കി"
+    },
+    "{pct}%": "{pct}%",
+    "{pct}% of {total} photos": "{total} ഫോട്ടോകളിൽ {pct}%",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "ഞാനൊരു വിദ്യാർത്ഥിയും പക്ഷി ഫോട്ടോഗ്രാഫറുമാണ്. Kestrel എന്റെ ഇഷ്ടപ്പെട്ട പ്രോജക്റ്റാണ്!",
+    "Your account": "നിങ്ങളുടെ അക്കൗണ്ട്",
+    "Sync my stats to my account": "എന്റെ സ്ഥിതിവിവരങ്ങൾ എന്റെ അക്കൗണ്ടുമായി സമന്വയിപ്പിക്കുക",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "സംഖ്യകളും പക്ഷിയിനങ്ങളുടെ പേരുകളും മാത്രമേ സമന്വയിപ്പിക്കൂ, അതുവഴി നിങ്ങളുടെ സ്ഥിതിവിവരങ്ങൾ മറ്റ് കമ്പ്യൂട്ടറുകളിലും ലഭ്യമാകും. പക്ഷിച്ചിത്രങ്ങളും ഫോൾഡർ സ്ഥാനങ്ങളും ഈ കമ്പ്യൂട്ടറിൽ തന്നെ നിലനിൽക്കും.",
+    "Sign in to keep your stats with your Kestrel account.": "നിങ്ങളുടെ Kestrel അക്കൗണ്ടിൽ സ്ഥിതിവിവരങ്ങൾ സൂക്ഷിക്കാൻ സൈൻ ഇൻ ചെയ്യുക.",
+    "Delete synced stats": "സമന്വയിപ്പിച്ച സ്ഥിതിവിവരങ്ങൾ ഇല്ലാതാക്കുക",
+    "Your synced stats were deleted.": "സമന്വയിപ്പിച്ച സ്ഥിതിവിവരങ്ങൾ ഇല്ലാതാക്കി.",
+    "That didn’t work. Check your connection and try again.": "അത് പ്രവർത്തിച്ചില്ല. കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.",
+    "{n} folders synced": {
+      "one": "{n} ഫോൾഡർ സമന്വയിപ്പിച്ചു",
+      "other": "{n} ഫോൾഡറുകൾ സമന്വയിപ്പിച്ചു"
+    },
+    "{n} folders waiting to sync": {
+      "one": "{n} ഫോൾഡർ സമന്വയത്തിനായി കാത്തിരിക്കുന്നു",
+      "other": "{n} ഫോൾഡറുകൾ സമന്വയത്തിനായി കാത്തിരിക്കുന്നു"
+    }
   }
 }

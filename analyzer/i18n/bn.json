@@ -2225,6 +2225,75 @@
     "Website": "ওয়েবসাইট",
     "Update available: {name}": "আপডেট পাওয়া যাচ্ছে: {name}",
     "{name} is available. Update Kestrel from the App Store.": "{name} পাওয়া যাচ্ছে। App Store থেকে Kestrel আপডেট করুন।",
-    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} পাওয়া যাচ্ছে। Microsoft Store থেকে Kestrel আপডেট করুন।"
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} পাওয়া যাচ্ছে। Microsoft Store থেকে Kestrel আপডেট করুন।",
+    "Add back": "আবার যোগ করুন",
+    "Animals detected": "শনাক্ত প্রাণী",
+    "Bird photos": "পাখির ছবি",
+    "Birds and wildlife": "পাখি ও বন্যপ্রাণী",
+    "Birds detected": "শনাক্ত পাখি",
+    "By photos": "ছবি অনুযায়ী",
+    "By scenes": "দৃশ্য অনুযায়ী",
+    "Culling": "বাছাই",
+    "Folders in your stats": "পরিসংখ্যানের ফোল্ডার",
+    "Hours of analysis": "বিশ্লেষণের ঘণ্টা",
+    "How you photograph": "আপনি কীভাবে ছবি তোলেন",
+    "I’ve taken": "আমি তুলেছি",
+    "Kept": "রাখা",
+    "Kestrel has processed": "Kestrel প্রক্রিয়া করেছে",
+    "Most photographed": "সবচেয়ে বেশি তোলা",
+    "My top 5 species by photos": "ছবির হিসাবে আমার শীর্ষ 5 প্রজাতি",
+    "Open or analyze a folder to see your stats here.": "এখানে আপনার পরিসংখ্যান দেখতে একটি ফোল্ডার খুলুন বা বিশ্লেষণ করুন।",
+    "Opened in your editor": "আপনার সম্পাদকে খোলা",
+    "Overview": "সারসংক্ষেপ",
+    "Photographing since": "ছবি তোলা শুরু",
+    "Photos per burst": "প্রতি বার্স্টে ছবি",
+    "Photos per day out": "প্রতি শুটিং-দিনে গড় ছবি",
+    "Rejected": "বাদ দেওয়া",
+    "Remove": "সরান",
+    "Removed from your stats": "পরিসংখ্যান থেকে সরানো হয়েছে",
+    "Save image": "ছবি সংরক্ষণ করুন",
+    "Saved {name}.": "{name} সংরক্ষিত হয়েছে।",
+    "Share your stats": "আপনার পরিসংখ্যান শেয়ার করুন",
+    "Since Project Kestrel v{version}": "Project Kestrel v{version} থেকে",
+    "Stats": "পরিসংখ্যান",
+    "Stats count every folder you have opened since Project Kestrel v{version}. Open an older folder once to add it.": "Project Kestrel v{version} থেকে আপনার খোলা প্রতিটি ফোল্ডার পরিসংখ্যানে গোনা হয়। কোনো পুরোনো ফোল্ডার একবার খুললেই তা যোগ হবে।",
+    "The image could not be saved.": "ছবিটি সংরক্ষণ করা যায়নি।",
+    "The picture shows your numbers and species only, never where your photos are. Bird thumbnails stay on this computer.": "এই ছবিতে শুধু আপনার সংখ্যা ও প্রজাতি থাকে, আপনার ছবি কোথায় আছে তা কখনও নয়। পাখির থাম্বনেইল এই কম্পিউটারেই থাকে।",
+    "Top 5 species": "শীর্ষ 5 প্রজাতি",
+    "Wildlife photos": "বন্যপ্রাণীর ছবি",
+    "Your photography across every folder you have opened in Kestrel.": "Kestrel-এ খোলা প্রতিটি ফোল্ডারের আপনার ছবির হিসাব।",
+    "Your top 5 species": "আপনার শীর্ষ 5 প্রজাতি",
+    "You’ve taken more than {count} photos!": "আপনি {count}-এর বেশি ছবি তুলেছেন!",
+    "bird photos": {
+      "one": "পাখির ছবি",
+      "other": "পাখির ছবি"
+    },
+    "photos": {
+      "one": "ছবি",
+      "other": "ছবি"
+    },
+    "{hours} hours of analysis on your computer": "আপনার কম্পিউটারে {hours} ঘণ্টার বিশ্লেষণ",
+    "{n} photos, updated {date}": {
+      "one": "{n}টি ছবি, {date} তারিখে আপডেট",
+      "other": "{n}টি ছবি, {date} তারিখে আপডেট"
+    },
+    "{pct}%": "{pct}%",
+    "{pct}% of {total} photos": "{total}টি ছবির মধ্যে {pct}%",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "আমি একজন ছাত্র এবং একজন পাখি-আলোকচিত্রী। Kestrel আমার প্যাশন প্রকল্প!",
+    "Your account": "আপনার অ্যাকাউন্ট",
+    "Sync my stats to my account": "আমার পরিসংখ্যান আমার অ্যাকাউন্টে সিঙ্ক করুন",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "শুধু সংখ্যা ও পাখির প্রজাতির নাম সিঙ্ক করা হয়, যাতে আপনার পরিসংখ্যান অন্য কম্পিউটারেও আপনার সঙ্গী থাকে। পাখির থাম্বনেইল ও ফোল্ডারের অবস্থান এই কম্পিউটারেই থাকে।",
+    "Sign in to keep your stats with your Kestrel account.": "আপনার Kestrel অ্যাকাউন্টে পরিসংখ্যান রাখতে সাইন ইন করুন।",
+    "Delete synced stats": "সিঙ্ক করা পরিসংখ্যান মুছুন",
+    "Your synced stats were deleted.": "আপনার সিঙ্ক করা পরিসংখ্যান মুছে ফেলা হয়েছে।",
+    "That didn’t work. Check your connection and try again.": "কাজটি হয়নি। আপনার সংযোগ দেখে আবার চেষ্টা করুন।",
+    "{n} folders synced": {
+      "one": "{n}টি ফোল্ডার সিঙ্ক হয়েছে",
+      "other": "{n}টি ফোল্ডার সিঙ্ক হয়েছে"
+    },
+    "{n} folders waiting to sync": {
+      "one": "{n}টি ফোল্ডার সিঙ্কের অপেক্ষায়",
+      "other": "{n}টি ফোল্ডার সিঙ্কের অপেক্ষায়"
+    }
   }
 }

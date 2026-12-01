@@ -300,7 +300,7 @@
       } catch (_) { }
     }
 
-    const SETTINGS_SECTIONS = ['general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy', 'about'];
+    const SETTINGS_SECTIONS = ['general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy', 'stats', 'about'];
 
     // Head visibility / occlusion influence on the quality score
     // (kestrel_analyzer/quality_adjust.py): [select id, setting key].
@@ -327,9 +327,10 @@
       });
       const body = dlg.querySelector('.settings-body');
       if (body) body.scrollTop = 0;
+      if (id === 'stats' && window.KestrelStats) void window.KestrelStats.open();
     }
 
-    /** Open Settings, optionally at one section ('general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy', 'about'). */
+    /** Open Settings, optionally at one section ('general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy', 'stats', 'about'). */
     async function showSettings(section = 'general') {
       showSettingsSection(typeof section === 'string' ? section : 'general');
       // Refresh local cache from persisted settings before rendering values.

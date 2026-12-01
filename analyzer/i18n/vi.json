@@ -2117,6 +2117,70 @@
     "Website": "Trang web",
     "Update available: {name}": "Có bản cập nhật: {name}",
     "{name} is available. Update Kestrel from the App Store.": "{name} đã có sẵn. Hãy cập nhật Kestrel từ App Store.",
-    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} đã có sẵn. Hãy cập nhật Kestrel từ Microsoft Store."
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} đã có sẵn. Hãy cập nhật Kestrel từ Microsoft Store.",
+    "Add back": "Thêm lại",
+    "Animals detected": "Động vật đã phát hiện",
+    "Bird photos": "Ảnh chim",
+    "Birds and wildlife": "Chim và động vật hoang dã",
+    "Birds detected": "Chim đã phát hiện",
+    "By photos": "Theo ảnh",
+    "By scenes": "Theo cảnh",
+    "Culling": "Chọn lọc",
+    "Folders in your stats": "Thư mục trong thống kê của bạn",
+    "Hours of analysis": "Giờ phân tích",
+    "How you photograph": "Cách bạn chụp ảnh",
+    "I’ve taken": "Tôi đã chụp",
+    "Kept": "Đã giữ",
+    "Kestrel has processed": "Kestrel đã xử lý",
+    "Most photographed": "Được chụp nhiều nhất",
+    "My top 5 species by photos": "5 loài chim được chụp nhiều nhất của tôi",
+    "Open or analyze a folder to see your stats here.": "Mở hoặc phân tích một thư mục để xem thống kê tại đây.",
+    "Opened in your editor": "Đã mở trong trình chỉnh sửa của bạn",
+    "Overview": "Tổng quan",
+    "Photographing since": "Chụp ảnh từ năm",
+    "Photos per burst": "Ảnh mỗi loạt chụp liên tiếp",
+    "Photos per day out": "Ảnh mỗi ngày đi chụp",
+    "Rejected": "Đã từ chối",
+    "Remove": "Xóa",
+    "Removed from your stats": "Đã xóa khỏi thống kê của bạn",
+    "Save image": "Lưu ảnh",
+    "Saved {name}.": "Đã lưu {name}.",
+    "Share your stats": "Chia sẻ thống kê của bạn",
+    "Since Project Kestrel v{version}": "Từ Project Kestrel v{version}",
+    "Stats": "Thống kê",
+    "Stats count every folder you have opened since Project Kestrel v{version}. Open an older folder once to add it.": "Thống kê đếm mọi thư mục bạn đã mở từ Project Kestrel v{version}. Mở một thư mục cũ một lần để thêm vào.",
+    "The image could not be saved.": "Không thể lưu ảnh.",
+    "The picture shows your numbers and species only, never where your photos are. Bird thumbnails stay on this computer.": "Ảnh chỉ hiển thị số liệu và loài của bạn, không bao giờ cho biết vị trí chụp. Ảnh thu nhỏ của chim chỉ được lưu trên máy tính này.",
+    "Top 5 species": "5 loài hàng đầu",
+    "Wildlife photos": "Ảnh động vật hoang dã",
+    "Your photography across every folder you have opened in Kestrel.": "Ảnh chụp của bạn trong mọi thư mục bạn đã mở trong Kestrel.",
+    "Your top 5 species": "5 loài hàng đầu của bạn",
+    "You’ve taken more than {count} photos!": "Bạn đã chụp hơn {count} ảnh!",
+    "bird photos": {
+      "other": "ảnh chim"
+    },
+    "photos": {
+      "other": "ảnh"
+    },
+    "{hours} hours of analysis on your computer": "{hours} giờ phân tích trên máy tính của bạn",
+    "{n} photos, updated {date}": {
+      "other": "{n} ảnh, cập nhật {date}"
+    },
+    "{pct}%": "{pct}%",
+    "{pct}% of {total} photos": "{pct}% trong tổng số {total} ảnh",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "Tôi là sinh viên và cũng là nhiếp ảnh gia chim. Kestrel là dự án đam mê của tôi!",
+    "Your account": "Tài khoản của bạn",
+    "Sync my stats to my account": "Đồng bộ thống kê của tôi với tài khoản",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "Chỉ số liệu và tên loài chim được đồng bộ, để thống kê của bạn theo bạn sang các máy tính khác. Ảnh thu nhỏ của chim và vị trí thư mục vẫn ở trên máy tính này.",
+    "Sign in to keep your stats with your Kestrel account.": "Đăng nhập để giữ thống kê của bạn cùng tài khoản Kestrel.",
+    "Delete synced stats": "Xóa thống kê đã đồng bộ",
+    "Your synced stats were deleted.": "Thống kê đã đồng bộ của bạn đã được xóa.",
+    "That didn’t work. Check your connection and try again.": "Không thành công. Hãy kiểm tra kết nối và thử lại.",
+    "{n} folders synced": {
+      "other": "Đã đồng bộ {n} thư mục"
+    },
+    "{n} folders waiting to sync": {
+      "other": "{n} thư mục đang chờ đồng bộ"
+    }
   }
 }

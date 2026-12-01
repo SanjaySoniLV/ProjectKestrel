@@ -137,3 +137,15 @@ def sample_database():
 def temp_output_dir(tmp_path):
     """Create a temporary directory for test output."""
     return tmp_path / "output"
+
+
+@pytest.fixture(autouse=True)
+def _isolate_photo_stats(tmp_path_factory, monkeypatch):
+    """Opening a folder through the bridge records lifetime stats in app data;
+    keep tests from writing to the real one."""
+    try:
+        import photo_stats
+    except ImportError:  # a lane without the app modules on sys.path
+        return
+    d = tmp_path_factory.mktemp('photo-stats')
+    monkeypatch.setattr(photo_stats, 'stats_dir', lambda: str(d))

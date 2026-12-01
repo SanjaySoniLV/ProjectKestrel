@@ -795,6 +795,7 @@
       <button data-i18n type="button" data-settings-section="previews">Previews</button>
       <button data-i18n type="button" data-settings-section="performance">Performance</button>
       <button data-i18n type="button" data-settings-section="privacy">Privacy</button>
+      <button data-i18n type="button" data-settings-section="stats">Stats</button>
       <button data-i18n type="button" data-settings-section="about">About</button>
     </nav>
     <div class="settings-body">
@@ -860,7 +861,7 @@
       </section>
 
       <section class="settings-pane hidden" data-settings-pane="keyboard" id="keysPane"></section>
-
+      <section class="settings-pane hidden" data-settings-pane="stats" id="statsPane"></section>
       <section class="settings-pane hidden" data-settings-pane="species">
         <h4 data-i18n class="settings-pane-title">Species</h4>
         <p data-i18n class="settings-pane-intro">Where you photograph birds, and how species names are shown.</p>
@@ -1662,22 +1663,22 @@
   </dialog>
 
   <!-- Donation / Support dialog -->
-  <dialog id="donateDlg" class="kdlg kdlg--sm kdlg--flex">
+  <dialog id="donateDlg" class="kdlg kdlg--md kdlg--flex">
     <div class="donate-dlg">
+      <button data-i18n-attr="title aria-label" id="donateDlgClose" type="button" class="k-btn--icon donate-dlg-x" title="Close" aria-label="Close"><i class="k-icon k-icon--x" aria-hidden="true"></i></button>
       <div class="donate-dlg-icon"><img data-i18n-attr="alt" src="logo.png" alt="Kestrel Logo" /></div>
-      <!-- Heading and subline are filled in by showDonatePrompt() (js/feedback-donate.js). -->
+      <!-- Heading, subline and the stats block are filled in by showDonatePrompt() (js/feedback-donate.js). -->
       <h3 data-i18n id="donateDlgHeading">You’ve organized over 1,000 photos with Kestrel!</h3>
       <p id="donateDlgSubline" class="donate-dlg-subline" hidden></p>
-      <p data-i18n>I’m a student and birder building Kestrel on my own. It stays free, local and open source because the people who find it useful chip in. If it saved you time, please consider supporting me, or tell me what to improve.</p>
-      <p data-i18n-rich class="donate-dlg-fineprint">Project Kestrel is free &amp; open-source. Every <a href="https://github.com/SanjaySoniLV/ProjectKestrel" target="_blank">contribution</a> helps keep it growing.</p>
+      <div id="donateDlgStats" class="donate-dlg-stats" hidden></div>
+      <p data-i18n>I’m a student and a bird photographer. Kestrel is my passion project!</p>
       <div class="donate-dlg-btns">
+        <button data-i18n class="primary" id="donateDlgShareBtn" hidden><i class="k-icon k-icon--chart" aria-hidden="true"></i> Share your stats</button>
         <button data-i18n class="donate-main-btn" id="donateDlgGoBtn"><i class="k-icon k-icon--heart" aria-hidden="true"></i> Support Project Kestrel</button>
-        <button data-i18n class="donate-feedback-btn primary" id="donateDlgFeedbackBtn"><i class="k-icon k-icon--message" aria-hidden="true"></i> Send Feedback</button>
+        <button data-i18n class="donate-feedback-btn" id="donateDlgFeedbackBtn"><i class="k-icon k-icon--message" aria-hidden="true"></i> Feedback</button>
       </div>
-      <button data-i18n id="donateDlgClose" class="donate-dlg-close-btn">Close</button>
     </div>
   </dialog>
-
   <!-- Version Update Toast Notification -->
   <div id="versionUpdateToast">
     <div class="vu-head">
@@ -1723,6 +1724,7 @@
   <script src="js/primary-subject.js"></script>
   <script src="js/favorites.js"></script>
   <script src="js/videos.js"></script>
+  <script src="js/photo-stats.js"></script>
   <script src="js/cull-logic.js"></script>
   <script src="js/cull-stage.js"></script>
   <script src="js/cull-flow.js"></script>
@@ -1748,7 +1750,6 @@
   <script src="js/welcome.js"></script>
   <script src="js/quality-influence.js"></script>
   <script src="js/module-check.js"></script>
-
   <!-- Scroll position indicator: shows current folder/time section while scrolling -->
   <div id="scrollPositionIndicator" aria-hidden="true"></div>
 

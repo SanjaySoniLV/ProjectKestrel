@@ -297,10 +297,10 @@
       }
     }
 
-    const DONATE_THRESHOLDS = [
-      1000, 5000, 10000, 25000, 50000, 100000, 200000,
-      300000, 400000, 500000, 600000, 700000, 800000, 900000, 1000000,
-    ];
+    // Photos analyzed. The first prompt waits until Kestrel has clearly been
+    // useful; after that the stats change enough to be worth showing often.
+    const DONATE_THRESHOLDS = [2500, 5000, 10000, 15000, 20000, 30000, 40000, 50000, 75000, 100000];
+    const DONATE_STEP_AFTER = 25000;
     // A run smaller than this reads oddly as a headline ("just sorted 12
     // photos"), so the prompt falls back to the lifetime-only copy.
     const DONATE_RUN_COPY_MIN_FILES = 50;
@@ -308,6 +308,8 @@
     /** Largest milestone at or below totalFiles (0 when below the first). */
     function donateMilestoneFor(totalFiles) {
       const total = Number(totalFiles) || 0;
+      const last = DONATE_THRESHOLDS[DONATE_THRESHOLDS.length - 1];
+      if (total >= last) return last + Math.floor((total - last) / DONATE_STEP_AFTER) * DONATE_STEP_AFTER;
       for (let i = DONATE_THRESHOLDS.length - 1; i >= 0; i--) {
         if (total >= DONATE_THRESHOLDS[i]) return DONATE_THRESHOLDS[i];
       }
@@ -329,10 +331,16 @@
     }
 
     /** Heading + subline for the milestone prompt. Pure, so it can be tested
-     *  outside the app. run is null at startup (there is no "this run"). */
-    function buildDonatePromptCopy(milestone, run) {
-      const fmt = (n) => Number(n).toLocaleString();
+     *  outside the app. run is null at startup (there is no "this run").
+     *  With lifetime stats (photo-stats.js) the copy is about the photographer,
+     *  not about Kestrel. */
+    function buildDonatePromptCopy(milestone, run, stats) {
+      const fmt = (n) => T.number(Number(n));
       const files = Number(run?.filesThisRun) || 0;
+      if (stats && Number(stats.bird_photos) > 0) {
+        // The stats block (KestrelStats.milestoneBlock) carries the rest.
+        return { heading: T('You’ve taken more than {count} photos!', { count: fmt(milestone) }), subline: '' };
+      }
       if (files >= DONATE_RUN_COPY_MIN_FILES) {
         const scenes = Number(run.scenes) || 0;
         const heading = scenes > 0
@@ -381,11 +389,19 @@
 
     /** Show the milestone prompt. Returns true only if it was actually shown
      *  (it stays hidden while another dialog is open). */
-    function showDonatePrompt(totalFiles, run, trigger) {
+    function showDonatePrompt(totalFiles, run, trigger, stats) {
       const dlg = document.getElementById('donateDlg');
       if (!dlg || document.querySelector('dialog[open]')) return false;
       const milestone = donateMilestoneFor(totalFiles);
-      const copy = buildDonatePromptCopy(milestone, run);
+      const copy = buildDonatePromptCopy(milestone, run, stats);
+      const hasStats = !!(stats && Number(stats.bird_photos) > 0 && window.KestrelStats);
+      const shareBtn = document.getElementById('donateDlgShareBtn');
+      if (shareBtn) shareBtn.hidden = !hasStats;
+      const statsEl = document.getElementById('donateDlgStats');
+      if (statsEl) {
+        statsEl.replaceChildren(...(hasStats ? [window.KestrelStats.milestoneBlock(stats)] : []));
+        statsEl.hidden = !hasStats;
+      }
       const headingEl = document.getElementById('donateDlgHeading');
       const sublineEl = document.getElementById('donateDlgSubline');
       if (headingEl) headingEl.textContent = copy.heading;
@@ -402,19 +418,25 @@
     /** Show the prompt for the first lifetime milestone that hasn't been shown
      *  yet. A milestone is marked shown only once the dialog really opened, so
      *  one blocked by another dialog is retried later. */
-    function _showNextDonateMilestone(total, run, trigger) {
+    function _showNextDonateMilestone(total, run, trigger, stats) {
       const shown = _loadDonateThresholdsShown();
       kdebug('[donation] Thresholds already shown:', shown);
-      for (const t of DONATE_THRESHOLDS) {
-        if (total >= t && !shown.includes(t)) {
-          kdebug('[donation] Milestone crossed:', t, '- showing dialog');
-          if (showDonatePrompt(total, run, trigger)) {
-            shown.push(t);
-            _saveDonateThresholdsShown(shown);
-          }
-          return;
-        }
+      // Only the newest milestone is shown; ones skipped past (a large first
+      // analysis, or milestones added in an update) are marked shown with it.
+      const t = donateMilestoneFor(total);
+      if (!t || shown.includes(t)) return;
+      kdebug('[donation] Milestone crossed:', t, '- showing dialog');
+      if (showDonatePrompt(total, run, trigger, stats)) {
+        const below = DONATE_THRESHOLDS.filter(x => x < t);
+        for (let x = DONATE_THRESHOLDS[DONATE_THRESHOLDS.length - 1] + DONATE_STEP_AFTER; x < t; x += DONATE_STEP_AFTER) below.push(x);
+        _saveDonateThresholdsShown(Array.from(new Set([...shown, ...below, t])));
       }
+    }
+
+    /** Milestones count photos analyzed; the stats only shape the prompt's copy. */
+    async function _milestoneCount(filesTotal) {
+      const stats = window.KestrelStats ? await window.KestrelStats.load() : null;
+      return { total: Number(filesTotal) || 0, stats: Number(stats?.bird_photos) > 0 ? stats : null };
     }
 
     /** Check if the cumulative total crosses a donation milestone. Called by
@@ -430,8 +452,9 @@
             total = Number(s.kestrel_impact_total_files || 0);
           }
         }
-        if (total <= 0) return;
-        _showNextDonateMilestone(total, run || null, 'analysis');
+        const m = await _milestoneCount(total);
+        if (m.total <= 0) return;
+        _showNextDonateMilestone(m.total, run || null, 'analysis', m.stats);
       } catch (_) { /* failsafe */ }
     }
 
@@ -450,13 +473,14 @@
             }
           } catch (_) { }
         }
-        kdebug('[donation] checkDonationThresholdOnStartup: total =', total);
-        if (total < 1000) {
-          kdebug('[donation] Total < 1000, skipping');
+        const m = await _milestoneCount(total);
+        kdebug('[donation] checkDonationThresholdOnStartup: total =', m.total);
+        if (m.total < DONATE_THRESHOLDS[0]) {
+          kdebug('[donation] Below the first milestone, skipping');
           return;
         }
         // Let the UI settle before showing anything at launch.
-        setTimeout(() => _showNextDonateMilestone(total, null, 'startup'), 1000);
+        setTimeout(() => _showNextDonateMilestone(m.total, null, 'startup', m.stats), 1000);
       } catch (e) {
         console.error('[donation] checkDonationThresholdOnStartup error:', e);
       }

@@ -10,6 +10,7 @@ import os
 
 import editor_launch
 import mac_sandbox
+import photo_stats
 from settings_utils import _ALLOWED_EDITORS, error, warn
 
 # One launch puts every path on the editor's command line. Windows caps a
@@ -47,6 +48,10 @@ class EditorBridgeMixin:
                 editor_launch.launch_many(targets, editor_name)
         else:
             editor_launch.launch_many(targets, editor_name)
+        try:
+            photo_stats.count_editor_opens(len(targets))
+        except OSError as e:  # the editor already opened; a missed count is harmless
+            warn(f'[API] editor opens not counted: {e}')
 
     def open_in_editor(self, root: str, relative: str, editor: str = 'system'):
         """Open a photo in the configured editor."""

@@ -2117,6 +2117,70 @@
     "Website": "ウェブサイト",
     "Update available: {name}": "アップデートがあります：{name}",
     "{name} is available. Update Kestrel from the App Store.": "{name} が利用できます。App Store から Kestrel をアップデートしてください。",
-    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} が利用できます。Microsoft Store から Kestrel をアップデートしてください。"
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} が利用できます。Microsoft Store から Kestrel をアップデートしてください。",
+    "Add back": "追加し直す",
+    "Animals detected": "検出された動物",
+    "Bird photos": "鳥の写真",
+    "Birds and wildlife": "鳥と野生動物",
+    "Birds detected": "検出された鳥",
+    "By photos": "写真数順",
+    "By scenes": "シーン数順",
+    "Culling": "セレクト",
+    "Folders in your stats": "統計に含まれるフォルダー",
+    "Hours of analysis": "解析時間",
+    "How you photograph": "あなたの撮影スタイル",
+    "I’ve taken": "私が撮った",
+    "Kept": "採用",
+    "Kestrel has processed": "Kestrel が処理した",
+    "Most photographed": "最も多く撮った",
+    "My top 5 species by photos": "写真数でみる私の上位 5 種",
+    "Open or analyze a folder to see your stats here.": "フォルダーを開くか解析すると、ここに統計が表示されます。",
+    "Opened in your editor": "編集ソフトで開いた",
+    "Overview": "概要",
+    "Photographing since": "撮影開始",
+    "Photos per burst": "連写あたりの写真",
+    "Photos per day out": "1 日の撮影あたりの写真",
+    "Rejected": "不採用",
+    "Remove": "除外",
+    "Removed from your stats": "統計から除外済み",
+    "Save image": "画像を保存",
+    "Saved {name}.": "「{name}」を保存しました。",
+    "Share your stats": "統計をシェア",
+    "Since Project Kestrel v{version}": "Project Kestrel v{version} から",
+    "Stats": "統計",
+    "Stats count every folder you have opened since Project Kestrel v{version}. Open an older folder once to add it.": "Project Kestrel v{version} 以降に開いたすべてのフォルダーが統計に含まれます。古いフォルダーは一度開くと追加されます。",
+    "The image could not be saved.": "画像を保存できませんでした。",
+    "The picture shows your numbers and species only, never where your photos are. Bird thumbnails stay on this computer.": "この画像に表示されるのは数字と種だけで、写真の場所は一切含まれません。鳥のサムネイルはこのコンピューターに残ります。",
+    "Top 5 species": "上位 5 種",
+    "Wildlife photos": "野生動物の写真",
+    "Your photography across every folder you have opened in Kestrel.": "Kestrel で開いたすべてのフォルダーの、あなたの写真の記録です。",
+    "Your top 5 species": "あなたの上位 5 種",
+    "You’ve taken more than {count} photos!": "{count} 枚以上の写真を撮りました！",
+    "bird photos": {
+      "other": "鳥の写真"
+    },
+    "photos": {
+      "other": "枚"
+    },
+    "{hours} hours of analysis on your computer": "お使いのコンピューターでの {hours} 時間分の解析",
+    "{n} photos, updated {date}": {
+      "other": "{n} 枚・{date} に更新"
+    },
+    "{pct}%": "{pct}%",
+    "{pct}% of {total} photos": "{total} 枚中 {pct}%",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "私は学生であり、野鳥写真家です。Kestrelは私の情熱プロジェクトです！",
+    "Your account": "アカウント",
+    "Sync my stats to my account": "統計をアカウントに同期",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "同期されるのは数値と鳥の種名のみなので、別のコンピューターでも統計を利用できます。鳥のサムネイルとフォルダーの場所はこのコンピューターに残ります。",
+    "Sign in to keep your stats with your Kestrel account.": "Kestrel アカウントで統計を保存するにはサインインしてください。",
+    "Delete synced stats": "同期した統計を削除",
+    "Your synced stats were deleted.": "同期した統計を削除しました。",
+    "That didn’t work. Check your connection and try again.": "うまくいきませんでした。接続を確認して、もう一度お試しください。",
+    "{n} folders synced": {
+      "other": "{n} 個のフォルダーを同期しました"
+    },
+    "{n} folders waiting to sync": {
+      "other": "{n} 個のフォルダーが同期待ちです"
+    }
   }
 }

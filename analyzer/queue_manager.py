@@ -76,6 +76,16 @@ def _wipe_kestrel_dir(folder_path: str) -> None:
         shutil.rmtree(kestrel_dir)
 
 
+def _collect_photo_stats(folder_path: str) -> None:
+    """Refresh the folder's lifetime-stats entry before the run reports 'done',
+    so the milestone check that follows already counts these photos."""
+    try:
+        import photo_stats
+        photo_stats.collect_folder(folder_path, os.path.join(folder_path, '.kestrel'))
+    except Exception as e:  # worker thread: stats must never fail an analysis
+        warn(f'[queue] photo stats not updated: {e}')
+
+
 def _count_folder_scenes(folder_path: str) -> int | None:
     """Number of distinct scenes in ``folder/.kestrel/kestrel_database.csv``.
 
@@ -868,6 +878,10 @@ class QueueManager:
                 # Counted before the item flips to 'done' so the first status
                 # poll that sees 'done' already carries it.
                 scene_total = None
+                if fatal_error['exc'] is None:
+                    # A cancelled run still summarises what it analysed; resuming
+                    # it later summarises the folder again.
+                    _collect_photo_stats(item.path)
                 if not self._cancel_event.is_set() and fatal_error['exc'] is None:
                     scene_total = _count_folder_scenes(item.path)
                 with self._lock:

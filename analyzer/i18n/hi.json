@@ -2225,6 +2225,75 @@
     "Website": "वेबसाइट",
     "Update available: {name}": "अपडेट उपलब्ध: {name}",
     "{name} is available. Update Kestrel from the App Store.": "{name} उपलब्ध है। App Store से Kestrel अपडेट करें।",
-    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} उपलब्ध है। Microsoft Store से Kestrel अपडेट करें।"
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} उपलब्ध है। Microsoft Store से Kestrel अपडेट करें।",
+    "Add back": "फिर से जोड़ें",
+    "Animals detected": "पहचाने गए जानवर",
+    "Bird photos": "पक्षी फ़ोटो",
+    "Birds and wildlife": "पक्षी और वन्यजीव",
+    "Birds detected": "पहचाने गए पक्षी",
+    "By photos": "फ़ोटो के अनुसार",
+    "By scenes": "दृश्यों के अनुसार",
+    "Culling": "छंटाई",
+    "Folders in your stats": "आँकड़ों में शामिल फ़ोल्डर",
+    "Hours of analysis": "विश्लेषण के घंटे",
+    "How you photograph": "आप कैसे फ़ोटो लेते हैं",
+    "I’ve taken": "मैंने ली हैं",
+    "Kept": "रखीं",
+    "Kestrel has processed": "Kestrel ने प्रोसेस की हैं",
+    "Most photographed": "सबसे ज़्यादा फ़ोटो",
+    "My top 5 species by photos": "फ़ोटो के हिसाब से मेरी शीर्ष 5 प्रजातियाँ",
+    "Open or analyze a folder to see your stats here.": "यहाँ अपने आँकड़े देखने के लिए कोई फ़ोल्डर खोलें या उसका विश्लेषण करें।",
+    "Opened in your editor": "आपके एडिटर में खोली गईं",
+    "Overview": "सारांश",
+    "Photographing since": "फ़ोटोग्राफ़ी शुरू",
+    "Photos per burst": "प्रति बर्स्ट फ़ोटो",
+    "Photos per day out": "शूटिंग के एक दिन में औसत फ़ोटो",
+    "Rejected": "अस्वीकृत",
+    "Remove": "हटाएँ",
+    "Removed from your stats": "आँकड़ों से हटाया गया",
+    "Save image": "तस्वीर सहेजें",
+    "Saved {name}.": "{name} सहेजा गया।",
+    "Share your stats": "अपने आँकड़े साझा करें",
+    "Since Project Kestrel v{version}": "Project Kestrel v{version} से",
+    "Stats": "आँकड़े",
+    "Stats count every folder you have opened since Project Kestrel v{version}. Open an older folder once to add it.": "Project Kestrel v{version} से अब तक खोला गया हर फ़ोल्डर आँकड़ों में गिना जाता है। कोई पुराना फ़ोल्डर एक बार खोलें, तो वह जुड़ जाएगा।",
+    "The image could not be saved.": "तस्वीर सहेजी नहीं जा सकी।",
+    "The picture shows your numbers and species only, never where your photos are. Bird thumbnails stay on this computer.": "यह तस्वीर केवल आपके आँकड़े और प्रजातियाँ दिखाती है, आपकी फ़ोटो कहाँ रखी हैं, यह कभी नहीं। पक्षियों के थंबनेल इसी कंप्यूटर पर रहते हैं।",
+    "Top 5 species": "शीर्ष 5 प्रजातियाँ",
+    "Wildlife photos": "वन्यजीव फ़ोटो",
+    "Your photography across every folder you have opened in Kestrel.": "Kestrel में खोले गए हर फ़ोल्डर में आपकी फ़ोटोग्राफ़ी।",
+    "Your top 5 species": "आपकी शीर्ष 5 प्रजातियाँ",
+    "You’ve taken more than {count} photos!": "आपने {count} से ज़्यादा फ़ोटो ली हैं!",
+    "bird photos": {
+      "one": "पक्षी फ़ोटो",
+      "other": "पक्षी फ़ोटो"
+    },
+    "photos": {
+      "one": "फ़ोटो",
+      "other": "फ़ोटो"
+    },
+    "{hours} hours of analysis on your computer": "आपके कंप्यूटर पर {hours} घंटे का विश्लेषण",
+    "{n} photos, updated {date}": {
+      "one": "{n} फ़ोटो, {date} को अपडेट हुई",
+      "other": "{n} फ़ोटो, {date} को अपडेट हुईं"
+    },
+    "{pct}%": "{pct}%",
+    "{pct}% of {total} photos": "{total} फ़ोटो में से {pct}%",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "मैं एक छात्र और पक्षी फ़ोटोग्राफ़र हूँ। Kestrel मेरा जुनून वाला प्रोजेक्ट है!",
+    "Your account": "आपका खाता",
+    "Sync my stats to my account": "मेरे आँकड़े मेरे खाते में सिंक करें",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "सिंक में केवल संख्याएँ और पक्षी प्रजातियों के नाम जाते हैं, ताकि आपके आँकड़े दूसरे कंप्यूटरों पर भी आपके साथ रहें। पक्षियों के थंबनेल और फ़ोल्डर के स्थान इसी कंप्यूटर पर रहते हैं।",
+    "Sign in to keep your stats with your Kestrel account.": "अपने Kestrel खाते में आँकड़े रखने के लिए साइन इन करें।",
+    "Delete synced stats": "सिंक किए गए आँकड़े हटाएँ",
+    "Your synced stats were deleted.": "आपके सिंक किए गए आँकड़े हटा दिए गए हैं।",
+    "That didn’t work. Check your connection and try again.": "कुछ गड़बड़ हुई। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
+    "{n} folders synced": {
+      "one": "{n} फ़ोल्डर सिंक हुआ",
+      "other": "{n} फ़ोल्डर सिंक हुए"
+    },
+    "{n} folders waiting to sync": {
+      "one": "{n} फ़ोल्डर सिंक होने के इंतज़ार में है",
+      "other": "{n} फ़ोल्डर सिंक होने के इंतज़ार में हैं"
+    }
   }
 }

@@ -2333,6 +2333,75 @@
     "Website": "Site",
     "Update available: {name}": "Atualização disponível: {name}",
     "{name} is available. Update Kestrel from the App Store.": "{name} está disponível. Atualize o Kestrel na App Store.",
-    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} está disponível. Atualize o Kestrel na Microsoft Store."
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} está disponível. Atualize o Kestrel na Microsoft Store.",
+    "Add back": "Adicionar de volta",
+    "Animals detected": "Animais detectados",
+    "Bird photos": "Fotos de aves",
+    "Birds and wildlife": "Aves e fauna selvagem",
+    "Birds detected": "Aves detectadas",
+    "By photos": "Por fotos",
+    "By scenes": "Por cenas",
+    "Culling": "Triagem",
+    "Folders in your stats": "Pastas nas suas estatísticas",
+    "Hours of analysis": "Horas de análise",
+    "How you photograph": "Como você fotografa",
+    "I’ve taken": "Já fotografei",
+    "Kept": "Mantidas",
+    "Kestrel has processed": "O Kestrel já processou",
+    "Most photographed": "Mais fotografadas",
+    "My top 5 species by photos": "Minhas 5 principais espécies por fotos",
+    "Open or analyze a folder to see your stats here.": "Abra ou analise uma pasta para ver suas estatísticas aqui.",
+    "Opened in your editor": "Abertas no seu editor",
+    "Overview": "Visão geral",
+    "Photographing since": "Fotografando desde",
+    "Photos per burst": "Fotos por rajada",
+    "Photos per day out": "Fotos por dia de saída",
+    "Rejected": "Rejeitadas",
+    "Remove": "Remover",
+    "Removed from your stats": "Removida das suas estatísticas",
+    "Save image": "Salvar imagem",
+    "Saved {name}.": "{name} salvo.",
+    "Share your stats": "Compartilhe suas estatísticas",
+    "Since Project Kestrel v{version}": "Desde o Project Kestrel v{version}",
+    "Stats": "Estatísticas",
+    "Stats count every folder you have opened since Project Kestrel v{version}. Open an older folder once to add it.": "As estatísticas contam cada pasta que você abriu desde o Project Kestrel v{version}. Abra uma pasta antiga uma vez para adicioná-la.",
+    "The image could not be saved.": "Não foi possível salvar a imagem.",
+    "The picture shows your numbers and species only, never where your photos are. Bird thumbnails stay on this computer.": "A imagem mostra apenas seus números e espécies, nunca onde estão suas fotos. As miniaturas de aves ficam neste computador.",
+    "Top 5 species": "Top 5 espécies",
+    "Wildlife photos": "Fotos de fauna selvagem",
+    "Your photography across every folder you have opened in Kestrel.": "Sua fotografia em todas as pastas que você abriu no Kestrel.",
+    "Your top 5 species": "Suas 5 principais espécies",
+    "You’ve taken more than {count} photos!": "Você já tirou mais de {count} fotos!",
+    "bird photos": {
+      "one": "foto de ave",
+      "other": "fotos de aves"
+    },
+    "photos": {
+      "one": "foto",
+      "other": "fotos"
+    },
+    "{hours} hours of analysis on your computer": "{hours} horas de análise no seu computador",
+    "{n} photos, updated {date}": {
+      "one": "{n} foto, atualizada em {date}",
+      "other": "{n} fotos, atualizada em {date}"
+    },
+    "{pct}%": "{pct}%",
+    "{pct}% of {total} photos": "{pct}% de {total} fotos",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "Sou estudante e fotógrafo de aves. O Kestrel é o meu projeto de paixão!",
+    "Your account": "Sua conta",
+    "Sync my stats to my account": "Sincronizar minhas estatísticas com minha conta",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "Somente números e nomes de espécies são sincronizados, para que suas estatísticas acompanhem você em outros computadores. Miniaturas de aves e locais de pastas ficam neste computador.",
+    "Sign in to keep your stats with your Kestrel account.": "Entre para manter suas estatísticas na sua conta Kestrel.",
+    "Delete synced stats": "Excluir estatísticas sincronizadas",
+    "Your synced stats were deleted.": "Suas estatísticas sincronizadas foram excluídas.",
+    "That didn’t work. Check your connection and try again.": "Não foi possível concluir. Verifique sua conexão e tente novamente.",
+    "{n} folders synced": {
+      "one": "{n} pasta sincronizada",
+      "other": "{n} pastas sincronizadas"
+    },
+    "{n} folders waiting to sync": {
+      "one": "{n} pasta aguardando sincronização",
+      "other": "{n} pastas aguardando sincronização"
+    }
   }
 }

@@ -2117,6 +2117,70 @@
     "Website": "Situs web",
     "Update available: {name}": "Pembaruan tersedia: {name}",
     "{name} is available. Update Kestrel from the App Store.": "{name} tersedia. Perbarui Kestrel dari App Store.",
-    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} tersedia. Perbarui Kestrel dari Microsoft Store."
+    "{name} is available. Update Kestrel from the Microsoft Store.": "{name} tersedia. Perbarui Kestrel dari Microsoft Store.",
+    "Add back": "Tambahkan lagi",
+    "Animals detected": "Hewan terdeteksi",
+    "Bird photos": "Foto burung",
+    "Birds and wildlife": "Burung dan satwa liar",
+    "Birds detected": "Burung terdeteksi",
+    "By photos": "Menurut foto",
+    "By scenes": "Menurut adegan",
+    "Culling": "Seleksi",
+    "Folders in your stats": "Folder dalam statistik Anda",
+    "Hours of analysis": "Jam analisis",
+    "How you photograph": "Cara Anda memotret",
+    "I’ve taken": "Saya telah memotret",
+    "Kept": "Diterima",
+    "Kestrel has processed": "Kestrel telah memproses",
+    "Most photographed": "Paling sering difoto",
+    "My top 5 species by photos": "5 spesies teratas saya menurut foto",
+    "Open or analyze a folder to see your stats here.": "Buka atau analisis folder untuk melihat statistik Anda di sini.",
+    "Opened in your editor": "Dibuka di editor Anda",
+    "Overview": "Ringkasan",
+    "Photographing since": "Memotret sejak",
+    "Photos per burst": "Foto per burst",
+    "Photos per day out": "Foto per hari pemotretan",
+    "Rejected": "Ditolak",
+    "Remove": "Hapus",
+    "Removed from your stats": "Dihapus dari statistik Anda",
+    "Save image": "Simpan gambar",
+    "Saved {name}.": "Tersimpan {name}.",
+    "Share your stats": "Bagikan statistik Anda",
+    "Since Project Kestrel v{version}": "Sejak Project Kestrel v{version}",
+    "Stats": "Statistik",
+    "Stats count every folder you have opened since Project Kestrel v{version}. Open an older folder once to add it.": "Statistik menghitung setiap folder yang pernah Anda buka sejak Project Kestrel v{version}. Buka folder lama sekali untuk menambahkannya.",
+    "The image could not be saved.": "Gambar tidak dapat disimpan.",
+    "The picture shows your numbers and species only, never where your photos are. Bird thumbnails stay on this computer.": "Gambar hanya menampilkan angka dan spesies Anda, tidak pernah lokasi foto Anda. Thumbnail burung tetap di komputer ini.",
+    "Top 5 species": "5 spesies teratas",
+    "Wildlife photos": "Foto satwa liar",
+    "Your photography across every folder you have opened in Kestrel.": "Fotografi Anda di setiap folder yang pernah Anda buka di Kestrel.",
+    "Your top 5 species": "5 spesies teratas Anda",
+    "You’ve taken more than {count} photos!": "Anda telah memotret lebih dari {count} foto!",
+    "bird photos": {
+      "other": "foto burung"
+    },
+    "photos": {
+      "other": "foto"
+    },
+    "{hours} hours of analysis on your computer": "{hours} jam analisis di komputer Anda",
+    "{n} photos, updated {date}": {
+      "other": "{n} foto, diperbarui {date}"
+    },
+    "{pct}%": "{pct}%",
+    "{pct}% of {total} photos": "{pct}% dari {total} foto",
+    "I’m a student and a bird photographer. Kestrel is my passion project!": "Saya seorang mahasiswa dan fotografer burung. Kestrel adalah proyek kesayangan saya!",
+    "Your account": "Akun Anda",
+    "Sync my stats to my account": "Sinkronkan statistik saya ke akun saya",
+    "Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.": "Hanya angka dan nama spesies yang disinkronkan, sehingga statistik Anda ikut ke komputer lain. Thumbnail burung dan lokasi folder tetap di komputer ini.",
+    "Sign in to keep your stats with your Kestrel account.": "Masuk untuk menyimpan statistik Anda di akun Kestrel.",
+    "Delete synced stats": "Hapus statistik yang disinkronkan",
+    "Your synced stats were deleted.": "Statistik yang disinkronkan telah dihapus.",
+    "That didn’t work. Check your connection and try again.": "Gagal. Periksa koneksi Anda dan coba lagi.",
+    "{n} folders synced": {
+      "other": "{n} folder disinkronkan"
+    },
+    "{n} folders waiting to sync": {
+      "other": "{n} folder menunggu disinkronkan"
+    }
   }
 }
