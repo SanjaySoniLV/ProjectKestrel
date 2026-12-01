@@ -740,7 +740,6 @@
       "many": "Его {n} отклонённых фото находятся в _KESTREL_Rejects.",
       "other": "Его {n} отклонённого фото находятся в _KESTREL_Rejects."
     },
-    "I’m a student and birder building Kestrel on my own. It stays free, local and open source because the people who find it useful chip in. If it saved you time, please consider supporting me, or tell me what to improve.": "Я студент и любитель птиц и создаю Kestrel в одиночку. Он остаётся бесплатным, локальным и открытым, потому что те, кому он полезен, помогают проекту. Если он сэкономил вам время, поддержите меня или расскажите, что улучшить.",
     "Job history": "История заданий",
     "Job history unavailable in this build.": "История заданий недоступна в этой сборке.",
     "Job ID": "ID задания",
@@ -1192,7 +1191,6 @@
     "Private (only you)": "Закрытый (только вы)",
     "Progress so far is kept; running the upgrade again resumes where it stopped.": "Достигнутый прогресс сохраняется; повторный запуск обновления продолжит с места остановки.",
     "Project Kestrel": "Project Kestrel",
-    "Project Kestrel is free & open-source. Every <a>contribution</a> helps keep it growing.": "Project Kestrel бесплатен и открыт. Каждый <a>вклад</a> помогает ему расти.",
     "Project Kestrel uses machine learning to organize your bird photography — helping you review photos more efficiently, search through your library, and quickly find the ones you want to edit and share.<br><br>Click <b>Next</b> and we’ll auto-load some <b>sample bird photos</b> so you can see Kestrel in action.": "Project Kestrel с помощью машинного обучения упорядочивает ваши снимки птиц — помогает эффективнее просматривать фото, искать по библиотеке и быстро находить те, что вы хотите обработать и показать.<br><br>Нажмите <b>Далее</b>, и мы автоматически загрузим несколько <b>примеров фото птиц</b>, чтобы вы увидели Kestrel в деле.",
     "Project Kestrel v{number}": "Project Kestrel v{number}",
     "Proposed grouping": "Предлагаемая группировка",
@@ -1436,7 +1434,6 @@
     "Send bug report": "Отправить отчёт об ошибке",
     "Send crash reports": "Отправлять отчёты о сбоях",
     "Send feedback": "Отправить отзыв",
-    "Send Feedback": "Отправить отзыв",
     "Send feedback, report a bug, or share a suggestion": "Отправьте отзыв, сообщите об ошибке или поделитесь идеей",
     "Send report": "Отправить отчёт",
     "Sending…": "Отправка…",

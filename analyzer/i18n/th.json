@@ -680,7 +680,6 @@
     "Its {n} rejects are in _KESTREL_Rejects.": {
       "other": "ภาพที่ปฏิเสธในรอบนี้ {n} ภาพอยู่ใน _KESTREL_Rejects"
     },
-    "I’m a student and birder building Kestrel on my own. It stays free, local and open source because the people who find it useful chip in. If it saved you time, please consider supporting me, or tell me what to improve.": "ผมเป็นนักศึกษาและเป็นนักดูนกที่พัฒนา Kestrel ด้วยตัวเอง แอปนี้จะยังคงฟรี ใช้งานในเครื่อง และเป็นโอเพนซอร์ส เพราะผู้ที่เห็นว่ามีประโยชน์ช่วยสนับสนุน หากแอปช่วยประหยัดเวลาของคุณ โปรดพิจารณาสนับสนุนผม หรือบอกผมว่าควรปรับปรุงอะไร",
     "Job history": "ประวัติงาน",
     "Job history unavailable in this build.": "ประวัติงานใช้ไม่ได้ในบิลด์นี้",
     "Job ID": "รหัสงาน",
@@ -1096,7 +1095,6 @@
     "Private (only you)": "ส่วนตัว (เฉพาะคุณ)",
     "Progress so far is kept; running the upgrade again resumes where it stopped.": "ความคืบหน้าที่ทำไปแล้วจะถูกเก็บไว้ หากเรียกใช้การอัปเกรดอีกครั้งจะทำต่อจากจุดที่หยุดไว้",
     "Project Kestrel": "Project Kestrel",
-    "Project Kestrel is free & open-source. Every <a>contribution</a> helps keep it growing.": "Project Kestrel ฟรีและเป็นโอเพนซอร์ส ทุก<a>การสนับสนุน</a>ช่วยให้โปรเจกต์นี้เติบโตต่อไป",
     "Project Kestrel uses machine learning to organize your bird photography — helping you review photos more efficiently, search through your library, and quickly find the ones you want to edit and share.<br><br>Click <b>Next</b> and we’ll auto-load some <b>sample bird photos</b> so you can see Kestrel in action.": "Project Kestrel ใช้การเรียนรู้ของเครื่องเพื่อจัดระเบียบการถ่ายภาพนกของคุณ ช่วยให้คุณคัดภาพได้เร็วขึ้น ค้นหาในคลังได้ และหาภาพที่อยากแต่งและแชร์ได้อย่างรวดเร็ว<br><br>คลิก <b>ถัดไป</b> แล้วเราจะโหลด<b>ภาพนกตัวอย่าง</b>ให้บางส่วน เพื่อให้คุณได้เห็น Kestrel ทำงานจริง",
     "Project Kestrel v{number}": "Project Kestrel v{number}",
     "Proposed grouping": "การจัดกลุ่มที่เสนอ",
@@ -1307,7 +1305,6 @@
     "Send bug report": "ส่งรายงานบั๊ก",
     "Send crash reports": "ส่งรายงานการขัดข้อง",
     "Send feedback": "ส่งความคิดเห็น",
-    "Send Feedback": "ส่งความคิดเห็น",
     "Send feedback, report a bug, or share a suggestion": "ส่งความคิดเห็น รายงานบั๊ก หรือแนะนำข้อเสนอแนะ",
     "Send report": "ส่งรายงาน",
     "Sending…": "กำลังส่ง…",

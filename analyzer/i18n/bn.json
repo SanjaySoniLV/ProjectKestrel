@@ -700,7 +700,6 @@
       "one": "এর {n}টি বাদ দেওয়া ছবি _KESTREL_Rejects-এ আছে।",
       "other": "এর {n}টি বাদ দেওয়া ছবি _KESTREL_Rejects-এ আছে।"
     },
-    "I’m a student and birder building Kestrel on my own. It stays free, local and open source because the people who find it useful chip in. If it saved you time, please consider supporting me, or tell me what to improve.": "আমি একজন ছাত্র ও পাখি-প্রেমী, নিজে একা Kestrel বানাচ্ছি। এটি বিনামূল্যে, স্থানীয়ভাবে চলে এবং ওপেন সোর্স থাকে, কারণ যারা এটি কাজের মনে করেন তারা অবদান রাখেন। এটি যদি আপনার সময় বাঁচিয়ে থাকে, আমাকে সমর্থন করার কথা ভাবুন, অথবা কী উন্নত করা উচিত তা জানান।",
     "Job history": "কাজের ইতিহাস",
     "Job history unavailable in this build.": "এই বিল্ডে কাজের ইতিহাস পাওয়া যাচ্ছে না।",
     "Job ID": "কাজের ID",
@@ -1128,7 +1127,6 @@
     "Private (only you)": "ব্যক্তিগত (শুধু আপনি)",
     "Progress so far is kept; running the upgrade again resumes where it stopped.": "এখন পর্যন্ত অগ্রগতি রাখা হয়; আপগ্রেড আবার চালালে যেখানে থেমেছিল সেখান থেকে শুরু হয়।",
     "Project Kestrel": "Project Kestrel",
-    "Project Kestrel is free & open-source. Every <a>contribution</a> helps keep it growing.": "Project Kestrel বিনামূল্যে ও ওপেন সোর্স। প্রতিটি <a>অবদান</a> এটিকে এগিয়ে নিতে সাহায্য করে।",
     "Project Kestrel uses machine learning to organize your bird photography — helping you review photos more efficiently, search through your library, and quickly find the ones you want to edit and share.<br><br>Click <b>Next</b> and we’ll auto-load some <b>sample bird photos</b> so you can see Kestrel in action.": "Project Kestrel মেশিন লার্নিং ব্যবহার করে আপনার পাখির ছবি গুছিয়ে রাখে — ছবি আরও দ্রুত পর্যালোচনা করতে, আপনার লাইব্রেরি খুঁজতে, এবং সম্পাদনা ও শেয়ার করতে চান এমন ছবি দ্রুত খুঁজে পেতে সাহায্য করে।<br><br>Kestrel কাজ করতে দেখতে <b>পরবর্তী</b>-তে ক্লিক করুন, আমরা কিছু <b>নমুনা পাখির ছবি</b> স্বয়ংক্রিয়ভাবে লোড করব।",
     "Project Kestrel v{number}": "Project Kestrel v{number}",
     "Proposed grouping": "প্রস্তাবিত বিন্যাস",
@@ -1350,7 +1348,6 @@
     "Send bug report": "বাগ প্রতিবেদন পাঠান",
     "Send crash reports": "ক্র্যাশ প্রতিবেদন পাঠান",
     "Send feedback": "মতামত পাঠান",
-    "Send Feedback": "মতামত পাঠান",
     "Send feedback, report a bug, or share a suggestion": "মতামত পাঠান, বাগ জানান, বা পরামর্শ শেয়ার করুন",
     "Send report": "প্রতিবেদন পাঠান",
     "Sending…": "পাঠানো হচ্ছে…",

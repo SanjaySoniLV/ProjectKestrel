@@ -700,7 +700,6 @@
       "one": "Das {n} abgelehnte Foto liegt in _KESTREL_Rejects.",
       "other": "Die {n} abgelehnten Fotos liegen in _KESTREL_Rejects."
     },
-    "I’m a student and birder building Kestrel on my own. It stays free, local and open source because the people who find it useful chip in. If it saved you time, please consider supporting me, or tell me what to improve.": "Ich bin Student und Vogelbeobachter und entwickle Kestrel allein. Es bleibt kostenlos, lokal und quelloffen, weil die Menschen, denen es nützt, etwas beitragen. Wenn es Ihnen Zeit gespart hat, unterstützen Sie mich bitte – oder sagen Sie mir, was ich verbessern kann.",
     "Job history": "Auftragsverlauf",
     "Job history unavailable in this build.": "Auftragsverlauf ist in diesem Build nicht verfügbar.",
     "Job ID": "Auftrags-ID",
@@ -1128,7 +1127,6 @@
     "Private (only you)": "Privat (nur Sie)",
     "Progress so far is kept; running the upgrade again resumes where it stopped.": "Der bisherige Fortschritt bleibt erhalten; ein erneuter Start des Upgrades setzt dort fort, wo es angehalten hat.",
     "Project Kestrel": "Project Kestrel",
-    "Project Kestrel is free & open-source. Every <a>contribution</a> helps keep it growing.": "Project Kestrel ist kostenlos und quelloffen. Jeder <a>Beitrag</a> hilft, es weiterzuentwickeln.",
     "Project Kestrel uses machine learning to organize your bird photography — helping you review photos more efficiently, search through your library, and quickly find the ones you want to edit and share.<br><br>Click <b>Next</b> and we’ll auto-load some <b>sample bird photos</b> so you can see Kestrel in action.": "Project Kestrel nutzt maschinelles Lernen, um Ihre Vogelfotos zu organisieren – so sehen Sie Fotos effizienter durch, durchsuchen Ihre Bibliothek und finden schnell die, die Sie bearbeiten und teilen möchten.<br><br>Klicken Sie auf <b>Weiter</b>, und wir laden automatisch einige <b>Beispiel-Vogelfotos</b>, damit Sie Kestrel in Aktion sehen.",
     "Project Kestrel v{number}": "Project Kestrel v{number}",
     "Proposed grouping": "Vorgeschlagene Gruppierung",
@@ -1350,7 +1348,6 @@
     "Send bug report": "Fehlerbericht senden",
     "Send crash reports": "Absturzberichte senden",
     "Send feedback": "Feedback senden",
-    "Send Feedback": "Feedback senden",
     "Send feedback, report a bug, or share a suggestion": "Feedback senden, einen Fehler melden oder einen Vorschlag teilen",
     "Send report": "Bericht senden",
     "Sending…": "Wird gesendet…",

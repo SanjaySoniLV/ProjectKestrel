@@ -720,7 +720,6 @@
       "many": "As {n} rejeitadas dela estão em _KESTREL_Rejects.",
       "other": "As {n} rejeitadas dela estão em _KESTREL_Rejects."
     },
-    "I’m a student and birder building Kestrel on my own. It stays free, local and open source because the people who find it useful chip in. If it saved you time, please consider supporting me, or tell me what to improve.": "Sou estudante e observador de aves e desenvolvo o Kestrel sozinho. Ele continua gratuito, local e de código aberto porque as pessoas que o acham útil contribuem. Se ele economizou seu tempo, considere me apoiar ou me diga o que melhorar.",
     "Job history": "Histórico de tarefas",
     "Job history unavailable in this build.": "O histórico de tarefas não está disponível nesta versão.",
     "Job ID": "ID da tarefa",
@@ -1160,7 +1159,6 @@
     "Private (only you)": "Privado (só você)",
     "Progress so far is kept; running the upgrade again resumes where it stopped.": "O progresso até agora é mantido; executar a atualização de novo retoma de onde parou.",
     "Project Kestrel": "Project Kestrel",
-    "Project Kestrel is free & open-source. Every <a>contribution</a> helps keep it growing.": "O Project Kestrel é gratuito e de código aberto. Cada <a>contribuição</a> ajuda a mantê-lo crescendo.",
     "Project Kestrel uses machine learning to organize your bird photography — helping you review photos more efficiently, search through your library, and quickly find the ones you want to edit and share.<br><br>Click <b>Next</b> and we’ll auto-load some <b>sample bird photos</b> so you can see Kestrel in action.": "O Project Kestrel usa aprendizado de máquina para organizar suas fotos de aves — ajudando você a revisar fotos com mais eficiência, buscar na sua biblioteca e encontrar rapidamente as que quer editar e compartilhar.<br><br>Clique em <b>Próximo</b> e vamos carregar automaticamente algumas <b>fotos de aves de exemplo</b> para você ver o Kestrel em ação.",
     "Project Kestrel v{number}": "Project Kestrel v{number}",
     "Proposed grouping": "Agrupamento proposto",
@@ -1393,7 +1391,6 @@
     "Send bug report": "Enviar relatório de bug",
     "Send crash reports": "Enviar relatórios de falha",
     "Send feedback": "Enviar feedback",
-    "Send Feedback": "Enviar feedback",
     "Send feedback, report a bug, or share a suggestion": "Envie feedback, relate um bug ou compartilhe uma sugestão",
     "Send report": "Enviar relatório",
     "Sending…": "Enviando…",

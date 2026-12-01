@@ -700,7 +700,6 @@
       "one": "Zilizokataliwa zake {n} ziko kwenye _KESTREL_Rejects.",
       "other": "Zilizokataliwa zake {n} ziko kwenye _KESTREL_Rejects."
     },
-    "I’m a student and birder building Kestrel on my own. It stays free, local and open source because the people who find it useful chip in. If it saved you time, please consider supporting me, or tell me what to improve.": "Mimi ni mwanafunzi na mpiga picha wa ndege ninayejenga Kestrel peke yangu. Itaendelea kuwa bure, ya ndani na ya chanzo huria kwa sababu watu wanaoona ni muhimu wanachangia. Kama imekuokoa muda, tafadhali fikiria kuniunga mkono, au niambie nini kiboreshwe.",
     "Job history": "Historia ya kazi",
     "Job history unavailable in this build.": "Historia ya kazi haipatikani katika toleo hili.",
     "Job ID": "Kitambulisho cha Kazi",
@@ -1128,7 +1127,6 @@
     "Private (only you)": "Binafsi (wewe pekee)",
     "Progress so far is kept; running the upgrade again resumes where it stopped.": "Maendeleo yaliyofikiwa yanahifadhiwa; kuendesha uboreshaji tena kunaendelea pale ulipoishia.",
     "Project Kestrel": "Project Kestrel",
-    "Project Kestrel is free & open-source. Every <a>contribution</a> helps keep it growing.": "Project Kestrel ni bure na chanzo huria. Kila <a>mchango</a> husaidia kuendelea kukua.",
     "Project Kestrel uses machine learning to organize your bird photography — helping you review photos more efficiently, search through your library, and quickly find the ones you want to edit and share.<br><br>Click <b>Next</b> and we’ll auto-load some <b>sample bird photos</b> so you can see Kestrel in action.": "Project Kestrel hutumia ujifunzaji wa mashine kupanga upigaji picha wako wa ndege — kukusaidia kukagua picha kwa ufanisi zaidi, kutafuta kwenye maktaba yako, na kupata haraka zile unazotaka kuhariri na kushiriki.<br><br>Bonyeza <b>Inayofuata</b> nasi tutapakia <b>picha za mfano za ndege</b> kiotomatiki ili uone Kestrel ikifanya kazi.",
     "Project Kestrel v{number}": "Project Kestrel v{number}",
     "Proposed grouping": "Upangaji unaopendekezwa",
@@ -1350,7 +1348,6 @@
     "Send bug report": "Tuma ripoti ya hitilafu",
     "Send crash reports": "Tuma ripoti za ajali",
     "Send feedback": "Tuma maoni",
-    "Send Feedback": "Tuma Maoni",
     "Send feedback, report a bug, or share a suggestion": "Tuma maoni, ripoti hitilafu, au shiriki pendekezo",
     "Send report": "Tuma ripoti",
     "Sending…": "Inatuma…",
