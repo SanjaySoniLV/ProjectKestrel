@@ -2181,6 +2181,22 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "Imeshindwa kufungua vipendwa kwenye {editor}. Angalia kihariri kwenye Mipangilio.",
     "Set Local Root in Settings to open originals.": "Weka Mzizi wa Ndani kwenye Mipangilio ili kufungua picha asili.",
     "View in scene": "Ona kwenye tukio",
-    "Open the scene this photo belongs to": "Fungua tukio ambalo picha hii ni sehemu yake"
+    "Open the scene this photo belongs to": "Fungua tukio ambalo picha hii ni sehemu yake",
+    "Head visibility influence": "Athari ya kuonekana kwa kichwa",
+    "How much a visible head raises the quality score and a hidden head lowers it. Sharpness always counts most.": "Kichwa kinachoonekana kinaongeza alama ya ubora na kichwa kilichofichika kinaipunguza. Ukali wa picha daima ndio muhimu zaidi.",
+    "Occlusion influence": "Athari ya kufunikwa",
+    "How much leaves, twigs or branches in front of the bird lower the quality score.": "Majani, vijiti au matawi mbele ya ndege yanavyopunguza alama ya ubora.",
+    "None": "Hakuna",
+    "Slight (default)": "Kidogo (chaguo-msingi)",
+    "Moderate": "Wastani",
+    "Strong": "Kubwa",
+    "Quality scores updated": "Alama za ubora zimesasishwa",
+    "Why this quality?": "Kwa nini ubora huu?",
+    "Sharpness alone: {score}": "Ukali pekee: {score}",
+    "Click to change how much these count.": "Bofya ili kubadilisha kiasi ambacho mambo haya yanahesabiwa.",
+    "Head is visible": "Kichwa kinaonekana",
+    "Head is hidden": "Kichwa kimefichika",
+    "Leaves or branches in front of the bird": "Majani au matawi mbele ya ndege",
+    "Clear view of the bird": "Mwonekano safi wa ndege"
   }
 }

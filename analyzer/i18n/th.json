@@ -2073,6 +2073,22 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "เปิดรายการโปรดใน {editor} ไม่สำเร็จ โปรดตรวจสอบโปรแกรมแก้ไขในการตั้งค่า",
     "Set Local Root in Settings to open originals.": "ตั้งค่าตำแหน่งรากภายในเครื่องในการตั้งค่าเพื่อเปิดต้นฉบับ",
     "View in scene": "ดูในฉาก",
-    "Open the scene this photo belongs to": "เปิดฉากที่ภาพนี้อยู่"
+    "Open the scene this photo belongs to": "เปิดฉากที่ภาพนี้อยู่",
+    "Head visibility influence": "อิทธิพลของการมองเห็นหัว",
+    "How much a visible head raises the quality score and a hidden head lowers it. Sharpness always counts most.": "หัวที่มองเห็นจะเพิ่มคะแนนคุณภาพ และหัวที่ถูกบังจะลดคะแนน ความคมชัดมีผลมากที่สุดเสมอ",
+    "Occlusion influence": "อิทธิพลของการบัง",
+    "How much leaves, twigs or branches in front of the bird lower the quality score.": "ใบไม้ กิ่งเล็ก หรือกิ่งไม้ที่อยู่หน้านกจะลดคะแนนคุณภาพ",
+    "None": "ไม่มี",
+    "Slight (default)": "น้อย (ค่าเริ่มต้น)",
+    "Moderate": "ปานกลาง",
+    "Strong": "มาก",
+    "Quality scores updated": "อัปเดตคะแนนคุณภาพแล้ว",
+    "Why this quality?": "ทำไมคุณภาพนี้?",
+    "Sharpness alone: {score}": "ความคมชัดอย่างเดียว: {score}",
+    "Click to change how much these count.": "คลิกเพื่อเปลี่ยนระดับการนับปัจจัยเหล่านี้",
+    "Head is visible": "มองเห็นหัว",
+    "Head is hidden": "หัวถูกบัง",
+    "Leaves or branches in front of the bird": "ใบไม้หรือกิ่งไม้อยู่หน้านก",
+    "Clear view of the bird": "มองเห็นนกชัดเจน"
   }
 }

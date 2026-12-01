@@ -2073,6 +2073,22 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "无法在 {editor} 中打开收藏。请在设置中检查修图软件。",
     "Set Local Root in Settings to open originals.": "在设置中设置本地根目录，才能打开原图。",
     "View in scene": "在场景中查看",
-    "Open the scene this photo belongs to": "打开此照片所属的场景"
+    "Open the scene this photo belongs to": "打开此照片所属的场景",
+    "Head visibility influence": "头部可见性影响",
+    "How much a visible head raises the quality score and a hidden head lowers it. Sharpness always counts most.": "可见头部会提高质量评分，隐藏头部会降低评分。清晰度始终影响最大。",
+    "Occlusion influence": "遮挡影响",
+    "How much leaves, twigs or branches in front of the bird lower the quality score.": "鸟前方的树叶、小枝或树枝会降低质量评分。",
+    "None": "无",
+    "Slight (default)": "轻微（默认）",
+    "Moderate": "中等",
+    "Strong": "强",
+    "Quality scores updated": "质量评分已更新",
+    "Why this quality?": "为何是此质量？",
+    "Sharpness alone: {score}": "仅清晰度：{score}",
+    "Click to change how much these count.": "点击以更改这些因素的影响程度。",
+    "Head is visible": "头部可见",
+    "Head is hidden": "头部被遮住",
+    "Leaves or branches in front of the bird": "鸟前方有树叶或树枝",
+    "Clear view of the bird": "鸟的视野清晰"
   }
 }

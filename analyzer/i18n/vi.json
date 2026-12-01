@@ -2073,6 +2073,22 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "Không mở được mục yêu thích trong {editor}. Kiểm tra trình chỉnh sửa trong Cài đặt.",
     "Set Local Root in Settings to open originals.": "Đặt Thư mục gốc cục bộ trong Cài đặt để mở ảnh gốc.",
     "View in scene": "Xem trong cảnh",
-    "Open the scene this photo belongs to": "Mở cảnh chứa ảnh này"
+    "Open the scene this photo belongs to": "Mở cảnh chứa ảnh này",
+    "Head visibility influence": "Ảnh hưởng của độ hiển thị đầu",
+    "How much a visible head raises the quality score and a hidden head lowers it. Sharpness always counts most.": "Đầu hiển thị làm tăng điểm chất lượng, đầu bị che làm giảm điểm. Độ sắc nét luôn có ảnh hưởng lớn nhất.",
+    "Occlusion influence": "Ảnh hưởng của vật che khuất",
+    "How much leaves, twigs or branches in front of the bird lower the quality score.": "Lá, cành nhỏ hoặc cành cây trước mặt chim làm giảm điểm chất lượng.",
+    "None": "Không",
+    "Slight (default)": "Nhẹ (mặc định)",
+    "Moderate": "Vừa",
+    "Strong": "Mạnh",
+    "Quality scores updated": "Đã cập nhật điểm chất lượng",
+    "Why this quality?": "Vì sao chất lượng này?",
+    "Sharpness alone: {score}": "Chỉ độ sắc nét: {score}",
+    "Click to change how much these count.": "Nhấp để thay đổi mức ảnh hưởng của các yếu tố này.",
+    "Head is visible": "Thấy được đầu",
+    "Head is hidden": "Đầu bị che",
+    "Leaves or branches in front of the bird": "Lá hoặc cành cây trước mặt chim",
+    "Clear view of the bird": "Nhìn rõ chim"
   }
 }

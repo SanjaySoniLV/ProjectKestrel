@@ -2181,6 +2181,22 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "पसंदीदा को {editor} में नहीं खोला जा सका। सेटिंग्स में एडिटर जाँचें।",
     "Set Local Root in Settings to open originals.": "मूल फ़ाइलें खोलने के लिए सेटिंग्स में लोकल रूट सेट करें।",
     "View in scene": "दृश्य में देखें",
-    "Open the scene this photo belongs to": "इस फ़ोटो जिस दृश्य में है, उसे खोलें"
+    "Open the scene this photo belongs to": "इस फ़ोटो जिस दृश्य में है, उसे खोलें",
+    "Head visibility influence": "सिर की दृश्यता का प्रभाव",
+    "How much a visible head raises the quality score and a hidden head lowers it. Sharpness always counts most.": "दिखने वाला सिर गुणवत्ता स्कोर को कितना बढ़ाता है और छिपा सिर कितना घटाता है। तीक्ष्णता सबसे अधिक मायने रखती है।",
+    "Occlusion influence": "अवरोध का प्रभाव",
+    "How much leaves, twigs or branches in front of the bird lower the quality score.": "पक्षी के सामने की पत्तियां, टहनियां या डालियां गुणवत्ता स्कोर को कितना घटाती हैं।",
+    "None": "कोई नहीं",
+    "Slight (default)": "हल्का (डिफ़ॉल्ट)",
+    "Moderate": "मध्यम",
+    "Strong": "मज़बूत",
+    "Quality scores updated": "गुणवत्ता स्कोर अपडेट किए गए",
+    "Why this quality?": "यह गुणवत्ता क्यों?",
+    "Sharpness alone: {score}": "केवल तीक्ष्णता: {score}",
+    "Click to change how much these count.": "इनका असर बदलने के लिए क्लिक करें।",
+    "Head is visible": "सिर दिखाई दे रहा है",
+    "Head is hidden": "सिर छिपा है",
+    "Leaves or branches in front of the bird": "पक्षी के सामने पत्तियां या डालियां",
+    "Clear view of the bird": "पक्षी का साफ़ दृश्य"
   }
 }

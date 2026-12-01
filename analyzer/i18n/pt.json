@@ -2289,6 +2289,22 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "Não foi possível abrir as favoritas no {editor}. Verifique o editor nas Configurações.",
     "Set Local Root in Settings to open originals.": "Defina a Raiz local em Configurações para abrir os originais.",
     "View in scene": "Ver na cena",
-    "Open the scene this photo belongs to": "Abrir a cena à qual esta foto pertence"
+    "Open the scene this photo belongs to": "Abrir a cena à qual esta foto pertence",
+    "Head visibility influence": "Influência da visibilidade da cabeça",
+    "How much a visible head raises the quality score and a hidden head lowers it. Sharpness always counts most.": "Quanto uma cabeça visível aumenta a pontuação de qualidade e uma cabeça oculta a diminui. A nitidez sempre pesa mais.",
+    "Occlusion influence": "Influência da oclusão",
+    "How much leaves, twigs or branches in front of the bird lower the quality score.": "Quanto folhas, galhos ou ramos à frente da ave diminuem a pontuação de qualidade.",
+    "None": "Nenhuma",
+    "Slight (default)": "Leve (padrão)",
+    "Moderate": "Moderada",
+    "Strong": "Forte",
+    "Quality scores updated": "Pontuações de qualidade atualizadas",
+    "Why this quality?": "Por que esta qualidade?",
+    "Sharpness alone: {score}": "Somente nitidez: {score}",
+    "Click to change how much these count.": "Clique para alterar o peso desses fatores.",
+    "Head is visible": "Cabeça visível",
+    "Head is hidden": "Cabeça oculta",
+    "Leaves or branches in front of the bird": "Folhas ou galhos na frente da ave",
+    "Clear view of the bird": "Visão clara da ave"
   }
 }

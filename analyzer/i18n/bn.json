@@ -2181,6 +2181,22 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "{editor}-এ পছন্দের ছবি খোলা যায়নি। সেটিংসে এডিটর দেখুন।",
     "Set Local Root in Settings to open originals.": "মূল ছবি খুলতে সেটিংসে লোকাল রুট সেট করুন।",
     "View in scene": "দৃশ্যে দেখুন",
-    "Open the scene this photo belongs to": "এই ছবিটি যে দৃশ্যের অংশ, সেটি খুলুন"
+    "Open the scene this photo belongs to": "এই ছবিটি যে দৃশ্যের অংশ, সেটি খুলুন",
+    "Head visibility influence": "মাথা দৃশ্যমানতার প্রভাব",
+    "How much a visible head raises the quality score and a hidden head lowers it. Sharpness always counts most.": "দৃশ্যমান মাথা মানের স্কোর কতটা বাড়ায় ও লুকানো মাথা কতটা কমায়। স্পষ্টতা সবসময় সবচেয়ে বেশি গুরুত্ব পায়।",
+    "Occlusion influence": "আড়ালের প্রভাব",
+    "How much leaves, twigs or branches in front of the bird lower the quality score.": "পাখির সামনের পাতা, ডালপালা বা শাখা মানের স্কোর কতটা কমায়।",
+    "None": "কোনোটিই নয়",
+    "Slight (default)": "সামান্য (ডিফল্ট)",
+    "Moderate": "মাঝারি",
+    "Strong": "শক্তিশালী",
+    "Quality scores updated": "মানের স্কোর আপডেট হয়েছে",
+    "Why this quality?": "এই মান কেন?",
+    "Sharpness alone: {score}": "শুধু স্পষ্টতা: {score}",
+    "Click to change how much these count.": "এগুলো কতটা গণ্য হবে তা বদলাতে ক্লিক করুন।",
+    "Head is visible": "মাথা দৃশ্যমান",
+    "Head is hidden": "মাথা লুকানো",
+    "Leaves or branches in front of the bird": "পাখির সামনে পাতা বা ডালপালা",
+    "Clear view of the bird": "পাখির স্পষ্ট দৃশ্য"
   }
 }

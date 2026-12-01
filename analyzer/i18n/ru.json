@@ -2397,6 +2397,22 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "Не удалось открыть избранное в {editor}. Проверьте редактор в настройках.",
     "Set Local Root in Settings to open originals.": "Укажите локальный корень в настройках, чтобы открывать оригиналы.",
     "View in scene": "Показать в сцене",
-    "Open the scene this photo belongs to": "Открыть сцену, к которой относится это фото"
+    "Open the scene this photo belongs to": "Открыть сцену, к которой относится это фото",
+    "Head visibility influence": "Влияние видимости головы",
+    "How much a visible head raises the quality score and a hidden head lowers it. Sharpness always counts most.": "Насколько видимая голова повышает оценку качества, а скрытая понижает её. Резкость всегда важнее всего.",
+    "Occlusion influence": "Влияние перекрытия",
+    "How much leaves, twigs or branches in front of the bird lower the quality score.": "Насколько листья, веточки или ветки перед птицей снижают оценку качества.",
+    "None": "Нет",
+    "Slight (default)": "Слабое (по умолчанию)",
+    "Moderate": "Среднее",
+    "Strong": "Сильное",
+    "Quality scores updated": "Оценки качества обновлены",
+    "Why this quality?": "Почему такое качество?",
+    "Sharpness alone: {score}": "Только резкость: {score}",
+    "Click to change how much these count.": "Нажмите, чтобы изменить вес этих факторов.",
+    "Head is visible": "Голова видна",
+    "Head is hidden": "Голова скрыта",
+    "Leaves or branches in front of the bird": "Листья или ветки перед птицей",
+    "Clear view of the bird": "Птица хорошо видна"
   }
 }

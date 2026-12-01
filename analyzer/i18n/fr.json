@@ -2289,6 +2289,22 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "Impossible d’ouvrir les favoris dans {editor}. Vérifiez l’éditeur dans les Paramètres.",
     "Set Local Root in Settings to open originals.": "Définissez la racine locale dans les Paramètres pour ouvrir les originaux.",
     "View in scene": "Voir dans la scène",
-    "Open the scene this photo belongs to": "Ouvrir la scène à laquelle appartient cette photo"
+    "Open the scene this photo belongs to": "Ouvrir la scène à laquelle appartient cette photo",
+    "Head visibility influence": "Influence de la visibilité de la tête",
+    "How much a visible head raises the quality score and a hidden head lowers it. Sharpness always counts most.": "Hausse du score de qualité si la tête est visible, baisse si elle est cachée. La netteté compte toujours le plus.",
+    "Occlusion influence": "Influence de l'occlusion",
+    "How much leaves, twigs or branches in front of the bird lower the quality score.": "Baisse du score de qualité causée par les feuilles, brindilles ou branches devant l'oiseau.",
+    "None": "Aucune",
+    "Slight (default)": "Faible (par défaut)",
+    "Moderate": "Moyenne",
+    "Strong": "Forte",
+    "Quality scores updated": "Scores de qualité mis à jour",
+    "Why this quality?": "Pourquoi cette qualité ?",
+    "Sharpness alone: {score}": "Netteté seule : {score}",
+    "Click to change how much these count.": "Cliquez pour modifier le poids de ces facteurs.",
+    "Head is visible": "Tête visible",
+    "Head is hidden": "Tête cachée",
+    "Leaves or branches in front of the bird": "Feuilles ou branches devant l'oiseau",
+    "Clear view of the bird": "Vue dégagée de l'oiseau"
   }
 }

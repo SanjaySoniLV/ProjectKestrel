@@ -2073,6 +2073,22 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "お気に入りを {editor} で開けませんでした。設定で編集ソフトを確認してください。",
     "Set Local Root in Settings to open originals.": "元の写真を開くには、設定でローカルルートを指定してください。",
     "View in scene": "シーンで表示",
-    "Open the scene this photo belongs to": "この写真が含まれるシーンを開く"
+    "Open the scene this photo belongs to": "この写真が含まれるシーンを開く",
+    "Head visibility influence": "頭部の見え方の影響",
+    "How much a visible head raises the quality score and a hidden head lowers it. Sharpness always counts most.": "見えている頭部が品質スコアを上げ、隠れている頭部が下げる度合いです。シャープネスが常に最も重視されます。",
+    "Occlusion influence": "遮蔽の影響",
+    "How much leaves, twigs or branches in front of the bird lower the quality score.": "鳥の前にある葉・小枝・枝が品質スコアを下げる度合いです。",
+    "None": "なし",
+    "Slight (default)": "弱（デフォルト）",
+    "Moderate": "中",
+    "Strong": "強",
+    "Quality scores updated": "品質スコアを更新しました",
+    "Why this quality?": "この品質の理由",
+    "Sharpness alone: {score}": "シャープネスのみ: {score}",
+    "Click to change how much these count.": "クリックして、これらの影響度を変更できます。",
+    "Head is visible": "頭部が見えている",
+    "Head is hidden": "頭部が隠れている",
+    "Leaves or branches in front of the bird": "鳥の前に葉や枝がある",
+    "Clear view of the bird": "鳥がはっきり見える"
   }
 }

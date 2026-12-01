@@ -2073,6 +2073,22 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "Tidak dapat membuka favorit di {editor}. Periksa editor di Pengaturan.",
     "Set Local Root in Settings to open originals.": "Atur Root Lokal di Pengaturan untuk membuka file asli.",
     "View in scene": "Lihat di adegan",
-    "Open the scene this photo belongs to": "Buka adegan tempat foto ini berada"
+    "Open the scene this photo belongs to": "Buka adegan tempat foto ini berada",
+    "Head visibility influence": "Pengaruh visibilitas kepala",
+    "How much a visible head raises the quality score and a hidden head lowers it. Sharpness always counts most.": "Seberapa besar kepala yang terlihat menaikkan skor kualitas dan kepala yang tersembunyi menurunkannya. Ketajaman selalu paling berpengaruh.",
+    "Occlusion influence": "Pengaruh oklusi",
+    "How much leaves, twigs or branches in front of the bird lower the quality score.": "Seberapa besar daun, ranting, atau dahan di depan burung menurunkan skor kualitas.",
+    "None": "Tidak ada",
+    "Slight (default)": "Ringan (default)",
+    "Moderate": "Sedang",
+    "Strong": "Kuat",
+    "Quality scores updated": "Skor kualitas diperbarui",
+    "Why this quality?": "Mengapa kualitas ini?",
+    "Sharpness alone: {score}": "Ketajaman saja: {score}",
+    "Click to change how much these count.": "Klik untuk mengubah seberapa besar pengaruhnya.",
+    "Head is visible": "Kepala terlihat",
+    "Head is hidden": "Kepala tersembunyi",
+    "Leaves or branches in front of the bird": "Daun atau ranting di depan burung",
+    "Clear view of the bird": "Pandangan burung jelas"
   }
 }

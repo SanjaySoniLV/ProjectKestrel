@@ -2181,6 +2181,22 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "{editor} இல் பிடித்தவைகளைத் திறக்க முடியவில்லை. அமைப்புகளில் எடிட்டரைச் சரிபார்க்கவும்.",
     "Set Local Root in Settings to open originals.": "அசல்களைத் திறக்க அமைப்புகளில் உள்ளூர் மூலத்தை அமைக்கவும்.",
     "View in scene": "காட்சியில் காண்க",
-    "Open the scene this photo belongs to": "இந்தப் படம் சேர்ந்த காட்சியைத் திற"
+    "Open the scene this photo belongs to": "இந்தப் படம் சேர்ந்த காட்சியைத் திற",
+    "Head visibility influence": "தலை தெரிவின் தாக்கம்",
+    "How much a visible head raises the quality score and a hidden head lowers it. Sharpness always counts most.": "தெரியும் தலை தர மதிப்பெண்ணை எவ்வளவு உயர்த்துகிறது, மறைந்த தலை எவ்வளவு குறைக்கிறது. கூர்மைக்கு எப்போதும் அதிக முக்கியத்துவம்.",
+    "Occlusion influence": "மறைப்பின் தாக்கம்",
+    "How much leaves, twigs or branches in front of the bird lower the quality score.": "பறவைக்கு முன்னால் உள்ள இலைகள், கிளைகள் தர மதிப்பெண்ணை எவ்வளவு குறைக்கின்றன.",
+    "None": "இல்லை",
+    "Slight (default)": "சிறிது (இயல்புநிலை)",
+    "Moderate": "மிதமான",
+    "Strong": "அதிகம்",
+    "Quality scores updated": "தர மதிப்பெண்கள் புதுப்பிக்கப்பட்டன",
+    "Why this quality?": "இந்தத் தரம் ஏன்?",
+    "Sharpness alone: {score}": "கூர்மை மட்டும்: {score}",
+    "Click to change how much these count.": "இவை எவ்வளவு கணக்கில் கொள்ளப்படும் என்பதை மாற்ற கிளிக் செய்யவும்.",
+    "Head is visible": "தலை தெரிகிறது",
+    "Head is hidden": "தலை மறைந்துள்ளது",
+    "Leaves or branches in front of the bird": "பறவைக்கு முன் இலைகள் அல்லது கிளைகள்",
+    "Clear view of the bird": "பறவையின் தெளிவான காட்சி"
   }
 }

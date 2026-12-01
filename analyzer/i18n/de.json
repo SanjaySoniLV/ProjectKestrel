@@ -2181,6 +2181,22 @@
     "Could not open favorites in {editor}. Check the editor in Settings.": "Favoriten konnten nicht in {editor} geöffnet werden. Prüfen Sie das Bildbearbeitungsprogramm in den Einstellungen.",
     "Set Local Root in Settings to open originals.": "Legen Sie in den Einstellungen den lokalen Stammordner fest, um Originale zu öffnen.",
     "View in scene": "In Szene anzeigen",
-    "Open the scene this photo belongs to": "Die Szene öffnen, zu der dieses Foto gehört"
+    "Open the scene this photo belongs to": "Die Szene öffnen, zu der dieses Foto gehört",
+    "Head visibility influence": "Einfluss der Kopfsichtbarkeit",
+    "How much a visible head raises the quality score and a hidden head lowers it. Sharpness always counts most.": "Wie stark ein sichtbarer Kopf den Qualitätswert erhöht und ein verdeckter ihn senkt. Die Schärfe zählt immer am meisten.",
+    "Occlusion influence": "Einfluss der Verdeckung",
+    "How much leaves, twigs or branches in front of the bird lower the quality score.": "Wie stark Blätter, Zweige oder Äste vor dem Vogel den Qualitätswert senken.",
+    "None": "Kein",
+    "Slight (default)": "Gering (Standard)",
+    "Moderate": "Mittel",
+    "Strong": "Stark",
+    "Quality scores updated": "Qualitätswerte aktualisiert",
+    "Why this quality?": "Warum diese Qualität?",
+    "Sharpness alone: {score}": "Nur Schärfe: {score}",
+    "Click to change how much these count.": "Klicken Sie, um die Gewichtung zu ändern.",
+    "Head is visible": "Kopf ist sichtbar",
+    "Head is hidden": "Kopf ist verdeckt",
+    "Leaves or branches in front of the bird": "Blätter oder Zweige vor dem Vogel",
+    "Clear view of the bird": "Klare Sicht auf den Vogel"
   }
 }
