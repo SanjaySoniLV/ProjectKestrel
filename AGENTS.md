@@ -92,6 +92,10 @@ The app ships as a frozen binary, so code that works from source can still break
 - **Dependencies.** New Python or JS dependencies must be AGPL-compatible (MIT, BSD, Apache-2.0,
   LGPL, GPL-3.0 are fine; GPL-2.0-only and proprietary are not). Prefer the standard library; ask
   before adding a dependency.
+- **In-app acknowledgements.** Settings > About credits every shipped model, dataset and
+  library (`CREDITS` in `analyzer/js/settings-about.js`). When you add, remove or swap a package
+  in `requirements*.txt` or a bundled model, update that list too; a unit test fails when a
+  shipped package has no credit.
 
 ## How to write code here
 

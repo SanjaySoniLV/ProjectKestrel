@@ -271,6 +271,8 @@ The canonical Terms of Service and Privacy Policy live on the marketing site and
 
 ## 🙏 Acknowledgments
 
+The app thanks these projects, with their licences, under Settings > About.
+
 - **rawpy** library for robust RAW image file format handling
 - **pyinstaller project** for robust python packaging and distribution solutions.
 - **[BioCLIP 2](https://huggingface.co/imageomics/bioclip-2)** (Imageomics Institute, MIT licence) —

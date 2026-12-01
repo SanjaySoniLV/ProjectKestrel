@@ -795,6 +795,7 @@
       <button data-i18n type="button" data-settings-section="previews">Previews</button>
       <button data-i18n type="button" data-settings-section="performance">Performance</button>
       <button data-i18n type="button" data-settings-section="privacy">Privacy</button>
+      <button data-i18n type="button" data-settings-section="about">About</button>
     </nav>
     <div class="settings-body">
 
@@ -999,7 +1000,6 @@
           </select>
         </div>
       </section>
-
     </div>
     <div class="settings-footer">
       <span data-i18n class="settings-footer-note">Most changes apply when you press Save.</span>
@@ -1692,8 +1692,7 @@
     <button data-i18n id="versionUpdateDownloadBtn">Download Update</button>
   </div>
 
-  <!-- Order matters: util/state first, then leaf modules, features, event-wiring/init. Each file
-       is a classic <script> (not type=module), so top-level declarations share one scope. -->
+  <!-- Order matters: util/state, leaf modules, features, then init. Classic scripts share one scope. -->
   <script src="js/util.js"></script>
   <script src="js/reviewed-tags.js"></script>
   <script src="js/state.js"></script>
@@ -1717,6 +1716,7 @@
   <script src="js/settings.js"></script>
   <script src="js/settings-language.js"></script>
   <script src="js/settings-keyboard.js"></script>
+  <script src="js/settings-about.js"></script>
   <script src="js/enhanced-gpu.js"></script>
   <script src="js/scene-dialog.js"></script>
   <script src="js/custom-scene.js"></script>

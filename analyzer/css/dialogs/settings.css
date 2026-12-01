@@ -413,3 +413,28 @@ dialog.kdlg.settings-dlg[open] {
 }
 .keys-conflict > span { flex: 1 1 200px; }
 .keys-foot { margin-top: var(--space-4); }
+
+/* About: release info, links, then the credits list. */
+.about-header { display: flex; align-items: baseline; gap: var(--space-2); margin: var(--space-2) 0 2px; }
+.about-app-name { font-size: var(--fs-xl); font-weight: 600; color: var(--text); }
+.about-release { color: var(--muted); font-size: var(--fs-md); }
+.about-links { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: var(--space-3) 0 var(--space-2); }
+.about-link, .about-credit-name { color: var(--brand); text-decoration: none; font-size: var(--fs-md); }
+.about-link:hover, .about-credit-name:hover { text-decoration: underline; }
+.about-thanks, .about-group { margin-top: var(--space-5); }
+.about-group-title { margin: 0 0 var(--space-2); font-size: var(--fs-base); font-weight: 600; color: var(--text); }
+.about-credits { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-2); }
+.about-credit {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--input-bg);
+}
+.about-credit-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.about-credit-name { font-weight: 500; }
+.about-credit-licence { flex: none; padding: 1px 6px; font-size: var(--fs-2xs); }
+.about-credit-what { margin-top: 2px; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.4; }
+.about-credit-by { margin-top: 2px; color: var(--subtle); font-size: var(--fs-xs); }
+.about-notices { margin: var(--space-4) 0 var(--space-2); color: var(--muted); font-size: var(--fs-sm); }
+.about-update { margin: var(--space-2) 0; }
+.about-update-note { color: var(--text-2); font-size: var(--fs-md); }

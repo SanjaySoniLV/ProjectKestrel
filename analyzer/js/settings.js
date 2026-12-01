@@ -300,7 +300,7 @@
       } catch (_) { }
     }
 
-    const SETTINGS_SECTIONS = ['general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy'];
+    const SETTINGS_SECTIONS = ['general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy', 'about'];
 
     // Head visibility / occlusion influence on the quality score
     // (kestrel_analyzer/quality_adjust.py): [select id, setting key].
@@ -329,7 +329,7 @@
       if (body) body.scrollTop = 0;
     }
 
-    /** Open Settings, optionally at one section ('general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy'). */
+    /** Open Settings, optionally at one section ('general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy', 'about'). */
     async function showSettings(section = 'general') {
       showSettingsSection(typeof section === 'string' ? section : 'general');
       // Refresh local cache from persisted settings before rendering values.
@@ -374,6 +374,7 @@
       wireCustomThresholdEditor();
       refreshRatingProfileEditor();
       window.KestrelKeyboardSettings?.open();
+      window.KestrelAboutSettings?.open().catch(e => console.warn('[about] render failed:', e));
       // RAW preview cache
       const rawCacheCb = document.getElementById('rawPreviewCacheEnabled');
       if (rawCacheCb) rawCacheCb.checked = getSetting('raw_preview_cache_enabled', true);
