@@ -38,7 +38,11 @@ from typing import Optional, Tuple
 
 from . import quality_adjust
 
-QUALITY_MODELS = ("siglip", "legacy")
+from .quality_candidates import CANDIDATES, COLUMNS as CANDIDATE_COLUMNS, column_for
+
+# The experimental v4 candidates (quality_candidates.py) are selectable too; each falls back to
+# the legacy score where its own column is missing.
+QUALITY_MODELS = ("siglip", "legacy") + tuple(CANDIDATES)
 DEFAULT_QUALITY_MODEL = "legacy"
 METADATA_KEY = "quality_model"
 
@@ -58,15 +62,21 @@ def _num(v) -> Optional[float]:
     return f
 
 
-def effective(q_siglip, q_legacy, model: str) -> float:
-    """The score ``model`` selects, falling back to the other scorer when the
-    chosen one is missing (``-1`` / blank), else ``-1`` (unrated)."""
+def effective(q_siglip, q_legacy, model: str, candidates=None) -> float:
+    """The score ``model`` selects, falling back to the other scorers when the
+    chosen one is missing (``-1`` / blank), else ``-1`` (unrated).
+
+    ``candidates`` maps candidate columns (``quality_<id>``) to scores; a
+    candidate model falls back to legacy, then SigLIP."""
     s, l = _num(q_siglip), _num(q_legacy)
-    first, second = (s, l) if resolve(model) == "siglip" else (l, s)
-    if first is not None:
-        return float(first)
-    if second is not None:
-        return float(second)
+    model = resolve(model)
+    col = column_for(model)
+    order = (s, l) if model == "siglip" else (l, s)
+    if col:
+        order = (_num((candidates or {}).get(col)),) + order
+    for v in order:
+        if v is not None:
+            return float(v)
     return -1.0
 
 
@@ -169,9 +179,11 @@ def _rewrite_crops(crops_json, model: str, thresholds, filename: str = "",
     for i, c in enumerate(crops):
         if not isinstance(c, dict):
             continue
-        if _num(c.get("quality_siglip")) is None and _num(c.get("quality_legacy")) is None:
+        cand = {k: c.get(k) for k in CANDIDATE_COLUMNS if k in c}
+        if (_num(c.get("quality_siglip")) is None and _num(c.get("quality_legacy")) is None
+                and not any(_num(v) is not None for v in cand.values())):
             continue
-        base = effective(c.get("quality_siglip"), c.get("quality_legacy"), model)
+        base = effective(c.get("quality_siglip"), c.get("quality_legacy"), model, cand)
         ph, po = (probs or {}).get((filename, i), (None, None))
         q = quality_adjust.adjust(base, ph, po, *levels)
         c[quality_adjust.BASE_KEY] = base
@@ -209,8 +221,10 @@ def apply_quality_model(kestrel_dir: str, model: str, thresholds=None, log_path:
     if not os.path.isfile(db_path):
         return False
     df = read_database_csv(db_path)
-    if df.empty or "quality_siglip" not in df.columns:
+    if df.empty or not any(c in df.columns for c in ("quality_siglip",) + CANDIDATE_COLUMNS):
         return False
+    if "quality_siglip" not in df.columns:
+        df["quality_siglip"] = -1.0
     if thresholds is None:
         from .ratings import resolve_thresholds
         sett = _persisted_settings()
@@ -232,13 +246,15 @@ def apply_quality_model(kestrel_dir: str, model: str, thresholds=None, log_path:
     old_q = df["quality"].tolist() if "quality" in df.columns else [-1.0] * n
     names = df["filename"].astype(str).tolist() if "filename" in df.columns else [""] * n
     prim = df["primary_crop_index"].tolist() if "primary_crop_index" in df.columns else [0] * n
+    cand_cols = [c for c in CANDIDATE_COLUMNS if c in df.columns]
+    cand_rows = df[cand_cols].to_dict("records") if cand_cols else [{}] * n
     new_q = []
-    for qs, ql, qo, fn, pi in zip(df["quality_siglip"].tolist(), legacy_col, old_q, names, prim):
-        if _num(qs) is None and _num(ql) is None:
+    for qs, ql, qo, fn, pi, cand in zip(df["quality_siglip"].tolist(), legacy_col, old_q, names, prim, cand_rows):
+        if _num(qs) is None and _num(ql) is None and not any(_num(v) is not None for v in cand.values()):
             new_q.append(qo)
         else:
             ph, po = probs.get((fn, _primary_index(pi)), (None, None))
-            new_q.append(quality_adjust.adjust(effective(qs, ql, model), ph, po, *levels))
+            new_q.append(quality_adjust.adjust(effective(qs, ql, model, cand), ph, po, *levels))
     df["quality"] = new_q
     if "crops_json" in df.columns:
         df["crops_json"] = [_rewrite_crops(cj, model, thresholds, fn, probs, levels)
