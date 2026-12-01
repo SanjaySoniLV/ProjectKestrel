@@ -23,6 +23,10 @@ open folders after a switch, so open folders update immediately and every
 other folder updates the next time it is opened. Folders analysed before
 3.0.0 have no ``quality_siglip`` scores until upgraded; for them the rewrite
 is a no-op (the legacy score is the only one).
+
+The same rewrite applies the head-visibility and occlusion influence settings
+(``quality_adjust.py``) on top of the selected score, and records them in the
+metadata so a change to either setting also triggers it.
 """
 
 from __future__ import annotations
@@ -30,7 +34,9 @@ from __future__ import annotations
 import json
 import math
 import os
-from typing import Optional
+from typing import Optional, Tuple
+
+from . import quality_adjust
 
 QUALITY_MODELS = ("siglip", "legacy")
 DEFAULT_QUALITY_MODEL = "legacy"
@@ -64,54 +70,94 @@ def effective(q_siglip, q_legacy, model: str) -> float:
     return -1.0
 
 
-def settings_quality_model() -> str:
+def _persisted_settings() -> dict:
     try:
         from ..settings_utils import load_persisted_settings  # type: ignore
     except (ImportError, ValueError):
         try:
             from settings_utils import load_persisted_settings  # type: ignore
         except ImportError:
-            return DEFAULT_QUALITY_MODEL
+            return {}
     try:
-        return resolve((load_persisted_settings() or {}).get("quality_model"))
-    except Exception:
-        return DEFAULT_QUALITY_MODEL
+        return load_persisted_settings() or {}
+    except Exception:  # settings I/O must never break reading a folder
+        return {}
 
 
-def folder_quality_model(kestrel_dir: str) -> Optional[str]:
+def settings_quality_model() -> str:
+    return resolve(_persisted_settings().get("quality_model"))
+
+
+def settings_choice(settings: dict) -> Tuple[str, Tuple[str, str]]:
+    """``(model, (head, occlusion))`` from a settings dict."""
+    return resolve(settings.get("quality_model")), quality_adjust.levels_from_settings(settings)
+
+
+def settings_adjust_levels() -> Tuple[str, str]:
+    """``(head, occlusion)`` influence levels from the persisted settings."""
+    return quality_adjust.levels_from_settings(_persisted_settings())
+
+
+def _folder_metadata(kestrel_dir: str) -> dict:
     from .config import METADATA_FILENAME
     try:
         with open(os.path.join(kestrel_dir, METADATA_FILENAME), encoding="utf-8") as f:
             meta = json.load(f)
-        v = meta.get(METADATA_KEY)
-        return resolve(v) if v else None
-    except Exception:
+        return meta if isinstance(meta, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def folder_quality_model(kestrel_dir: str) -> Optional[str]:
+    v = _folder_metadata(kestrel_dir).get(METADATA_KEY)
+    return resolve(v) if v else None
+
+
+def _adjust_metadata(levels: Tuple[str, str]) -> Optional[dict]:
+    try:
+        version = quality_adjust.shared_probes().version
+    except (OSError, ValueError, KeyError):
         return None
+    return quality_adjust.metadata_value(levels[0], levels[1], version)
 
 
-def needs_apply(kestrel_dir: str, model: str) -> bool:
-    """True when the folder holds both scorers' columns and was last written for another model."""
+def needs_apply(kestrel_dir: str, model: str, levels: Optional[Tuple[str, str]] = None) -> bool:
+    """True when the folder holds both scorers' columns and its effective
+    scores were written for another model or other influence settings, or
+    some crops have not had the influence applied yet (rows merged in after
+    the last rewrite, e.g. Cloud Compute results)."""
     from .config import DATABASE_NAME
     db = os.path.join(kestrel_dir, DATABASE_NAME)
     if not os.path.isfile(db):
         return False
-    cur = folder_quality_model(kestrel_dir)
-    if cur is None:
-        # Pre-3.0 folder (no scorer recorded): its `quality` IS the legacy
-        # score; only a folder with siglip scores can switch.
-        cur = "legacy"
-    if cur == resolve(model):
-        return False
     try:
         from .database import read_database_text
-        header = read_database_text(db).split("\n", 1)[0]
-    except Exception:
+        text = read_database_text(db)
+    except Exception:  # unreadable CSV: leave it for the normal read path to report
         return False
-    return "quality_siglip" in header
+    if "quality_siglip" not in text.split("\n", 1)[0]:
+        # Pre-3.0 folder: its `quality` IS the legacy score, and it has no
+        # embeddings for the influence probes either.
+        return False
+    meta = _folder_metadata(kestrel_dir)
+    cur = resolve(meta.get(METADATA_KEY)) if meta.get(METADATA_KEY) else "legacy"
+    if cur != resolve(model):
+        return True
+    want = _adjust_metadata(levels or settings_adjust_levels())
+    if want is None:
+        return False
+    if meta.get(quality_adjust.METADATA_KEY) != want:
+        return True
+    # Every crop with a stored scorer output gets a head_visible key (null when
+    # it has no embedding); the header names quality_siglip once.
+    return text.count(quality_adjust.HEAD_KEY) < text.count("quality_siglip") - 1
 
 
-def _rewrite_crops(crops_json, model: str, thresholds) -> str:
-    """Per-crop ``quality``/``rating`` from each crop's stored scorer outputs."""
+def _rewrite_crops(crops_json, model: str, thresholds, filename: str = "",
+                   probs: Optional[dict] = None, levels: Tuple[str, str] = ("none", "none")) -> str:
+    """Per-crop ``quality``/``rating`` from each crop's stored scorer outputs,
+    with the influence ``levels`` applied (``probs`` from
+    :func:`quality_adjust.folder_probabilities`)."""
     from .ratings import quality_to_rating
     try:
         crops = json.loads(crops_json) if isinstance(crops_json, str) and crops_json else []
@@ -120,20 +166,35 @@ def _rewrite_crops(crops_json, model: str, thresholds) -> str:
     if not isinstance(crops, list) or not crops:
         return crops_json
     changed = False
-    for c in crops:
+    for i, c in enumerate(crops):
         if not isinstance(c, dict):
             continue
         if _num(c.get("quality_siglip")) is None and _num(c.get("quality_legacy")) is None:
             continue
-        q = effective(c.get("quality_siglip"), c.get("quality_legacy"), model)
+        base = effective(c.get("quality_siglip"), c.get("quality_legacy"), model)
+        ph, po = (probs or {}).get((filename, i), (None, None))
+        q = quality_adjust.adjust(base, ph, po, *levels)
+        c[quality_adjust.BASE_KEY] = base
+        c[quality_adjust.HEAD_KEY] = ph
+        c[quality_adjust.OCCLUSION_KEY] = po
         c["quality"] = q
         c["rating"] = int(quality_to_rating(q, thresholds)) if q >= 0 else 0
         changed = True
     return json.dumps(crops) if changed else crops_json
 
 
-def apply_quality_model(kestrel_dir: str, model: str, thresholds=None, log_path: Optional[str] = None) -> bool:
-    """Rewrite the folder's effective ``quality`` for ``model``. Returns True if written.
+def _primary_index(v) -> int:
+    try:
+        i = int(float(v))
+    except (TypeError, ValueError):
+        return 0
+    return i if i >= 0 else 0
+
+
+def apply_quality_model(kestrel_dir: str, model: str, thresholds=None, log_path: Optional[str] = None,
+                        levels: Optional[Tuple[str, str]] = None) -> bool:
+    """Rewrite the folder's effective ``quality`` for ``model`` and the influence
+    ``levels`` (``(head, occlusion)``, default: the settings). Returns True if written.
 
     Idempotent; writes the CSV atomically through ``save_database`` (which
     re-merges the UI's ``culled`` columns) and records ``quality_model`` in
@@ -151,31 +212,37 @@ def apply_quality_model(kestrel_dir: str, model: str, thresholds=None, log_path:
     if df.empty or "quality_siglip" not in df.columns:
         return False
     if thresholds is None:
-        try:
-            from .ratings import resolve_thresholds
-            try:
-                from ..settings_utils import load_persisted_settings  # type: ignore
-            except (ImportError, ValueError):
-                from settings_utils import load_persisted_settings  # type: ignore
-            sett = load_persisted_settings() or {}
-            thresholds = resolve_thresholds(sett.get("rating_profile", "balanced"),
-                                            sett.get("rating_thresholds_custom"))
-        except Exception:
-            thresholds = None
+        from .ratings import resolve_thresholds
+        sett = _persisted_settings()
+        thresholds = resolve_thresholds(sett.get("rating_profile", "balanced"),
+                                        sett.get("rating_thresholds_custom"))
     # The primary crop is NOT re-pointed: the user may have promoted a crop by
     # hand (the CSV does not record that), so only the scores change. The
     # row's effective quality follows its own stored scorer columns.
-    legacy_col = df["quality_legacy"].tolist() if "quality_legacy" in df.columns else [None] * len(df)
-    old_q = df["quality"].tolist() if "quality" in df.columns else [-1.0] * len(df)
+    levels = levels or settings_adjust_levels()
+    try:
+        probs = quality_adjust.folder_probabilities(kestrel_dir)
+    except (OSError, ValueError, KeyError) as e:
+        probs = {}
+        if log_path:
+            from .logging_utils import log_warning
+            log_warning(log_path, f"quality influence probes unavailable: {e}", stage="quality_model")
+    n = len(df)
+    legacy_col = df["quality_legacy"].tolist() if "quality_legacy" in df.columns else [None] * n
+    old_q = df["quality"].tolist() if "quality" in df.columns else [-1.0] * n
+    names = df["filename"].astype(str).tolist() if "filename" in df.columns else [""] * n
+    prim = df["primary_crop_index"].tolist() if "primary_crop_index" in df.columns else [0] * n
     new_q = []
-    for qs, ql, qo in zip(df["quality_siglip"].tolist(), legacy_col, old_q):
+    for qs, ql, qo, fn, pi in zip(df["quality_siglip"].tolist(), legacy_col, old_q, names, prim):
         if _num(qs) is None and _num(ql) is None:
             new_q.append(qo)
         else:
-            new_q.append(effective(qs, ql, model))
+            ph, po = probs.get((fn, _primary_index(pi)), (None, None))
+            new_q.append(quality_adjust.adjust(effective(qs, ql, model), ph, po, *levels))
     df["quality"] = new_q
     if "crops_json" in df.columns:
-        df["crops_json"] = [_rewrite_crops(cj, model, thresholds) for cj in df["crops_json"].tolist()]
+        df["crops_json"] = [_rewrite_crops(cj, model, thresholds, fn, probs, levels)
+                            for cj, fn in zip(df["crops_json"].tolist(), names)]
     save_database(df, db_path)
     meta_path = os.path.join(kestrel_dir, METADATA_FILENAME)
     try:
@@ -184,6 +251,9 @@ def apply_quality_model(kestrel_dir: str, model: str, thresholds=None, log_path:
             with open(meta_path, encoding="utf-8") as f:
                 meta = json.load(f)
         meta[METADATA_KEY] = model
+        adj = _adjust_metadata(levels)
+        if adj is not None:
+            meta[quality_adjust.METADATA_KEY] = adj
         write_json_atomic(meta_path, meta, indent=2)
     except Exception as e:
         if log_path:

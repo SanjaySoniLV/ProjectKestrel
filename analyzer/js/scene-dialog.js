@@ -694,7 +694,7 @@
 
       KestrelFavorites.syncSceneViewerButton();
       const qEl = el('#sceneInfoQuality');
-      if (qEl) qEl.textContent = T('Quality {score}', { score: fmt3(activeQuality) });
+      if (qEl) KestrelQualityInfluence.renderSceneQuality(qEl, activeCrop || r, activeQuality);
 
       const cullToggle = el('#sceneCullToggle');
       if (cullToggle) {

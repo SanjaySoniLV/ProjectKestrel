@@ -15,6 +15,7 @@ smart search and its default zero-shot sharpness score (`kestrel_analyzer/ml/sig
 | `siglip_index.json` | Preprocessing constants, logit scale / bias. |
 | `quality_calibration.json` | The focus-only prompts and the fixed monotone calibration that maps the raw SigLIP sharpness score onto Kestrel's 0-1 quality scale (built by `experiments/bioclip/quality_calibrate.py`). |
 | `quality_prompt_emb.npy` + `.json` | The two calibration prompts' text embeddings, precomputed by `tools/build_v3_text_assets.py` so analysis never loads the text tower. |
+| `pose_probes.json` | Two logistic probes on the SigLIP 2 crop embedding: is the bird's head visible, and is something in front of the bird. Trained by the Project Kestrel maintainers on 232 hand-labelled crops from their own photos; used by `kestrel_analyzer/quality_adjust.py`. Covered by this repository's AGPLv3 licence. |
 
 The ONNX / int8 / pruned files are a conversion of the original weights made by
 `experiments/bioclip/export_app_assets.py --siglip` (open_clip → `torch.onnx.export` →

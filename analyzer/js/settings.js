@@ -302,6 +302,16 @@
 
     const SETTINGS_SECTIONS = ['general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy'];
 
+    // Head visibility / occlusion influence on the quality score
+    // (kestrel_analyzer/quality_adjust.py): [select id, setting key].
+    const QUALITY_INFLUENCE_FIELDS = [
+      ['settingsHeadInfluence', 'quality_head_influence'],
+      ['settingsOcclusionInfluence', 'quality_occlusion_influence'],
+    ];
+    function _qualityInfluence(v) {
+      return ['none', 'slight', 'moderate', 'strong'].includes(v) ? v : 'slight';
+    }
+
     /** Show one Settings section (the nav on the left picks it). */
     function showSettingsSection(section) {
       const dlg = document.getElementById('settingsDlg');
@@ -395,6 +405,10 @@
       if (rawPreviewCb) rawPreviewCb.checked = getSetting('raw_use_embedded_preview', false) === true;
       const qualityModelSel = document.getElementById('settingsQualityModel');
       if (qualityModelSel) qualityModelSel.value = getSetting('quality_model', 'legacy') === 'siglip' ? 'siglip' : 'legacy';
+      for (const [id, key] of QUALITY_INFLUENCE_FIELDS) {
+        const sel = document.getElementById(id);
+        if (sel) sel.value = _qualityInfluence(getSetting(key, 'slight'));
+      }
       const qfModeSel = document.getElementById('settingsQualityFeedbackMode');
       if (qfModeSel) {
         const qm = String(getSetting('quality_feedback_mode', 'ask') || 'ask');
@@ -474,6 +488,11 @@
       const rawUseEmbeddedPreview = rawPreviewCb2 ? rawPreviewCb2.checked : getSetting('raw_use_embedded_preview', false) === true;
       const qualityModelEl = document.getElementById('settingsQualityModel');
       const qualityModel = qualityModelEl && qualityModelEl.value === 'siglip' ? 'siglip' : 'legacy';
+      const qualityInfluence = {};
+      for (const [id, key] of QUALITY_INFLUENCE_FIELDS) {
+        const sel = document.getElementById(id);
+        qualityInfluence[key] = _qualityInfluence(sel ? sel.value : getSetting(key, 'slight'));
+      }
       const qfModeEl = document.getElementById('settingsQualityFeedbackMode');
       const qualityFeedbackMode = qfModeEl && ['ask', 'always', 'never'].includes(qfModeEl.value) ? qfModeEl.value : 'ask';
       const towerEl = document.getElementById('settingsTowerDevice');
@@ -516,6 +535,7 @@
         smart_search_enabled: smartSearchEnabled,
         raw_use_embedded_preview: rawUseEmbeddedPreview,
         quality_model: qualityModel,
+        ...qualityInfluence,
         tower_device: towerDevice,
         enhanced_gpu_enabled: (() => { const el = document.getElementById('settingsEnhancedGpu'); return el && !el.disabled ? !!el.checked : !!existing.enhanced_gpu_enabled; })(),
         quality_feedback_mode: qualityFeedbackMode,
@@ -545,11 +565,15 @@
       // `quality` from the stored scores when its CSV is next read, so save
       // pending edits and reload what is open (no re-analysis).
       const qualityModelChanged = (existing.quality_model === 'siglip' ? 'siglip' : 'legacy') !== qualityModel;
-      if (qualityModelChanged && rows.length > 0) {
+      // Head / occlusion influence: the same backend rewrite applies them.
+      const influenceChanged = QUALITY_INFLUENCE_FIELDS.some(([, key]) =>
+        _qualityInfluence(existing[key]) !== qualityInfluence[key]);
+      if ((qualityModelChanged || influenceChanged) && rows.length > 0) {
         try {
           if (dirty && typeof saveCsv === 'function') await saveCsv();
           if (typeof reloadCurrentFolders === 'function') await reloadCurrentFolders();
-          showToast(T('Quality scorer: {value}', { value: qualityModel === 'legacy' ? 'older sharpness model' : 'newer sharpness model' }), 3000);
+          if (qualityModelChanged) showToast(T('Quality scorer: {value}', { value: qualityModel === 'legacy' ? 'older sharpness model' : 'newer sharpness model' }), 3000);
+          else showToast(T('Quality scores updated'), 3000);
         } catch (e) {
           console.warn('[quality_model] reload failed', e);
         }

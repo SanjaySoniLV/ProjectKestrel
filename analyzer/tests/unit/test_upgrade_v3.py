@@ -192,9 +192,12 @@ def test_quality_model_switch_is_free(tmp_path):
     _, kdir = _build(tmp_path)
     upgrade_v3.upgrade_folder(str(kdir), _Models(), quality_model="siglip")
     sd_before = (kdir / "kestrel_scenedata.json").read_bytes()
-    assert not qm.needs_apply(str(kdir), "siglip")
-    assert qm.needs_apply(str(kdir), "legacy")
-    assert qm.apply_quality_model(str(kdir), "legacy")
+    off = ("none", "none")  # head / occlusion influence off: scores are the scorer's own
+    assert qm.needs_apply(str(kdir), "siglip", off)  # influence not applied yet
+    assert qm.apply_quality_model(str(kdir), "siglip", levels=off)
+    assert not qm.needs_apply(str(kdir), "siglip", off)
+    assert qm.needs_apply(str(kdir), "legacy", off)
+    assert qm.apply_quality_model(str(kdir), "legacy", levels=off)
     df = pd.read_csv(kdir / "kestrel_database.csv")
     assert np.allclose(df["quality"], df["quality_legacy"])
     for cj in df["crops_json"]:
@@ -202,8 +205,8 @@ def test_quality_model_switch_is_free(tmp_path):
             assert c["quality"] == pytest.approx(c["quality_legacy"])
     assert df["culled"].fillna("").tolist() == ["reject", "", "accept", ""]
     assert (kdir / "kestrel_scenedata.json").read_bytes() == sd_before
-    assert qm.folder_quality_model(str(kdir)) == "legacy" and not qm.needs_apply(str(kdir), "legacy")
-    assert qm.apply_quality_model(str(kdir), "siglip")
+    assert qm.folder_quality_model(str(kdir)) == "legacy" and not qm.needs_apply(str(kdir), "legacy", off)
+    assert qm.apply_quality_model(str(kdir), "siglip", levels=off)
     assert np.allclose(pd.read_csv(kdir / "kestrel_database.csv")["quality"], 0.912)
 
 

@@ -558,3 +558,11 @@ class TestAnalyzeSettingsView:
     @pytest.mark.parametrize("value", ["<script>", 3, None, "ALL settings"])
     def test_anything_else_falls_back_to_essentials(self, value):
         assert _sanitize_settings_payload({"analyze_settings_view": value})["analyze_settings_view"] == "essentials"
+
+
+class TestQualityInfluenceSettings:
+    def test_levels_are_allowlisted(self):
+        out = _sanitize_settings_payload({'quality_head_influence': 'strong',
+                                          'quality_occlusion_influence': 'bogus'})
+        assert out['quality_head_influence'] == 'strong'
+        assert out['quality_occlusion_influence'] == 'slight'

@@ -469,16 +469,18 @@ def test_read_kestrel_csv_applies_the_quality_model_lazily(api, folder, monkeypa
 
     kdir = str(folder / ".kestrel")
     _upgrade(kdir)  # siglip effective
-    monkeypatch.setattr(api_bridge, "load_persisted_settings", lambda: {"quality_model": "legacy"})
-    monkeypatch.setattr(settings_bridge, "load_persisted_settings", lambda: {"quality_model": "legacy"})
+    # Influence off, so the effective score is exactly the selected scorer's.
+    off = {"quality_head_influence": "none", "quality_occlusion_influence": "none"}
+    monkeypatch.setattr(api_bridge, "load_persisted_settings", lambda: {"quality_model": "legacy", **off})
+    monkeypatch.setattr(settings_bridge, "load_persisted_settings", lambda: {"quality_model": "legacy", **off})
     r = api.read_kestrel_csv(str(folder))
     assert r["success"]
     df = pd.read_csv(os.path.join(kdir, "kestrel_database.csv"))
     rows = df[df["quality_siglip"] >= 0]
     assert len(rows) and (rows["quality"] - rows["quality_legacy"]).abs().max() < 1e-6
     # Not while the folder is being analysed.
-    monkeypatch.setattr(api_bridge, "load_persisted_settings", lambda: {"quality_model": "siglip"})
-    monkeypatch.setattr(settings_bridge, "load_persisted_settings", lambda: {"quality_model": "siglip"})
+    monkeypatch.setattr(api_bridge, "load_persisted_settings", lambda: {"quality_model": "siglip", **off})
+    monkeypatch.setattr(settings_bridge, "load_persisted_settings", lambda: {"quality_model": "siglip", **off})
     monkeypatch.setattr(api_bridge._queue_manager, "has_running_writer", lambda root: True)
     api.read_kestrel_csv(str(folder))
     df2 = pd.read_csv(os.path.join(kdir, "kestrel_database.csv"))
@@ -500,8 +502,8 @@ def test_first_read_under_the_default_scorer_switches_to_legacy_and_keeps_user_e
     sd.write_text(json.dumps({"version": "2.0", "image_ratings": {"A.CR3": {"rating": 5, "origin": "manual"}}, "scenes": {}}))
     sd_before = sd.read_bytes()
 
-    monkeypatch.setattr(api_bridge, "load_persisted_settings", lambda: {})  # no stored choice -> default
-    monkeypatch.setattr(settings_bridge, "load_persisted_settings", lambda: {})  # no stored choice -> default
+    monkeypatch.setattr(api_bridge, "load_persisted_settings", lambda: {"quality_head_influence": "none", "quality_occlusion_influence": "none"})  # no stored scorer: default; influence off
+    monkeypatch.setattr(settings_bridge, "load_persisted_settings", lambda: {"quality_head_influence": "none", "quality_occlusion_influence": "none"})  # no stored scorer: default; influence off
     assert api.read_kestrel_csv(str(folder))["success"]
 
     after = pd.read_csv(kdir / "kestrel_database.csv")

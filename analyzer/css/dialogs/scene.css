@@ -1098,3 +1098,18 @@
 #sceneDlg.is-custom-scene #sceneTopbarTags { visibility: hidden; }
 #sceneDlg.is-custom-scene #sceneOrderToggle { opacity: .45; }
 .scene-view-in-scene-btn { margin-left: var(--space-2); }
+/* "Why this quality?" beside the scene viewer's quality score (js/quality-influence.js). */
+.quality-why {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: 4px;
+  color: var(--muted);
+  font: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+.quality-why:hover,
+.quality-why:focus-visible {
+  color: var(--text);
+}

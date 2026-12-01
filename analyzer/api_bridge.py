@@ -1389,12 +1389,12 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                 from kestrel_analyzer import quality_model as _qm
             except ImportError:
                 from analyzer.kestrel_analyzer import quality_model as _qm  # type: ignore[no-redef]
-            model = _qm.resolve((load_persisted_settings() or {}).get('quality_model'))
-            if not _qm.needs_apply(kestrel_dir, model):
+            model, levels = _qm.settings_choice(load_persisted_settings() or {})
+            if not _qm.needs_apply(kestrel_dir, model, levels):
                 return
             if _queue_manager.has_running_writer(root_real) or self._running_upgrade_job(kestrel_dir):
                 return
-            _qm.apply_quality_model(kestrel_dir, model)
+            _qm.apply_quality_model(kestrel_dir, model, levels=levels)
         except Exception as e:
             warn(f'[API] quality_model apply skipped for {kestrel_dir!r}: {e}')
 

@@ -72,6 +72,10 @@ _ALLOWED_QUALITY_MODELS = {'siglip', 'legacy'}
 # Keep in sync with kestrel_analyzer/quality_model.py (DEFAULT_QUALITY_MODEL).
 DEFAULT_QUALITY_MODEL = 'legacy'
 QUALITY_MODEL_MIGRATED_KEY = 'quality_model_legacy_migrated'
+# How much head visibility and occlusion move the effective quality score.
+# Keep in sync with kestrel_analyzer/quality_adjust.py (INFLUENCE_LEVELS, DEFAULT_INFLUENCE).
+_ALLOWED_QUALITY_INFLUENCE = {'none', 'slight', 'moderate', 'strong'}
+DEFAULT_QUALITY_INFLUENCE = 'slight'
 _ALLOWED_TOWER_DEVICES = {'auto', 'cpu', 'gpu'}
 # Quality feedback (scene viewer "sort these by sharpness" prompt): whether to
 # ask before sharing, always share, or never show the prompt. Default "ask";
@@ -571,6 +575,9 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     # CNN for existing users (see ``_migrate_quality_model_default``). After it is
     # set, a user's own choice of 'siglip' is kept.
     _set_bool(QUALITY_MODEL_MIGRATED_KEY, default=False)
+    for key in ('quality_head_influence', 'quality_occlusion_influence'):
+        if key in data:
+            out[key] = _coerce_enum(data.get(key), _ALLOWED_QUALITY_INFLUENCE, default=DEFAULT_QUALITY_INFLUENCE)
     if 'tower_device' in data:
         out['tower_device'] = _coerce_enum(data.get('tower_device'), _ALLOWED_TOWER_DEVICES, default='auto')
     if 'quality_feedback_mode' in data:
