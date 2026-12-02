@@ -80,7 +80,7 @@ from .ml import providers as provider_diag
 from .bird_catalog import resolve_species_regions
 from . import embedding_store
 from . import quality_candidates as quality_candidates_mod
-from . import quality_model as quality_model_mod
+from . import quality_model as quality_model_mod, quality_adjust
 from .ml.quality import QualityClassifier
 
 
@@ -1017,11 +1017,11 @@ class AnalysisPipeline:
                     raw_use_embedded_preview = False
         # Read by _decode_image on the prefetch threads.
         self._raw_use_embedded_preview = bool(raw_use_embedded_preview)
-        quality_model = (
+        quality_model, adjust_levels = (
             quality_model_mod.resolve(quality_model)
             if quality_model is not None
             else quality_model_mod.settings_quality_model()
-        )
+        ), quality_model_mod.settings_adjust_levels()
         thumbnail_jpeg_compression = max(0.5, min(1.0, thumbnail_jpeg_compression))
         thumbnail_jpeg_quality = int(round(thumbnail_jpeg_compression * 100.0))
         thumbnail_jpeg_quality = max(50, min(100, thumbnail_jpeg_quality))
@@ -1898,7 +1898,7 @@ class AnalysisPipeline:
                             self._timing_add("quality_candidates", _t)
                             item["quality_siglip"] = round(q_siglip, 6) if q_siglip >= 0 else -1.0
                             item["quality_legacy"] = round(q_legacy, 6) if q_legacy >= 0 else -1.0
-                            quality_score = quality_model_mod.effective(q_siglip, q_legacy, quality_model, q_cand)
+                            quality_score = quality_adjust.apply_to_item(item, quality_model_mod.effective(q_siglip, q_legacy, quality_model, q_cand), adjust_levels)
                             item["quality"] = quality_score
                             item["rating"] = quality_to_rating(quality_score, rating_thresholds)
                         if quality_cb:
@@ -1953,7 +1953,7 @@ class AnalysisPipeline:
                                 "siglip_embedding": i.get("siglip_embedding"),
                                 "quality_siglip": i.get("quality_siglip", -1.0),
                                 "quality_legacy": i.get("quality_legacy", -1.0),
-                                **quality_candidates_mod.fields(i),
+                                **quality_candidates_mod.fields(i), **quality_adjust.fields(i),
                                 "animal_score": i.get("animal_score"),
                                 "route": i.get("route"),
                             }
@@ -2074,7 +2074,7 @@ class AnalysisPipeline:
                                 "quality": float(crop_item.get("quality", -1.0)),
                                 "quality_siglip": float(crop_item.get("quality_siglip", -1.0)),
                                 "quality_legacy": float(crop_item.get("quality_legacy", -1.0)),
-                                **quality_candidates_mod.fields(crop_item),
+                                **quality_candidates_mod.fields(crop_item), **quality_adjust.fields(crop_item),
                                 "rating": int(crop_item.get("rating", 0)),
                                 "exposure_correction": float(crop_item.get("exposure_correction", 0.0)),
                                 "exposure_pipeline": str(crop_item.get("exposure_pipeline", "legacy_auto_bright_v1") or "legacy_auto_bright_v1"),

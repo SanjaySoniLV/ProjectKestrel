@@ -156,3 +156,16 @@ def test_viewer_breakdown_adds_up_to_the_python_adjustment():
     assert out["head"]["delta"] < 0 and out["occ"]["delta"] < 0
     assert base + out["head"]["delta"] + out["occ"]["delta"] == pytest.approx(want, abs=1e-6)
     assert out["head"]["delta"] == pytest.approx(qa.adjust(base, ph, None, "moderate", "none") - base, abs=1e-6)
+
+
+def test_analysis_applies_the_influence_to_each_new_crop():
+    """Crops scored during analysis carry the influence keys and adjusted score
+    straight away, so the viewer shows them before the run finishes."""
+    item = {"siglip_embedding": _unit(qa.shared_probes()._head[1])}
+    q = qa.apply_to_item(item, 0.5, ("moderate", "none"))
+    assert q > 0.5 and item[qa.BASE_KEY] == 0.5 and item[qa.HEAD_KEY] > 0.5
+    assert set(qa.fields(item)) == {qa.BASE_KEY, qa.HEAD_KEY, qa.OCCLUSION_KEY}
+
+    bare = {}
+    assert qa.apply_to_item(bare, 0.5, ("strong", "strong")) == 0.5
+    assert bare[qa.HEAD_KEY] is None and bare[qa.OCCLUSION_KEY] is None
