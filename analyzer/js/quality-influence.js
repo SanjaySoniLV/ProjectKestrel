@@ -1,15 +1,12 @@
 // Head visibility and occlusion influence on the quality score
 // (kestrel_analyzer/quality_adjust.py does the scoring; this file is the UI):
 //   * two Settings rows under "Quality scorer" (settings.js reads and saves them)
-//   * the scene viewer's "Why this quality?" note beside the quality score.
+//   * the scene viewer's breakdown of the quality score beside it.
 // Each crop carries `quality_base` (the sharpness score before the influence),
 // `head_visible` and `occluded` (0-1 probabilities) once its folder has been
 // opened by a build that applies the influence.
 (function () {
   'use strict';
-
-  // Below this change in the 0-1 score the influence is not worth explaining.
-  const MIN_SHOWN_CHANGE = 0.01;
 
   // Static markup (no untrusted text). It lives here rather than in
   // visualizer.html, which is over the size limit and may not grow.
@@ -45,43 +42,62 @@
     return Number.isFinite(n) && n >= 0 && n <= 1 ? n : null;
   }
 
-  /** Plain-language reasons for one crop, or [] when nothing is known. */
-  function reasons(crop) {
-    const out = [];
-    const ph = _prob(crop?.head_visible);
-    const po = _prob(crop?.occluded);
-    if (ph !== null) {
-      if (ph >= 0.65) out.push({ up: true, text: T('Head is visible') });
-      else if (ph <= 0.35) out.push({ up: false, text: T('Head is hidden') });
-    }
-    if (po !== null) {
-      if (po >= 0.6) out.push({ up: false, text: T('Leaves or branches in front of the bird') });
-      else if (po <= 0.3) out.push({ up: true, text: T('Clear view of the bird') });
-    }
-    return out;
+  // Mirrors INFLUENCE_LEVELS and adjust() in kestrel_analyzer/quality_adjust.py,
+  // so the viewer can split the stored change into each factor's share.
+  const LEVELS = { none: 0, slight: 0.3, moderate: 0.8, strong: 1.6 };
+  const EPS = 1e-4;
+
+  function _level(key) {
+    const v = typeof getSetting === 'function' ? getSetting(key, 'slight') : 'slight';
+    return LEVELS[v] ?? LEVELS.slight;
+  }
+
+  function _shifted(q, shift) {
+    const qc = Math.min(1 - EPS, Math.max(EPS, q));
+    return 1 / (1 + Math.exp(-(Math.log(qc / (1 - qc)) + shift)));
   }
 
   /**
-   * Write "Quality 0.62" into `el` and, when head visibility or occlusion
-   * moved the score, a "Why this quality?" link whose tooltip gives the
-   * reasons; clicking it opens the Settings section with the influence rows.
+   * Each factor's probability and its share of the score change:
+   * { base, head: {p, delta} | null, occ: {p, delta} | null }.
+   */
+  function breakdown(crop) {
+    const base = Number(crop?.quality_base);
+    if (!Number.isFinite(base) || base < 0) return null;
+    const ph = _prob(crop?.head_visible);
+    const po = _prob(crop?.occluded);
+    const sHead = ph === null ? 0 : _level('quality_head_influence') * (2 * ph - 1);
+    const sOcc = po === null ? 0 : -_level('quality_occlusion_influence') * po;
+    const afterHead = _shifted(base, sHead);
+    return {
+      base,
+      head: ph === null ? null : { p: ph, delta: afterHead - base },
+      occ: po === null ? null : { p: po, delta: _shifted(base, sHead + sOcc) - afterHead },
+    };
+  }
+
+  const _pct = p => `${Math.round(p * 100)}%`;
+  const _signed = d => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(3);
+
+  /**
+   * Write "Quality 0.620" into `el` and, when the influence settings apply,
+   * a breakdown: the sharpness score, how sure the probes are that the head
+   * is visible and that the bird is covered, and how much each moved the
+   * score. Clicking the breakdown opens the Settings section with the
+   * influence rows.
    */
   function renderSceneQuality(el, crop, quality) {
     el.textContent = T('Quality {score}', { score: fmt3(quality) });
-    const base = Number(crop?.quality_base);
-    const q = Number(quality);
-    if (!Number.isFinite(base) || base < 0 || !Number.isFinite(q) || Math.abs(q - base) < MIN_SHOWN_CHANGE) return;
-    const why = reasons(crop).filter(r => r.up === (q > base));
-    if (!why.length) return;
+    const b = breakdown(crop);
+    if (!b || (!b.head && !b.occ)) return;
+    const parts = [T('Sharpness {score}', { score: fmt3(b.base) })];
+    if (b.head) parts.push(T('Head visible {pct} ({delta})', { pct: _pct(b.head.p), delta: _signed(b.head.delta) }));
+    if (b.occ) parts.push(T('Occluded {pct} ({delta})', { pct: _pct(b.occ.p), delta: _signed(b.occ.delta) }));
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'quality-why';
-    btn.textContent = T('Why this quality?');
-    btn.title = [
-      T('Sharpness alone: {score}', { score: fmt3(base) }),
-      ...why.map(r => (r.up ? '+ ' : '− ') + r.text),
-      T('Click to change how much these count.'),
-    ].join('\n');
+    btn.textContent = parts.join(' · ');
+    btn.title = T('How sure Kestrel is that the head is visible and that leaves or branches cover the bird, and how much each changed the score. Click to change how much these count.');
     btn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       if (typeof showSettings === 'function') showSettings('ratings');
@@ -90,5 +106,5 @@
   }
 
   addSettingsRows();
-  window.KestrelQualityInfluence = { renderSceneQuality, reasons, addSettingsRows };
+  window.KestrelQualityInfluence = { renderSceneQuality, breakdown, addSettingsRows };
 })();

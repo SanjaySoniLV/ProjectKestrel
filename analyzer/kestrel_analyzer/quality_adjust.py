@@ -4,7 +4,8 @@ The quality scorers judge sharpness only. Two optional preferences adjust the
 effective score on top of that, each with a user-set influence:
 
 * head visibility: is the bird's head and eye visible?
-* occlusion: is something (leaves, twigs, reeds) in front of the bird?
+* occlusion: do leaves, branches or reeds cover a large part of the bird?
+  A thin twig across an otherwise clear bird does not count.
 
 Both come from small linear probes on the SigLIP 2 crop embedding that
 analysis already stores (``models/siglip/pose_probes.json``), so they cost one

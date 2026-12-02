@@ -1,6 +1,9 @@
 """Head-visibility / occlusion influence on the effective quality (quality_adjust.py)."""
 
 import json
+import shutil
+import subprocess
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -119,3 +122,37 @@ def test_none_levels_restore_the_sharpness_score(tmp_path):
     qm.apply_quality_model(str(kdir), "legacy", levels=("none", "none"))
     df = _read(kdir)
     assert df["quality"].astype(float).tolist() == [0.5, 0.5]
+
+
+def test_new_probe_version_rescores_applied_folders(tmp_path):
+    kdir = _folder(tmp_path)
+    qm.apply_quality_model(str(kdir), "legacy", levels=("slight", "slight"))
+    meta_path = kdir / "kestrel_metadata.json"
+    meta = json.loads(meta_path.read_text())
+    meta[qa.METADATA_KEY]["probes"] = qa.shared_probes().version - 1
+    meta_path.write_text(json.dumps(meta))
+    assert qm.needs_apply(str(kdir), "legacy", ("slight", "slight"))
+
+
+_INFLUENCE_JS = Path(__file__).resolve().parents[2] / "js" / "quality-influence.js"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node is not installed")
+def test_viewer_breakdown_adds_up_to_the_python_adjustment():
+    """The scene viewer splits the change between head and occlusion with a JS
+    copy of adjust(); its parts must sum to what Python stored."""
+    import subprocess
+    base, ph, po = 0.42, 0.2, 0.7
+    script = (
+        "global.document = { getElementById: () => null };"
+        "global.window = {}; global.T = s => s;"
+        "global.getSetting = (k, d) => ({quality_head_influence: 'moderate', quality_occlusion_influence: 'strong'})[k] ?? d;"
+        f"eval(require('fs').readFileSync({json.dumps(str(_INFLUENCE_JS))}, 'utf8'));"
+        f"const b = window.KestrelQualityInfluence.breakdown({{quality_base: {base}, head_visible: {ph}, occluded: {po}}});"
+        "console.log(JSON.stringify(b));"
+    )
+    out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    want = qa.adjust(base, ph, po, "moderate", "strong")
+    assert out["head"]["delta"] < 0 and out["occ"]["delta"] < 0
+    assert base + out["head"]["delta"] + out["occ"]["delta"] == pytest.approx(want, abs=1e-6)
+    assert out["head"]["delta"] == pytest.approx(qa.adjust(base, ph, None, "moderate", "none") - base, abs=1e-6)
