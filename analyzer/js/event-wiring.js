@@ -35,6 +35,7 @@
       for (const p of pickedPaths) {
         const r = await addAnalyzeDlgRoot(p);
         if (r && r.added) await _persistAnalyzeRecentsBump(p);
+        else if (r && r.reason) KestrelFolderAccess.explain(p, r.reason);
       }
       await renderAnalyzeDlgRecentsChips();
       await _inspectAndRenderAnalyzeDlg();

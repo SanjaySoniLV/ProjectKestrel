@@ -118,7 +118,19 @@ coll = COLLECT(
 # open the app cleanly instead of failing to load the library. The Intel build
 # keeps onnxruntime 1.23.2 and no minimum.
 import platform as _platform
-_info_plist = {'LSMinimumSystemVersion': '14.0'} if _platform.machine() == 'arm64' else {}
+# macOS shows these strings the first time Kestrel reads a protected location.
+# Without them the prompt gives no reason, and one "Don't Allow" then silently
+# hides every photo in that location.
+_FOLDER_PROMPT = 'Project Kestrel reads the photos in folders you choose so it can analyze and show them.'
+_info_plist = {
+    'NSDesktopFolderUsageDescription': _FOLDER_PROMPT,
+    'NSDocumentsFolderUsageDescription': _FOLDER_PROMPT,
+    'NSDownloadsFolderUsageDescription': _FOLDER_PROMPT,
+    'NSRemovableVolumesUsageDescription': 'Project Kestrel reads the photos on memory cards and external drives you choose.',
+    'NSNetworkVolumesUsageDescription': 'Project Kestrel reads the photos on network drives you choose.',
+}
+if _platform.machine() == 'arm64':
+    _info_plist['LSMinimumSystemVersion'] = '14.0'
 
 app = BUNDLE(
     coll,

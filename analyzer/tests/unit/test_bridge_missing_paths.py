@@ -177,3 +177,42 @@ class TestInspectFoldersKeysByInputPath:
 
         assert set(res['results']) == {str(linked_dir), str(real_dir)}
         assert res['results'][str(linked_dir)] == res['results'][str(real_dir)]
+
+
+class TestListSubfoldersReason:
+    """list_subfolders tells the UI why a picked path couldn't be scanned."""
+
+    def test_picked_file_reports_file(self, api, tmp_path):
+        photo = tmp_path / 'IMG_001.CR3'
+        photo.touch()
+        result = api.list_subfolders(str(photo), 1)
+        assert result['success'] is False
+        assert result['reason'] == 'file'
+
+    def test_missing_folder_reports_missing(self, api, tmp_path):
+        result = api.list_subfolders(str(tmp_path / 'ejected'), 1)
+        assert result['success'] is False
+        assert result['reason'] == 'missing'
+
+    def test_unlistable_folder_reports_permission(self, api, tmp_path, monkeypatch):
+        monkeypatch.setattr(api_bridge, 'root_access_problem',
+                            lambda _p: 'permission')
+        result = api.list_subfolders(str(tmp_path), 1)
+        assert result['success'] is False
+        assert result['reason'] == 'permission'
+
+    def test_readable_folder_scans(self, api, tmp_path):
+        (tmp_path / 'day1').mkdir()
+        result = api.list_subfolders(str(tmp_path), 1)
+        assert result['success'] is True
+        assert 'reason' not in result
+
+    def test_outside_allowed_root_gives_no_reason(self, api, tmp_path, monkeypatch):
+        allowed = tmp_path / 'allowed'
+        allowed.mkdir()
+        outside = tmp_path / 'outside'
+        outside.mkdir()
+        monkeypatch.setattr(api_bridge, '_ALLOWED_ROOT', str(allowed))
+        result = api.list_subfolders(str(outside), 1)
+        assert result['success'] is False
+        assert result['reason'] is None

@@ -138,7 +138,7 @@
         const result = await window.pywebview.api.list_subfolders(norm, depth);
         if (!result.success) {
           console.warn('[tree] list_subfolders failed:', result.error);
-          return { added: false, error: result.error || 'scan-failed' };
+          return { added: false, error: result.error || 'scan-failed', reason: result.reason || null };
         }
         const rootHasKestrel = !!result.root_has_kestrel;
         const rootName = norm.split('/').filter(Boolean).pop() || norm;

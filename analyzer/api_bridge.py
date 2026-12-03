@@ -34,6 +34,7 @@ from settings_bridge import (
     SettingsBridgeMixin,
 )
 from bird_catalog_bridge import BirdCatalogBridgeMixin
+from folder_inspector import root_access_problem
 
 try:
     from kestrel_analyzer.exposure_compensation import preserve_highlights_for_stops as _preserve_highlights_for_stops
@@ -1140,11 +1141,9 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
         Platform-specific:
         - macOS: osascript's "choose folder ... with multiple selections allowed"
           is native, reliable, and avoids any pywebview involvement.
-        - Windows: pywebview's create_file_dialog uses WebView2's native
-          IFileOpenDialog with FOS_ALLOWMULTISELECT. Falls back to a single
-          tkinter pick if pywebview is unavailable (rare in a desktop build)
-          or throws — the user can click "+ Load Folders…" again for each
-          additional folder in the worst case.
+        - Windows: pywebview's create_file_dialog (IFileOpenDialog, multi-select).
+          Falls back to a single tkinter pick if pywebview is unavailable or
+          throws; the user can then add each folder separately.
         - Linux: pywebview's GTK/Qt backend; same fallback as Windows.
         """
         try:
@@ -1761,10 +1760,8 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
                         'results': {},
                     }
                 if err:
-                    # Renamed, deleted, or on a card that has been ejected since
-                    # the path was last seen. Benign and routine -- a stale entry
-                    # in recents must not stop the folders that are still there
-                    # from being inspected.
+                    # Renamed, deleted or ejected since last seen: routine, so a
+                    # stale recents entry mustn't block the folders still there.
                     missing_paths.append(str(raw))
                     continue
                 validated_paths.append((str(raw), root_real))
@@ -1834,14 +1831,16 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
             root_path: Absolute path to the root folder to scan.
             max_depth:  How many directory levels to descend (1 = direct children only).
 
-        Returns:
-            dict with 'success': bool, 'tree': list[node], 'error': str
-            Each node: {name, path, has_kestrel, children: [...]}
+        Returns {'success', 'tree': [node], 'error', 'reason'} (reason: a root_access_problem
+        code). Each node: {name, path, has_kestrel, children: [...]}
         """
         try:
-            root_path, err = self._validate_root_dir(root_path, context='list_subfolders', require_exists=True)
-            if err:
-                return {'success': False, 'tree': [], 'error': err}
+            root_real, err = self._validate_root_dir(root_path, context='list_subfolders', require_exists=True)
+            # The reason code lets the UI explain a file pick or a macOS privacy block.
+            problem = None if err == 'Path outside allowed root' else root_access_problem(root_real or root_path)
+            if err or problem:
+                return {'success': False, 'tree': [], 'error': err or 'Folder unreadable', 'reason': problem}
+            root_path = root_real
 
             # Safety caps
             max_depth = max(1, min(int(max_depth), 6))
