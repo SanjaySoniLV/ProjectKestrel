@@ -79,6 +79,48 @@
   --space-5: 24px;
 }
 
+/* Scene grid density, picked in the View menu (js/grid-density.js puts
+   .density-relaxed or .density-compact on #sceneGrid). Relaxed is the default,
+   so :root carries its values too. Card width + gap stays 250px in both modes,
+   so a row holds as many scenes as before: the space saved goes to the
+   thumbnails and to more rows on screen. */
+:root,
+.density-relaxed {
+  --grid-card-min: 240px;         /* narrowest card before a column drops */
+  --grid-pad: 12px;               /* around each card grid */
+  --grid-gap: 10px;               /* between cards */
+  --card-radius: 12px;
+  --card-body-pad: 6px 10px 7px;  /* label band under the thumbnails */
+  --card-chip-pad: 2px 8px;
+  --thumb-row-gap: 4px;           /* photo ↔ bird crop */
+  --thumb-crop-border: 2px;
+  --tl-rail-w: 40px;              /* timeline rail column */
+  --tl-dot-top: 10px;
+  --tl-header-pad: 6px 0;         /* "6:12 AM · 7 scenes" row */
+  --tl-header-gap: 2px;           /* header → its cards */
+  --tl-node-pad-bottom: 8px;      /* after a time cluster */
+  --tl-banner-pad: 8px 16px 5px;  /* day header */
+  --tl-banner-gap: 2px;
+}
+
+.density-compact {
+  --grid-card-min: 244px;
+  --grid-pad: 6px;
+  --grid-gap: 6px;
+  --card-radius: var(--radius-md);
+  --card-body-pad: 3px 8px 4px;
+  --card-chip-pad: 1px 7px;
+  --thumb-row-gap: 2px;
+  --thumb-crop-border: 1px;
+  --tl-rail-w: 28px;
+  --tl-dot-top: 6px;
+  --tl-header-pad: 2px 0;
+  --tl-header-gap: 0px;
+  --tl-node-pad-bottom: 2px;
+  --tl-banner-pad: 4px 12px 3px;
+  --tl-banner-gap: 0px;
+}
+
 * {
   box-sizing: border-box;
 }

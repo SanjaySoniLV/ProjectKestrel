@@ -1,9 +1,9 @@
 /* Grid */
 .grid {
   display: grid;
-  gap: 12px;
-  padding: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--grid-gap);
+  padding: var(--grid-pad);
+  grid-template-columns: repeat(auto-fill, minmax(var(--grid-card-min), 1fr));
 }
 
 /* When bird-crop thumbs are shown, widen the track so the main thumb
@@ -16,7 +16,7 @@
 .card {
   background: var(--card);
   border: 1px solid var(--card-border);
-  border-radius: 12px;
+  border-radius: var(--card-radius);
   /* overflow:clip clips border-radius without creating a stacking context */
   overflow: clip;
   display: flex;
@@ -52,9 +52,9 @@
   position: relative;
 }
 
-/* Full scene + bird crop side by side (same row height as the main 16:10 thumb). */
+/* Full scene + bird crop side by side (same row height as the main 16:10 thumb).
+   --thumb-row-gap comes from the density tokens in base.css. */
 .thumb-row {
-  --thumb-row-gap: 6px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) calc((100% - var(--thumb-row-gap)) * 10 / 26);
   gap: var(--thumb-row-gap);
@@ -79,7 +79,7 @@
 }
 
 .card .body {
-  padding: 10px 12px 14px;
+  padding: var(--card-body-pad);
   display: grid;
   gap: 6px;
 }
@@ -147,7 +147,7 @@
   position: relative;
   aspect-ratio: 1;
   border-radius: var(--radius-sm);
-  border: 2px solid rgba(255, 255, 255, 0.25);
+  border: var(--thumb-crop-border) solid rgba(255, 255, 255, 0.25);
   overflow: hidden;
   background: var(--input-bg);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
@@ -451,10 +451,6 @@
 
 .inline input[type="text"] {
   min-width: 0;
-}
-
-.card .body {
-  padding-bottom: 14px;
 }
 
 .card .body .meta {
@@ -824,6 +820,7 @@
    sp." doesn't push the meta off the card. The chip itself shrinks; its
    primary line ellipsizes; the optional sci subtext also ellipsizes. */
 .card-pills > .chip {
+  padding: var(--card-chip-pad);
   max-width: 100%;
   min-width: 0;
   overflow: hidden;

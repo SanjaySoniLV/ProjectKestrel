@@ -78,6 +78,8 @@ _ALLOWED_TOWER_DEVICES = {'auto', 'cpu', 'gpu'}
 # nothing is ever sent without the user's say-so.
 _ALLOWED_QUALITY_FEEDBACK_MODES = {'ask', 'always', 'never'}
 _ALLOWED_SCENE_FILMSTRIP_ORDERS = {'quality', 'time'}
+# Main scene grid spacing (View menu → Layout); js/grid-density.js applies it.
+_ALLOWED_GRID_DENSITIES = {'relaxed', 'compact'}
 # Action ids the user can bind keys to; must match ACTIONS in js/keybindings.js.
 _ALLOWED_KEYBINDING_ACTIONS = {
     'prevPhoto', 'nextPhoto', 'firstPhoto', 'lastPhoto', 'nextScene', 'prevScene', 'prevBird', 'nextBird',
@@ -642,6 +644,8 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     _set_bool('groupByFolder', default=True)
     _set_bool('groupByTime', default=True)
     _set_bool('showBirdThumbs', default=False)
+    if 'gridDensity' in data:
+        out['gridDensity'] = _coerce_enum(data.get('gridDensity'), _ALLOWED_GRID_DENSITIES, default='relaxed')
     _set_bool('onlyFavoriteScenes', default=False)
     _set_bool('onlyManualRatedScenes', default=False)
     _set_float('scene_preview_split_ratio', default=0.68, min_value=0.25, max_value=0.85, digits=4)

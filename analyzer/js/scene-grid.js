@@ -191,6 +191,7 @@
       // main thumb keeps its "no-crop" height and the crop slots into the
       // extra width rather than stealing height from the main image.
       sceneGrid.classList.toggle('grid--bird-thumbs', !!showBirdThumbs);
+      window.KestrelGridDensity?.apply(); // the backend settings may have arrived since the last render
       const includeSecondaryCheckbox = document.getElementById('includeSecondarySpecies');
       const includeSecondary = includeSecondaryCheckbox ? includeSecondaryCheckbox.checked : !!getSetting('includeSecondarySpecies', false);
       const includeFamilies = true;

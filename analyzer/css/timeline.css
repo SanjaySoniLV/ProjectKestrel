@@ -46,10 +46,10 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #6a7a90;
-  padding: 10px 16px 6px 16px;
+  padding: var(--tl-banner-pad);
   background: var(--bg);
   border-bottom: 1px solid #1a2040;
-  margin-bottom: 4px;
+  margin-bottom: var(--tl-banner-gap);
 }
 
 .timeline-node {
@@ -63,7 +63,7 @@
   flex-direction: column;
   align-items: center;
   flex-shrink: 0;
-  width: 44px;
+  width: var(--tl-rail-w);
   padding-top: 0;
 }
 
@@ -78,7 +78,7 @@
   border: 2px solid var(--bg);
   box-shadow: 0 0 0 3px rgba(58, 100, 200, 0.18);
   flex-shrink: 0;
-  margin-top: 13px;
+  margin-top: var(--tl-dot-top);
   z-index: 1;
   transition: transform .15s ease, box-shadow .15s ease;
 }
@@ -101,16 +101,17 @@
 .timeline-content-col {
   flex: 1;
   min-width: 0;
-  padding: 0 12px 20px 4px;
+  padding: 0 4px var(--tl-node-pad-bottom) 0;
 }
 
 .timeline-node-header {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding: 8px 0 8px 0;
+  padding: var(--tl-header-pad);
   border-bottom: 1px solid #141a28;
-  margin-bottom: 10px;
+  /* Side margins line the header up with the card grid below it. */
+  margin: 0 var(--grid-pad) var(--tl-header-gap);
 }
 
 .timeline-node-time {
@@ -126,11 +127,6 @@
 .timeline-node-untimed .timeline-dot {
   background: #4a5266;
   box-shadow: 0 0 0 3px rgba(74,82,102,0.18);
-}
-
-/* Inside a timeline node, cards are a bit denser */
-.timeline-grid {
-  gap: 10px;
 }
 
 /* -------------------------------------------------------------------------
@@ -261,3 +257,6 @@
 
 /* Heart on the View button while "Only scenes with favorites" is on. */
 .tfb-more-btn .tfb-fav-mark { color: var(--favorite); }
+
+/* Layout density choice in the View menu: the toggle sits at the row's right end. */
+.tfb-density-seg { margin-left: auto; }
