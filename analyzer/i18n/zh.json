@@ -2225,6 +2225,7 @@
     "{n} days": {
       "other": "{n} 天"
     },
-    "{pct}% of my photos": "占我照片的 {pct}%"
+    "{pct}% of my photos": "占我照片的 {pct}%",
+    "Species seen": "已记录物种"
   }
 }

@@ -2575,6 +2575,7 @@
       "many": "{n} дней",
       "other": "{n} дней"
     },
-    "{pct}% of my photos": "{pct}% моих фото"
+    "{pct}% of my photos": "{pct}% моих фото",
+    "Species seen": "Увиденные виды"
   }
 }

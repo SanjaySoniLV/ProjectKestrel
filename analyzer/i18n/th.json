@@ -2225,6 +2225,7 @@
     "{n} days": {
       "other": "{n} วัน"
     },
-    "{pct}% of my photos": "{pct}% ของภาพทั้งหมดของฉัน"
+    "{pct}% of my photos": "{pct}% ของภาพทั้งหมดของฉัน",
+    "Species seen": "สปีชีส์ที่พบ"
   }
 }

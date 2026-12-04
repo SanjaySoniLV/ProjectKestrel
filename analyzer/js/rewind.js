@@ -28,7 +28,7 @@
     saveFailed: T('The images could not be saved.'),
     birdPhotos: T('Bird photos'),
     photosTaken: T('Photos taken'),
-    species: T('Species'),
+    species: T('Species seen'),
     daysOut: T('Days out'),
     topMonth: T('Busiest month'),
     mostPhotographed: T('Most photographed'),

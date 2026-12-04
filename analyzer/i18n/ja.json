@@ -2225,6 +2225,7 @@
     "{n} days": {
       "other": "{n}日"
     },
-    "{pct}% of my photos": "私の写真の{pct}%"
+    "{pct}% of my photos": "私の写真の{pct}%",
+    "Species seen": "観察した種"
   }
 }

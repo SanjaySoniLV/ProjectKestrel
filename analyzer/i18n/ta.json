@@ -2345,6 +2345,7 @@
       "one": "{n} நாள்",
       "other": "{n} நாட்கள்"
     },
-    "{pct}% of my photos": "என் படங்களில் {pct}%"
+    "{pct}% of my photos": "என் படங்களில் {pct}%",
+    "Species seen": "கண்ட இனங்கள்"
   }
 }

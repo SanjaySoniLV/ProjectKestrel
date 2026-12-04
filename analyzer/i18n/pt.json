@@ -2460,6 +2460,7 @@
       "many": "{n} dias",
       "other": "{n} dias"
     },
-    "{pct}% of my photos": "{pct}% das minhas fotos"
+    "{pct}% of my photos": "{pct}% das minhas fotos",
+    "Species seen": "Espécies vistas"
   }
 }

@@ -2345,6 +2345,7 @@
       "one": "{n} Tag",
       "other": "{n} Tage"
     },
-    "{pct}% of my photos": "{pct} % meiner Fotos"
+    "{pct}% of my photos": "{pct} % meiner Fotos",
+    "Species seen": "Gesehene Arten"
   }
 }

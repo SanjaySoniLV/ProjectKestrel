@@ -2345,6 +2345,7 @@
       "one": "{n} दिन",
       "other": "{n} दिन"
     },
-    "{pct}% of my photos": "मेरी फ़ोटो का {pct}%"
+    "{pct}% of my photos": "मेरी फ़ोटो का {pct}%",
+    "Species seen": "देखी गई प्रजातियाँ"
   }
 }

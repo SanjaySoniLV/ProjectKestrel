@@ -2225,6 +2225,7 @@
     "{n} days": {
       "other": "{n} ngày"
     },
-    "{pct}% of my photos": "{pct}% số ảnh của tôi"
+    "{pct}% of my photos": "{pct}% số ảnh của tôi",
+    "Species seen": "Loài đã gặp"
   }
 }
