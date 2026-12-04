@@ -2402,6 +2402,7 @@
     },
     "About {n} species in all": {
       "one": "Environ {n} espèce au total",
+      "many": "Environ {n} espèces au total",
       "other": "Environ {n} espèces au total"
     },
     "Bird photos per day out": "Photos d’oiseaux par sortie",
@@ -2411,6 +2412,7 @@
     "Count a photo library": "Compter une bibliothèque de photos",
     "Counted {n} analyzed folders.": {
       "one": "{n} dossier analysé compté.",
+      "many": "{n} dossiers analysés comptés.",
       "other": "{n} dossiers analysés comptés."
     },
     "Counting folders…": "Comptage des dossiers…",
@@ -2418,12 +2420,14 @@
     "How I culled in {year}": "Comment j’ai trié mes photos en {year}",
     "I went out birding on {n} days": {
       "one": "Je suis sorti observer les oiseaux {n} jour.",
+      "many": "Je suis sorti observer les oiseaux {n} jours.",
       "other": "Je suis sorti observer les oiseaux {n} jours."
     },
     "Kestrel Rewind": "Kestrel Rewind",
     "Kestrel Rewind {year}": "Kestrel Rewind {year}",
     "My biggest day: {n} bird photos": {
       "one": "Mon meilleur jour : {n} photo d’oiseau",
+      "many": "Mon meilleur jour : {n} photos d’oiseaux",
       "other": "Mon meilleur jour : {n} photos d’oiseaux"
     },
     "My busiest month was {month}": "Mon mois le plus actif a été {month}",
@@ -2438,6 +2442,7 @@
     "Save all": "Tout enregistrer",
     "Saved {n} images.": {
       "one": "{n} image enregistrée.",
+      "many": "{n} images enregistrées.",
       "other": "{n} images enregistrées."
     },
     "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "Découvrez votre année en oiseaux : vos espèces phares, votre mois le plus actif et plus encore, prêts à partager. Choisissez le dossier avec les photos de cette année et Kestrel comptera tout ce que vous avez analysé.",
@@ -2447,10 +2452,12 @@
     "{done} of {found} folders counted": "{done} dossiers sur {found} comptés",
     "{n} bird photos that month": {
       "one": "{n} photo d’oiseau ce mois-là",
+      "many": "{n} photos d’oiseaux ce mois-là",
       "other": "{n} photos d’oiseaux ce mois-là"
     },
     "{n} days": {
       "one": "{n} jour",
+      "many": "{n} jours",
       "other": "{n} jours"
     },
     "{pct}% of my photos": "{pct} % de mes photos"
