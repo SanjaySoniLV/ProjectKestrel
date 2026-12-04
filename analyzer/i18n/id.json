@@ -2178,6 +2178,53 @@
     },
     "{n} folders waiting to sync": {
       "other": "{n} folder menunggu disinkronkan"
-    }
+    },
+    "About {n} species in all": {
+      "other": "Sekitar {n} spesies seluruhnya"
+    },
+    "Bird photos per day out": "Foto burung per hari keluar",
+    "Build your Kestrel Rewind": "Buat Kestrel Rewind Anda",
+    "Busiest month": "Bulan paling sibuk",
+    "Choose folder": "Pilih folder",
+    "Count a photo library": "Hitung pustaka foto",
+    "Counted {n} analyzed folders.": {
+      "other": "Menghitung {n} folder yang sudah dianalisis."
+    },
+    "Counting folders…": "Menghitung folder…",
+    "Days out": "Hari keluar",
+    "How I culled in {year}": "Cara saya menyaring foto di {year}",
+    "I went out birding on {n} days": {
+      "other": "Saya pergi mengamati burung selama {n} hari"
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "other": "Hari terbaik saya: {n} foto burung"
+    },
+    "My busiest month was {month}": "Bulan paling sibuk saya adalah {month}",
+    "My longest run of days in a row": "Rentetan hari berturut-turut terpanjang saya",
+    "My top species of {year}": "Spesies teratas saya di {year}",
+    "My {year} in birds": "Burung-burung saya di {year}",
+    "No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.": "Belum ada foto burung dengan tanggal pengambilan. Analisis atau hitung sebuah folder untuk membuat Rewind Anda.",
+    "Open your Rewind": "Buka Rewind Anda",
+    "Photos taken": "Foto yang diambil",
+    "Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.": "Pilih folder yang berisi foto Anda. Kestrel menghitung setiap folder di dalamnya yang sudah pernah Anda analisis. Tidak ada yang dianalisis ulang.",
+    "Previous": "Sebelumnya",
+    "Save all": "Simpan semua",
+    "Saved {n} images.": {
+      "other": "{n} gambar disimpan."
+    },
+    "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "Lihat tahun Anda bersama burung: spesies teratas, bulan tersibuk, dan lainnya, siap dibagikan. Pilih folder berisi foto tahun ini, lalu Kestrel menghitung semua yang sudah Anda analisis.",
+    "The cards show numbers and species only, never where your photos are.": "Kartu hanya menampilkan angka dan spesies, tidak pernah lokasi foto Anda.",
+    "The images could not be saved.": "Gambar tidak dapat disimpan.",
+    "Your year in birds, ready to share.": "Tahun Anda bersama burung, siap dibagikan.",
+    "{done} of {found} folders counted": "{done} dari {found} folder dihitung",
+    "{n} bird photos that month": {
+      "other": "{n} foto burung bulan itu"
+    },
+    "{n} days": {
+      "other": "{n} hari"
+    },
+    "{pct}% of my photos": "{pct}% dari foto saya"
   }
 }

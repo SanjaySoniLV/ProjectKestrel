@@ -2291,6 +2291,60 @@
     "{n} folders waiting to sync": {
       "one": "Folda {n} inasubiri kusawazishwa",
       "other": "Folda {n} zinasubiri kusawazishwa"
-    }
+    },
+    "About {n} species in all": {
+      "one": "takriban spishi {n} kwa jumla",
+      "other": "takriban spishi {n} kwa jumla"
+    },
+    "Bird photos per day out": "picha za ndege kwa kila siku ya kutoka",
+    "Build your Kestrel Rewind": "Unda Kestrel Rewind yako",
+    "Busiest month": "Mwezi wenye shughuli nyingi zaidi",
+    "Choose folder": "Chagua folda",
+    "Count a photo library": "Hesabu maktaba ya picha",
+    "Counted {n} analyzed folders.": {
+      "one": "Folda {n} iliyochanganuliwa imehesabiwa.",
+      "other": "Folda {n} zilizochanganuliwa zimehesabiwa."
+    },
+    "Counting folders…": "Inahesabu folda…",
+    "Days out": "Siku za kutoka",
+    "How I culled in {year}": "Jinsi nilivyochagua picha mwaka {year}",
+    "I went out birding on {n} days": {
+      "one": "Nilitoka kutazama ndege siku {n}.",
+      "other": "Nilitoka kutazama ndege siku {n}."
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "one": "Siku yangu kubwa: picha {n} za ndege",
+      "other": "Siku yangu kubwa: picha {n} za ndege"
+    },
+    "My busiest month was {month}": "Mwezi wangu wenye shughuli nyingi zaidi ulikuwa {month}",
+    "My longest run of days in a row": "Mfululizo wangu mrefu zaidi wa siku mfululizo",
+    "My top species of {year}": "Spishi zangu kuu za mwaka {year}",
+    "My {year} in birds": "Mwaka wangu {year} na ndege",
+    "No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.": "Bado hakuna picha za ndege zenye tarehe ya kupigwa. Chambua au hesabu folda ili kujenga Rewind yako.",
+    "Open your Rewind": "Fungua Rewind yako",
+    "Photos taken": "Picha zilizopigwa",
+    "Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.": "Chagua folda yenye picha zako. Kestrel itahesabu kila folda ndani yake ambayo umechanganua. Hakuna kitu kitakachochanganuliwa tena.",
+    "Previous": "Iliyotangulia",
+    "Save all": "Hifadhi zote",
+    "Saved {n} images.": {
+      "one": "Picha {n} zimehifadhiwa.",
+      "other": "Picha {n} zimehifadhiwa."
+    },
+    "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "Tazama mwaka wako kwa ndege: spishi zako kuu, mwezi wako wenye shughuli nyingi zaidi na mengine mengi, tayari kushirikiwa. Chagua folda yenye picha za mwaka huu, na Kestrel itahesabu kila kitu ulichochanganua.",
+    "The cards show numbers and species only, never where your photos are.": "Kadi zinaonyesha namba na spishi pekee, si mahali picha zako zilipo.",
+    "The images could not be saved.": "Picha haziwezi kuhifadhiwa.",
+    "Your year in birds, ready to share.": "Mwaka wako kwa ndege, tayari kushirikiwa.",
+    "{done} of {found} folders counted": "Folda {done} kati ya {found} zimehesabiwa",
+    "{n} bird photos that month": {
+      "one": "picha {n} za ndege mwezi huo",
+      "other": "picha {n} za ndege mwezi huo"
+    },
+    "{n} days": {
+      "one": "siku {n}",
+      "other": "siku {n}"
+    },
+    "{pct}% of my photos": "{pct}% ya picha zangu"
   }
 }

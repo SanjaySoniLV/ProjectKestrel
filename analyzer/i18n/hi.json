@@ -2291,6 +2291,60 @@
     "{n} folders waiting to sync": {
       "one": "{n} फ़ोल्डर सिंक होने के इंतज़ार में है",
       "other": "{n} फ़ोल्डर सिंक होने के इंतज़ार में हैं"
-    }
+    },
+    "About {n} species in all": {
+      "one": "कुल मिलाकर लगभग {n} प्रजाति",
+      "other": "कुल मिलाकर लगभग {n} प्रजातियाँ"
+    },
+    "Bird photos per day out": "हर घुमक्कड़ दिन पर पक्षी फ़ोटो",
+    "Build your Kestrel Rewind": "अपना Kestrel Rewind बनाएँ",
+    "Busiest month": "सबसे व्यस्त महीना",
+    "Choose folder": "फ़ोल्डर चुनें",
+    "Count a photo library": "फ़ोटो लाइब्रेरी गिनें",
+    "Counted {n} analyzed folders.": {
+      "one": "{n} विश्लेषित फ़ोल्डर गिना गया।",
+      "other": "{n} विश्लेषित फ़ोल्डर गिने गए।"
+    },
+    "Counting folders…": "फ़ोल्डर गिने जा रहे हैं…",
+    "Days out": "घूमने के दिन",
+    "How I culled in {year}": "{year} में मैंने फ़ोटो कैसे छाँटीं",
+    "I went out birding on {n} days": {
+      "one": "मैं {n} दिन पक्षी देखने बाहर गया।",
+      "other": "मैं {n} दिन पक्षी देखने बाहर गया।"
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "one": "मेरा सबसे बड़ा दिन: {n} पक्षी फ़ोटो",
+      "other": "मेरा सबसे बड़ा दिन: {n} पक्षी फ़ोटो"
+    },
+    "My busiest month was {month}": "मेरा सबसे व्यस्त महीना {month} था",
+    "My longest run of days in a row": "लगातार दिनों का मेरा सबसे लंबा सिलसिला",
+    "My top species of {year}": "{year} की मेरी शीर्ष प्रजातियाँ",
+    "My {year} in birds": "{year} में मेरे पक्षी",
+    "No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.": "अभी तक खींची गई तारीख वाली कोई पक्षी फ़ोटो नहीं है। अपना Rewind बनाने के लिए कोई फ़ोल्डर विश्लेषित करें या गिनें।",
+    "Open your Rewind": "अपना Rewind खोलें",
+    "Photos taken": "खींची गई फ़ोटो",
+    "Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.": "वह फ़ोल्डर चुनें जिसमें आपकी फ़ोटो हैं। Kestrel उसके भीतर के हर उस फ़ोल्डर को गिनेगा जिसका आपने विश्लेषण किया है। कुछ भी दोबारा विश्लेषित नहीं होगा।",
+    "Previous": "पिछला",
+    "Save all": "सभी सहेजें",
+    "Saved {n} images.": {
+      "one": "{n} छवि सहेजी गई।",
+      "other": "{n} छवियाँ सहेजी गईं।"
+    },
+    "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "अपने साल के पक्षी देखें: आपकी शीर्ष प्रजातियाँ, सबसे व्यस्त महीना और बहुत कुछ, साझा करने के लिए तैयार। इस साल की फ़ोटो वाला फ़ोल्डर चुनें और Kestrel आपके विश्लेषित किए गए सब कुछ गिन लेगा।",
+    "The cards show numbers and species only, never where your photos are.": "कार्ड में केवल संख्याएँ और प्रजातियाँ दिखती हैं, कभी यह नहीं कि आपकी फ़ोटो कहाँ रखी हैं।",
+    "The images could not be saved.": "छवियाँ सहेजी नहीं जा सकीं।",
+    "Your year in birds, ready to share.": "आपका साल के पक्षी, साझा करने के लिए तैयार।",
+    "{done} of {found} folders counted": "{found} में से {done} फ़ोल्डर गिने गए",
+    "{n} bird photos that month": {
+      "one": "उस महीने {n} पक्षी फ़ोटो",
+      "other": "उस महीने {n} पक्षी फ़ोटो"
+    },
+    "{n} days": {
+      "one": "{n} दिन",
+      "other": "{n} दिन"
+    },
+    "{pct}% of my photos": "मेरी फ़ोटो का {pct}%"
   }
 }

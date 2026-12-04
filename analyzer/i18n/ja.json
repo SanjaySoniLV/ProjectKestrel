@@ -2178,6 +2178,53 @@
     },
     "{n} folders waiting to sync": {
       "other": "{n} 個のフォルダーが同期待ちです"
-    }
+    },
+    "About {n} species in all": {
+      "other": "全部で約{n}種"
+    },
+    "Bird photos per day out": "外出1日あたりの野鳥写真",
+    "Build your Kestrel Rewind": "あなたの Kestrel Rewind を作る",
+    "Busiest month": "一番忙しかった月",
+    "Choose folder": "フォルダーを選択",
+    "Count a photo library": "写真ライブラリを集計",
+    "Counted {n} analyzed folders.": {
+      "other": "分析済みのフォルダーを{n}個集計しました。"
+    },
+    "Counting folders…": "フォルダーを集計しています…",
+    "Days out": "外出日数",
+    "How I culled in {year}": "{year}年の私のセレクト",
+    "I went out birding on {n} days": {
+      "other": "{n}日間、野鳥観察に出かけました"
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "other": "一番の日：野鳥写真{n}枚"
+    },
+    "My busiest month was {month}": "一番忙しかった月は{month}でした",
+    "My longest run of days in a row": "連続で出かけた最長記録",
+    "My top species of {year}": "{year}年に一番多く撮った種",
+    "My {year} in birds": "私の{year}年の野鳥",
+    "No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.": "撮影日のある野鳥写真はまだありません。フォルダーを分析または集計すると Rewind を作成できます。",
+    "Open your Rewind": "Rewind を開く",
+    "Photos taken": "撮影した写真",
+    "Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.": "写真が入っているフォルダーを選んでください。Kestrel は、その中で分析済みのフォルダーをすべて集計します。再分析は行いません。",
+    "Previous": "前へ",
+    "Save all": "すべて保存",
+    "Saved {n} images.": {
+      "other": "{n}枚の画像を保存しました。"
+    },
+    "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "今年の野鳥を振り返りましょう。一番多く撮った種、一番忙しかった月などを、すぐに共有できる形でまとめます。今年の写真があるフォルダーを選ぶと、Kestrel が分析済みのものをすべて集計します。",
+    "The cards show numbers and species only, never where your photos are.": "カードに表示されるのは数字と種名だけで、写真の保存場所は含まれません。",
+    "The images could not be saved.": "画像を保存できませんでした。",
+    "Your year in birds, ready to share.": "今年の野鳥を、共有できる形で。",
+    "{done} of {found} folders counted": "{found} 個中 {done} 個のフォルダーを集計済み",
+    "{n} bird photos that month": {
+      "other": "その月の野鳥写真 {n}枚"
+    },
+    "{n} days": {
+      "other": "{n}日"
+    },
+    "{pct}% of my photos": "私の写真の{pct}%"
   }
 }

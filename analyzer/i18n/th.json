@@ -2178,6 +2178,53 @@
     },
     "{n} folders waiting to sync": {
       "other": "{n} โฟลเดอร์รอการซิงค์"
-    }
+    },
+    "About {n} species in all": {
+      "other": "ประมาณ {n} สายพันธุ์ทั้งหมด"
+    },
+    "Bird photos per day out": "ภาพนกต่อวันที่ออกไป",
+    "Build your Kestrel Rewind": "สร้าง Kestrel Rewind ของคุณ",
+    "Busiest month": "เดือนที่ยุ่งที่สุด",
+    "Choose folder": "เลือกโฟลเดอร์",
+    "Count a photo library": "นับคลังภาพ",
+    "Counted {n} analyzed folders.": {
+      "other": "นับโฟลเดอร์ที่วิเคราะห์แล้ว {n} โฟลเดอร์"
+    },
+    "Counting folders…": "กำลังนับโฟลเดอร์…",
+    "Days out": "วันที่ออกไป",
+    "How I culled in {year}": "ฉันคัดเลือกภาพในปี {year} อย่างไร",
+    "I went out birding on {n} days": {
+      "other": "ฉันออกดูนก {n} วัน"
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "other": "วันที่ดีที่สุดของฉัน: ภาพนก {n} ภาพ"
+    },
+    "My busiest month was {month}": "เดือนที่ฉันยุ่งที่สุดคือ{month}",
+    "My longest run of days in a row": "ช่วงวันติดต่อกันที่ยาวที่สุดของฉัน",
+    "My top species of {year}": "สายพันธุ์ที่ฉันถ่ายมากที่สุดในปี {year}",
+    "My {year} in birds": "นกของฉันในปี {year}",
+    "No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.": "ยังไม่มีภาพนกที่มีวันที่ถ่าย วิเคราะห์หรือนับโฟลเดอร์เพื่อสร้าง Rewind ของคุณ",
+    "Open your Rewind": "เปิด Rewind ของคุณ",
+    "Photos taken": "ภาพที่ถ่าย",
+    "Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.": "เลือกโฟลเดอร์ที่เก็บภาพของคุณ Kestrel จะนับทุกโฟลเดอร์ย่อยที่คุณเคยวิเคราะห์แล้ว ไม่มีการวิเคราะห์ซ้ำ",
+    "Previous": "ก่อนหน้า",
+    "Save all": "บันทึกทั้งหมด",
+    "Saved {n} images.": {
+      "other": "บันทึกรูปภาพ {n} ภาพแล้ว"
+    },
+    "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "ดูปีของคุณในโลกของนก: สายพันธุ์ที่ถ่ายมากที่สุด เดือนที่ยุ่งที่สุด และอื่น ๆ พร้อมแชร์ เลือกโฟลเดอร์ที่มีภาพของปีนี้ แล้ว Kestrel จะนับทุกอย่างที่คุณเคยวิเคราะห์",
+    "The cards show numbers and species only, never where your photos are.": "การ์ดจะแสดงเฉพาะตัวเลขและสายพันธุ์เท่านั้น ไม่มีตำแหน่งที่เก็บภาพของคุณ",
+    "The images could not be saved.": "ไม่สามารถบันทึกรูปภาพได้",
+    "Your year in birds, ready to share.": "ปีของคุณในโลกของนก พร้อมแชร์",
+    "{done} of {found} folders counted": "นับโฟลเดอร์แล้ว {done} จาก {found}",
+    "{n} bird photos that month": {
+      "other": "ภาพนก {n} ภาพในเดือนนั้น"
+    },
+    "{n} days": {
+      "other": "{n} วัน"
+    },
+    "{pct}% of my photos": "{pct}% ของภาพทั้งหมดของฉัน"
   }
 }

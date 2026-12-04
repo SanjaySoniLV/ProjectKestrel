@@ -2178,6 +2178,53 @@
     },
     "{n} folders waiting to sync": {
       "other": "{n} thư mục đang chờ đồng bộ"
-    }
+    },
+    "About {n} species in all": {
+      "other": "Khoảng {n} loài tất cả"
+    },
+    "Bird photos per day out": "Ảnh chim mỗi ngày đi chụp",
+    "Build your Kestrel Rewind": "Tạo Kestrel Rewind của bạn",
+    "Busiest month": "Tháng bận nhất",
+    "Choose folder": "Chọn thư mục",
+    "Count a photo library": "Đếm thư viện ảnh",
+    "Counted {n} analyzed folders.": {
+      "other": "Đã đếm {n} thư mục đã phân tích."
+    },
+    "Counting folders…": "Đang đếm thư mục…",
+    "Days out": "Số ngày đi chụp",
+    "How I culled in {year}": "Cách tôi chọn lọc ảnh năm {year}",
+    "I went out birding on {n} days": {
+      "other": "Tôi đi ngắm chim {n} ngày"
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "other": "Ngày nhiều nhất của tôi: {n} ảnh chim"
+    },
+    "My busiest month was {month}": "Tháng bận nhất của tôi là {month}",
+    "My longest run of days in a row": "Chuỗi ngày liên tiếp dài nhất của tôi",
+    "My top species of {year}": "Loài chim tôi chụp nhiều nhất năm {year}",
+    "My {year} in birds": "Những loài chim của tôi năm {year}",
+    "No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.": "Chưa có ảnh chim nào có ngày chụp. Hãy phân tích hoặc đếm một thư mục để tạo Rewind của bạn.",
+    "Open your Rewind": "Mở Rewind của bạn",
+    "Photos taken": "Số ảnh đã chụp",
+    "Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.": "Chọn thư mục chứa ảnh của bạn. Kestrel sẽ đếm mọi thư mục con bạn đã phân tích. Không có gì được phân tích lại.",
+    "Previous": "Trước",
+    "Save all": "Lưu tất cả",
+    "Saved {n} images.": {
+      "other": "Đã lưu {n} ảnh."
+    },
+    "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "Xem năm của bạn qua loài chim: loài chụp nhiều nhất, tháng bận nhất và nhiều hơn nữa, sẵn sàng để chia sẻ. Chọn thư mục có ảnh năm nay, Kestrel sẽ đếm mọi thứ bạn đã phân tích.",
+    "The cards show numbers and species only, never where your photos are.": "Thẻ chỉ hiển thị số liệu và loài chim, không bao giờ hiển thị vị trí ảnh của bạn.",
+    "The images could not be saved.": "Không thể lưu ảnh.",
+    "Your year in birds, ready to share.": "Năm của bạn với loài chim, sẵn sàng để chia sẻ.",
+    "{done} of {found} folders counted": "Đã đếm {done} trên {found} thư mục",
+    "{n} bird photos that month": {
+      "other": "{n} ảnh chim trong tháng đó"
+    },
+    "{n} days": {
+      "other": "{n} ngày"
+    },
+    "{pct}% of my photos": "{pct}% số ảnh của tôi"
   }
 }

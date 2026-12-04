@@ -2291,6 +2291,60 @@
     "{n} folders waiting to sync": {
       "one": "ஒத்திசைவுக்காக {n} கோப்புறை காத்திருக்கிறது",
       "other": "ஒத்திசைவுக்காக {n} கோப்புறைகள் காத்திருக்கின்றன"
-    }
+    },
+    "About {n} species in all": {
+      "one": "மொத்தம் சுமார் {n} இனம்",
+      "other": "மொத்தம் சுமார் {n} இனங்கள்"
+    },
+    "Bird photos per day out": "வெளியில் செல்லும் ஒரு நாளுக்கான பறவைப் படங்கள்",
+    "Build your Kestrel Rewind": "உங்கள் Kestrel Rewind-ஐ உருவாக்குங்கள்",
+    "Busiest month": "மிகவும் பரபரப்பான மாதம்",
+    "Choose folder": "கோப்புறையைத் தேர்ந்தெடுக்கவும்",
+    "Count a photo library": "ஒரு படத் தொகுப்பை எண்ணுங்கள்",
+    "Counted {n} analyzed folders.": {
+      "one": "பகுப்பாய்வு செய்யப்பட்ட {n} கோப்புறை எண்ணப்பட்டது.",
+      "other": "பகுப்பாய்வு செய்யப்பட்ட {n} கோப்புறைகள் எண்ணப்பட்டன."
+    },
+    "Counting folders…": "கோப்புறைகளை எண்ணுகிறது…",
+    "Days out": "வெளியே சென்ற நாட்கள்",
+    "How I culled in {year}": "{year}-இல் நான் படங்களைத் தேர்வு செய்த விதம்",
+    "I went out birding on {n} days": {
+      "one": "பறவைகளைப் பார்க்க {n} நாள் வெளியே சென்றேன்.",
+      "other": "பறவைகளைப் பார்க்க {n} நாட்கள் வெளியே சென்றேன்."
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "one": "என் மிகப்பெரிய நாள்: {n} பறவைப் படம்",
+      "other": "என் மிகப்பெரிய நாள்: {n} பறவைப் படங்கள்"
+    },
+    "My busiest month was {month}": "என் மிகவும் பரபரப்பான மாதம் {month}",
+    "My longest run of days in a row": "தொடர்ச்சியாக நான் வெளியே சென்ற நீண்ட நாட்கள்",
+    "My top species of {year}": "{year}-இல் நான் அதிகம் கண்ட இனங்கள்",
+    "My {year} in birds": "{year}-இல் என் பறவைகள்",
+    "No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.": "பிடிப்பு தேதியுடன் இன்னும் பறவைப் படங்கள் இல்லை. உங்கள் Rewind-ஐ உருவாக்க ஒரு கோப்புறையைப் பகுப்பாய்வு செய்யுங்கள் அல்லது எண்ணுங்கள்.",
+    "Open your Rewind": "உங்கள் Rewind-ஐத் திறக்கவும்",
+    "Photos taken": "எடுக்கப்பட்ட படங்கள்",
+    "Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.": "உங்கள் படங்கள் உள்ள கோப்புறையைத் தேர்ந்தெடுக்கவும். நீங்கள் பகுப்பாய்வு செய்துள்ள அதன் உள்ள ஒவ்வொரு கோப்புறையையும் Kestrel எண்ணும். எதுவும் மீண்டும் பகுப்பாய்வு செய்யப்படாது.",
+    "Previous": "முந்தையது",
+    "Save all": "அனைத்தையும் சேமி",
+    "Saved {n} images.": {
+      "one": "{n} படம் சேமிக்கப்பட்டது.",
+      "other": "{n} படங்கள் சேமிக்கப்பட்டன."
+    },
+    "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "உங்கள் ஆண்டின் பறவைகளைப் பாருங்கள்: உங்கள் சிறந்த இனங்கள், மிகவும் பரபரப்பான மாதம் மேலும் பல, பகிரத் தயாராக. இந்த ஆண்டின் படங்கள் உள்ள கோப்புறையைத் தேர்ந்தெடுங்கள், பகுப்பாய்வு செய்த அனைத்தையும் Kestrel எண்ணும்.",
+    "The cards show numbers and species only, never where your photos are.": "அட்டைகளில் எண்களும் இனங்களும் மட்டுமே காட்டப்படும், உங்கள் படங்கள் எங்கே உள்ளன என்பது ஒருபோதும் காட்டப்படாது.",
+    "The images could not be saved.": "படங்களைச் சேமிக்க முடியவில்லை.",
+    "Your year in birds, ready to share.": "உங்கள் ஆண்டின் பறவைகள், பகிரத் தயார்.",
+    "{done} of {found} folders counted": "{found} கோப்புறைகளில் {done} எண்ணப்பட்டது",
+    "{n} bird photos that month": {
+      "one": "அந்த மாதத்தில் {n} பறவைப் படம்",
+      "other": "அந்த மாதத்தில் {n} பறவைப் படங்கள்"
+    },
+    "{n} days": {
+      "one": "{n} நாள்",
+      "other": "{n} நாட்கள்"
+    },
+    "{pct}% of my photos": "என் படங்களில் {pct}%"
   }
 }

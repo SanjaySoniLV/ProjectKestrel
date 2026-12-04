@@ -2399,6 +2399,60 @@
     "{n} folders waiting to sync": {
       "one": "{n} dossier en attente de synchronisation",
       "other": "{n} dossiers en attente de synchronisation"
-    }
+    },
+    "About {n} species in all": {
+      "one": "Environ {n} espèce au total",
+      "other": "Environ {n} espèces au total"
+    },
+    "Bird photos per day out": "Photos d’oiseaux par sortie",
+    "Build your Kestrel Rewind": "Créez votre Kestrel Rewind",
+    "Busiest month": "Mois le plus actif",
+    "Choose folder": "Choisir le dossier",
+    "Count a photo library": "Compter une bibliothèque de photos",
+    "Counted {n} analyzed folders.": {
+      "one": "{n} dossier analysé compté.",
+      "other": "{n} dossiers analysés comptés."
+    },
+    "Counting folders…": "Comptage des dossiers…",
+    "Days out": "Jours de sortie",
+    "How I culled in {year}": "Comment j’ai trié mes photos en {year}",
+    "I went out birding on {n} days": {
+      "one": "Je suis sorti observer les oiseaux {n} jour.",
+      "other": "Je suis sorti observer les oiseaux {n} jours."
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "one": "Mon meilleur jour : {n} photo d’oiseau",
+      "other": "Mon meilleur jour : {n} photos d’oiseaux"
+    },
+    "My busiest month was {month}": "Mon mois le plus actif a été {month}",
+    "My longest run of days in a row": "Ma plus longue série de jours d’affilée",
+    "My top species of {year}": "Mes espèces phares de {year}",
+    "My {year} in birds": "Mon année {year} en oiseaux",
+    "No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.": "Aucune photo d’oiseau avec date de prise de vue pour l’instant. Analysez ou comptez un dossier pour créer votre Rewind.",
+    "Open your Rewind": "Ouvrir votre Rewind",
+    "Photos taken": "Photos prises",
+    "Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.": "Choisissez le dossier qui contient vos photos. Kestrel compte chaque dossier analysé qu’il contient. Rien n’est analysé à nouveau.",
+    "Previous": "Précédent",
+    "Save all": "Tout enregistrer",
+    "Saved {n} images.": {
+      "one": "{n} image enregistrée.",
+      "other": "{n} images enregistrées."
+    },
+    "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "Découvrez votre année en oiseaux : vos espèces phares, votre mois le plus actif et plus encore, prêts à partager. Choisissez le dossier avec les photos de cette année et Kestrel comptera tout ce que vous avez analysé.",
+    "The cards show numbers and species only, never where your photos are.": "Les cartes n’affichent que des chiffres et des espèces, jamais l’emplacement de vos photos.",
+    "The images could not be saved.": "Les images n’ont pas pu être enregistrées.",
+    "Your year in birds, ready to share.": "Votre année en oiseaux, prête à partager.",
+    "{done} of {found} folders counted": "{done} dossiers sur {found} comptés",
+    "{n} bird photos that month": {
+      "one": "{n} photo d’oiseau ce mois-là",
+      "other": "{n} photos d’oiseaux ce mois-là"
+    },
+    "{n} days": {
+      "one": "{n} jour",
+      "other": "{n} jours"
+    },
+    "{pct}% of my photos": "{pct} % de mes photos"
   }
 }

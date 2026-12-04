@@ -2517,6 +2517,64 @@
       "few": "{n} папки ждут синхронизации",
       "many": "{n} папок ждут синхронизации",
       "other": "{n} папки ждут синхронизации"
-    }
+    },
+    "About {n} species in all": {
+      "one": "Около {n} вида всего",
+      "few": "Около {n} вида всего",
+      "many": "Около {n} видов всего",
+      "other": "Около {n} видов всего"
+    },
+    "Bird photos per day out": "Фото птиц за один выезд",
+    "Build your Kestrel Rewind": "Создайте свой Kestrel Rewind",
+    "Busiest month": "Самый активный месяц",
+    "Choose folder": "Выбрать папку",
+    "Count a photo library": "Подсчитать библиотеку фото",
+    "Counted {n} analyzed folders.": {
+      "one": "Учтена {n} проанализированная папка.",
+      "few": "Учтены {n} проанализированные папки.",
+      "many": "Учтено {n} проанализированных папок.",
+      "other": "Учтено {n} проанализированных папок."
+    },
+    "Counting folders…": "Подсчёт папок…",
+    "Days out": "Дни выездов",
+    "How I culled in {year}": "Как я отбирал фото в {year} году",
+    "I went out birding on {n} days": {
+      "one": "Я ходил за птицами в течение {n} дня.",
+      "few": "Я ходил за птицами в течение {n} дня.",
+      "many": "Я ходил за птицами в течение {n} дней.",
+      "other": "Я ходил за птицами в течение {n} дней."
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": "Мой лучший день: {n} фото птиц",
+    "My busiest month was {month}": "Самым активным месяцем был {month}",
+    "My longest run of days in a row": "Моя самая долгая серия дней подряд",
+    "My top species of {year}": "Мои главные виды в {year} году",
+    "My {year} in birds": "Мой {year} в птицах",
+    "No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.": "Пока нет фото птиц с датой съёмки. Проанализируйте или посчитайте папку, чтобы создать ваш Rewind.",
+    "Open your Rewind": "Открыть ваш Rewind",
+    "Photos taken": "Снято фото",
+    "Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.": "Выберите папку с вашими фото. Kestrel посчитает каждую проанализированную папку внутри неё. Ничего не анализируется повторно.",
+    "Previous": "Назад",
+    "Save all": "Сохранить все",
+    "Saved {n} images.": {
+      "one": "Сохранено {n} изображение.",
+      "few": "Сохранено {n} изображения.",
+      "many": "Сохранено {n} изображений.",
+      "other": "Сохранено {n} изображений."
+    },
+    "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "Посмотрите свой год в птицах: главные виды, самый активный месяц и не только, готово к публикации. Выберите папку с фото за этот год, и Kestrel посчитает всё, что вы уже проанализировали.",
+    "The cards show numbers and species only, never where your photos are.": "На карточках только цифры и виды, но никогда не место, где лежат ваши фото.",
+    "The images could not be saved.": "Не удалось сохранить изображения.",
+    "Your year in birds, ready to share.": "Ваш год в птицах, готов к публикации.",
+    "{done} of {found} folders counted": "Посчитано папок: {done} из {found}",
+    "{n} bird photos that month": "{n} фото птиц за этот месяц",
+    "{n} days": {
+      "one": "{n} день",
+      "few": "{n} дня",
+      "many": "{n} дней",
+      "other": "{n} дней"
+    },
+    "{pct}% of my photos": "{pct}% моих фото"
   }
 }

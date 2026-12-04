@@ -2178,6 +2178,53 @@
     },
     "{n} folders waiting to sync": {
       "other": "{n} 个文件夹等待同步"
-    }
+    },
+    "About {n} species in all": {
+      "other": "共约 {n} 种"
+    },
+    "Bird photos per day out": "每次外出平均的鸟类照片",
+    "Build your Kestrel Rewind": "生成你的 Kestrel Rewind",
+    "Busiest month": "最忙的月份",
+    "Choose folder": "选择文件夹",
+    "Count a photo library": "统计照片库",
+    "Counted {n} analyzed folders.": {
+      "other": "已统计 {n} 个已分析的文件夹。"
+    },
+    "Counting folders…": "正在统计文件夹…",
+    "Days out": "外出天数",
+    "How I culled in {year}": "我在{year}年的筛选记录",
+    "I went out birding on {n} days": {
+      "other": "我外出观鸟 {n} 天"
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "other": "我最多的一天：{n} 张鸟类照片"
+    },
+    "My busiest month was {month}": "我最忙的月份是{month}",
+    "My longest run of days in a row": "我连续外出的最长天数",
+    "My top species of {year}": "我在{year}年拍到最多的物种",
+    "My {year} in birds": "我的{year}年观鸟记",
+    "No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.": "还没有带拍摄日期的鸟类照片。请分析或统计一个文件夹，以生成你的 Rewind。",
+    "Open your Rewind": "打开你的 Rewind",
+    "Photos taken": "拍摄照片数",
+    "Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.": "选择存放你照片的文件夹。Kestrel 会统计其中所有已分析过的文件夹，不会重新分析。",
+    "Previous": "上一个",
+    "Save all": "全部保存",
+    "Saved {n} images.": {
+      "other": "已保存 {n} 张图片。"
+    },
+    "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "回顾你的鸟类一年：最常拍到的物种、最忙的月份等，随时可以分享。选择存放今年照片的文件夹，Kestrel 会统计你已分析过的全部内容。",
+    "The cards show numbers and species only, never where your photos are.": "卡片只显示数字和物种，不会显示你的照片位置。",
+    "The images could not be saved.": "无法保存图片。",
+    "Your year in birds, ready to share.": "你的鸟类一年，随时可以分享。",
+    "{done} of {found} folders counted": "已统计 {done} / {found} 个文件夹",
+    "{n} bird photos that month": {
+      "other": "当月鸟类照片 {n} 张"
+    },
+    "{n} days": {
+      "other": "{n} 天"
+    },
+    "{pct}% of my photos": "占我照片的 {pct}%"
   }
 }
