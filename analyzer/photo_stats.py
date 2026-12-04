@@ -37,7 +37,7 @@ from kestrel_analyzer.atomic_io import write_bytes_atomic, write_json_atomic
 from settings_utils import _get_user_data_dir, info, warn
 
 #: Bump when an entry's meaning or shape changes; older entries are backfilled.
-STATS_VERSION = 2
+STATS_VERSION = 3
 #: The scene grid's default species-confidence threshold, so stats match what
 #: the user sees with default settings.
 SPECIES_CONFIDENCE = 0.75
@@ -142,6 +142,33 @@ def _confident(row: dict) -> str:
     return name if _is_species(name) and _num(row.get('species_confidence')) >= SPECIES_CONFIDENCE else ''
 
 
+def _crops(row: dict) -> list[dict]:
+    try:
+        crops = json.loads(row.get('crops_json') or '[]')
+    except ValueError:
+        return []
+    return [c for c in crops if isinstance(c, dict)] if isinstance(crops, list) else []
+
+
+def _confident_species(row: dict) -> set[str]:
+    """Every species confidently identified in one photo: each bird crop counts,
+    so a heron behind a sparrow adds the heron. Rows without crop records fall
+    back to the photo's main ID."""
+    names = set()
+    row_is_bird = _is_bird_row(row)
+    for c in _crops(row):
+        subject = str(c.get('subject') or '')
+        if subject not in ('bird', '') or (not subject and not row_is_bird):
+            continue
+        name = str(c.get('species') or '').strip()
+        if _is_species(name) and _num(c.get('species_confidence')) >= SPECIES_CONFIDENCE:
+            names.add(name)
+    own = _confident(row)
+    if own:
+        names.add(own)
+    return names
+
+
 def _scene_species(rows: list[dict], scene: dict | None) -> set[str]:
     """Species of one scene: the user's finalized tags, else confident IDs."""
     tags = (scene or {}).get('user_tags') or {}
@@ -149,15 +176,15 @@ def _scene_species(rows: list[dict], scene: dict | None) -> set[str]:
         named = {s for s in tags['species'] if isinstance(s, str) and _is_species(s)}
         if named:
             return named
-    return {n for n in (_confident(r) for r in rows) if n}
+    return set().union(*(_confident_species(r) for r in rows)) if rows else set()
 
 
-def _photo_species(row: dict, scene_names: set[str]) -> str:
-    """Species one photo counts toward: the scene's only species, else its own ID."""
+def _photo_species(row: dict, scene_names: set[str]) -> set[str]:
+    """Species one photo counts toward: the scene's only species, else its own IDs."""
     if len(scene_names) == 1:
-        return next(iter(scene_names))
-    own = _confident(row)
-    return own if own in scene_names or not scene_names else ''
+        return set(scene_names)
+    own = _confident_species(row)
+    return own & scene_names if scene_names else own
 
 
 def _crop_candidate(rows: list[dict], name: str) -> dict | None:
@@ -170,14 +197,13 @@ def _crop_candidate(rows: list[dict], name: str) -> dict | None:
     return {'crop': (best.get('crop_path') or '').strip(), 'quality': round(_num(best.get('quality')), 3)}
 
 
-def _month_add(months: dict, row: dict, species: str) -> None:
+def _month_add(months: dict, row: dict, species: set[str]) -> None:
     month = (row.get('capture_time') or '')[:7]
     if not re.fullmatch(r'\d{4}-\d{2}', month):
         return
     m = months.setdefault(month, {'bird_photos': 0, 'species': Counter()})
     m['bird_photos'] += 1
-    if species:
-        m['species'][species] += 1
+    m['species'].update(species)
 
 
 def _tally_scenes(birds: list[dict], scenes_meta: dict) -> dict:
@@ -185,7 +211,7 @@ def _tally_scenes(birds: list[dict], scenes_meta: dict) -> dict:
     for r in birds:
         by_scene.setdefault(str(r.get('scene_count') or '0'), []).append(r)
     out = {'scenes': len(by_scene), 'species_scenes': Counter(), 'species_photos': Counter(),
-           'months': {}, 'crops': {}}
+           'months': {}, 'crops': {}, 'row_species': {}, 'year_scenes': {}}
     for sid, rows in by_scene.items():
         names = _scene_species(rows, scenes_meta.get(sid))
         taken = max((r.get('capture_time') or '' for r in rows), default='')
@@ -194,12 +220,48 @@ def _tally_scenes(birds: list[dict], scenes_meta: dict) -> dict:
             cand = _crop_candidate(rows, name)
             if cand and (name not in out['crops'] or taken >= out['crops'][name]['taken']):
                 out['crops'][name] = {'taken': taken, **cand}
+        scene_year = _year(min((r.get('capture_time') or '' for r in rows), default=''))
+        if scene_year:
+            out['year_scenes'].setdefault(scene_year, Counter()).update(names)
         for r in rows:
             sp = _photo_species(r, names)
-            if sp:
-                out['species_photos'][sp] += 1
+            out['species_photos'].update(sp)
+            out['row_species'][id(r)] = sp
             _month_add(out['months'], r, sp)
     return out
+
+
+def _year(taken: str) -> str:
+    return taken[:4] if re.match(r'\d{4}-\d{2}-\d{2}', taken or '') else ''
+
+
+def _years(rows: list[dict], t: dict) -> dict:
+    """Per calendar year, for Kestrel Rewind: what was taken, every species and
+    photos per day. Photos without a capture time are left out."""
+    years: dict = {}
+    for r in rows:
+        taken = r.get('capture_time') or ''
+        y = _year(taken)
+        if not y:
+            continue
+        e = years.setdefault(y, {'photos': 0, 'bird_photos': 0, 'birds_detected': 0, 'favorites': 0,
+                                 'accepted': 0, 'rejected': 0, 'species_photos': Counter(), 'days': Counter()})
+        e['photos'] += 1
+        culled = (r.get('culled') or '').strip()
+        if culled in ('accept', 'reject'):
+            e['accepted' if culled == 'accept' else 'rejected'] += 1
+        if (r.get('favorite') or '').strip() not in ('', '0', 'false'):
+            e['favorites'] += 1
+        if _is_bird_row(r):
+            e['bird_photos'] += 1
+            e['birds_detected'] += _subject_counts(r)[0]
+            e['days'][taken[:10]] += 1
+            e['species_photos'].update(t['row_species'].get(id(r)) or ())
+    for y, e in years.items():
+        e['species_photos'] = dict(e['species_photos'].most_common(MAX_SPECIES_PER_FOLDER))
+        e['species_scenes'] = dict(t['year_scenes'].get(y, Counter()).most_common(MAX_SPECIES_PER_FOLDER))
+        e['days'] = dict(sorted(e['days'].items()))
+    return dict(sorted(years.items()))
 
 
 def summarize_rows(rows: list[dict], scenedata: dict) -> dict:
@@ -233,6 +295,7 @@ def summarize_rows(rows: list[dict], scenedata: dict) -> dict:
         'rated': sum(1 for v in ratings.values() if _num(v) > 0),
         'months': {m: {'bird_photos': v['bird_photos'], 'species': dict(v['species'].most_common(MONTH_TOP_SPECIES))}
                    for m, v in sorted(t['months'].items())},
+        'years': _years(rows, t),
         '_crops': t['crops'],
     }
 
