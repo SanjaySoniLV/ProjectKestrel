@@ -2393,6 +2393,16 @@
     "Species keyword layout": "प्रजाति कीवर्ड लेआउट",
     "Species keywords grouped by family (Settings → Metadata export).": "प्रजाति कीवर्ड कुल के अनुसार समूहीकृत (सेटिंग्स → मेटाडेटा निर्यात)।",
     "Species keywords grouped by family under “{name}” (Settings → Metadata export).": "प्रजाति कीवर्ड “{name}” के अंतर्गत कुल के अनुसार समूहीकृत (सेटिंग्स → मेटाडेटा निर्यात)।",
-    "Top-level keyword": "शीर्ष-स्तरीय कीवर्ड"
+    "Top-level keyword": "शीर्ष-स्तरीय कीवर्ड",
+    "+ Add tags…": "+ टैग जोड़ें…",
+    "Add a short description…": "संक्षिप्त विवरण जोड़ें…",
+    "Click to add description…": "विवरण जोड़ने के लिए क्लिक करें…",
+    "Click to add tags…": "टैग जोड़ने के लिए क्लिक करें…",
+    "Comma-separated tags…": "अल्पविराम से अलग किए गए टैग…",
+    "Could not save folder notes.": "फ़ोल्डर नोट्स सहेजे नहीं जा सके।",
+    "Folders that matched your query": "आपकी खोज से मेल खाने वाले फ़ोल्डर",
+    "Load only this folder": "केवल यही फ़ोल्डर लोड करें",
+    "Remove tag {tag}": "टैग {tag} हटाएं",
+    "Unload all other folders and load only this folder": "अन्य सभी फ़ोल्डर हटाएं और केवल यही फ़ोल्डर लोड करें"
   }
 }

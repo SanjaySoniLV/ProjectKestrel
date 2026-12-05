@@ -2393,6 +2393,16 @@
     "Species keyword layout": "Struktur der Arten-Stichwörter",
     "Species keywords grouped by family (Settings → Metadata export).": "Arten-Stichwörter nach Familie gruppiert (Einstellungen → Metadaten-Export).",
     "Species keywords grouped by family under “{name}” (Settings → Metadata export).": "Arten-Stichwörter nach Familie gruppiert unter „{name}“ (Einstellungen → Metadaten-Export).",
-    "Top-level keyword": "Oberstes Stichwort"
+    "Top-level keyword": "Oberstes Stichwort",
+    "+ Add tags…": "+ Tags hinzufügen…",
+    "Add a short description…": "Kurze Beschreibung hinzufügen…",
+    "Click to add description…": "Klicken, um Beschreibung hinzuzufügen…",
+    "Click to add tags…": "Klicken, um Tags hinzuzufügen…",
+    "Comma-separated tags…": "Durch Kommas getrennte Tags…",
+    "Could not save folder notes.": "Ordnernotizen konnten nicht gespeichert werden.",
+    "Folders that matched your query": "Ordner, die Ihrer Suche entsprechen",
+    "Load only this folder": "Nur diesen Ordner laden",
+    "Remove tag {tag}": "Tag {tag} entfernen",
+    "Unload all other folders and load only this folder": "Alle anderen Ordner entladen und nur diesen Ordner laden"
   }
 }

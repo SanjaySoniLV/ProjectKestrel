@@ -2393,6 +2393,16 @@
     "Species keyword layout": "സ്പീഷീസ് കീവേഡ് ഘടന",
     "Species keywords grouped by family (Settings → Metadata export).": "സ്പീഷീസ് കീവേഡുകൾ കുടുംബം അനുസരിച്ച് ഗ്രൂപ്പുചെയ്തു (ക്രമീകരണങ്ങൾ → മെറ്റാഡാറ്റ എക്സ്പോർട്ട്).",
     "Species keywords grouped by family under “{name}” (Settings → Metadata export).": "“{name}” എന്നതിന് കീഴിൽ സ്പീഷീസ് കീവേഡുകൾ കുടുംബം അനുസരിച്ച് ഗ്രൂപ്പുചെയ്തു (ക്രമീകരണങ്ങൾ → മെറ്റാഡാറ്റ എക്സ്പോർട്ട്).",
-    "Top-level keyword": "ഉന്നതതല കീവേഡ്"
+    "Top-level keyword": "ഉന്നതതല കീവേഡ്",
+    "+ Add tags…": "+ ടാഗുകൾ ചേർക്കുക…",
+    "Add a short description…": "ചെറിയൊരു വിവരണം ചേർക്കുക…",
+    "Click to add description…": "വിവരണം ചേർക്കാൻ ക്ലിക്ക് ചെയ്യുക…",
+    "Click to add tags…": "ടാഗുകൾ ചേർക്കാൻ ക്ലിക്ക് ചെയ്യുക…",
+    "Comma-separated tags…": "കോമ ഉപയോഗിച്ച് വേർതിരിച്ച ടാഗുകൾ…",
+    "Could not save folder notes.": "ഫോൾഡർ കുറിപ്പുകൾ സംരക്ഷിക്കാനായില്ല.",
+    "Folders that matched your query": "നിങ്ങളുടെ തിരയലുമായി പൊരുത്തപ്പെട്ട ഫോൾഡറുകൾ",
+    "Load only this folder": "ഈ ഫോൾഡർ മാത്രം ലോഡ് ചെയ്യുക",
+    "Remove tag {tag}": "{tag} ടാഗ് നീക്കം ചെയ്യുക",
+    "Unload all other folders and load only this folder": "മറ്റെല്ലാ ഫോൾഡറുകളും ഒഴിവാക്കി ഈ ഫോൾഡർ മാത്രം ലോഡ് ചെയ്യുക"
   }
 }

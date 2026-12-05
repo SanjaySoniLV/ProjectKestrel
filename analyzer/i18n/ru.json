@@ -2623,6 +2623,16 @@
     "Species keyword layout": "Структура ключевых слов видов",
     "Species keywords grouped by family (Settings → Metadata export).": "Ключевые слова видов сгруппированы по семействам (Настройки → Экспорт метаданных).",
     "Species keywords grouped by family under “{name}” (Settings → Metadata export).": "Ключевые слова видов сгруппированы по семействам в «{name}» (Настройки → Экспорт метаданных).",
-    "Top-level keyword": "Ключевое слово верхнего уровня"
+    "Top-level keyword": "Ключевое слово верхнего уровня",
+    "+ Add tags…": "+ Добавить теги…",
+    "Add a short description…": "Добавить краткое описание…",
+    "Click to add description…": "Нажмите, чтобы добавить описание…",
+    "Click to add tags…": "Нажмите, чтобы добавить теги…",
+    "Comma-separated tags…": "Теги через запятую…",
+    "Could not save folder notes.": "Не удалось сохранить заметки папки.",
+    "Folders that matched your query": "Папки, подходящие под запрос",
+    "Load only this folder": "Загрузить только эту папку",
+    "Remove tag {tag}": "Удалить тег {tag}",
+    "Unload all other folders and load only this folder": "Выгрузить все остальные папки и загрузить только эту папку"
   }
 }

@@ -2393,6 +2393,16 @@
     "Species keyword layout": "Mpangilio wa maneno muhimu ya spishi",
     "Species keywords grouped by family (Settings → Metadata export).": "Maneno muhimu ya spishi yamepangwa kwa familia (Mipangilio → Uhamishaji wa metadata).",
     "Species keywords grouped by family under “{name}” (Settings → Metadata export).": "Maneno muhimu ya spishi yamepangwa kwa familia chini ya “{name}” (Mipangilio → Uhamishaji wa metadata).",
-    "Top-level keyword": "Neno muhimu la ngazi ya juu"
+    "Top-level keyword": "Neno muhimu la ngazi ya juu",
+    "+ Add tags…": "+ Ongeza lebo…",
+    "Add a short description…": "Ongeza maelezo mafupi…",
+    "Click to add description…": "Bofya kuongeza maelezo…",
+    "Click to add tags…": "Bofya kuongeza lebo…",
+    "Comma-separated tags…": "Lebo zilizotenganishwa kwa koma…",
+    "Could not save folder notes.": "Haikuweza kuhifadhi maelezo ya folda.",
+    "Folders that matched your query": "Folda zilizolingana na utafutaji wako",
+    "Load only this folder": "Pakia folda hii pekee",
+    "Remove tag {tag}": "Ondoa lebo {tag}",
+    "Unload all other folders and load only this folder": "Ondoa folda nyingine zote na upakie folda hii pekee"
   }
 }

@@ -2393,6 +2393,16 @@
     "Species keyword layout": "இன முக்கியச்சொல் அமைப்பு",
     "Species keywords grouped by family (Settings → Metadata export).": "இன முக்கியச்சொற்கள் குடும்பம் வாரியாகத் தொகுக்கப்பட்டுள்ளன (அமைப்புகள் → மெட்டாடேட்டா ஏற்றுமதி).",
     "Species keywords grouped by family under “{name}” (Settings → Metadata export).": "“{name}” கீழ் இன முக்கியச்சொற்கள் குடும்பம் வாரியாகத் தொகுக்கப்பட்டுள்ளன (அமைப்புகள் → மெட்டாடேட்டா ஏற்றுமதி).",
-    "Top-level keyword": "மேல்நிலை முக்கியச்சொல்"
+    "Top-level keyword": "மேல்நிலை முக்கியச்சொல்",
+    "+ Add tags…": "+ குறிச்சொற்களைச் சேர்…",
+    "Add a short description…": "சிறிய விளக்கத்தைச் சேர்க்கவும்…",
+    "Click to add description…": "விளக்கத்தைச் சேர்க்க கிளிக் செய்யவும்…",
+    "Click to add tags…": "குறிச்சொற்களைச் சேர்க்க கிளிக் செய்யவும்…",
+    "Comma-separated tags…": "காற்புள்ளியால் பிரிக்கப்பட்ட குறிச்சொற்கள்…",
+    "Could not save folder notes.": "கோப்புறை குறிப்புகளைச் சேமிக்க முடியவில்லை.",
+    "Folders that matched your query": "உங்கள் தேடலுடன் பொருந்திய கோப்புறைகள்",
+    "Load only this folder": "இந்தக் கோப்புறையை மட்டும் ஏற்று",
+    "Remove tag {tag}": "{tag} குறிச்சொல்லை நீக்கு",
+    "Unload all other folders and load only this folder": "மற்ற எல்லா கோப்புறைகளையும் நீக்கி இந்தக் கோப்புறையை மட்டும் ஏற்று"
   }
 }

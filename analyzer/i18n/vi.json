@@ -2273,6 +2273,16 @@
     "Species keyword layout": "Bố cục từ khóa loài",
     "Species keywords grouped by family (Settings → Metadata export).": "Từ khóa loài được nhóm theo họ (Cài đặt → Xuất siêu dữ liệu).",
     "Species keywords grouped by family under “{name}” (Settings → Metadata export).": "Từ khóa loài được nhóm theo họ dưới “{name}” (Cài đặt → Xuất siêu dữ liệu).",
-    "Top-level keyword": "Từ khóa cấp cao nhất"
+    "Top-level keyword": "Từ khóa cấp cao nhất",
+    "+ Add tags…": "+ Thêm thẻ…",
+    "Add a short description…": "Thêm mô tả ngắn…",
+    "Click to add description…": "Nhấp để thêm mô tả…",
+    "Click to add tags…": "Nhấp để thêm thẻ…",
+    "Comma-separated tags…": "Các thẻ phân cách bằng dấu phẩy…",
+    "Could not save folder notes.": "Không thể lưu ghi chú thư mục.",
+    "Folders that matched your query": "Thư mục khớp với truy vấn của bạn",
+    "Load only this folder": "Chỉ tải thư mục này",
+    "Remove tag {tag}": "Xóa thẻ {tag}",
+    "Unload all other folders and load only this folder": "Đóng tất cả thư mục khác và chỉ tải thư mục này"
   }
 }

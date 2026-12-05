@@ -25,6 +25,10 @@ from typing import Callable, Dict, List, Optional
 import numpy as np
 
 from .config import DATABASE_NAME, METADATA_FILENAME
+from .folder_notes import (
+    read_folder_notes as read_folder_notes,
+    write_folder_notes as write_folder_notes,
+)
 from .pipeline_version import folder_pipeline_major, folder_pipeline_version
 
 SETTINGS_FILENAME = "kestrel_folder_settings.json"

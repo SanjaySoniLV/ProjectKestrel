@@ -2273,6 +2273,16 @@
     "Species keyword layout": "物种关键词结构",
     "Species keywords grouped by family (Settings → Metadata export).": "物种关键词已按科分组（设置 → 元数据导出）。",
     "Species keywords grouped by family under “{name}” (Settings → Metadata export).": "物种关键词已在“{name}”下按科分组（设置 → 元数据导出）。",
-    "Top-level keyword": "顶层关键词"
+    "Top-level keyword": "顶层关键词",
+    "+ Add tags…": "+ 添加标签…",
+    "Add a short description…": "添加简短描述…",
+    "Click to add description…": "点击添加描述…",
+    "Click to add tags…": "点击添加标签…",
+    "Comma-separated tags…": "用逗号分隔的标签…",
+    "Could not save folder notes.": "无法保存文件夹备注。",
+    "Folders that matched your query": "匹配您查询的文件夹",
+    "Load only this folder": "仅加载此文件夹",
+    "Remove tag {tag}": "移除标签 {tag}",
+    "Unload all other folders and load only this folder": "卸载其他所有文件夹并仅加载此文件夹"
   }
 }

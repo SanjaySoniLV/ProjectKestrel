@@ -2508,6 +2508,16 @@
     "Species keyword layout": "Diseño de palabras clave de especies",
     "Species keywords grouped by family (Settings → Metadata export).": "Palabras clave de especies agrupadas por familia (Ajustes → Exportación de metadatos).",
     "Species keywords grouped by family under “{name}” (Settings → Metadata export).": "Palabras clave de especies agrupadas por familia bajo «{name}» (Ajustes → Exportación de metadatos).",
-    "Top-level keyword": "Palabra clave superior"
+    "Top-level keyword": "Palabra clave superior",
+    "+ Add tags…": "+ Añadir etiquetas…",
+    "Add a short description…": "Añadir una descripción breve…",
+    "Click to add description…": "Haz clic para añadir una descripción…",
+    "Click to add tags…": "Haz clic para añadir etiquetas…",
+    "Comma-separated tags…": "Etiquetas separadas por comas…",
+    "Could not save folder notes.": "No se pudieron guardar las notas de la carpeta.",
+    "Folders that matched your query": "Carpetas que coinciden con tu búsqueda",
+    "Load only this folder": "Cargar solo esta carpeta",
+    "Remove tag {tag}": "Quitar etiqueta {tag}",
+    "Unload all other folders and load only this folder": "Descargar todas las demás carpetas y cargar solo esta carpeta"
   }
 }

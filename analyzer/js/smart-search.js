@@ -428,6 +428,19 @@
       _smart.reanalyze = reanalyze;
     }
 
+    /** Clear smart-search state and update the search bar UI without re-rendering scenes. */
+    function smartSearchClearState() {
+      ++_smart.seq;
+      Object.assign(_smart, {
+        route: { query: '', kind: 'empty', labels: [] }, query: '', scores: null,
+        percents: new Map(), pending: false, error: '', chips: [], semantic: '', mode: '',
+        needsIndex: [], reanalyze: [], unavailable: false,
+      });
+      _smart.disabled.clear();
+      _smartUpdateUi();
+    }
+    window.smartSearchClearState = smartSearchClearState;
+
     /** Classify the current query, then show either the filtered timeline or smart-search results.
      *  Called (debounced) on every edit of the search box. */
     async function smartSearchOnInput() {
