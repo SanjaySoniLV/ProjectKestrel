@@ -10,6 +10,17 @@
   --card: #161922;
   --card-border: #222634;
   --chip: #1d2230;
+  /* Kestrel Rewind share cards: a gradient (a → b) and an accent per card. */
+  --rewind-intro-a: #ff7a45; --rewind-intro-b: #a8285f; --rewind-intro-accent: #ffe08a;
+  --rewind-species-a: #1f8a5b; --rewind-species-b: #0c3a2c; --rewind-species-accent: #c4f56f;
+  --rewind-months-a: #2f6bff; --rewind-months-b: #18246e; --rewind-months-accent: #8ae9ff;
+  --rewind-days-a: #7b3fe4; --rewind-days-b: #26125a; --rewind-days-accent: #ffcf5c;
+  --rewind-culling-a: #0f9b9b; --rewind-culling-b: #0a3547; --rewind-culling-accent: #ffd166;
+  --rewind-summary-a: #f2a23a; --rewind-summary-b: #b83a2a; --rewind-summary-accent: #fff1bf;
+  --rewind-tile: rgba(255, 255, 255, 0.14);
+  --rewind-text: #ffffff;
+  --rewind-text-2: rgba(255, 255, 255, 0.86);
+  --rewind-muted: rgba(255, 255, 255, 0.72);
   /* Dialog column sizing */
   --right-w: 510px;
   --divider-w: 8px;

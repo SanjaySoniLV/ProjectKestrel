@@ -11,8 +11,8 @@
     title: T('Kestrel Rewind'),
     entryLead: T('Your year in birds, ready to share.'),
     open: T('Open your Rewind'),
-    build: T('Count a photo library'),
-    buildHint: T('Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.'),
+    build: T('Add folders'),
+    buildHint: T('Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.'),
     counting: T('Counting folders…'),
     prev: T('Previous'),
     next: T('Next'),
@@ -20,9 +20,10 @@
     saveAll: T('Save all'),
     close: T('Close'),
     privacy: T('The cards show numbers and species only, never where your photos are.'),
-    empty: T('No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.'),
+    empty: T('No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.'),
+    missing: T('Missing an outing? Open its folder once and it is added.'),
     promptTitle: T('Build your Kestrel Rewind'),
-    promptBody: T('See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.'),
+    promptBody: T('Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.'),
     promptPick: T('Choose folder'),
     promptLater: T('Not now'),
     saveFailed: T('The images could not be saved.'),
@@ -253,9 +254,42 @@
 
   const DRAW = { intro: _intro, species: _species, months: _months, days: _days, culling: _culling, summary: _summary };
 
+  /** Each card gets its own colours (tokens in css/base.css); the shared
+   *  drawing helpers read them through the same names they always use. */
+  function _theme(base, kind) {
+    const map = {
+      '--brand': `--rewind-${kind}-accent`, '--card': '--rewind-tile', '--text': '--rewind-text',
+      '--text-2': '--rewind-text-2', '--muted': '--rewind-muted',
+    };
+    return (name) => base(map[name] || name);
+  }
+
+  function _backdrop(K, ctx, c, kind) {
+    const g = ctx.createLinearGradient(0, 0, K.W, K.H);
+    g.addColorStop(0, c(`--rewind-${kind}-a`));
+    g.addColorStop(1, c(`--rewind-${kind}-b`));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, K.W, K.H);
+    // A few soft rings, placed the same way each time so a card always looks alike.
+    ctx.save();
+    ctx.globalAlpha = 0.10;
+    ctx.strokeStyle = c('--rewind-text');
+    ctx.lineWidth = 46;
+    const seed = kind.length * 97;
+    for (let i = 0; i < 3; i++) {
+      const x = ((seed * (i + 3) * 131) % K.W);
+      const y = ((seed * (i + 5) * 71) % K.H);
+      ctx.beginPath(); ctx.arc(x, y, 180 + i * 110, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   async function draw(canvas, r, kind) {
     const K = window.KestrelStats.card;
-    const { ctx, c, font } = K.begin(canvas);
+    const begun = K.begin(canvas);
+    const { ctx, font } = begun;
+    const c = _theme(begun.c, kind);
+    _backdrop(K, ctx, begun.c, kind);
     DRAW[kind](K, ctx, c, font, r);
     K.footer(ctx, c, font, await K.img('logo.png'));
     ctx.fillStyle = c('--muted');
@@ -342,7 +376,7 @@
     const all = h('button', 'k-btn--quiet', TEXT.saveAll);
     all.type = 'button';
     all.addEventListener('click', () => { void saveAll(r, list); });
-    side.append(nav, save, all, h('p', 'k-row-hint', TEXT.privacy));
+    side.append(nav, save, all, h('p', 'k-row-hint', TEXT.missing), h('p', 'k-row-hint', TEXT.privacy));
     body.append(preview, side);
     dlg.replaceChildren(head, body);
     void draw(preview, r, list[index]);
