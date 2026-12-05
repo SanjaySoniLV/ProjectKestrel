@@ -2284,6 +2284,17 @@
     "{n} folders waiting to sync": {
       "one": "{n} ഫോൾഡർ സമന്വയത്തിനായി കാത്തിരിക്കുന്നു",
       "other": "{n} ഫോൾഡറുകൾ സമന്വയത്തിനായി കാത്തിരിക്കുന്നു"
-    }
+    },
+    "Head and face seem clearly visible": "തലയും മുഖവും വ്യക്തമായി കാണുന്നതായി തോന്നുന്നു",
+    "Head and face seem hidden": "തലയും മുഖവും മറഞ്ഞിരിക്കുന്നതായി തോന്നുന്നു",
+    "Leaves or branches seem to cover the bird": "ഇലകളോ ചില്ലകളോ പക്ഷിയെ മറയ്ക്കുന്നതായി തോന്നുന്നു",
+    "Click to change how much this counts": "ഇത് എത്രത്തോളം കണക്കാക്കുന്നു എന്ന് മാറ്റാൻ ക്ലിക്ക് ചെയ്യുക",
+    "No change to the score": "സ്കോറിൽ മാറ്റമില്ല",
+    "Sharpness {score}": "ഷാർപ്‌നെസ് {score}",
+    "What counts besides sharpness": "ഷാർപ്‌നെസ് കൂടാതെ എന്തൊക്കെ കണക്കിലെടുക്കുന്നു",
+    "For this pass only. Drag to see the photos move.": "ഈ പാസിന് മാത്രം. ഫോട്ടോകൾ നീങ്ങുന്നത് കാണാൻ വലിച്ചിടുക.",
+    "Visible head and face": "കാണുന്ന തലയും മുഖവും",
+    "Leaves or branches in front": "മുന്നിലുള്ള ഇലകളോ ചില്ലകളോ",
+    "Slight": "ചെറിയ"
   }
 }

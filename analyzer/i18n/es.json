@@ -2392,6 +2392,17 @@
     "{n} folders waiting to sync": {
       "one": "{n} carpeta pendiente de sincronizar",
       "other": "{n} carpetas pendientes de sincronizar"
-    }
+    },
+    "Head and face seem clearly visible": "La cabeza y la cara se ven claramente",
+    "Head and face seem hidden": "La cabeza y la cara parecen ocultas",
+    "Leaves or branches seem to cover the bird": "Hojas o ramas parecen cubrir al pájaro",
+    "Click to change how much this counts": "Haz clic para cambiar cuánto cuenta esto",
+    "No change to the score": "Sin cambios en la puntuación",
+    "Sharpness {score}": "Nitidez {score}",
+    "What counts besides sharpness": "Qué cuenta además de la nitidez",
+    "For this pass only. Drag to see the photos move.": "Solo para esta pasada. Arrastra para ver moverse las fotos.",
+    "Visible head and face": "Cabeza y cara visibles",
+    "Leaves or branches in front": "Hojas o ramas delante",
+    "Slight": "Leve"
   }
 }

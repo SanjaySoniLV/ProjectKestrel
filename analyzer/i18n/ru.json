@@ -2510,6 +2510,17 @@
       "few": "{n} папки ждут синхронизации",
       "many": "{n} папок ждут синхронизации",
       "other": "{n} папки ждут синхронизации"
-    }
+    },
+    "Head and face seem clearly visible": "Голова и лицо, похоже, хорошо видны",
+    "Head and face seem hidden": "Голова и лицо, похоже, скрыты",
+    "Leaves or branches seem to cover the bird": "Листья или ветки, похоже, закрывают птицу",
+    "Click to change how much this counts": "Нажмите, чтобы изменить влияние этого фактора",
+    "No change to the score": "Оценка не изменилась",
+    "Sharpness {score}": "Резкость {score}",
+    "What counts besides sharpness": "Что влияет помимо резкости",
+    "For this pass only. Drag to see the photos move.": "Только для этого прохода. Перетащите, чтобы увидеть, как двигаются фото.",
+    "Visible head and face": "Видимые голова и лицо",
+    "Leaves or branches in front": "Листья или ветки спереди",
+    "Slight": "Слабое"
   }
 }

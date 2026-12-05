@@ -2284,6 +2284,17 @@
     "{n} folders waiting to sync": {
       "one": "ஒத்திசைவுக்காக {n} கோப்புறை காத்திருக்கிறது",
       "other": "ஒத்திசைவுக்காக {n} கோப்புறைகள் காத்திருக்கின்றன"
-    }
+    },
+    "Head and face seem clearly visible": "தலையும் முகமும் தெளிவாகத் தெரிகின்றன",
+    "Head and face seem hidden": "தலையும் முகமும் மறைந்திருப்பதாகத் தெரிகிறது",
+    "Leaves or branches seem to cover the bird": "இலைகளோ கிளைகளோ பறவையை மறைப்பதாகத் தெரிகிறது",
+    "Click to change how much this counts": "இது எவ்வளவு கணக்கில் வரும் என்பதை மாற்ற கிளிக் செய்க",
+    "No change to the score": "மதிப்பெண்ணில் மாற்றம் இல்லை",
+    "Sharpness {score}": "கூர்மை {score}",
+    "What counts besides sharpness": "கூர்மையைத் தவிர எவை கணக்கில் வரும்",
+    "For this pass only. Drag to see the photos move.": "இந்தப் பகுப்பாய்வுக்கு மட்டும். படங்கள் நகர்வதைப் பார்க்க இழுக்கவும்.",
+    "Visible head and face": "தெரியும் தலையும் முகமும்",
+    "Leaves or branches in front": "முன்னால் உள்ள இலைகளோ கிளைகளோ",
+    "Slight": "சிறிது"
   }
 }

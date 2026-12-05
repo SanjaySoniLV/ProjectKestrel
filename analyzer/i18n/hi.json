@@ -2284,6 +2284,17 @@
     "{n} folders waiting to sync": {
       "one": "{n} फ़ोल्डर सिंक होने के इंतज़ार में है",
       "other": "{n} फ़ोल्डर सिंक होने के इंतज़ार में हैं"
-    }
+    },
+    "Head and face seem clearly visible": "सिर और चेहरा साफ़ दिख रहे हैं",
+    "Head and face seem hidden": "सिर और चेहरा छिपे हुए लगते हैं",
+    "Leaves or branches seem to cover the bird": "पत्तियाँ या टहनियाँ पक्षी को ढकती लगती हैं",
+    "Click to change how much this counts": "इसका असर कितना हो, यह बदलने के लिए क्लिक करें",
+    "No change to the score": "स्कोर में कोई बदलाव नहीं",
+    "Sharpness {score}": "तीक्ष्णता {score}",
+    "What counts besides sharpness": "तीक्ष्णता के अलावा क्या गिना जाए",
+    "For this pass only. Drag to see the photos move.": "केवल इस पास के लिए। फ़ोटो बदलते देखने के लिए खींचें।",
+    "Visible head and face": "दिखता सिर और चेहरा",
+    "Leaves or branches in front": "आगे की पत्तियाँ या टहनियाँ",
+    "Slight": "हल्का"
   }
 }
