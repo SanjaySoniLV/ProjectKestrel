@@ -300,7 +300,7 @@
       } catch (_) { }
     }
 
-    const SETTINGS_SECTIONS = ['general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy', 'stats', 'about'];
+    const SETTINGS_SECTIONS = ['general', 'keyboard', 'species', 'ratings', 'metadata', 'previews', 'performance', 'privacy', 'stats', 'about'];
 
     // Head visibility / occlusion influence on the quality score
     // (kestrel_analyzer/quality_adjust.py): [select id, setting key].
@@ -330,7 +330,7 @@
       if (id === 'stats' && window.KestrelStats) void window.KestrelStats.open();
     }
 
-    /** Open Settings, optionally at one section ('general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy', 'stats', 'about'). */
+    /** Open Settings, optionally at one section ('general', 'keyboard', 'species', 'ratings', 'metadata', 'previews', 'performance', 'privacy', 'stats', 'about'). */
     async function showSettings(section = 'general') {
       showSettingsSection(typeof section === 'string' ? section : 'general');
       // Refresh local cache from persisted settings before rendering values.
@@ -375,6 +375,7 @@
       wireCustomThresholdEditor();
       refreshRatingProfileEditor();
       window.KestrelKeyboardSettings?.open();
+      window.KestrelMetadataSettings?.open();
       window.KestrelAboutSettings?.open().catch(e => console.warn('[about] render failed:', e));
       // RAW preview cache
       const rawCacheCb = document.getElementById('rawPreviewCacheEnabled');
@@ -539,6 +540,7 @@
         bird_regions: finalRegions,
         show_scientific_names: showScientificNames,
         ...(window.KestrelLanguageSettings ? KestrelLanguageSettings.read(existing) : {}),
+        ...(window.KestrelMetadataSettings ? KestrelMetadataSettings.read(existing) : {}),
         keybindings: window.KestrelKeyboardSettings ? KestrelKeyboardSettings.apply() : existing.keybindings,
       };
       _autoSaveEnabled = autoSaveEnabled;

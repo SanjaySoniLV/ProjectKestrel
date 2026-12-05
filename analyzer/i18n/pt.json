@@ -2494,6 +2494,20 @@
     "Missing an outing? Open its folder once and it is added.": "Esqueceu uma saída? Abra a pasta dela uma vez e ela será adicionada.",
     "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "Ainda não há fotos de aves deste ano. Abra as pastas com as fotos que você tirou este ano e o Kestrel as adicionará ao seu Rewind.",
     "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "As estatísticas de fotos são novidade nesta versão, então o Kestrel conta uma pasta quando você a abre. Seu Rewind inclui todas as pastas que você abriu desde a atualização. Para adicionar muitas de uma vez, escolha uma pasta que as contenha.",
-    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "Seu ano com aves está pronto para compartilhar: suas espécies principais, seu mês mais movimentado e mais. As estatísticas de fotos são novidade nesta versão, então o Kestrel só conhece as pastas que você abriu desde a atualização. Antes de compartilhar, abra uma vez cada pasta com as fotos deste ano ou escolha uma pasta que as contenha."
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "Seu ano com aves está pronto para compartilhar: suas espécies principais, seu mês mais movimentado e mais. As estatísticas de fotos são novidade nesta versão, então o Kestrel só conhece as pastas que você abriu desde a atualização. Antes de compartilhar, abra uma vez cada pasta com as fotos deste ano ou escolha uma pasta que as contenha.",
+    "Default fields to write": "Campos padrão a gravar",
+    "Defaults for Write Photo Metadata and Cull mode. Existing files are never changed until you write metadata.": "Padrões para Gravar metadados das fotos e modo Seleção. Os ficheiros existentes não são alterados até gravar os metadados.",
+    "Example: {path}": "Exemplo: {path}",
+    "Grouped by family": "Agrupadas por família",
+    "Metadata export": "Exportação de metadados",
+    "None (start with family)": "Nenhuma (começar pela família)",
+    "Parent folder above each bird family. Leave blank to start directly with family names.": "Pasta superior acima de cada família de aves. Deixe em branco para começar diretamente pelos nomes das famílias.",
+    "Preselected in Write Photo Metadata and used when finishing a Cull mode pass.": "Pré-selecionados em Gravar metadados das fotos e usados ao concluir uma passagem do modo Seleção.",
+    "Separate branches (default)": "Ramos separados (padrão)",
+    "Separate branches write Kestrel|Species|… and Kestrel|Family|… in flat keywords. Grouped by family writes one tree for Lightroom Classic and keeps flat names in dc:subject.": "Ramos separados grava Kestrel|Species|… e Kestrel|Family|… nas palavras-chave simples. Agrupadas por família grava uma única árvore para o Lightroom Classic e mantém nomes simples em dc:subject.",
+    "Species keyword layout": "Disposição das palavras-chave de espécies",
+    "Species keywords grouped by family (Settings → Metadata export).": "Palavras-chave de espécies agrupadas por família (Definições → Exportação de metadados).",
+    "Species keywords grouped by family under “{name}” (Settings → Metadata export).": "Palavras-chave de espécies agrupadas por família em “{name}” (Definições → Exportação de metadados).",
+    "Top-level keyword": "Palavra-chave de topo"
   }
 }

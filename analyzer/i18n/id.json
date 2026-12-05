@@ -2259,6 +2259,20 @@
     "Missing an outing? Open its folder once and it is added.": "Ada perjalanan yang terlewat? Buka foldernya sekali dan akan ditambahkan.",
     "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "Belum ada foto burung dari tahun ini. Buka folder yang berisi foto yang Anda ambil tahun ini, dan Kestrel akan menambahkannya ke Rewind Anda.",
     "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "Statistik foto baru ada di versi ini, jadi Kestrel menghitung folder setelah Anda membukanya. Rewind Anda mencakup setiap folder yang sudah Anda buka sejak pembaruan. Untuk menambahkan banyak sekaligus, pilih folder yang berisi foto-foto tersebut.",
-    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "Tahun Anda bersama burung siap dibagikan: spesies teratas, bulan tersibuk, dan lainnya. Statistik foto baru ada di versi ini, jadi Kestrel hanya mengetahui folder yang sudah Anda buka sejak pembaruan. Sebelum membagikan, buka setiap folder foto tahun ini sekali, atau pilih folder yang berisi foto-foto tersebut."
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "Tahun Anda bersama burung siap dibagikan: spesies teratas, bulan tersibuk, dan lainnya. Statistik foto baru ada di versi ini, jadi Kestrel hanya mengetahui folder yang sudah Anda buka sejak pembaruan. Sebelum membagikan, buka setiap folder foto tahun ini sekali, atau pilih folder yang berisi foto-foto tersebut.",
+    "Default fields to write": "Bidang bawaan yang ditulis",
+    "Defaults for Write Photo Metadata and Cull mode. Existing files are never changed until you write metadata.": "Pengaturan bawaan untuk Tulis Metadata Foto dan mode Seleksi. Berkas yang ada tidak akan diubah sampai Anda menulis metadata.",
+    "Example: {path}": "Contoh: {path}",
+    "Grouped by family": "Dikelompokkan menurut famili",
+    "Metadata export": "Ekspor metadata",
+    "None (start with family)": "Tidak ada (mulai dari famili)",
+    "Parent folder above each bird family. Leave blank to start directly with family names.": "Folder induk di atas setiap famili burung. Kosongkan untuk langsung memulai dengan nama famili.",
+    "Preselected in Write Photo Metadata and used when finishing a Cull mode pass.": "Dipilih otomatis di Tulis Metadata Foto dan digunakan saat menyelesaikan tahap mode Seleksi.",
+    "Separate branches (default)": "Cabang terpisah (bawaan)",
+    "Separate branches write Kestrel|Species|… and Kestrel|Family|… in flat keywords. Grouped by family writes one tree for Lightroom Classic and keeps flat names in dc:subject.": "Cabang terpisah menulis Kestrel|Species|… dan Kestrel|Family|… pada kata kunci datar. Dikelompokkan menurut famili menulis satu pohon untuk Lightroom Classic dan mempertahankan nama biasa di dc:subject.",
+    "Species keyword layout": "Tata letak kata kunci spesies",
+    "Species keywords grouped by family (Settings → Metadata export).": "Kata kunci spesies dikelompokkan menurut famili (Pengaturan → Ekspor metadata).",
+    "Species keywords grouped by family under “{name}” (Settings → Metadata export).": "Kata kunci spesies dikelompokkan menurut famili di bawah “{name}” (Pengaturan → Ekspor metadata).",
+    "Top-level keyword": "Kata kunci tingkat atas"
   }
 }

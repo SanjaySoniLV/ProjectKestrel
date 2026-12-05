@@ -481,6 +481,22 @@ dialog.kdlg.settings-dlg[open] {
 .stats-folder--removed .stats-folder-name { color: var(--subtle); text-decoration: line-through; }
 .stats-section > .stats-subtitle { margin-top: 0; }
 
+.settings-metadata-preview {
+  margin: var(--space-1) 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--input-bg);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.settings-metadata-fields-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--space-2);
+}
+
 /* ── Kestrel Rewind (js/rewind.js) ─────────────────────────────── */
 .rewind-entry {
   display: flex;
