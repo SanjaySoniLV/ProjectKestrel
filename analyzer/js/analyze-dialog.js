@@ -237,7 +237,7 @@
         const result = await window.pywebview.api.list_subfolders(norm, depth);
         if (!result || !result.success) {
           _adlgHideProgress();
-          return { added: false, error: (result && result.error) || 'scan-failed' };
+          return { added: false, error: (result && result.error) || 'scan-failed', reason: (result && result.reason) || null };
         }
         _adlgShowProgress(T('Scanning {folder}…', { folder: folderName }), 45);
         const rootHasKestrel = !!result.root_has_kestrel;

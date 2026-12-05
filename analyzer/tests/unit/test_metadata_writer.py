@@ -348,3 +348,72 @@ class TestXMPContent:
         # Rating should be clamped to [0, 5]
         assert int(rating1_match.group(1)) == 5  # clamped from 99
         assert int(rating2_match.group(1)) == 0  # clamped from -5
+
+
+class TestFavoriteMapping:
+    """A favorite is written as kestrel:Favorite + the Kestrel|Favorite keyword."""
+
+    def _write(self, root, **entry):
+        base = {'filename': 'IMG_001.CR3', 'rating': 3, 'culled': 'accept',
+                'culled_origin': 'manual', 'species': 'Atlantic Puffin'}
+        base.update(entry)
+        fields = base.pop('fields', None)
+        res = write_xmp_metadata(str(root), [base], fields=fields)
+        assert res['success'] and res['written'] == 1, res
+        return (root / 'IMG_001.xmp').read_text(encoding='utf-8')
+
+    def test_favorite_adds_keyword_and_attribute(self, tmp_path):
+        (tmp_path / 'IMG_001.CR3').touch()
+        xmp = self._write(tmp_path, favorite=True)
+        assert '<rdf:li>Kestrel|Favorite</rdf:li>' in xmp
+        assert 'kestrel:Favorite="True"' in xmp
+
+    def test_unfavoriting_removes_keyword_on_next_write(self, tmp_path):
+        (tmp_path / 'IMG_001.CR3').touch()
+        self._write(tmp_path, favorite=True)
+        xmp = self._write(tmp_path, favorite=False)
+        assert 'Kestrel|Favorite' not in xmp
+        assert 'kestrel:Favorite' not in xmp
+
+    @pytest.mark.parametrize('value', ['1', 'true', True])
+    def test_csv_style_values_count_as_favorite(self, tmp_path, value):
+        (tmp_path / 'IMG_001.CR3').touch()
+        assert 'Kestrel|Favorite' in self._write(tmp_path, favorite=value)
+
+    @pytest.mark.parametrize('value', ['', '0', None, False])
+    def test_non_favorites_get_no_keyword(self, tmp_path, value):
+        (tmp_path / 'IMG_001.CR3').touch()
+        assert 'Favorite' not in self._write(tmp_path, favorite=value)
+
+    def test_stars_and_colour_label_are_unchanged_by_a_favorite(self, tmp_path):
+        (tmp_path / 'IMG_001.CR3').touch()
+        plain = self._write(tmp_path, favorite=False)
+        fav = self._write(tmp_path, favorite=True)
+        for xmp in (plain, fav):
+            assert 'xmp:Rating="3"' in xmp
+            assert 'xmp:Label="Green"' in xmp
+            assert '<rdf:li>Kestrel|Rating|3 Star</rdf:li>' in xmp
+        # The favorite adds exactly its two lines and nothing else moves.
+        extra = [ln for ln in fav.splitlines() if ln not in plain.splitlines()]
+        assert sorted(s.strip() for s in extra) == sorted([
+            'kestrel:Favorite="True"', '<rdf:li>Kestrel|Favorite</rdf:li>'])
+
+    def test_rejected_favorite_keeps_red_label(self, tmp_path):
+        (tmp_path / 'IMG_001.CR3').touch()
+        xmp = self._write(tmp_path, favorite=True, culled='reject', rating=0)
+        assert 'xmp:Label="Red"' in xmp
+        assert 'Kestrel|Favorite' in xmp
+
+    def test_field_toggle_off_writes_no_favorite(self, tmp_path):
+        (tmp_path / 'IMG_001.CR3').touch()
+        xmp = self._write(tmp_path, favorite=True, fields={'favorite': False})
+        assert 'Favorite' not in xmp
+        assert 'xmp:Rating="3"' in xmp
+
+    def test_favorite_alone_still_writes_a_keyword_bag(self, tmp_path):
+        (tmp_path / 'IMG_001.CR3').touch()
+        only = {'rating': False, 'label': False, 'species': False, 'family': False,
+                'quality': False, 'favorite': True}
+        xmp = self._write(tmp_path, favorite=True, fields=only)
+        assert '<rdf:li>Kestrel|Favorite</rdf:li>' in xmp
+        assert 'xmp:Rating' not in xmp and 'xmp:Label' not in xmp
