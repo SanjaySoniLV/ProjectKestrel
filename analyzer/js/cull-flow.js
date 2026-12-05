@@ -475,7 +475,12 @@
       if (doMeta) {
         const s2 = step(TEXT.metaStep, 'running');
         const fields = getSetting('xmp_fields', null) || undefined;
-        const res = await api.write_xmp_metadata(st.root, xmpPayload(all), false, false, fields, false);
+        const speciesHierarchy = getSetting('xmp_species_hierarchy', 'separate') === 'family' ? 'family' : 'separate';
+        const rawTopLevel = getSetting('xmp_species_top_level', 'Birds');
+        const speciesTopLevel = typeof rawTopLevel === 'string' ? rawTopLevel : 'Birds';
+        const res = await api.write_xmp_metadata(
+          st.root, xmpPayload(all), false, false, fields, false, speciesHierarchy, speciesTopLevel,
+        );
         setStep(s2, res?.success ? 'done' : 'failed');
         record.metadata_written = !!res?.success;
         if (res?.skipped_conflicts?.length) showToast(TEXT.metaSkipped(res.skipped_conflicts.length), 6000);

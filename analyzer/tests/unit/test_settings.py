@@ -566,3 +566,119 @@ class TestQualityInfluenceSettings:
                                           'quality_occlusion_influence': 'bogus'})
         assert out['quality_head_influence'] == 'strong'
         assert out['quality_occlusion_influence'] == 'slight'
+
+
+class TestXmpExportSettings:
+    def test_species_hierarchy_is_allowlisted_and_optional(self):
+        assert "xmp_species_hierarchy" not in _sanitize_settings_payload({})
+        assert _sanitize_settings_payload({"xmp_species_hierarchy": "family"})["xmp_species_hierarchy"] == "family"
+        assert _sanitize_settings_payload({"xmp_species_hierarchy": "separate"})["xmp_species_hierarchy"] == "separate"
+        assert _sanitize_settings_payload({"xmp_species_hierarchy": "bogus"})["xmp_species_hierarchy"] == "separate"
+
+    def test_top_level_preserves_blank_and_cleans_pipes_and_control_chars(self):
+        assert "xmp_species_top_level" not in _sanitize_settings_payload({})
+        assert _sanitize_settings_payload({"xmp_species_top_level": " Birds "})["xmp_species_top_level"] == "Birds"
+        assert _sanitize_settings_payload({"xmp_species_top_level": ""})["xmp_species_top_level"] == ""
+        assert _sanitize_settings_payload({"xmp_species_top_level": None})["xmp_species_top_level"] == ""
+        assert _sanitize_settings_payload({"xmp_species_top_level": " | Animals | Birds | "})["xmp_species_top_level"] == "Animals|Birds"
+        assert _sanitize_settings_payload({"xmp_species_top_level": "Birds\x00\n"})["xmp_species_top_level"] == "Birds"
+        long_val = "A" * 100
+        assert len(_sanitize_settings_payload({"xmp_species_top_level": long_val})["xmp_species_top_level"]) == 64
+
+    def test_xmp_fields_sanitizes_known_bools_only(self):
+        out = _sanitize_settings_payload({
+            "xmp_fields": {"rating": False, "species": "0", "favorite": 1, "evil": "ignored"}
+        })["xmp_fields"]
+        assert out == {
+            "rating": False,
+            "label": True,
+            "species": False,
+            "family": True,
+            "quality": True,
+            "favorite": True,
+        }
+
+    def test_settings_metadata_js_module_behaviour(self):
+        import json
+        import shutil
+        import subprocess
+        node = shutil.which("node")
+        if node is None:
+            pytest.skip("node not installed")
+        js_path = Path(__file__).resolve().parents[2] / "js" / "settings-metadata.js"
+        harness = r"""
+const fs = require('fs'), vm = require('vm');
+function makeEl(tag) {
+  const listeners = {};
+  const node = {
+    tagName: tag.toUpperCase(),
+    id: '', className: '', type: '', value: '', placeholder: '', maxLength: 0,
+    checked: false, textContent: '', dataset: {}, children: [],
+    classList: {
+      _set: new Set(),
+      add(c) { this._set.add(c); },
+      remove(c) { this._set.delete(c); },
+      toggle(c, on) { if (on === undefined) { if (this._set.has(c)) this._set.delete(c); else this._set.add(c); } else if (on) this._set.add(c); else this._set.delete(c); },
+      contains(c) { return this._set.has(c); },
+    },
+    setAttribute(k, v) { this[k] = v; },
+    appendChild(c) { this.children.push(c); return c; },
+    replaceChildren(...items) { this.children = items; },
+    hasChildNodes() { return this.children.length > 0; },
+    addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
+    dispatch(ev) { (listeners[ev] || []).forEach(fn => fn({ target: this })); },
+    querySelectorAll(sel) {
+      const m = sel.match(/^input\[data-settings-xmp-field\]$/);
+      const out = [];
+      (function walk(n) {
+        if (m && n.tagName === 'INPUT' && n.dataset && 'settingsXmpField' in n.dataset) out.push(n);
+        (n.children || []).forEach(walk);
+      })(this);
+      return out;
+    },
+  };
+  return node;
+}
+const pane = makeEl('section'); pane.id = 'metadataPane';
+function findById(root, id) {
+  if (root.id === id) return root;
+  for (const c of (root.children || [])) { const r = findById(c, id); if (r) return r; }
+  return null;
+}
+const store = { xmp_species_hierarchy: 'family', xmp_species_top_level: '', xmp_fields: { rating: true, label: false } };
+const ctx = vm.createContext({
+  window: {},
+  T: Object.assign((s, v) => v ? String(s).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '') : s, {}),
+  getSetting: (k, d) => (k in store ? store[k] : d),
+  document: { createElement: makeEl, getElementById: id => findById(pane, id) },
+});
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
+const M = ctx.window.KestrelMetadataSettings;
+M.open();
+const sel = findById(pane, 'xmpSpeciesHierarchy');
+const topRow = findById(pane, 'xmpTopLevelRow');
+const topInput = findById(pane, 'xmpSpeciesTopLevel');
+const preview = findById(pane, 'xmpHierarchyPreview');
+const initialPreview = preview.textContent;
+const initialHidden = topRow.classList.contains('hidden');
+topInput.value = ' Wildlife | Birds ';
+topInput.dispatch('input');
+const updatedPreview = preview.textContent;
+const readFamily = M.read(store);
+sel.value = 'separate';
+sel.dispatch('change');
+const separateHidden = topRow.classList.contains('hidden');
+const readSeparate = M.read(store);
+process.stdout.write(JSON.stringify({ initialPreview, initialHidden, updatedPreview, readFamily, separateHidden, readSeparate }));
+"""
+        proc = subprocess.run([node, "-e", harness, str(js_path)], capture_output=True, text=True, check=True, encoding="utf-8")
+        res = json.loads(proc.stdout)
+        assert res["initialHidden"] is False
+        assert res["initialPreview"] == "Example: Alcidae › Atlantic Puffin"
+        assert res["updatedPreview"] == "Example: Wildlife › Birds › Alcidae › Atlantic Puffin"
+        assert res["readFamily"]["xmp_species_hierarchy"] == "family"
+        assert res["readFamily"]["xmp_species_top_level"] == "Wildlife|Birds"
+        assert res["readFamily"]["xmp_fields"]["label"] is False
+        assert res["readFamily"]["xmp_fields"]["rating"] is True
+        assert res["separateHidden"] is True
+        assert res["readSeparate"]["xmp_species_hierarchy"] == "separate"

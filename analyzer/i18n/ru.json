@@ -2609,6 +2609,20 @@
     "Missing an outing? Open its folder once and it is added.": "Пропустили выезд? Откройте его папку один раз, и она будет добавлена.",
     "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "Пока нет фото птиц за этот год. Откройте папки с фотографиями, сделанными в этом году, и Kestrel добавит их в ваш Rewind.",
     "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "Статистика фотографий появилась в этой версии, поэтому Kestrel учитывает папку, когда вы её открываете. В ваш Rewind входят все папки, которые вы открыли после обновления. Чтобы добавить сразу много папок, выберите папку, в которой они находятся.",
-    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "Ваш год с птицами готов к публикации: любимые виды, самый активный месяц и многое другое. Статистика фотографий появилась в этой версии, поэтому Kestrel знает только те папки, которые вы открыли после обновления. Перед публикацией откройте по одному разу каждую папку с фотографиями этого года или выберите папку, в которой они находятся."
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "Ваш год с птицами готов к публикации: любимые виды, самый активный месяц и многое другое. Статистика фотографий появилась в этой версии, поэтому Kestrel знает только те папки, которые вы открыли после обновления. Перед публикацией откройте по одному разу каждую папку с фотографиями этого года или выберите папку, в которой они находятся.",
+    "Default fields to write": "Поля для записи по умолчанию",
+    "Defaults for Write Photo Metadata and Cull mode. Existing files are never changed until you write metadata.": "Настройки по умолчанию для «Записать метаданные фото» и режима отбора. Существующие файлы не изменяются, пока вы не запишете метаданные.",
+    "Example: {path}": "Пример: {path}",
+    "Grouped by family": "Сгруппировано по семействам",
+    "Metadata export": "Экспорт метаданных",
+    "None (start with family)": "Нет (начинать с семейства)",
+    "Parent folder above each bird family. Leave blank to start directly with family names.": "Родительская папка над каждым семейством птиц. Оставьте пустым, чтобы начинать сразу с названий семейств.",
+    "Preselected in Write Photo Metadata and used when finishing a Cull mode pass.": "Выбираются по умолчанию в окне записи метаданных и при завершении прохода в режиме отбора.",
+    "Separate branches (default)": "Отдельные ветви (по умолчанию)",
+    "Separate branches write Kestrel|Species|… and Kestrel|Family|… in flat keywords. Grouped by family writes one tree for Lightroom Classic and keeps flat names in dc:subject.": "Отдельные ветви записывают Kestrel|Species|… и Kestrel|Family|… в плоские ключевые слова. Группировка по семействам создаёт единое дерево для Lightroom Classic и сохраняет простые названия в dc:subject.",
+    "Species keyword layout": "Структура ключевых слов видов",
+    "Species keywords grouped by family (Settings → Metadata export).": "Ключевые слова видов сгруппированы по семействам (Настройки → Экспорт метаданных).",
+    "Species keywords grouped by family under “{name}” (Settings → Metadata export).": "Ключевые слова видов сгруппированы по семействам в «{name}» (Настройки → Экспорт метаданных).",
+    "Top-level keyword": "Ключевое слово верхнего уровня"
   }
 }
