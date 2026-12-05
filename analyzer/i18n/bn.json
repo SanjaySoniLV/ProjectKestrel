@@ -2323,6 +2323,62 @@
     "{n} already there": "{n}টি আগে থেকেই আছে",
     "{n} favorite photos in “{folder}”. Matching RAW, JPEG and .xmp files go with them.": "“{folder}”-এ {n}টি পছন্দের ছবি। মিলে যাওয়া RAW, JPEG ও .xmp ফাইলও এগুলোর সঙ্গে যাবে।",
     "{n} not copied": "{n}টি কপি হয়নি",
-    "{n} saved with a new name": "{n}টি নতুন নামে সংরক্ষিত"
+    "{n} saved with a new name": "{n}টি নতুন নামে সংরক্ষিত",
+    "About {n} species in all": {
+      "one": "মোট প্রায় {n}টি প্রজাতি",
+      "other": "মোট প্রায় {n}টি প্রজাতি"
+    },
+    "Bird photos per day out": "বাইরে ঘোরার প্রতি দিনে পাখির ছবি",
+    "Build your Kestrel Rewind": "আপনার Kestrel Rewind তৈরি করুন",
+    "Busiest month": "সবচেয়ে ব্যস্ত মাস",
+    "Choose folder": "ফোল্ডার বেছে নিন",
+    "Counted {n} analyzed folders.": {
+      "one": "{n}টি বিশ্লেষিত ফোল্ডার গণনা করা হয়েছে।",
+      "other": "{n}টি বিশ্লেষিত ফোল্ডার গণনা করা হয়েছে।"
+    },
+    "Counting folders…": "ফোল্ডার গণনা করা হচ্ছে…",
+    "Days out": "বাইরে ঘোরার দিন",
+    "How I culled in {year}": "{year} সালে কীভাবে ছবি বাছাই করেছি",
+    "I went out birding on {n} days": {
+      "one": "আমি {n} দিন পাখি দেখতে বেরিয়েছি",
+      "other": "আমি {n} দিন পাখি দেখতে বেরিয়েছি"
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "one": "আমার সবচেয়ে বড় দিন: {n}টি পাখির ছবি",
+      "other": "আমার সবচেয়ে বড় দিন: {n}টি পাখির ছবি"
+    },
+    "My busiest month was {month}": "আমার সবচেয়ে ব্যস্ত মাস ছিল {month}",
+    "My longest run of days in a row": "টানা কতগুলো দিন বাইরে ছিলাম তার সবচেয়ে দীর্ঘ সময়",
+    "My top species of {year}": "{year} সালের আমার শীর্ষ প্রজাতি",
+    "My {year} in birds": "{year} সালে আমার পাখিরা",
+    "Open your Rewind": "আপনার Rewind খুলুন",
+    "Photos taken": "তোলা ছবি",
+    "Previous": "আগের",
+    "Save all": "সব সংরক্ষণ করুন",
+    "Saved {n} images.": {
+      "one": "{n}টি ছবি সংরক্ষণ করা হয়েছে।",
+      "other": "{n}টি ছবি সংরক্ষণ করা হয়েছে।"
+    },
+    "The cards show numbers and species only, never where your photos are.": "কার্ডে শুধু সংখ্যা ও প্রজাতি দেখানো হয়, আপনার ছবি কোথায় আছে তা কখনো নয়।",
+    "The images could not be saved.": "ছবিগুলো সংরক্ষণ করা যায়নি।",
+    "Your year in birds, ready to share.": "আপনার বছরের পাখি, শেয়ার করার জন্য প্রস্তুত।",
+    "{done} of {found} folders counted": "{found}টির মধ্যে {done}টি ফোল্ডার গণনা হয়েছে",
+    "{n} bird photos that month": {
+      "one": "সেই মাসে {n}টি পাখির ছবি",
+      "other": "সেই মাসে {n}টি পাখির ছবি"
+    },
+    "{n} days": {
+      "one": "{n} দিন",
+      "other": "{n} দিন"
+    },
+    "{pct}% of my photos": "আমার ছবির {pct}%",
+    "Species seen": "দেখা প্রজাতি",
+    "Add folders": "ফোল্ডার যোগ করুন",
+    "Missing an outing? Open its folder once and it is added.": "কোনো অভিযান বাদ পড়েছে? এর ফোল্ডারটি একবার খুললেই তা যোগ হয়ে যাবে।",
+    "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "এ বছরের কোনো পাখির ছবি এখনও নেই। এ বছর যে ফোল্ডারগুলোতে ছবি তুলেছেন সেগুলো খুলুন, Kestrel সেগুলো আপনার Rewind-এ যোগ করবে।",
+    "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "এই সংস্করণে ফটো পরিসংখ্যান নতুন, তাই কোনো ফোল্ডার খোলার পরেই Kestrel সেটি গণনা করে। আপডেটের পর থেকে আপনি যত ফোল্ডার খুলেছেন, সবই আপনার Rewind-এ থাকবে। একসঙ্গে অনেক যোগ করতে চাইলে, সেগুলো যে ফোল্ডারে আছে সেটি বেছে নিন।",
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "আপনার বছরের পাখি এখন শেয়ার করার জন্য প্রস্তুত: আপনার শীর্ষ প্রজাতি, সবচেয়ে ব্যস্ত মাস এবং আরও অনেক কিছু। এই সংস্করণে ফটো পরিসংখ্যান নতুন, তাই আপডেটের পর থেকে আপনি যে ফোল্ডারগুলো খুলেছেন, Kestrel শুধু সেগুলোই জানে। শেয়ার করার আগে এ বছরের ছবির প্রতিটি ফোল্ডার একবার খুলুন, অথবা সেগুলো যে ফোল্ডারে আছে সেটি বেছে নিন।"
   }
 }

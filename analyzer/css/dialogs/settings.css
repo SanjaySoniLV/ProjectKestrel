@@ -480,3 +480,41 @@ dialog.kdlg.settings-dlg[open] {
 .stats-folder-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); color: var(--text); }
 .stats-folder--removed .stats-folder-name { color: var(--subtle); text-decoration: line-through; }
 .stats-section > .stats-subtitle { margin-top: 0; }
+
+/* ── Kestrel Rewind (js/rewind.js) ─────────────────────────────── */
+.rewind-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+.rewind-entry-text { display: flex; flex-direction: column; gap: 4px; }
+.rewind-entry-btns { display: flex; gap: var(--space-2); }
+.rewind-status:empty { display: none; }
+.rewind-entry .rewind-status { flex-basis: 100%; }
+.rewind-dlg[open] { display: flex; flex-direction: column; }
+.rewind-head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5) 0; }
+.rewind-head h3 { margin: 0; font-size: 17px; }
+.rewind-x { margin-left: auto; }
+.rewind-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: var(--space-5);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+.rewind-card { height: 100%; max-height: 100%; max-width: 60%; aspect-ratio: 1080 / 1350; border-radius: var(--radius-md); }
+.rewind-side { display: flex; flex-direction: column; gap: var(--space-3); width: 260px; }
+.rewind-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.rewind-count { color: var(--muted); font-size: var(--fs-sm); }
+.rewind-prompt-body { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); }
+.rewind-prompt-body h3 { margin: 0; font-size: 17px; }
+.rewind-prompt-body p { margin: 0; color: var(--muted); line-height: 1.6; }
+.rewind-prompt-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }

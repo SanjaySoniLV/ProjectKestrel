@@ -2549,6 +2549,66 @@
     "{n} already there": "{n} уже там",
     "{n} favorite photos in “{folder}”. Matching RAW, JPEG and .xmp files go with them.": "{n} избранных фото в «{folder}». Вместе с ними идут подходящие файлы RAW, JPEG и .xmp.",
     "{n} not copied": "{n} не скопировано",
-    "{n} saved with a new name": "{n} сохранено с новым именем"
+    "{n} saved with a new name": "{n} сохранено с новым именем",
+    "About {n} species in all": {
+      "one": "Около {n} вида всего",
+      "few": "Около {n} вида всего",
+      "many": "Около {n} видов всего",
+      "other": "Около {n} видов всего"
+    },
+    "Bird photos per day out": "Фото птиц за один выезд",
+    "Build your Kestrel Rewind": "Создайте свой Kestrel Rewind",
+    "Busiest month": "Самый активный месяц",
+    "Choose folder": "Выбрать папку",
+    "Counted {n} analyzed folders.": {
+      "one": "Учтена {n} проанализированная папка.",
+      "few": "Учтены {n} проанализированные папки.",
+      "many": "Учтено {n} проанализированных папок.",
+      "other": "Учтено {n} проанализированных папок."
+    },
+    "Counting folders…": "Подсчёт папок…",
+    "Days out": "Дни выездов",
+    "How I culled in {year}": "Как я отбирал фото в {year} году",
+    "I went out birding on {n} days": {
+      "one": "Я ходил за птицами в течение {n} дня.",
+      "few": "Я ходил за птицами в течение {n} дня.",
+      "many": "Я ходил за птицами в течение {n} дней.",
+      "other": "Я ходил за птицами в течение {n} дней."
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": "Мой лучший день: {n} фото птиц",
+    "My busiest month was {month}": "Самым активным месяцем был {month}",
+    "My longest run of days in a row": "Моя самая долгая серия дней подряд",
+    "My top species of {year}": "Мои главные виды в {year} году",
+    "My {year} in birds": "Мой {year} в птицах",
+    "Open your Rewind": "Открыть ваш Rewind",
+    "Photos taken": "Снято фото",
+    "Previous": "Назад",
+    "Save all": "Сохранить все",
+    "Saved {n} images.": {
+      "one": "Сохранено {n} изображение.",
+      "few": "Сохранено {n} изображения.",
+      "many": "Сохранено {n} изображений.",
+      "other": "Сохранено {n} изображений."
+    },
+    "The cards show numbers and species only, never where your photos are.": "На карточках только цифры и виды, но никогда не место, где лежат ваши фото.",
+    "The images could not be saved.": "Не удалось сохранить изображения.",
+    "Your year in birds, ready to share.": "Ваш год в птицах, готов к публикации.",
+    "{done} of {found} folders counted": "Посчитано папок: {done} из {found}",
+    "{n} bird photos that month": "{n} фото птиц за этот месяц",
+    "{n} days": {
+      "one": "{n} день",
+      "few": "{n} дня",
+      "many": "{n} дней",
+      "other": "{n} дней"
+    },
+    "{pct}% of my photos": "{pct}% моих фото",
+    "Species seen": "Увиденные виды",
+    "Add folders": "Добавить папки",
+    "Missing an outing? Open its folder once and it is added.": "Пропустили выезд? Откройте его папку один раз, и она будет добавлена.",
+    "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "Пока нет фото птиц за этот год. Откройте папки с фотографиями, сделанными в этом году, и Kestrel добавит их в ваш Rewind.",
+    "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "Статистика фотографий появилась в этой версии, поэтому Kestrel учитывает папку, когда вы её открываете. В ваш Rewind входят все папки, которые вы открыли после обновления. Чтобы добавить сразу много папок, выберите папку, в которой они находятся.",
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "Ваш год с птицами готов к публикации: любимые виды, самый активный месяц и многое другое. Статистика фотографий появилась в этой версии, поэтому Kestrel знает только те папки, которые вы открыли после обновления. Перед публикацией откройте по одному разу каждую папку с фотографиями этого года или выберите папку, в которой они находятся."
   }
 }

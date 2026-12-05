@@ -14,7 +14,8 @@ Entries stay after a folder is deleted or its drive is unplugged, because the
 stats describe every photo the user has taken, not what is on disk today. The
 user can remove a folder from the stats; it then stays out until added back.
 
-The newest good crop of each species is kept as a small JPEG under
+The best crop of each species (a favorite, else an accepted photo, else the
+highest quality) is kept as a small JPEG under
 ``<app data>/stats/crops/``. Crops and paths stay on this computer; only the
 numbers and species names are meant to ever leave it.
 
@@ -37,10 +38,14 @@ from kestrel_analyzer.atomic_io import write_bytes_atomic, write_json_atomic
 from settings_utils import _get_user_data_dir, info, warn
 
 #: Bump when an entry's meaning or shape changes; older entries are backfilled.
-STATS_VERSION = 2
+STATS_VERSION = 3
 #: The scene grid's default species-confidence threshold, so stats match what
 #: the user sees with default settings.
 SPECIES_CONFIDENCE = 0.75
+#: An unconfirmed scene counts at most this many species; past the first, each
+#: must be seen in at least half the scene's photos and this many photos.
+SCENE_MAX_SPECIES = 3
+SCENE_EXTRA_MIN_PHOTOS = 2
 #: A crop is kept as a species thumbnail only when the ID and the photo are good.
 CROP_MIN_CONFIDENCE = 0.85
 CROP_MIN_QUALITY = 0.45
@@ -142,42 +147,97 @@ def _confident(row: dict) -> str:
     return name if _is_species(name) and _num(row.get('species_confidence')) >= SPECIES_CONFIDENCE else ''
 
 
+def _crops(row: dict) -> list[dict]:
+    try:
+        crops = json.loads(row.get('crops_json') or '[]')
+    except ValueError:
+        return []
+    return [c for c in crops if isinstance(c, dict)] if isinstance(crops, list) else []
+
+
+def _confident_species(row: dict) -> set[str]:
+    """Every species confidently identified in one photo: each bird crop counts,
+    so a heron behind a sparrow adds the heron. Rows without crop records fall
+    back to the photo's main ID."""
+    names = set()
+    row_is_bird = _is_bird_row(row)
+    for c in _crops(row):
+        subject = str(c.get('subject') or '')
+        if subject not in ('bird', '') or (not subject and not row_is_bird):
+            continue
+        name = str(c.get('species') or '').strip()
+        if _is_species(name) and _num(c.get('species_confidence')) >= SPECIES_CONFIDENCE:
+            names.add(name)
+    own = _confident(row)
+    if own:
+        names.add(own)
+    return names
+
+
 def _scene_species(rows: list[dict], scene: dict | None) -> set[str]:
-    """Species of one scene: the user's finalized tags, else confident IDs."""
+    """Species of one scene: the user's finalized tags, else the species seen in
+    the most photos, plus up to two more that appear in at least half of them.
+
+    A long burst nearly always has a stray confident misidentification in a
+    frame or two; counting it would invent species. A second bird that stays in
+    the frame through the burst is real and counts. Mixed flocks undercount a
+    little, which is the safer error for a species total."""
     tags = (scene or {}).get('user_tags') or {}
     if tags.get('finalized') and isinstance(tags.get('species'), list):
         named = {s for s in tags['species'] if isinstance(s, str) and _is_species(s)}
         if named:
             return named
-    return {n for n in (_confident(r) for r in rows) if n}
+    votes: Counter = Counter()
+    main: Counter = Counter()   # each photo's own ID breaks ties, as the scene list shows it
+    for r in rows:
+        votes.update(_confident_species(r))
+        main[_confident(r)] += 1
+    if not votes:
+        return set()
+    ranked = sorted(votes.items(), key=lambda kv: (-kv[1], -main[kv[0]], kv[0]))
+    need = max(SCENE_EXTRA_MIN_PHOTOS, -(-len(rows) // 2))
+    return {ranked[0][0]} | {n for n, c in ranked[1:SCENE_MAX_SPECIES] if c >= need}
 
 
-def _photo_species(row: dict, scene_names: set[str]) -> str:
-    """Species one photo counts toward: the scene's only species, else its own ID."""
+def _photo_species(row: dict, scene_names: set[str]) -> set[str]:
+    """Species one photo counts toward: the scene's only species, else its own IDs."""
     if len(scene_names) == 1:
-        return next(iter(scene_names))
-    own = _confident(row)
-    return own if own in scene_names or not scene_names else ''
+        return set(scene_names)
+    own = _confident_species(row)
+    return own & scene_names if scene_names else own
 
 
 def _crop_candidate(rows: list[dict], name: str) -> dict | None:
     good = [r for r in rows if (r.get('species') or '') == name
             and _num(r.get('species_confidence')) >= CROP_MIN_CONFIDENCE
-            and _num(r.get('quality'), -1.0) >= CROP_MIN_QUALITY]
+            and _num(r.get('quality'), -1.0) >= CROP_MIN_QUALITY
+            and (r.get('culled') or '').strip() != 'reject']
     if not good:
         return None
-    best = max(good, key=lambda r: _num(r.get('quality'), -1.0))
-    return {'crop': (best.get('crop_path') or '').strip(), 'quality': round(_num(best.get('quality')), 3)}
+    best = max(good, key=lambda r: (_pick(r), _num(r.get('quality'), -1.0)))
+    return {'crop': (best.get('crop_path') or '').strip(), 'quality': round(_num(best.get('quality')), 3),
+            'pick': _pick(best)}
 
 
-def _month_add(months: dict, row: dict, species: str) -> None:
+def _pick(row: dict) -> int:
+    """2 for a favorite, 1 for an accepted photo, else 0: the user's own choice
+    of photo beats the quality score when choosing a species thumbnail."""
+    if (row.get('favorite') or '').strip() not in ('', '0', 'false'):
+        return 2
+    return 1 if (row.get('culled') or '').strip() == 'accept' else 0
+
+
+def _crop_rank(c: dict) -> tuple:
+    return (int(c.get('pick') or 0), _num(c.get('quality'), -1.0))
+
+
+def _month_add(months: dict, row: dict, species: set[str]) -> None:
     month = (row.get('capture_time') or '')[:7]
     if not re.fullmatch(r'\d{4}-\d{2}', month):
         return
     m = months.setdefault(month, {'bird_photos': 0, 'species': Counter()})
     m['bird_photos'] += 1
-    if species:
-        m['species'][species] += 1
+    m['species'].update(species)
 
 
 def _tally_scenes(birds: list[dict], scenes_meta: dict) -> dict:
@@ -185,20 +245,79 @@ def _tally_scenes(birds: list[dict], scenes_meta: dict) -> dict:
     for r in birds:
         by_scene.setdefault(str(r.get('scene_count') or '0'), []).append(r)
     out = {'scenes': len(by_scene), 'species_scenes': Counter(), 'species_photos': Counter(),
-           'months': {}, 'crops': {}}
+           'months': {}, 'crops': {}, 'row_species': {}, 'year_scenes': {}}
     for sid, rows in by_scene.items():
         names = _scene_species(rows, scenes_meta.get(sid))
         taken = max((r.get('capture_time') or '' for r in rows), default='')
         for name in names:
             out['species_scenes'][name] += 1
             cand = _crop_candidate(rows, name)
-            if cand and (name not in out['crops'] or taken >= out['crops'][name]['taken']):
+            if cand and (name not in out['crops'] or _crop_rank(cand) > _crop_rank(out['crops'][name])):
                 out['crops'][name] = {'taken': taken, **cand}
+        scene_year = _year(min((r.get('capture_time') or '' for r in rows), default=''))
+        if scene_year:
+            out['year_scenes'].setdefault(scene_year, Counter()).update(names)
         for r in rows:
             sp = _photo_species(r, names)
-            if sp:
-                out['species_photos'][sp] += 1
+            out['species_photos'].update(sp)
+            out['row_species'][id(r)] = sp
             _month_add(out['months'], r, sp)
+    return out
+
+
+def _year(taken: str) -> str:
+    return taken[:4] if re.match(r'\d{4}-\d{2}-\d{2}', taken or '') else ''
+
+
+def _years(rows: list[dict], t: dict) -> dict:
+    """Per calendar year, for Kestrel Rewind: what was taken, every species and
+    photos per day. Photos without a capture time are left out."""
+    years: dict = {}
+    for r in rows:
+        taken = r.get('capture_time') or ''
+        y = _year(taken)
+        if not y:
+            continue
+        e = years.setdefault(y, {'photos': 0, 'bird_photos': 0, 'birds_detected': 0, 'favorites': 0,
+                                 'accepted': 0, 'rejected': 0, 'species_photos': Counter(), 'days': Counter()})
+        e['photos'] += 1
+        culled = (r.get('culled') or '').strip()
+        if culled in ('accept', 'reject'):
+            e['accepted' if culled == 'accept' else 'rejected'] += 1
+        if (r.get('favorite') or '').strip() not in ('', '0', 'false'):
+            e['favorites'] += 1
+        if _is_bird_row(r):
+            e['bird_photos'] += 1
+            e['birds_detected'] += _subject_counts(r)[0]
+            e['days'][taken[:10]] += 1
+            e['species_photos'].update(t['row_species'].get(id(r)) or ())
+    for y, e in years.items():
+        e['species_photos'] = dict(e['species_photos'].most_common(MAX_SPECIES_PER_FOLDER))
+        e['species_scenes'] = dict(t['year_scenes'].get(y, Counter()).most_common(MAX_SPECIES_PER_FOLDER))
+        e['days'] = dict(sorted(e['days'].items()))
+    return dict(sorted(years.items()))
+
+
+def _families(rows: list[dict], species: set[str]) -> dict[str, str]:
+    """{species: family} for the species this folder counts, from the
+    detector's family labels. Family totals are worked out from species totals
+    (``family_totals``), so they follow the same counting rules."""
+    out: dict[str, str] = {}
+    for r in rows:
+        for c in [r] + _crops(r):
+            name = str(c.get('species') or '').strip()
+            fam = str(c.get('family') or '').strip()
+            if name in species and name not in out and fam and fam.lower() not in ('unknown', 'none'):
+                out[name] = fam
+    return out
+
+
+def family_totals(species_counts: Counter, families: dict[str, str]) -> Counter:
+    """Add species counts up by family. Species with no known family are left out."""
+    out: Counter = Counter()
+    for name, n in species_counts.items():
+        if families.get(name):
+            out[families[name]] += n
     return out
 
 
@@ -225,6 +344,7 @@ def summarize_rows(rows: list[dict], scenedata: dict) -> dict:
         'timed_photos': len(timed),
         'species_scenes': {k: v for k, v in t['species_scenes'].items() if k in keep},
         'species_photos': {k: v for k, v in t['species_photos'].items() if k in keep},
+        'families': _families(rows, keep),
         'first_taken': bird_times[0] if bird_times else '',
         'last_taken': bird_times[-1] if bird_times else '',
         'favorites': sum(1 for r in rows if (r.get('favorite') or '').strip() not in ('', '0', 'false')),
@@ -233,6 +353,7 @@ def summarize_rows(rows: list[dict], scenedata: dict) -> dict:
         'rated': sum(1 for v in ratings.values() if _num(v) > 0),
         'months': {m: {'bird_photos': v['bird_photos'], 'species': dict(v['species'].most_common(MONTH_TOP_SPECIES))}
                    for m, v in sorted(t['months'].items())},
+        'years': _years(rows, t),
         '_crops': t['crops'],
     }
 
@@ -328,10 +449,11 @@ def _make_thumbnail(src: str) -> bytes | None:
 
 
 def _update_crops(store: dict, kestrel_dir: str, candidates: dict) -> None:
-    """Keep the newest good crop of each species as a small JPEG in app data."""
+    """Keep the best crop of each species as a small JPEG in app data: a
+    favorite, else an accepted photo, else the highest quality score."""
     for name, cand in candidates.items():
         have = store['crops'].get(name)
-        if isinstance(have, dict) and have.get('taken', '') > cand['taken']:
+        if isinstance(have, dict) and _crop_rank(have) >= _crop_rank(cand):
             continue
         src = _resolve_crop(kestrel_dir, cand['crop'])
         data = _make_thumbnail(src) if src else None
@@ -339,7 +461,8 @@ def _update_crops(store: dict, kestrel_dir: str, candidates: dict) -> None:
             continue
         fname = species_slug(name) + '.jpg'
         write_bytes_atomic(os.path.join(_crops_dir(), fname), data)
-        store['crops'][name] = {'taken': cand['taken'], 'file': fname, 'quality': cand['quality']}
+        store['crops'][name] = {'taken': cand['taken'], 'file': fname, 'quality': cand['quality'],
+                                'pick': cand.get('pick', 0)}
 
 
 def collect_folder(root: str, kestrel_dir: str) -> dict | None:
@@ -512,8 +635,10 @@ def aggregate(store: dict) -> dict:
     totals = {k: int(sum(_num(e.get(k)) for e in entries)) for k in _SUMMED}
     by_scene: Counter = Counter()
     by_photo: Counter = Counter()
+    families: dict[str, str] = {}
     months: dict = {}
     for e in entries:
+        families.update(e.get('families') or {})
         by_scene.update({k: int(_num(v)) for k, v in (e.get('species_scenes') or {}).items()})
         by_photo.update({k: int(_num(v)) for k, v in (e.get('species_photos') or {}).items()})
         for m, v in (e.get('months') or {}).items():
@@ -528,10 +653,21 @@ def aggregate(store: dict) -> dict:
         'species_count': len(set(by_scene) | set(by_photo)),
         'top_by_scenes': [{'name': n, 'count': c} for n, c in by_scene.most_common(TOP_SPECIES)],
         'top_by_photos': [{'name': n, 'count': c} for n, c in by_photo.most_common(TOP_SPECIES)],
+        **family_fields(by_scene, by_photo, families),
         'first_taken': min(firsts) if firsts else '',
         'last_taken': max(lasts) if lasts else '',
         'months': dict(sorted(months.items())),
         'editor_opens': int(_num(store.get('counters', {}).get('editor_opens'))),
+    }
+
+
+def family_fields(by_scene: Counter, by_photo: Counter, families: dict[str, str]) -> dict:
+    fam_scenes = family_totals(by_scene, families)
+    fam_photos = family_totals(by_photo, families)
+    return {
+        'family_count': len(set(fam_scenes) | set(fam_photos)),
+        'top_families_by_scenes': [{'name': n, 'count': c} for n, c in fam_scenes.most_common(TOP_SPECIES)],
+        'top_families_by_photos': [{'name': n, 'count': c} for n, c in fam_photos.most_common(TOP_SPECIES)],
     }
 
 

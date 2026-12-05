@@ -2323,6 +2323,62 @@
     "{n} already there": "{n} ஏற்கனவே அங்கே உள்ளது",
     "{n} favorite photos in “{folder}”. Matching RAW, JPEG and .xmp files go with them.": "“{folder}” இல் {n} பிடித்த படங்கள். பொருந்தும் RAW, JPEG மற்றும் .xmp கோப்புகள் அவற்றுடன் செல்லும்.",
     "{n} not copied": "{n} நகலெடுக்கப்படவில்லை",
-    "{n} saved with a new name": "{n} புதிய பெயருடன் சேமிக்கப்பட்டது"
+    "{n} saved with a new name": "{n} புதிய பெயருடன் சேமிக்கப்பட்டது",
+    "About {n} species in all": {
+      "one": "மொத்தம் சுமார் {n} இனம்",
+      "other": "மொத்தம் சுமார் {n} இனங்கள்"
+    },
+    "Bird photos per day out": "வெளியில் செல்லும் ஒரு நாளுக்கான பறவைப் படங்கள்",
+    "Build your Kestrel Rewind": "உங்கள் Kestrel Rewind-ஐ உருவாக்குங்கள்",
+    "Busiest month": "மிகவும் பரபரப்பான மாதம்",
+    "Choose folder": "கோப்புறையைத் தேர்ந்தெடுக்கவும்",
+    "Counted {n} analyzed folders.": {
+      "one": "பகுப்பாய்வு செய்யப்பட்ட {n} கோப்புறை எண்ணப்பட்டது.",
+      "other": "பகுப்பாய்வு செய்யப்பட்ட {n} கோப்புறைகள் எண்ணப்பட்டன."
+    },
+    "Counting folders…": "கோப்புறைகளை எண்ணுகிறது…",
+    "Days out": "வெளியே சென்ற நாட்கள்",
+    "How I culled in {year}": "{year}-இல் நான் படங்களைத் தேர்வு செய்த விதம்",
+    "I went out birding on {n} days": {
+      "one": "பறவைகளைப் பார்க்க {n} நாள் வெளியே சென்றேன்.",
+      "other": "பறவைகளைப் பார்க்க {n} நாட்கள் வெளியே சென்றேன்."
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "one": "என் மிகப்பெரிய நாள்: {n} பறவைப் படம்",
+      "other": "என் மிகப்பெரிய நாள்: {n} பறவைப் படங்கள்"
+    },
+    "My busiest month was {month}": "என் மிகவும் பரபரப்பான மாதம் {month}",
+    "My longest run of days in a row": "தொடர்ச்சியாக நான் வெளியே சென்ற நீண்ட நாட்கள்",
+    "My top species of {year}": "{year}-இல் நான் அதிகம் கண்ட இனங்கள்",
+    "My {year} in birds": "{year}-இல் என் பறவைகள்",
+    "Open your Rewind": "உங்கள் Rewind-ஐத் திறக்கவும்",
+    "Photos taken": "எடுக்கப்பட்ட படங்கள்",
+    "Previous": "முந்தையது",
+    "Save all": "அனைத்தையும் சேமி",
+    "Saved {n} images.": {
+      "one": "{n} படம் சேமிக்கப்பட்டது.",
+      "other": "{n} படங்கள் சேமிக்கப்பட்டன."
+    },
+    "The cards show numbers and species only, never where your photos are.": "அட்டைகளில் எண்களும் இனங்களும் மட்டுமே காட்டப்படும், உங்கள் படங்கள் எங்கே உள்ளன என்பது ஒருபோதும் காட்டப்படாது.",
+    "The images could not be saved.": "படங்களைச் சேமிக்க முடியவில்லை.",
+    "Your year in birds, ready to share.": "உங்கள் ஆண்டின் பறவைகள், பகிரத் தயார்.",
+    "{done} of {found} folders counted": "{found} கோப்புறைகளில் {done} எண்ணப்பட்டது",
+    "{n} bird photos that month": {
+      "one": "அந்த மாதத்தில் {n} பறவைப் படம்",
+      "other": "அந்த மாதத்தில் {n} பறவைப் படங்கள்"
+    },
+    "{n} days": {
+      "one": "{n} நாள்",
+      "other": "{n} நாட்கள்"
+    },
+    "{pct}% of my photos": "என் படங்களில் {pct}%",
+    "Species seen": "கண்ட இனங்கள்",
+    "Add folders": "கோப்புறைகளைச் சேர்",
+    "Missing an outing? Open its folder once and it is added.": "ஒரு பயணம் விட்டுப்போனதா? அதன் கோப்புறையை ஒருமுறை திறந்தால் அது சேர்க்கப்படும்.",
+    "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "இந்த ஆண்டின் பறவைப் படங்கள் இன்னும் இல்லை. இந்த ஆண்டு எடுத்த படங்கள் உள்ள கோப்புறைகளைத் திறந்தால், Kestrel அவற்றை உங்கள் Rewind-இல் சேர்க்கும்.",
+    "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "புகைப்படப் புள்ளிவிவரங்கள் இந்தப் பதிப்பில் புதியவை, எனவே நீங்கள் ஒரு கோப்புறையைத் திறந்ததும் Kestrel அதை எண்ணும். புதுப்பித்த பிறகு நீங்கள் திறந்த ஒவ்வொரு கோப்புறையும் உங்கள் Rewind-இல் இருக்கும். ஒரே நேரத்தில் பலவற்றைச் சேர்க்க, அவை உள்ள ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும்.",
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "உங்கள் ஆண்டின் பறவைகள் பகிரத் தயாராக உள்ளன: உங்கள் முதன்மை இனங்கள், அதிகம் பரபரப்பான மாதம் மற்றும் பலவும். புகைப்படப் புள்ளிவிவரங்கள் இந்தப் பதிப்பில் புதியவை என்பதால், புதுப்பித்த பிறகு நீங்கள் திறந்த கோப்புறைகளை மட்டுமே Kestrel அறியும். பகிர்வதற்கு முன், இந்த ஆண்டின் படங்கள் உள்ள ஒவ்வொரு கோப்புறையையும் ஒருமுறை திறக்கவும், அல்லது அவற்றை வைத்திருக்கும் ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும்."
   }
 }

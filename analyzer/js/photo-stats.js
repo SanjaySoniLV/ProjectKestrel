@@ -354,6 +354,7 @@
       hero.append(h('span', 'stats-hero-sub', T('{hours} hours of analysis on your computer', { hours: T.number(Number(s.compute_hours)) })));
     }
     pane.append(hero);
+    if (window.KestrelRewind && s.bird_photos > 0) pane.append(window.KestrelRewind.entry());
     // Species lead: they say more about the photographer than the counts below.
     if ((s.top_by_photos || []).length) {
       const sec = h('section', 'stats-section');
@@ -515,20 +516,32 @@
    *  its name and photo count underneath, so the birds get most of the card.
    *  Long names wrap onto a second line rather than shrinking. */
   function _drawTop(ctx, c, font, s, crops) {
+    _speciesGrid(ctx, c, font, TEXT.cardTopTitle, '', s.top_by_photos || [], crops);
+  }
+
+  /** Up to five species: three on the first row, two centred below. A subtitle
+   *  under the title makes the photos a little shorter so the grid still fits. */
+  function _speciesGrid(ctx, c, font, title, subtitle, list, crops) {
     const pad = 72, gap = 28;
     ctx.fillStyle = c('--text');
-    _fitText(ctx, TEXT.cardTopTitle, pad, pad + 56, CARD_W - 2 * pad, 56, 700, font);
+    _fitText(ctx, title, pad, pad + 56, CARD_W - 2 * pad, 56, 700, font);
+    let top0 = pad + 110;
+    if (subtitle) {
+      ctx.fillStyle = c('--muted');
+      _fitText(ctx, subtitle, pad, pad + 108, CARD_W - 2 * pad, 34, 500, font);
+      top0 += 40;
+    }
     const w = (CARD_W - 2 * pad - 2 * gap) / 3;
-    const imgH = Math.round(w * 1.2);
+    const imgH = Math.round(w * (subtitle ? 1.08 : 1.2));
     const cellH = imgH + 150;
-    const top = (s.top_by_photos || []).slice(0, 5);
+    const top = list.slice(0, 5);
     top.forEach((sp, i) => {
       const row = i < 3 ? 0 : 1;
       const inRow = row === 0 ? Math.min(3, top.length) : top.length - 3;
       const col = row === 0 ? i : i - 3;
       const left = (CARD_W - (inRow * w + (inRow - 1) * gap)) / 2;
       const x = left + col * (w + gap);
-      const y = pad + 110 + row * (cellH + 24);
+      const y = top0 + row * (cellH + 24);
       if (crops[i]) _cover(ctx, crops[i], x, y, w, imgH, 24);
       else {
         ctx.fillStyle = c('--card');
@@ -549,8 +562,8 @@
     });
   }
 
-  /** Draw a share card on `canvas` (1080 × 1350, the portrait size social apps use). */
-  async function drawCard(canvas, s, kind) {
+  /** A blank card on `canvas`: the context, a CSS-colour reader and the UI font. */
+  function _begin(canvas) {
     const css = getComputedStyle(document.documentElement);
     const c = (name) => css.getPropertyValue(name).trim();
     const font = getComputedStyle(document.body).fontFamily || 'sans-serif';
@@ -560,17 +573,23 @@
     ctx.fillStyle = c('--bg');
     ctx.fillRect(0, 0, CARD_W, CARD_H);
     ctx.textBaseline = 'alphabetic';
+    return { ctx, c, font };
+  }
+
+  /** Draw a share card on `canvas` (1080 × 1350, the portrait size social apps use). */
+  async function drawCard(canvas, s, kind) {
+    const { ctx, c, font } = _begin(canvas);
     const crops = await Promise.all((s.top_by_photos || []).slice(0, 5).map(sp => _img(sp.crop)));
     const logo = await _img('logo.png');
     if (kind === 'top') _drawTop(ctx, c, font, s, crops); else _drawOverview(ctx, c, font, s, crops);
     _footer(ctx, c, font, logo);
   }
 
-  async function saveCard(canvas) {
+  async function saveCard(canvas, name) {
     const api = window.pywebview && window.pywebview.api;
     if (!api || !api.save_stats_card) return;
     try {
-      const res = await api.save_stats_card(canvas.toDataURL('image/png'));
+      const res = await api.save_stats_card(canvas.toDataURL('image/png'), name || null);
       if (res && res.success) showToast(T('Saved {name}.', { name: res.name }));
       else if (!(res && res.cancelled)) showToast(TEXT.saveFailed);
     } catch (e) {
@@ -579,5 +598,9 @@
     }
   }
 
-  window.KestrelStats = { load, open, culling, found, habits, overviewTiles, drawCard, milestoneCull, milestoneBlock, openAtShare, syncStatus, current: () => cached };
+  window.KestrelStats = { load, open, culling, found, habits, overviewTiles, drawCard, milestoneCull, milestoneBlock, openAtShare, syncStatus, current: () => cached,
+    // Drawing helpers shared with the Kestrel Rewind cards (js/rewind.js).
+    card: { W: CARD_W, H: CARD_H, begin: _begin, img: _img, cover: _cover, fit: _fit, fitText: _fitText,
+      footer: _footer, speciesGrid: _speciesGrid, save: saveCard },
+  };
 })();

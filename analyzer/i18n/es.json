@@ -2431,6 +2431,69 @@
     "{n} already there": "{n} ya estaban",
     "{n} favorite photos in “{folder}”. Matching RAW, JPEG and .xmp files go with them.": "{n} fotos favoritas en “{folder}”. Los archivos RAW, JPEG y .xmp correspondientes se incluyen con ellas.",
     "{n} not copied": "{n} no copiadas",
-    "{n} saved with a new name": "{n} guardadas con un nombre nuevo"
+    "{n} saved with a new name": "{n} guardadas con un nombre nuevo",
+    "About {n} species in all": {
+      "one": "Alrededor de {n} especie en total",
+      "many": "Alrededor de {n} especies en total",
+      "other": "Alrededor de {n} especies en total"
+    },
+    "Bird photos per day out": "Fotos de aves por salida",
+    "Build your Kestrel Rewind": "Crea tu Kestrel Rewind",
+    "Busiest month": "Mes más activo",
+    "Choose folder": "Elegir carpeta",
+    "Counted {n} analyzed folders.": {
+      "one": "Se contó {n} carpeta analizada.",
+      "many": "Se contaron {n} carpetas analizadas.",
+      "other": "Se contaron {n} carpetas analizadas."
+    },
+    "Counting folders…": "Contando carpetas…",
+    "Days out": "Días de salida",
+    "How I culled in {year}": "Cómo seleccioné mis fotos en {year}",
+    "I went out birding on {n} days": {
+      "one": "Salí a observar aves {n} día.",
+      "many": "Salí a observar aves {n} días.",
+      "other": "Salí a observar aves {n} días."
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "one": "Mi mejor día: {n} foto de aves",
+      "many": "Mi mejor día: {n} fotos de aves",
+      "other": "Mi mejor día: {n} fotos de aves"
+    },
+    "My busiest month was {month}": "Mi mes más activo fue {month}",
+    "My longest run of days in a row": "Mi racha más larga de días seguidos",
+    "My top species of {year}": "Mis especies favoritas de {year}",
+    "My {year} in birds": "Mi {year} en aves",
+    "Open your Rewind": "Abre tu Rewind",
+    "Photos taken": "Fotos tomadas",
+    "Previous": "Anterior",
+    "Save all": "Guardar todo",
+    "Saved {n} images.": {
+      "one": "Se guardó {n} imagen.",
+      "many": "Se guardaron {n} imágenes.",
+      "other": "Se guardaron {n} imágenes."
+    },
+    "The cards show numbers and species only, never where your photos are.": "Las tarjetas solo muestran números y especies, nunca dónde están tus fotos.",
+    "The images could not be saved.": "No se pudieron guardar las imágenes.",
+    "Your year in birds, ready to share.": "Tu año en aves, listo para compartir.",
+    "{done} of {found} folders counted": "{done} de {found} carpetas contadas",
+    "{n} bird photos that month": {
+      "one": "{n} foto de aves ese mes",
+      "many": "{n} fotos de aves ese mes",
+      "other": "{n} fotos de aves ese mes"
+    },
+    "{n} days": {
+      "one": "{n} día",
+      "many": "{n} días",
+      "other": "{n} días"
+    },
+    "{pct}% of my photos": "{pct} % de mis fotos",
+    "Species seen": "Especies vistas",
+    "Add folders": "Añadir carpetas",
+    "Missing an outing? Open its folder once and it is added.": "¿Te falta una salida? Abre su carpeta una vez y se añadirá.",
+    "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "Todavía no hay fotos de aves de este año. Abre las carpetas con las fotos que tomaste este año y Kestrel las añadirá a tu Rewind.",
+    "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "Las estadísticas de fotos son nuevas en esta versión, así que Kestrel cuenta una carpeta cuando la abres. Tu Rewind incluye todas las carpetas que has abierto desde la actualización. Para añadir muchas a la vez, elige una carpeta que las contenga.",
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "Tu año en aves está listo para compartir: tus especies principales, tu mes más activo y más. Las estadísticas de fotos son nuevas en esta versión, así que Kestrel solo conoce las carpetas que has abierto desde la actualización. Antes de compartir, abre una vez cada carpeta con las fotos de este año o elige una carpeta que las contenga."
   }
 }

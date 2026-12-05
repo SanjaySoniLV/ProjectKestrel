@@ -96,6 +96,35 @@ def test_low_quality_crops_are_not_kept_as_thumbnails():
     assert photo_stats.summarize_rows(rows, {})['_crops'] == {}
 
 
+def test_species_thumbnail_prefers_favorites_then_accepts_then_quality():
+    def crop(rows):
+        return photo_stats.summarize_rows(rows, {})['_crops']['Song Sparrow']['crop']
+    t = '2025-05-01T07:00:00'
+    sharp = _row('sharp.CR3', 'Song Sparrow', 0.95, 1, t, quality=0.9)
+    kept = _row('kept.CR3', 'Song Sparrow', 0.95, 2, t, quality=0.6, culled='accept')
+    fav = _row('fav.CR3', 'Song Sparrow', 0.95, 3, t, quality=0.5, fav='1')
+    rejected = _row('rej.CR3', 'Song Sparrow', 0.95, 4, t, quality=0.99, culled='reject')
+    assert 'sharp' in crop([sharp, _row('soft.CR3', 'Song Sparrow', 0.95, 1, t, quality=0.5)])
+    assert 'kept' in crop([sharp, kept, rejected])
+    assert 'fav' in crop([sharp, kept, fav, rejected])
+
+
+def test_families_add_up_from_species(tmp_path):
+    t = '2025-05-01T07:00:00'
+    rows = [_row('a.CR3', 'Song Sparrow', 0.9, 1, t), _row('b.CR3', 'Chipping Sparrow', 0.9, 2, t),
+            _row('c.CR3', 'Mallard', 0.9, 3, t, family='Ducks'), _row('d.CR3', 'Mallard', 0.9, 4, t, family='Ducks'),
+            _row('e.CR3', 'Mallard', 0.9, 5, t, family='Ducks')]
+    s = photo_stats.summarize_rows(rows, {})
+    assert s['families'] == {'Song Sparrow': 'Sparrows', 'Chipping Sparrow': 'Sparrows', 'Mallard': 'Ducks'}
+    photo_stats.collect_folder(*_folder(tmp_path / 'a', rows, crops=False))
+    total = photo_stats.aggregate(photo_stats.load_store())
+    assert total['family_count'] == 2
+    assert total['top_families_by_photos'] == [{'name': 'Ducks', 'count': 3}, {'name': 'Sparrows', 'count': 2}]
+    import rewind
+    r = rewind.summary(photo_stats.load_store(), '2025')
+    assert r['family_count'] == 2 and r['top_families_by_scenes'][0] == {'name': 'Ducks', 'count': 3}
+
+
 def test_collect_then_backfill_flag_and_totals(tmp_path):
     root, k = _folder(tmp_path / 'outing', ROWS)
     assert photo_stats.needs_refresh(root, k)
@@ -392,3 +421,128 @@ def test_refresh_leaves_folders_being_written_and_removed_or_offline_ones(tmp_pa
     shutil.rmtree(gone[0])
     assert [r for r, _ in photo_stats.stale_folders(photo_stats.load_store())] == [os.path.realpath(busy[0])]
     assert _refresh(skip=lambda root: True) == 0
+
+
+# ── Several birds in one photo, per-year data and Kestrel Rewind ─────────────
+
+def _crop(species, conf, subject='bird'):
+    return {'species': species, 'species_confidence': conf, 'subject': subject}
+
+
+def test_every_confident_bird_in_a_photo_counts_toward_its_species():
+    crops = json.dumps([_crop('Song Sparrow', 0.9), _crop('Great Blue Heron', 0.8),
+                        _crop('Mallard', 0.3), _crop('White-tailed Deer', 0.99, 'wildlife')])
+    row = {**_row('x.CR3', 'Song Sparrow', 0.9, 1, '2025-05-01T07:00:00'), 'crops_json': crops}
+    second = {**row, 'filename': 'y.CR3'}
+    s = photo_stats.summarize_rows([row, second], {})
+    assert s['species_photos'] == {'Song Sparrow': 2, 'Great Blue Heron': 2}
+    assert s['species_scenes'] == {'Song Sparrow': 1, 'Great Blue Heron': 1}
+    assert s['bird_photos'] == 2 and s['birds_detected'] == 6
+    assert s['months']['2025-05']['species'] == {'Song Sparrow': 2, 'Great Blue Heron': 2}
+
+
+def test_a_stray_identification_in_a_burst_does_not_add_a_species():
+    burst = [_row(f'b{i}.CR3', 'Song Sparrow', 0.9, 1, '2025-05-01T07:00:00') for i in range(8)]
+    burst[3] = _row('b3.CR3', 'Lincoln\'s Sparrow', 0.95, 1, '2025-05-01T07:00:00')
+    burst[5] = {**burst[5], 'crops_json': json.dumps([_crop('Song Sparrow', 0.9), _crop('Mallard', 0.9)])}
+    s = photo_stats.summarize_rows(burst, {})
+    assert s['species_scenes'] == {'Song Sparrow': 1}
+    assert s['species_photos'] == {'Song Sparrow': 8}  # the whole scene is one species
+    lone = photo_stats.summarize_rows([{**_row('z.CR3', 'Song Sparrow', 0.9, 1, '2025-05-01T07:00:00'),
+                                         'crops_json': json.dumps([_crop('Song Sparrow', 0.9), _crop('Mallard', 0.9)])}], {})
+    assert lone['species_scenes'] == {'Song Sparrow': 1}
+
+
+def test_years_hold_every_species_days_and_culling():
+    rows = ROWS + [_row('h.CR3', 'Mallard', 0.9, 6, '2026-01-02T08:00:00', culled='accept')]
+    y = photo_stats.summarize_rows(rows, {})['years']
+    assert list(y) == ['2025', '2026']
+    assert y['2025']['photos'] == 7 and y['2025']['bird_photos'] == 5
+    assert y['2025']['species_photos'] == {'Song Sparrow': 3, 'Great Blue Heron': 1}
+    assert y['2025']['days'] == {'2025-05-01': 3, '2025-06-01': 1, '2025-06-02': 1}
+    assert (y['2025']['favorites'], y['2025']['accepted'], y['2025']['rejected']) == (1, 1, 1)
+    assert y['2026']['species_photos'] == {'Mallard': 1} and y['2026']['accepted'] == 1
+
+
+def test_rewind_summary_for_one_year(tmp_path):
+    import rewind
+    rows = ROWS + [_row('h.CR3', 'Song Sparrow', 0.9, 6, '2025-05-02T08:00:00'),
+                   _row('i.CR3', 'Mallard', 0.9, 7, '2024-12-31T08:00:00')]
+    photo_stats.collect_folder(*_folder(tmp_path / 'a', rows, crops=False))
+    store = photo_stats.load_store()
+    assert rewind.years_available(store) == ['2025', '2024']
+    r = rewind.summary(store, '2025')
+    assert r['bird_photos'] == 6 and r['species_count'] == 2
+    assert r['top_by_photos'][0] == {'name': 'Song Sparrow', 'count': 4}
+    assert r['top_month'] == 5 and r['months'][4] == 4 and r['months'][5] == 2
+    assert r['days_out'] == 4 and r['longest_streak'] == 2
+    assert r['biggest_day'] == {'date': '2025-05-01', 'bird_photos': 3}
+
+
+def test_build_your_rewind_counts_every_analysed_folder_under_a_root(tmp_path):
+    import threading
+    import rewind
+    lib = tmp_path / 'Photos'
+    _folder(lib / '2025' / 'May', ROWS[:3], crops=False)
+    _folder(lib / '2025' / 'June' / 'Lake', ROWS[3:5], crops=False)
+    (lib / 'not analysed').mkdir()
+    assert [os.path.basename(p) for p in rewind.find_analyzed_folders(str(lib))] == ['Lake', 'May']
+    finished = threading.Event()
+    assert rewind.build_from_folder(str(lib), done=finished.set)
+    assert finished.wait(10)
+    st = rewind.build_status()
+    assert (st['found'], st['done'], st['counted']) == (2, 2, 2)
+    assert rewind.summary(photo_stats.load_store(), '2025')['bird_photos'] == 5
+
+
+_REWIND_JS = Path(__file__).resolve().parent.parent.parent / 'js' / 'rewind.js'
+
+
+def _rjs(expr: str):
+    import shutil
+    import subprocess
+    node = shutil.which('node')
+    if node is None:
+        pytest.skip('no node runtime')
+    script = (
+        "const fs = require('fs'); global.window = global; global.T = globalThis.T;"
+        "global.setTimeout = () => 0;"
+        "eval(fs.readFileSync(process.argv[1], 'utf8')); const R = window.KestrelRewind;"
+        f"console.log(JSON.stringify({expr}));"
+    )
+    res = subprocess.run([node, '-e', script, str(_REWIND_JS)], capture_output=True, text=True, timeout=30)
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout)
+
+
+def test_rewind_leaves_out_cards_with_nothing_to_say():
+    full = ("{bird_photos: 10, species_count: 3, top_by_photos: [{name: 'A', count: 4}], top_month: 4,"
+            " days_out: 2, accepted: 1, rejected: 0, favorites: 0}")
+    assert _rjs(f"R.panels({full})") == ['intro', 'species', 'months', 'days', 'culling', 'summary']
+    bare = "{bird_photos: 3, species_count: 0, top_by_photos: [], top_month: 0, days_out: 0, accepted: 0, rejected: 0, favorites: 0}"
+    assert _rjs(f"R.panels({bare})") == ['intro', 'summary']
+    assert _rjs("R.panels({bird_photos: 0})") == []
+
+
+def test_rewind_prompt_only_in_december_and_early_january():
+    assert _rjs("R.promptYear(new Date(2026, 11, 4))") == '2026'
+    assert _rjs("R.promptYear(new Date(2027, 0, 10))") == '2026'
+    assert _rjs("R.promptYear(new Date(2027, 0, 20))") == ''
+    assert _rjs("R.promptYear(new Date(2026, 6, 1))") == ''
+    assert _rjs("R.monthName(4)") == 'April'
+
+
+def test_rewind_cards_save_only_pngs_into_the_picked_folder(tmp_path, monkeypatch):
+    import base64 as b64
+    import stats_bridge
+    png = 'data:image/png;base64,' + b64.b64encode(b'\x89PNG\r\n\x1a\nxx').decode()
+
+    class Bridge(stats_bridge.StatsBridgeMixin):
+        def _pywebview_folder_dialog(self, allow_multiple):
+            return [str(tmp_path)]
+
+    br = Bridge()
+    assert br.save_rewind_cards([png, png], '2026') == {'success': True, 'count': 2}
+    assert sorted(os.listdir(tmp_path)) == ['kestrel-rewind-2026-1.png', 'kestrel-rewind-2026-2.png']
+    assert br.save_rewind_cards(['data:text/html;base64,PGI+'], '2026')['success'] is False
+    assert br.save_rewind_cards([png], '../x')['success'] is False

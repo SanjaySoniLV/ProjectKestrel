@@ -2323,6 +2323,62 @@
     "{n} already there": "{n} ഇതിനകം അവിടെയുണ്ട്",
     "{n} favorite photos in “{folder}”. Matching RAW, JPEG and .xmp files go with them.": "“{folder}”-ലെ {n} പ്രിയപ്പെട്ട ഫോട്ടോകൾ. പൊരുത്തപ്പെടുന്ന RAW, JPEG, .xmp ഫയലുകളും ഇവയ്ക്കൊപ്പം പോകും.",
     "{n} not copied": "{n} പകർത്തിയില്ല",
-    "{n} saved with a new name": "{n} പുതിയ പേരിൽ സംരക്ഷിച്ചു"
+    "{n} saved with a new name": "{n} പുതിയ പേരിൽ സംരക്ഷിച്ചു",
+    "About {n} species in all": {
+      "one": "ആകെ ഏകദേശം {n} ഇനം",
+      "other": "ആകെ ഏകദേശം {n} ഇനങ്ങൾ"
+    },
+    "Bird photos per day out": "പുറത്തിറങ്ങിയ ഒരു ദിവസത്തെ പക്ഷിച്ചിത്രങ്ങൾ",
+    "Build your Kestrel Rewind": "നിങ്ങളുടെ Kestrel Rewind നിർമ്മിക്കുക",
+    "Busiest month": "ഏറ്റവും തിരക്കേറിയ മാസം",
+    "Choose folder": "ഫോൾഡർ തിരഞ്ഞെടുക്കുക",
+    "Counted {n} analyzed folders.": {
+      "one": "വിശകലനം ചെയ്ത {n} ഫോൾഡർ എണ്ണി.",
+      "other": "വിശകലനം ചെയ്ത {n} ഫോൾഡറുകൾ എണ്ണി."
+    },
+    "Counting folders…": "ഫോൾഡറുകൾ എണ്ണുന്നു…",
+    "Days out": "പുറത്തുപോയ ദിവസങ്ങൾ",
+    "How I culled in {year}": "{year}-ൽ ഞാൻ ഫോട്ടോകൾ തിരഞ്ഞെടുത്തത് ഇങ്ങനെ",
+    "I went out birding on {n} days": {
+      "one": "ഞാൻ {n} ദിവസം പക്ഷിനിരീക്ഷണത്തിന് പുറത്തുപോയി.",
+      "other": "ഞാൻ {n} ദിവസം പക്ഷിനിരീക്ഷണത്തിന് പുറത്തുപോയി."
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "one": "എന്റെ ഏറ്റവും വലിയ ദിവസം: {n} പക്ഷിച്ചിത്രം",
+      "other": "എന്റെ ഏറ്റവും വലിയ ദിവസം: {n} പക്ഷിച്ചിത്രങ്ങൾ"
+    },
+    "My busiest month was {month}": "എന്റെ ഏറ്റവും തിരക്കേറിയ മാസം {month} ആയിരുന്നു",
+    "My longest run of days in a row": "തുടർച്ചയായി പുറത്തുപോയ ഏറ്റവും നീണ്ട ദിവസങ്ങൾ",
+    "My top species of {year}": "{year}-ലെ എന്റെ മുൻനിര ഇനങ്ങൾ",
+    "My {year} in birds": "{year}-ലെ എന്റെ പക്ഷികൾ",
+    "Open your Rewind": "നിങ്ങളുടെ Rewind തുറക്കുക",
+    "Photos taken": "എടുത്ത ഫോട്ടോകൾ",
+    "Previous": "മുമ്പത്തേത്",
+    "Save all": "എല്ലാം സംരക്ഷിക്കുക",
+    "Saved {n} images.": {
+      "one": "{n} ചിത്രം സംരക്ഷിച്ചു.",
+      "other": "{n} ചിത്രങ്ങൾ സംരക്ഷിച്ചു."
+    },
+    "The cards show numbers and species only, never where your photos are.": "കാർഡുകളിൽ സംഖ്യകളും ഇനങ്ങളും മാത്രമേ കാണിക്കൂ, നിങ്ങളുടെ ഫോട്ടോകൾ എവിടെയാണെന്ന് ഒരിക്കലും കാണിക്കില്ല.",
+    "The images could not be saved.": "ചിത്രങ്ങൾ സംരക്ഷിക്കാനായില്ല.",
+    "Your year in birds, ready to share.": "നിങ്ങളുടെ വർഷത്തിലെ പക്ഷികൾ, പങ്കിടാൻ തയ്യാർ.",
+    "{done} of {found} folders counted": "{found} ഫോൾഡറിൽ {done} എണ്ണി",
+    "{n} bird photos that month": {
+      "one": "ആ മാസം {n} പക്ഷിച്ചിത്രം",
+      "other": "ആ മാസം {n} പക്ഷിച്ചിത്രങ്ങൾ"
+    },
+    "{n} days": {
+      "one": "{n} ദിവസം",
+      "other": "{n} ദിവസം"
+    },
+    "{pct}% of my photos": "എന്റെ ഫോട്ടോകളുടെ {pct}%",
+    "Species seen": "കണ്ട സ്പീഷീസുകൾ",
+    "Add folders": "ഫോൾഡറുകൾ ചേർക്കുക",
+    "Missing an outing? Open its folder once and it is added.": "ഏതെങ്കിലും യാത്ര വിട്ടുപോയോ? അതിന്റെ ഫോൾഡർ ഒരിക്കൽ തുറന്നാൽ അത് ചേർക്കപ്പെടും.",
+    "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "ഈ വർഷത്തെ പക്ഷിച്ചിത്രങ്ങൾ ഇതുവരെയില്ല. ഈ വർഷം എടുത്ത ചിത്രങ്ങളുള്ള ഫോൾഡറുകൾ തുറക്കുക, Kestrel അവ നിങ്ങളുടെ Rewind-ലേക്ക് ചേർക്കും.",
+    "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "ഫോട്ടോ സ്ഥിതിവിവരക്കണക്കുകൾ ഈ പതിപ്പിൽ പുതിയതാണ്, അതിനാൽ നിങ്ങൾ ഒരു ഫോൾഡർ തുറക്കുമ്പോഴാണ് Kestrel അത് എണ്ണുന്നത്. അപ്‌ഡേറ്റിന് ശേഷം നിങ്ങൾ തുറന്ന എല്ലാ ഫോൾഡറുകളും നിങ്ങളുടെ Rewind-ൽ ഉൾപ്പെടും. ഒരുമിച്ച് ഒരുപാട് ചേർക്കാൻ, അവ ഉൾക്കൊള്ളുന്ന ഒരു ഫോൾഡർ തിരഞ്ഞെടുക്കുക.",
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "നിങ്ങളുടെ വർഷത്തെ പക്ഷിവിവരങ്ങൾ പങ്കിടാൻ തയ്യാറാണ്: നിങ്ങളുടെ മുൻനിര സ്പീഷീസുകൾ, ഏറ്റവും തിരക്കുള്ള മാസം, അതിലുമേറെയും. ഫോട്ടോ സ്ഥിതിവിവരക്കണക്കുകൾ ഈ പതിപ്പിൽ പുതിയതായതിനാൽ, അപ്‌ഡേറ്റിന് ശേഷം നിങ്ങൾ തുറന്ന ഫോൾഡറുകൾ മാത്രമേ Kestrel-ന് അറിയൂ. പങ്കിടുന്നതിന് മുമ്പ്, ഈ വർഷത്തെ ഫോട്ടോകളുള്ള ഓരോ ഫോൾഡറും ഒരിക്കൽ തുറക്കുക, അല്ലെങ്കിൽ അവ ഉൾക്കൊള്ളുന്ന ഒരു ഫോൾഡർ തിരഞ്ഞെടുക്കുക."
   }
 }

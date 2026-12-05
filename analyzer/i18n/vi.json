@@ -2210,6 +2210,55 @@
     "{n} already there": "{n} đã có sẵn",
     "{n} favorite photos in “{folder}”. Matching RAW, JPEG and .xmp files go with them.": "{n} ảnh yêu thích trong “{folder}”. Các tệp RAW, JPEG và .xmp tương ứng sẽ đi cùng.",
     "{n} not copied": "{n} chưa được sao chép",
-    "{n} saved with a new name": "{n} được lưu với tên mới"
+    "{n} saved with a new name": "{n} được lưu với tên mới",
+    "About {n} species in all": {
+      "other": "Khoảng {n} loài tất cả"
+    },
+    "Bird photos per day out": "Ảnh chim mỗi ngày đi chụp",
+    "Build your Kestrel Rewind": "Tạo Kestrel Rewind của bạn",
+    "Busiest month": "Tháng bận nhất",
+    "Choose folder": "Chọn thư mục",
+    "Counted {n} analyzed folders.": {
+      "other": "Đã đếm {n} thư mục đã phân tích."
+    },
+    "Counting folders…": "Đang đếm thư mục…",
+    "Days out": "Số ngày đi chụp",
+    "How I culled in {year}": "Cách tôi chọn lọc ảnh năm {year}",
+    "I went out birding on {n} days": {
+      "other": "Tôi đi ngắm chim {n} ngày"
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "other": "Ngày nhiều nhất của tôi: {n} ảnh chim"
+    },
+    "My busiest month was {month}": "Tháng bận nhất của tôi là {month}",
+    "My longest run of days in a row": "Chuỗi ngày liên tiếp dài nhất của tôi",
+    "My top species of {year}": "Loài chim tôi chụp nhiều nhất năm {year}",
+    "My {year} in birds": "Những loài chim của tôi năm {year}",
+    "Open your Rewind": "Mở Rewind của bạn",
+    "Photos taken": "Số ảnh đã chụp",
+    "Previous": "Trước",
+    "Save all": "Lưu tất cả",
+    "Saved {n} images.": {
+      "other": "Đã lưu {n} ảnh."
+    },
+    "The cards show numbers and species only, never where your photos are.": "Thẻ chỉ hiển thị số liệu và loài chim, không bao giờ hiển thị vị trí ảnh của bạn.",
+    "The images could not be saved.": "Không thể lưu ảnh.",
+    "Your year in birds, ready to share.": "Năm của bạn với loài chim, sẵn sàng để chia sẻ.",
+    "{done} of {found} folders counted": "Đã đếm {done} trên {found} thư mục",
+    "{n} bird photos that month": {
+      "other": "{n} ảnh chim trong tháng đó"
+    },
+    "{n} days": {
+      "other": "{n} ngày"
+    },
+    "{pct}% of my photos": "{pct}% số ảnh của tôi",
+    "Species seen": "Loài đã gặp",
+    "Add folders": "Thêm thư mục",
+    "Missing an outing? Open its folder once and it is added.": "Bỏ sót một chuyến đi? Mở thư mục của chuyến đi đó một lần là sẽ được thêm vào.",
+    "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "Chưa có ảnh chim nào của năm nay. Hãy mở các thư mục chứa ảnh bạn chụp trong năm nay, Kestrel sẽ thêm chúng vào Rewind của bạn.",
+    "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "Thống kê ảnh là tính năng mới trong phiên bản này, nên Kestrel đếm một thư mục khi bạn mở nó. Rewind của bạn bao gồm mọi thư mục bạn đã mở kể từ khi cập nhật. Để thêm nhiều thư mục cùng lúc, hãy chọn một thư mục chứa các thư mục đó.",
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "Năm của bạn với các loài chim đã sẵn sàng để chia sẻ: các loài xuất hiện nhiều nhất, tháng bận rộn nhất và hơn thế nữa. Thống kê ảnh là tính năng mới trong phiên bản này, nên Kestrel chỉ biết các thư mục bạn đã mở kể từ khi cập nhật. Trước khi chia sẻ, hãy mở một lần mỗi thư mục chứa ảnh của năm nay, hoặc chọn một thư mục chứa các thư mục đó."
   }
 }

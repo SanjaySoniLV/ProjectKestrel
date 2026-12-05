@@ -2210,6 +2210,55 @@
     "{n} already there": "{n} 张已存在",
     "{n} favorite photos in “{folder}”. Matching RAW, JPEG and .xmp files go with them.": "“{folder}”中有 {n} 张收藏照片。匹配的 RAW、JPEG 和 .xmp 文件会一并处理。",
     "{n} not copied": "{n} 张未复制",
-    "{n} saved with a new name": "{n} 张已用新名称保存"
+    "{n} saved with a new name": "{n} 张已用新名称保存",
+    "About {n} species in all": {
+      "other": "共约 {n} 种"
+    },
+    "Bird photos per day out": "每次外出平均的鸟类照片",
+    "Build your Kestrel Rewind": "生成你的 Kestrel Rewind",
+    "Busiest month": "最忙的月份",
+    "Choose folder": "选择文件夹",
+    "Counted {n} analyzed folders.": {
+      "other": "已统计 {n} 个已分析的文件夹。"
+    },
+    "Counting folders…": "正在统计文件夹…",
+    "Days out": "外出天数",
+    "How I culled in {year}": "我在{year}年的筛选记录",
+    "I went out birding on {n} days": {
+      "other": "我外出观鸟 {n} 天"
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "other": "我最多的一天：{n} 张鸟类照片"
+    },
+    "My busiest month was {month}": "我最忙的月份是{month}",
+    "My longest run of days in a row": "我连续外出的最长天数",
+    "My top species of {year}": "我在{year}年拍到最多的物种",
+    "My {year} in birds": "我的{year}年观鸟记",
+    "Open your Rewind": "打开你的 Rewind",
+    "Photos taken": "拍摄照片数",
+    "Previous": "上一个",
+    "Save all": "全部保存",
+    "Saved {n} images.": {
+      "other": "已保存 {n} 张图片。"
+    },
+    "The cards show numbers and species only, never where your photos are.": "卡片只显示数字和物种，不会显示你的照片位置。",
+    "The images could not be saved.": "无法保存图片。",
+    "Your year in birds, ready to share.": "你的鸟类一年，随时可以分享。",
+    "{done} of {found} folders counted": "已统计 {done} / {found} 个文件夹",
+    "{n} bird photos that month": {
+      "other": "当月鸟类照片 {n} 张"
+    },
+    "{n} days": {
+      "other": "{n} 天"
+    },
+    "{pct}% of my photos": "占我照片的 {pct}%",
+    "Species seen": "已记录物种",
+    "Add folders": "添加文件夹",
+    "Missing an outing? Open its folder once and it is added.": "漏掉了某次外出？打开它的文件夹一次即可添加。",
+    "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "今年还没有鸟类照片。打开你今年拍摄照片所在的文件夹，Kestrel 会把它们添加到你的 Rewind 中。",
+    "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "照片统计是本版本的新功能，因此 Kestrel 会在你打开文件夹后才进行统计。你的 Rewind 包含更新后你打开过的所有文件夹。若要一次添加很多文件夹，请选择包含它们的文件夹。",
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "你的年度鸟类记录已准备好分享：包括你最常见的物种、最忙碌的月份等。照片统计是本版本的新功能，因此 Kestrel 只知道你在更新后打开过的文件夹。分享前，请把今年照片所在的每个文件夹都打开一次，或选择包含它们的文件夹。"
   }
 }

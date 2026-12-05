@@ -2323,6 +2323,62 @@
     "{n} already there": "{n} पहले से मौजूद",
     "{n} favorite photos in “{folder}”. Matching RAW, JPEG and .xmp files go with them.": "“{folder}” में {n} पसंदीदा फ़ोटो। मेल खाने वाली RAW, JPEG और .xmp फ़ाइलें इनके साथ जाएँगी।",
     "{n} not copied": "{n} कॉपी नहीं हुईं",
-    "{n} saved with a new name": "{n} नए नाम से सहेजी गईं"
+    "{n} saved with a new name": "{n} नए नाम से सहेजी गईं",
+    "About {n} species in all": {
+      "one": "कुल मिलाकर लगभग {n} प्रजाति",
+      "other": "कुल मिलाकर लगभग {n} प्रजातियाँ"
+    },
+    "Bird photos per day out": "हर घुमक्कड़ दिन पर पक्षी फ़ोटो",
+    "Build your Kestrel Rewind": "अपना Kestrel Rewind बनाएँ",
+    "Busiest month": "सबसे व्यस्त महीना",
+    "Choose folder": "फ़ोल्डर चुनें",
+    "Counted {n} analyzed folders.": {
+      "one": "{n} विश्लेषित फ़ोल्डर गिना गया।",
+      "other": "{n} विश्लेषित फ़ोल्डर गिने गए।"
+    },
+    "Counting folders…": "फ़ोल्डर गिने जा रहे हैं…",
+    "Days out": "घूमने के दिन",
+    "How I culled in {year}": "{year} में मैंने फ़ोटो कैसे छाँटीं",
+    "I went out birding on {n} days": {
+      "one": "मैं {n} दिन पक्षी देखने बाहर गया।",
+      "other": "मैं {n} दिन पक्षी देखने बाहर गया।"
+    },
+    "Kestrel Rewind": "Kestrel Rewind",
+    "Kestrel Rewind {year}": "Kestrel Rewind {year}",
+    "My biggest day: {n} bird photos": {
+      "one": "मेरा सबसे बड़ा दिन: {n} पक्षी फ़ोटो",
+      "other": "मेरा सबसे बड़ा दिन: {n} पक्षी फ़ोटो"
+    },
+    "My busiest month was {month}": "मेरा सबसे व्यस्त महीना {month} था",
+    "My longest run of days in a row": "लगातार दिनों का मेरा सबसे लंबा सिलसिला",
+    "My top species of {year}": "{year} की मेरी शीर्ष प्रजातियाँ",
+    "My {year} in birds": "{year} में मेरे पक्षी",
+    "Open your Rewind": "अपना Rewind खोलें",
+    "Photos taken": "खींची गई फ़ोटो",
+    "Previous": "पिछला",
+    "Save all": "सभी सहेजें",
+    "Saved {n} images.": {
+      "one": "{n} छवि सहेजी गई।",
+      "other": "{n} छवियाँ सहेजी गईं।"
+    },
+    "The cards show numbers and species only, never where your photos are.": "कार्ड में केवल संख्याएँ और प्रजातियाँ दिखती हैं, कभी यह नहीं कि आपकी फ़ोटो कहाँ रखी हैं।",
+    "The images could not be saved.": "छवियाँ सहेजी नहीं जा सकीं।",
+    "Your year in birds, ready to share.": "आपका साल के पक्षी, साझा करने के लिए तैयार।",
+    "{done} of {found} folders counted": "{found} में से {done} फ़ोल्डर गिने गए",
+    "{n} bird photos that month": {
+      "one": "उस महीने {n} पक्षी फ़ोटो",
+      "other": "उस महीने {n} पक्षी फ़ोटो"
+    },
+    "{n} days": {
+      "one": "{n} दिन",
+      "other": "{n} दिन"
+    },
+    "{pct}% of my photos": "मेरी फ़ोटो का {pct}%",
+    "Species seen": "देखी गई प्रजातियाँ",
+    "Add folders": "फ़ोल्डर जोड़ें",
+    "Missing an outing? Open its folder once and it is added.": "कोई आउटिंग छूट गई? उसका फ़ोल्डर एक बार खोलें, वह जुड़ जाएगा।",
+    "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "इस साल की अभी कोई पक्षी फ़ोटो नहीं है। इस साल की फ़ोटो वाले फ़ोल्डर खोलें, और Kestrel उन्हें आपके Rewind में जोड़ देगा।",
+    "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "फ़ोटो आँकड़े इस संस्करण में नए हैं, इसलिए Kestrel किसी फ़ोल्डर को आपके खोलने के बाद ही गिनता है। आपका Rewind अपडेट के बाद खोले गए हर फ़ोल्डर को शामिल करता है। एक साथ कई फ़ोल्डर जोड़ने के लिए, वह फ़ोल्डर चुनें जिसमें वे हों।",
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "आपका पक्षी-वर्ष साझा करने के लिए तैयार है: आपकी शीर्ष प्रजातियाँ, आपका सबसे व्यस्त महीना और बहुत कुछ। फ़ोटो आँकड़े इस संस्करण में नए हैं, इसलिए Kestrel केवल उन्हीं फ़ोल्डरों को जानता है जिन्हें आपने अपडेट के बाद खोला है। साझा करने से पहले, इस साल की फ़ोटो वाले हर फ़ोल्डर को एक बार खोलें, या वह फ़ोल्डर चुनें जिसमें वे हों।"
   }
 }
