@@ -132,7 +132,20 @@ _DEFAULT_FIELDS = {
     'species': True,   # kestrel:Species + dc:subject Species keyword
     'family': True,    # kestrel:Family + dc:subject Family keyword
     'quality': True,   # kestrel:QualityScore + Quality summary in description
+    'favorite': True,  # kestrel:Favorite + Kestrel|Favorite keyword (heart / F key)
 }
+
+# A favorite is written as its own keyword under the Kestrel| hierarchy, next to
+# Kestrel|Rating|… and Kestrel|Species|…, plus a kestrel:Favorite attribute.
+# It deliberately leaves xmp:Rating and xmp:Label alone: stars are the user's
+# star rating and the colour label already carries accept / reject.
+FAVORITE_KEYWORD = 'Kestrel|Favorite'
+
+
+def _is_truthy(value) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value or '').strip().lower() in ('1', 'true', 'yes')
 
 
 from settings_utils import info, warn, error
@@ -229,6 +242,7 @@ def _build_xmp_packet(
     family: str = '',
     quality_score: float = -1.0,
     fields: dict | None = None,
+    favorite: bool = False,
 ) -> str:
     """Build a complete XMP packet string with rating, label, and Kestrel metadata.
 
@@ -247,6 +261,7 @@ def _build_xmp_packet(
     has_family = f['family'] and _is_meaningful(family)
     has_quality = f['quality'] and quality_score >= 0.0
     write_label = f['label'] and bool(label)
+    write_favorite = f['favorite'] and favorite
 
     lines = [
         '<?xpacket begin="\xef\xbb\xbf" id="W5M0MpCehiHzreSzNTczkc9d"?>',
@@ -273,6 +288,8 @@ def _build_xmp_packet(
         lines.append(f'      kestrel:Family="{_xml_escape(family)}"')
     if has_quality:
         lines.append(f'      kestrel:QualityScore="{quality_score:.4f}"')
+    if write_favorite:
+        lines.append('      kestrel:Favorite="True"')
 
     lines.append('    >')
 
@@ -301,6 +318,8 @@ def _build_xmp_packet(
     subject_lines = []
     if write_rating:
         subject_lines.append(f'          <rdf:li>Kestrel|Rating|{rating} Star</rdf:li>')
+    if write_favorite:
+        subject_lines.append(f'          <rdf:li>{FAVORITE_KEYWORD}</rdf:li>')
     if has_species:
         subject_lines.append(f'          <rdf:li>Kestrel|Species|{_xml_escape(species)}</rdf:li>')
     if has_family:
@@ -499,6 +518,7 @@ def _build_embed_xmp_dict(
     family: str,
     quality_score: float,
     fields: dict,
+    favorite: bool = False,
 ) -> dict:
     """Build the ``{Xmp.* : value}`` dict written into a JPEG's XMP segment.
 
@@ -514,6 +534,7 @@ def _build_embed_xmp_dict(
     has_family = f['family'] and _is_meaningful(family)
     has_quality = f['quality'] and quality_score >= 0.0
     write_label = f['label'] and bool(label)
+    write_favorite = f['favorite'] and favorite
 
     xd: dict = {}
     if write_rating:
@@ -528,10 +549,15 @@ def _build_embed_xmp_dict(
         xd['Xmp.kestrel.Family'] = family
     if has_quality:
         xd['Xmp.kestrel.QualityScore'] = f'{quality_score:.4f}'
+    if f['favorite']:
+        # None deletes the property, so un-favoriting clears an earlier write.
+        xd['Xmp.kestrel.Favorite'] = 'True' if write_favorite else None
 
     subject = []
     if write_rating:
         subject.append(f'Kestrel|Rating|{rating} Star')
+    if write_favorite:
+        subject.append(FAVORITE_KEYWORD)
     if has_species:
         subject.append(f'Kestrel|Species|{species}')
     if has_family:
@@ -565,6 +591,7 @@ def _embed_xmp_in_jpeg(
     family: str,
     quality_score: float,
     fields: dict,
+    favorite: bool = False,
 ) -> None:
     """Embed Kestrel XMP fields directly into a JPEG's APP1 XMP segment.
 
@@ -576,10 +603,19 @@ def _embed_xmp_in_jpeg(
     """
     pyexiv2 = _load_pyexiv2()
     xd = _build_embed_xmp_dict(
-        rating, label, cull_status, filename, species, family, quality_score, fields
+        rating, label, cull_status, filename, species, family, quality_score, fields,
+        favorite=favorite,
     )
     img = pyexiv2.Image(image_path)
     try:
+        if _normalize_fields(fields)['favorite'] and 'Xmp.dc.subject' not in xd:
+            # No other keyword is being written, so dc:subject is not replaced;
+            # drop a Kestrel|Favorite left by an earlier write by hand.
+            old = img.read_xmp().get('Xmp.dc.subject') or []
+            old = [old] if isinstance(old, str) else list(old)
+            if FAVORITE_KEYWORD in old:
+                kept = [k for k in old if k != FAVORITE_KEYWORD]
+                xd['Xmp.dc.subject'] = kept or None
         img.modify_xmp(xd)
     finally:
         img.close()
@@ -632,6 +668,7 @@ def write_xmp_metadata(
         species        – detected species name (optional)
         family         – detected family name (optional)
         quality        – raw quality score float 0.0–1.0 (optional)
+        favorite       – True / "1" when the photo is a favorite (optional)
 
     XMP sidecar files are written as ``<basename>.xmp`` alongside the
     original in ``root_path``.
@@ -661,7 +698,8 @@ def write_xmp_metadata(
         use_auto_labels: If True, write Red/Green color labels for AI-generated ('auto') culls.
                          Labels are always written for user culls ('manual' and 'verified').
         fields: Optional dict selecting which fields to write. Recognised keys
-                are ``rating``, ``label``, ``species``, ``family``, ``quality``;
+                are ``rating``, ``label``, ``species``, ``family``, ``quality``,
+                ``favorite``;
                 each value is coerced to bool. Missing keys default to True so
                 callers that omit the argument keep legacy "write everything"
                 behaviour.
@@ -727,6 +765,7 @@ def write_xmp_metadata(
 
                 species = str(entry.get('species', '') or '').strip()
                 family = str(entry.get('family', '') or '').strip()
+                favorite = _is_truthy(entry.get('favorite'))
 
                 quality_raw = entry.get('quality', None)
                 try:
@@ -791,6 +830,7 @@ def write_xmp_metadata(
                             family=family,
                             quality_score=quality_score,
                             fields=field_flags,
+                            favorite=favorite,
                         )
                         embedded += 1
                         info(f'[metadata] embed_jpeg: embedded XMP into {filename}')
@@ -807,6 +847,7 @@ def write_xmp_metadata(
                     family=family,
                     quality_score=quality_score,
                     fields=field_flags,
+                    favorite=favorite,
                 )
 
                 _write_text_atomic(xmp_path, xmp_content)

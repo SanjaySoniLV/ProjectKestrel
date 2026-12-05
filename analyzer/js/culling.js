@@ -289,6 +289,7 @@
         species: true,
         family: true,
         quality: true,
+        favorite: true,
       };
       const savedXmpFields = getSetting('xmp_fields', xmpFieldDefaults) || {};
       const xmpFields = { ...xmpFieldDefaults, ...savedXmpFields };
@@ -328,7 +329,7 @@
             <div style="font-size:18px;margin-top:2px;"><i class="k-icon k-icon--file-text" aria-hidden="true"></i></div>
             <div style="flex:1;min-width:0;">
               <div style="font-size:13px;font-weight:600;margin-bottom:4px;">XMP Sidecar Files</div>
-              <div style="font-size:12px;color:#7a90b8;line-height:1.5;">Writes a <code style="background:#1c2438;padding:1px 4px;border-radius:3px;">.xmp</code> sidecar file next to each original. Embeds star ratings, Accept/Reject decisions, and species tags in a format readable by Lightroom, Capture One, darktable, and other editors.</div>
+              <div style="font-size:12px;color:#7a90b8;line-height:1.5;">Writes a <code style="background:#1c2438;padding:1px 4px;border-radius:3px;">.xmp</code> sidecar file next to each original. Embeds star ratings, Accept/Reject decisions, favorites and species tags in a format readable by Lightroom, Capture One, darktable, and other editors.</div>
             </div>
           </div>
           <div style="background:#15192a;border:1px solid #243043;border-radius:8px;padding:10px 14px;margin-bottom:12px;">
@@ -341,6 +342,7 @@
               ${fieldRow('species', T('Species Tag'), T('kestrel:Species + species keyword.'))}
               ${fieldRow('family', T('Family Tag'), T('kestrel:Family + family keyword.'))}
               ${fieldRow('quality', T('Quality Score'), T('kestrel:QualityScore (0–1).'))}
+              ${fieldRow('favorite', T('Favorite'), T('kestrel:Favorite + Kestrel|Favorite keyword.'))}
             </div>
           </div>
           ${embedSection}
@@ -423,6 +425,7 @@
           species: tags.species,
           family: tags.family,
           quality: r.quality != null ? r.quality : null,
+          favorite: KestrelFavorites.isFavorite(r),
         };
       });
 

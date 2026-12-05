@@ -7888,7 +7888,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
         """Write XMP sidecar files for each image, embedding star rating and culling label.
 
         ``fields`` is an optional dict selecting which sections to write
-        (``rating``, ``label``, ``species``, ``family``, ``quality``).
+        (``rating``, ``label``, ``species``, ``family``, ``quality``, ``favorite``).
         Omitting it writes everything, preserving legacy behaviour.
 
         ``embed_jpeg`` (default False) additionally embeds the same XMP fields
