@@ -274,7 +274,7 @@ class TestFolderAccessMessages:
     _HARNESS = r"""
 const fs = require('fs'); const vm = require('vm');
 const toasts = [];
-const ctx = { window: {}, showToast: (m) => toasts.push(m) };
+const ctx = { window: {}, T: (s) => s, showToast: (m) => toasts.push(m) };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), ctx);
 const api = ctx.window.KestrelFolderAccess;

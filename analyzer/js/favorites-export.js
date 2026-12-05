@@ -8,32 +8,30 @@
 // (favorites_bridge.py), which never replaces a file in the destination.
 (function () {
   const TEXT = {
-    title: 'Copy favorites to a folder',
-    intro: '{n} favorite photos in “{folder}”. Matching RAW, JPEG and .xmp files go with them.',
-    introOne: '1 favorite photo in “{folder}”. Matching RAW, JPEG and .xmp files go with it.',
-    none: 'No favorites in this folder yet. Press F on a photo to add it to your favorites.',
-    dest: 'Destination',
-    destNone: 'No folder chosen',
-    choose: 'Choose folder…',
-    move: 'Move instead of copy',
-    moveHint: 'Moved photos leave this folder. Kestrel keeps their previews and decisions, '
-      + 'but can’t open the originals any more. Rejected favorites are only copied.',
-    keepHint: 'Files already in the destination are never replaced. A photo that is already there '
-      + 'is skipped; a different photo with the same name is saved with -2 added to its name.',
-    cancel: 'Cancel',
-    copyN: 'Copy {n} photos',
-    copyOne: 'Copy 1 photo',
-    moveN: 'Move {n} photos',
-    moveOne: 'Move 1 photo',
-    copying: 'Copying…',
-    moving: 'Moving…',
-    desktopOnly: 'Copying favorites needs the Kestrel desktop app',
-    copied: 'Copied {n} of {total} favorites to “{dest}”',
-    moved: 'Moved {n} of {total} favorites to “{dest}”',
-    already: '{n} already there',
-    renamed: '{n} saved with a new name',
-    failed: '{n} not copied',
-    error: 'Favorites were not copied: {error}',
+    title: T('Copy favorites to a folder'),
+    intro: T('{n} favorite photos in “{folder}”. Matching RAW, JPEG and .xmp files go with them.'),
+    introOne: T('1 favorite photo in “{folder}”. Matching RAW, JPEG and .xmp files go with it.'),
+    none: T('No favorites in this folder yet. Press F on a photo to add it to your favorites.'),
+    dest: T('Destination'),
+    destNone: T('No folder chosen'),
+    choose: T('Choose folder…'),
+    move: T('Move instead of copy'),
+    moveHint: T('Moved photos leave this folder. Kestrel keeps their previews and decisions, but can’t open the originals any more. Rejected favorites are only copied.'),
+    keepHint: T('Files already in the destination are never replaced. A photo that is already there is skipped; a different photo with the same name is saved with -2 added to its name.'),
+    cancel: T('Cancel'),
+    copyN: T('Copy {n} photos'),
+    copyOne: T('Copy 1 photo'),
+    moveN: T('Move {n} photos'),
+    moveOne: T('Move 1 photo'),
+    copying: T('Copying…'),
+    moving: T('Moving…'),
+    desktopOnly: T('Copying favorites needs the Kestrel desktop app'),
+    copied: T('Copied {n} of {total} favorites to “{dest}”'),
+    moved: T('Moved {n} of {total} favorites to “{dest}”'),
+    already: T('{n} already there'),
+    renamed: T('{n} saved with a new name'),
+    failed: T('{n} not copied'),
+    error: T('Favorites were not copied: {error}'),
   };
 
   function fill(t, p) {
@@ -48,7 +46,7 @@
   function summary(res, total) {
     const anyDone = res && (res.success || (res.transferred || []).length || (res.already || []).length);
     if (!anyDone) {
-      return fill(TEXT.error, { error: (res && res.error) || 'unknown error' });
+      return fill(TEXT.error, { error: (res && res.error) || T('unknown error') });
     }
     const done = (res.transferred || []).length;
     const parts = [fill(res.move ? TEXT.moved : TEXT.copied, { n: done, total, dest: baseName(res.dest) })];

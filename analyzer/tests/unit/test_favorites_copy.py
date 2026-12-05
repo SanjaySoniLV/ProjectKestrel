@@ -224,7 +224,7 @@ const vm = require('vm');
 const [jsPath, rowsJson, casesJson] = process.argv.slice(-3);
 const calls = [];
 const toasts = [];
-const ctx = {
+const ctx = { T: (s) => s,
   window: { pywebview: { api: {
     copy_favorites_to_folder: (...a) => { calls.push(a); return Promise.resolve({}); },
   } } },
