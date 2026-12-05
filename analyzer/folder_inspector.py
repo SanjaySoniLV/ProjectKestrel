@@ -6,6 +6,7 @@ visualizer can show folder progress without loading models.
 from __future__ import annotations
 
 import os
+import stat
 from typing import Dict, List
 try:
     import pandas as pd  # pandas is fast for reading CSVs
@@ -19,6 +20,39 @@ from kestrel_analyzer.config import (
 )
 from kestrel_analyzer.database import load_database
 from settings_utils import warn
+
+
+def root_access_problem(path: str) -> str | None:
+    """Say why ``path`` can't be used as a photo folder, or ``None`` if it can.
+
+    Returns ``'missing'``, ``'file'`` (a photo or other file was picked instead
+    of a folder), ``'not_folder'``, ``'permission'`` (on macOS, usually a
+    privacy denial for Desktop, Documents or a removable drive: ``stat`` or
+    ``scandir`` raises ``PermissionError``) or ``'unreadable'``. The UI turns
+    the code into advice; without it these cases all look like an empty folder.
+    """
+    try:
+        st = os.stat(path)
+    except FileNotFoundError:
+        return 'missing'
+    except PermissionError:
+        return 'permission'
+    except OSError as e:
+        warn(f'[folder] cannot stat folder: {type(e).__name__}: {e}')
+        return 'unreadable'
+    if stat.S_ISREG(st.st_mode):
+        return 'file'
+    if not stat.S_ISDIR(st.st_mode):
+        return 'not_folder'
+    try:
+        with os.scandir(path) as it:
+            next(it, None)
+    except PermissionError:
+        return 'permission'
+    except OSError as e:
+        warn(f'[folder] cannot list folder: {type(e).__name__}: {e}')
+        return 'unreadable'
+    return None
 
 
 def list_images_in_folder(folder: str) -> list:

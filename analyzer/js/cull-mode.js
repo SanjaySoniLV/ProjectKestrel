@@ -24,6 +24,7 @@
     favorites: T('Favorites'),
     favoritesSub: 'across the folder',
     favoritesEmpty: T('Press F on any photo to add it here.'),
+    favoritesCopy: T('Copy to a folder…'),
     startingPicks: T('Starting picks'),
     history: T('Culling history'),
     finish: T('Finish…'),
@@ -694,7 +695,16 @@
     if (S.favView) {
       t.textContent = TEXT.favorites;
       s.textContent = TEXT.favoritesSub;
-    } else if (S.cur) {
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'k-btn--quiet';
+      copy.dataset.act = 'favcopy';
+      copy.disabled = !KestrelFavorites.count(liveRows());
+      copy.textContent = TEXT.favoritesCopy;
+      h.append(t, s, copy);
+      return;
+    }
+    if (S.cur) {
       const same = S.scenes.filter(x => x.species === S.cur.species);
       t.textContent = T.species(S.cur.species);
       s.textContent = (S.group === 'species' ? T('Scene {i} of {n} for this bird', { i: same.indexOf(S.cur) + 1, n: same.length }) + ' · ' : '')
@@ -968,7 +978,8 @@
       S.sel = currentList()[0] || (S.favView ? null : S.sel);
       if (!S.favView && S.cur) S.sel = stripRows(S.cur)[0] || null;
       render();
-    } else if (act === 'clip') KestrelCullStage.toggleClip(S);
+    } else if (act === 'favcopy') KestrelFavoritesExport.open(S.root);
+    else if (act === 'clip') KestrelCullStage.toggleClip(S);
     else KestrelCullFlow.action(act, a);
   }
 

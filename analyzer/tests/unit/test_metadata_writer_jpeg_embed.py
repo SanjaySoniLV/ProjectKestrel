@@ -288,3 +288,31 @@ class TestEmbedNonJpegAndSafety:
         assert _scan_hash(outside) == outside_scan_before
         xmp = _read_xmp(outside)
         assert xmp.get("Xmp.xmp.Rating") != "5"
+
+
+class TestEmbedFavorite:
+    def test_favorite_embedded_and_removed_after_unfavoriting(self, jpeg_dir):
+        root, names = jpeg_dir
+        target = root / names[0]
+        write_xmp_metadata(str(root), [_entry(names[0], favorite=True)], embed_jpeg=True)
+        xmp = _read_xmp(target)
+        assert "Kestrel|Favorite" in xmp.get("Xmp.dc.subject", [])
+        assert xmp.get("Xmp.kestrel.Favorite") == "True"
+        assert xmp.get("Xmp.xmp.Rating") == "4"
+        write_xmp_metadata(str(root), [_entry(names[0], favorite=False)], embed_jpeg=True)
+        xmp = _read_xmp(target)
+        assert "Kestrel|Favorite" not in (xmp.get("Xmp.dc.subject") or [])
+        assert "Xmp.kestrel.Favorite" not in xmp
+        assert xmp.get("Xmp.xmp.Rating") == "4"
+
+    def test_unfavoriting_clears_keyword_when_no_other_keyword_is_written(self, jpeg_dir):
+        root, names = jpeg_dir
+        target = root / names[0]
+        only = {"rating": False, "label": False, "species": False, "family": False,
+                "quality": False, "favorite": True}
+        write_xmp_metadata(str(root), [_entry(names[0], favorite=True)], fields=only, embed_jpeg=True)
+        assert "Kestrel|Favorite" in _read_xmp(target).get("Xmp.dc.subject", [])
+        write_xmp_metadata(str(root), [_entry(names[0], favorite=False)], fields=only, embed_jpeg=True)
+        xmp = _read_xmp(target)
+        assert "Kestrel|Favorite" not in (xmp.get("Xmp.dc.subject") or [])
+        assert "Xmp.kestrel.Favorite" not in xmp

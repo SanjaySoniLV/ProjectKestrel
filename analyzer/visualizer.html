@@ -225,16 +225,10 @@
             <div data-i18n class="k-section-title tfb-popover-heading">Cards</div>
             <label class="tfb-popover-row"><input id="showBirdThumbs" type="checkbox" /><span data-i18n>Show bird thumbnails</span></label>
             <label class="tfb-popover-row"><input id="showVideos" type="checkbox" checked /><span data-i18n>Show videos</span></label>
+            <div data-i18n-attr="title" class="tfb-popover-row" title="How tightly scene cards and time headers are packed. Compact fits more on screen."><span data-i18n>Layout</span><div data-i18n-attr="aria-label" id="gridDensitySeg" class="k-seg tfb-density-seg" role="group" aria-label="Layout"><button data-i18n type="button" data-value="relaxed">Relaxed</button><button data-i18n type="button" data-value="compact">Compact</button></div></div>
             <div data-i18n class="k-section-title tfb-popover-heading">Species</div>
-            <label class="tfb-popover-row">
-              <input id="includeSecondarySpecies" type="checkbox" />
-              <span data-i18n>Multi-subject mode</span>
-              <span data-i18n-attr="title aria-label data-tip" class="help-tip" aria-label="Multi-subject mode help" data-tip="If your photos have multiple subjects (eg. multiple birds in one photo), this option will improve searchability." title="If your photos have multiple subjects (eg. multiple birds in one photo), this option will improve searchability.">?</span>
-            </label>
-            <label data-i18n-attr="title" class="tfb-popover-row" title="Species names below this species match score are not shown on scenes or used in search.">
-              <span data-i18n>Species match threshold</span>
-              <input id="speciesConf" type="number" min="0" max="1" step="0.05" value="0.75" class="tfb-conf" />
-            </label>
+            <label class="tfb-popover-row"><input id="includeSecondarySpecies" type="checkbox" /><span data-i18n>Multi-subject mode</span><span data-i18n-attr="title aria-label data-tip" class="help-tip" aria-label="Multi-subject mode help" data-tip="If your photos have multiple subjects (eg. multiple birds in one photo), this option will improve searchability." title="If your photos have multiple subjects (eg. multiple birds in one photo), this option will improve searchability.">?</span></label>
+            <label data-i18n-attr="title" class="tfb-popover-row" title="Species names below this species match score are not shown on scenes or used in search."><span data-i18n>Species match threshold</span><input id="speciesConf" type="number" min="0" max="1" step="0.05" value="0.75" class="tfb-conf" /></label>
           </div>
         </div>
       </div>
@@ -1716,6 +1710,7 @@
   <script src="js/favorites.js"></script>
   <script src="js/videos.js"></script>
   <script src="js/photo-stats.js"></script>
+  <script src="js/favorites-export.js"></script>
   <script src="js/cull-logic.js"></script>
   <script src="js/cull-stage.js"></script>
   <script src="js/cull-flow.js"></script>
@@ -1723,6 +1718,7 @@
   <script src="js/cull-tour.js"></script>
   <script src="js/feedback-donate.js"></script>
   <script src="js/quality-feedback.js"></script>
+  <script src="js/folder-access.js"></script>
   <script src="js/folder-tree.js"></script>
   <script src="js/analyze-estimate.js"></script>
   <script src="js/analyze-steps.js"></script>
@@ -1733,6 +1729,7 @@
   <script src="js/multi-folder.js"></script>
   <script src="js/smart-search.js"></script>
   <script src="js/csv-init.js"></script>
+  <script src="js/grid-density.js"></script>
   <script src="js/event-wiring.js"></script>
   <script src="js/perch.js"></script>
   <script src="js/cloud-compute.js"></script>
