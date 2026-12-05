@@ -95,7 +95,7 @@ def rescore_support(kestrel_dir: str) -> dict:
     keys, _mat, _hdr = embedding_store.load_embeddings(kestrel_dir, model=SPECIES_MODEL_ID)
     if not keys:
         out["reason"] = ("This folder was analyzed before analysis version 3.0, so it has no saved "
-                         "species data to re-score. Upgrade it to analysis version 3.0 first.")
+                         "species data to re-score. Upgrade it to the current analysis version first.")
         return out
     out.update(supported=True, crops=len(keys))
     return out
@@ -152,7 +152,7 @@ def rescore_species_regions(
     from . import embedding_store, smart_search
     from .database import ensure_columns, read_database_csv, save_database, write_json_atomic
     from .ml.bioclip_species import MODEL_ID as SPECIES_MODEL_ID
-    from .upgrade_v3 import _scene_locks
+    from .upgrade import _scene_locks
 
     keys, mat, _hdr = embedding_store.load_embeddings(kestrel_dir, model=SPECIES_MODEL_ID)
     if not keys:

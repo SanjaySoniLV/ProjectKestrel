@@ -113,13 +113,13 @@
       body: T('The crash report could not be sent.\n\n{error}'),
     },
     upgradeFolder: {
-      title: T('Upgrade “{name}” to analysis version 3.0?'),
-      body: T('Kestrel re-reads the bird crops and previews it already saved (no RAW decoding) to update species, add the new sharpness score and build the smart search index. Decisions, star ratings and edited tags are not changed, and the database is backed up first. Runs on this computer (uses the GPU when enabled).{skipped}'),
+      title: T('Upgrade “{name}” to analysis version {version}?'),
+      body: T('Kestrel re-reads the bird crops and previews it already saved (no RAW decoding) to rescore sharpness with the new quality model, update species and build the smart search index. Sharpness scored from saved crops can differ a little from a full analysis. Decisions, star ratings and edited tags are not changed, and the database is backed up first. Runs on this computer (uses the GPU when enabled).{skipped}'),
       confirm: T('Upgrade'),
     },
     upgradeFolders: {
-      title: T('Upgrade {count} folders to analysis version 3.0?'),
-      body: T('They are upgraded one after another; follow progress in the analysis queue panel. Kestrel re-reads the bird crops and previews it already saved (no RAW decoding). Decisions, star ratings and edited tags are not changed, and each database is backed up first.{skipped}'),
+      title: T('Upgrade {count} folders to analysis version {version}?'),
+      body: T('They are upgraded one after another; follow progress in the analysis queue panel. Kestrel re-reads the bird crops and previews it already saved (no RAW decoding). Sharpness scored from saved crops can differ a little from a full analysis. Decisions, star ratings and edited tags are not changed, and each database is backed up first.{skipped}'),
       confirm: T('Upgrade'),
     },
     upgradeFoldersSkipped: T('\n\n{count} other folder(s) need a full re-analysis instead and are skipped.'),

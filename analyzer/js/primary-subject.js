@@ -1,6 +1,6 @@
     // ── Primary subject (prototype) ──
     // Every bird in a scene carries a number that is the same bird in every frame
-    // (stored in .kestrel/bird_links.json by analysis / the 3.0 upgrade / folder load;
+    // (stored in .kestrel/bird_links.json by analysis / the upgrade / folder load;
     // bridge: primary_subject_links). Focusing a bird (S, or Shift+Click its box on the
     // full image) makes it the primary crop in every frame where it was found; S on the
     // same bird again undoes that. Unsure links show as "Bird 3?". Hooks live in
@@ -108,7 +108,7 @@
       if (!scene || !row) return;
       await _psLoadLinks(_psRoot(row));
       const b = _psBirdOf(row, pos);
-      if (!b) { showToast(T('No bird links for this photo yet (needs an analysis version 3.0 folder)'), 2600); return; }
+      if (!b) { showToast(T('No bird links for this photo yet (upgrade or analyze this folder again)'), 2600); return; }
       const sameAgain = _psFocusHere(row) && _ps.focus.key === b.key;
       if (_psFocusHere(row)) await _psRestore(_ps.focus);
       if (sameAgain) {

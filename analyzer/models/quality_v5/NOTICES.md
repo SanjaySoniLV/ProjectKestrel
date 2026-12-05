@@ -2,7 +2,7 @@
 
 | File | What it is |
 |---|---|
-| `model.onnx` | The default quality scorer: a ConvNeXt that takes a bird crop and its SAM-HQ mask (4 channels, 1024 x 1024) and returns a sharpness logit. Used by `kestrel_analyzer/quality_candidates.py` and `kestrel_analyzer/ml/quality_v4.py`. |
+| `model.onnx` | The default quality scorer: a ConvNeXt that takes a bird crop and its SAM-HQ mask (4 channels, 1024 x 1024) and returns a sharpness logit. Used by `kestrel_analyzer/ml/quality_v5.py`. |
 | `quality_normalization_data.csv` | Percentile table that maps the model's logit onto Kestrel's 0-1 quality scale. |
 
 Trained for Project Kestrel on Project Kestrel's own labelled bird-photo data, with synthetic

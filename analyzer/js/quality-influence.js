@@ -25,10 +25,10 @@
       <select id="settingsOcclusionInfluence">${OPTIONS}</select>
     </div>`;
 
-  /** Add the two influence rows after the Quality scorer row (once). */
+  /** Add the two influence rows after the custom star thresholds (once). */
   function addSettingsRows() {
     if (document.getElementById('settingsHeadInfluence')) return;
-    const anchor = document.getElementById('settingsQualityModel')?.closest('.k-row');
+    const anchor = document.getElementById('ratingCustomEditor');
     if (!anchor) return;
     const tpl = document.createElement('template');
     tpl.innerHTML = ROWS_HTML;

@@ -356,7 +356,7 @@
       idxBtn?.classList.toggle('hidden', upgrading || _smart.unavailable || upgradable.length === 0);
       if (idxBtn) {
         idxBtn.textContent = upgradable.length > 1 ? T('Upgrade {count} folders', { count: upgradable.length }) : T('Upgrade folder');
-        idxBtn.title = T('Upgrade to analysis version 3.0 using the crops Kestrel already saved: new species IDs, the sharpness score and the smart-search index. No re-analysis, never changes your ratings, culls or tags. Runs on this computer only.');
+        idxBtn.title = T('Upgrade to analysis version {version} using the crops Kestrel already saved: sharpness rescored with the new quality model, plus species IDs and the smart-search index. No re-analysis, never changes your ratings, culls or tags. Runs on this computer only.', { version: `${CURRENT_PIPELINE_MAJOR}.0` });
       }
 
       // The status sits right-aligned inside the search box, so each message is short;
@@ -377,7 +377,7 @@
       const totalIndexed = _smart.needsIndex.reduce((a, n) => a + (n.indexed || 0), 0);
       const nothingIndexed = q && _smart.scores && _smart.scores.size === 0 && _smart.needsIndex.length > 0 && totalIndexed === 0;
       if (nothingIndexed && !_smart.chips.length) {
-        add(T('Not indexed for smart search'), 'smart-search-warn', T('Describing a scene needs smart search, and these folders aren’t indexed for it yet (they were analysed before analysis version 3.0). Upgrading reads the crops Kestrel already saved — no re-analysis. Species and family names still filter normally.'));
+        add(T('Not indexed for smart search'), 'smart-search-warn', T('Describing a scene needs smart search, and these folders aren’t indexed for it yet (they were analysed with an older analysis version). Upgrading reads the crops Kestrel already saved — no re-analysis. Species and family names still filter normally.'));
         return done();
       }
       if (_smart.pending && !_smart.scores) { add(T('Searching…')); return done(); }
@@ -567,11 +567,11 @@
       const list = [...new Set((roots || []).filter(Boolean))];
       if (!api || !list.length) return 0;
       let results = null;
-      if (api.upgrade_folders_v3) {
-        try { results = (await api.upgrade_folders_v3(list))?.results || null; } catch (_) { results = null; }
+      if (api.upgrade_folders) {
+        try { results = (await api.upgrade_folders(list))?.results || null; } catch (_) { results = null; }
       }
       if (!results) {
-        const start_fn = api.upgrade_folder_v3 || api.smart_search_index_folder;
+        const start_fn = api.upgrade_folder || api.smart_search_index_folder;
         if (!start_fn) return 0;
         results = [];
         for (const rp of list) {
@@ -586,7 +586,7 @@
           queued += 1;
           if (typeof window.queueTrackUpgradeJob === 'function') window.queueTrackUpgradeJob(r.job_id);
         } else if (!(quietSkips && (r?.error === 'current' || r?.error === 'not_analyzed'))) {
-          const why = r?.error === 'current' ? T('already on analysis version 3.0.') : _smartUpgradeRefusal(r);
+          const why = r?.error === 'current' ? T('already on analysis version {version}.', { version: `${CURRENT_PIPELINE_MAJOR}.0` }) : _smartUpgradeRefusal(r);
           showToast(T('Couldn’t upgrade {smartFolderName}: {why}', { smartFolderName: _smartFolderName(r?.path || ''), why: why }), 6000);
         }
       }
@@ -617,7 +617,7 @@
       if (u.status === 'error') showToast(T('Upgrade of {name} failed: {error}', { name: name, error: u.error || T('unknown error') }), 6000);
       else if (u.status === 'stopped') showToast(T('Upgrade of {name} paused because analysis started. Try again when it finishes.', { name: name }), 6000);
       else if (u.status === 'cancelled') showToast(T('Upgrade of {name} stopped — run it again to resume.', { name: name }), 5000);
-      else if (u.status === 'done') showToast(T('Upgraded {name} to analysis version 3.0 — species, quality and smart search are up to date.', { name: name }), 5000);
+      else if (u.status === 'done') showToast(T('Upgraded {name} to analysis version {version}: sharpness, species and smart search are up to date.', { name: name, version: `${CURRENT_PIPELINE_MAJOR}.0` }), 5000);
       if (u.status !== 'done' && u.status !== 'cancelled') { _smartUpdateUi(); return; }
       // The upgrade rewrote species / quality columns: reload what is open so
       // the grid shows them (and so a later save cannot write the old values back).

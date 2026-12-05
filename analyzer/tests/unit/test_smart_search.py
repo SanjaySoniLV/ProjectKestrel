@@ -19,7 +19,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 import api_bridge
 import settings_bridge
 from kestrel_analyzer import smart_search as ss
-from kestrel_analyzer import upgrade_v3
+from kestrel_analyzer import quality_model as qm
+from kestrel_analyzer import upgrade
 from kestrel_analyzer.ml import siglip
 
 pytestmark = pytest.mark.unit
@@ -98,8 +99,8 @@ class StubEncoder:
 
 
 class StubQuality:
-    def score(self, emb):
-        return float(0.25 + 0.5 * float(np.asarray(emb)[1] > 0.1))
+    def classify(self, crop, mask):
+        return float(0.25 + 0.5 * float(np.asarray(crop)[..., 0].mean() > 128))
 
 
 class StubSpecies:
@@ -136,9 +137,9 @@ class StubModels:
     def __init__(self):
         self.species_clf = StubSpecies()
         self.siglip_img = StubSiglip()
-        self.siglip_quality = StubQuality()
+        self.quality_clf = StubQuality()
         self.animal_gate = StubGate()
-        self.sn_sam = None
+        self.sn_sam = object()
 
     def load_models(self, *a, **k):
         return None
@@ -156,8 +157,14 @@ def folder(tmp_path):
     return root
 
 
+@pytest.fixture(autouse=True)
+def _no_sam(monkeypatch):
+    # The crop mask needs MegaDetector + SAM-HQ.
+    monkeypatch.setattr(upgrade, "fast_mask", lambda models, crop: np.ones(crop.shape[:2], np.float32))
+
+
 def _upgrade(kdir, **kw):
-    return upgrade_v3.upgrade_folder(kdir, StubModels(), quality_model="siglip", **kw)
+    return upgrade.upgrade_folder(kdir, StubModels(), **kw)
 
 
 def test_read_folder_rows(folder):
@@ -284,7 +291,7 @@ def test_cancel_and_stop(folder):
     assert _upgrade(kdir, cancel_event=ev)["canceled"]
     assert _upgrade(kdir, should_stop=lambda: True)["stopped"]
     assert ss.coverage(kdir)["indexed_images"] == 0
-    assert upgrade_v3.eligibility(kdir)["status"] == "upgradable"
+    assert upgrade.eligibility(kdir)["status"] == "upgradable"
 
 
 # ---------------------------------------------------------------- bridge
@@ -325,7 +332,7 @@ def test_bridge_search_and_upgrade(api, folder):
     assert st["upgrade"]["status"] == "upgradable"
     r = api.smart_search(f, "red")
     assert r["success"] and r["scenes"] == [] and r["needs_index"]
-    job = api.upgrade_folder_v3(f)
+    job = api.upgrade_folder(f)
     assert job["success"]
     p = _wait(api, job["job_id"])
     assert p["phase"] == "complete" and p["current"] == p["total"] == 4
@@ -345,7 +352,7 @@ def _upgrade_rows(api):
 def test_queue_status_reports_finished_upgrade_until_dismissed(api, folder):
     st = api.get_queue_status()
     assert st["upgrades"] == [] and "items" in st and "running" in st  # analysis keys unchanged
-    job = api.upgrade_folder_v3(str(folder))
+    job = api.upgrade_folder(str(folder))
     _wait(api, job["job_id"])
     (row,) = _upgrade_rows(api)
     assert row["job_id"] == job["job_id"] and row["kind"] == "upgrade"
@@ -370,13 +377,13 @@ def _blocking_upgrade(monkeypatch, result_on_cancel):
         assert cancel_event.wait(5)
         return dict(result_on_cancel)
 
-    monkeypatch.setattr(upgrade_v3, "upgrade_folder", fake)
+    monkeypatch.setattr(upgrade, "upgrade_folder", fake)
     return started
 
 
 def test_queue_status_running_upgrade_and_cancel(api, folder, monkeypatch):
     started = _blocking_upgrade(monkeypatch, {"canceled": True})
-    job = api.upgrade_folder_v3(str(folder))
+    job = api.upgrade_folder(str(folder))
     assert started.wait(5)
     (row,) = _upgrade_rows(api)
     assert row["status"] == "running" and row["phase"] == "upgrading"
@@ -393,14 +400,14 @@ def test_queue_status_upgrade_failure_and_pause(api, folder, tmp_path, monkeypat
     def boom(*a, **k):
         raise RuntimeError("disk full")
 
-    monkeypatch.setattr(upgrade_v3, "upgrade_folder", boom)
-    job = api.upgrade_folder_v3(str(folder))
+    monkeypatch.setattr(upgrade, "upgrade_folder", boom)
+    job = api.upgrade_folder(str(folder))
     _wait(api, job["job_id"])
     (row,) = _upgrade_rows(api)
     assert row["status"] == "error" and "disk full" in row["error"]
 
-    monkeypatch.setattr(upgrade_v3, "upgrade_folder", lambda *a, **k: {"stopped": True})
-    job2 = api.upgrade_folder_v3(str(folder))
+    monkeypatch.setattr(upgrade, "upgrade_folder", lambda *a, **k: {"stopped": True})
+    job2 = api.upgrade_folder(str(folder))
     _wait(api, job2["job_id"])
     (row,) = _upgrade_rows(api)  # a new run replaces the folder's finished row
     assert row["job_id"] == job2["job_id"] and row["status"] == "stopped"
@@ -420,7 +427,7 @@ def test_bridge_old_index_name_starts_the_upgrade(api, folder):
 def test_bridge_refuses_too_old_folders(api, tmp_path):
     root = tmp_path / "old"
     _make_folder(root, [("A.CR3", 1, "Song Sparrow", [(250, 0, 0)])], version="1.7.0")
-    r = api.upgrade_folder_v3(str(root))
+    r = api.upgrade_folder(str(root))
     assert r["success"] is False and r["error"] == "reanalyze_required"
     assert api.smart_search_status(str(root))["upgrade"]["status"] == "reanalyze"
 
@@ -429,20 +436,20 @@ def test_bridge_rejects_bad_paths_and_input(api, tmp_path, folder, monkeypatch):
     assert api.smart_search(str(tmp_path / "missing"), "red")["success"] is False
     assert api.smart_search("", "red")["success"] is False
     assert api.smart_search(str(folder), 123)["success"] is False
-    assert api.upgrade_folder_v3(str(tmp_path / "missing"))["success"] is False
+    assert api.upgrade_folder(str(tmp_path / "missing"))["success"] is False
     assert api.smart_search_status("")["success"] is False
     monkeypatch.setattr(api_bridge, "_ALLOWED_ROOT", str(tmp_path / "elsewhere"))
     (tmp_path / "elsewhere").mkdir()
     for call in (lambda: api.smart_search(str(folder), "red"),
                  lambda: api.smart_search_status(str(folder)),
-                 lambda: api.upgrade_folder_v3(str(folder))):
+                 lambda: api.upgrade_folder(str(folder))):
         r = call()
         assert r["success"] is False and "outside" in r["error"].lower()
 
 
 def test_bridge_refuses_upgrade_during_analysis(api, folder, monkeypatch):
     monkeypatch.setattr(api_bridge._queue_manager, "has_running_writer", lambda root: True)
-    assert api.upgrade_folder_v3(str(folder)) == {"success": False, "error": "analysis_running"}
+    assert api.upgrade_folder(str(folder)) == {"success": False, "error": "analysis_running"}
 
 
 def test_bridge_unavailable_without_assets(api, folder, monkeypatch):
@@ -458,41 +465,29 @@ def test_settings_are_sanitised():
     assert out["smart_search_enabled"] is False
     assert settings_utils._sanitize_settings_payload({"smart_search_enabled": True})["smart_search_enabled"] is True
     s = settings_utils._sanitize_settings_payload
-    assert s({"quality_model": "legacy"})["quality_model"] == "legacy"
-    assert s({"quality_model": "bogus"})["quality_model"] == "legacy"
     assert s({"tower_device": "cpu"})["tower_device"] == "cpu"
     assert s({"tower_device": 7})["tower_device"] == "auto"
 
 
-def test_read_kestrel_csv_applies_the_quality_model_lazily(api, folder, monkeypatch):
+def _levels(monkeypatch, head, occ):
+    stored = {"quality_head_influence": head, "quality_occlusion_influence": occ}
+    monkeypatch.setattr(api_bridge, "load_persisted_settings", lambda: stored)
+    monkeypatch.setattr(settings_bridge, "load_persisted_settings", lambda: stored)
+    monkeypatch.setattr(qm, "settings_adjust_levels", lambda: (head, occ))
+
+
+def _folder_levels(kdir):
+    meta = json.loads((Path(kdir) / "kestrel_metadata.json").read_text())
+    adj = meta.get("quality_adjust") or {}
+    return adj.get("head"), adj.get("occlusion")
+
+
+def test_read_kestrel_csv_applies_the_influence_lazily_and_keeps_user_edits(api, folder, monkeypatch):
     import pandas as pd
-
-    kdir = str(folder / ".kestrel")
-    _upgrade(kdir)  # siglip effective
-    # Influence off, so the effective score is exactly the selected scorer's.
-    off = {"quality_head_influence": "none", "quality_occlusion_influence": "none"}
-    monkeypatch.setattr(api_bridge, "load_persisted_settings", lambda: {"quality_model": "legacy", **off})
-    monkeypatch.setattr(settings_bridge, "load_persisted_settings", lambda: {"quality_model": "legacy", **off})
-    r = api.read_kestrel_csv(str(folder))
-    assert r["success"]
-    df = pd.read_csv(os.path.join(kdir, "kestrel_database.csv"))
-    rows = df[df["quality_siglip"] >= 0]
-    assert len(rows) and (rows["quality"] - rows["quality_legacy"]).abs().max() < 1e-6
-    # Not while the folder is being analysed.
-    monkeypatch.setattr(api_bridge, "load_persisted_settings", lambda: {"quality_model": "siglip", **off})
-    monkeypatch.setattr(settings_bridge, "load_persisted_settings", lambda: {"quality_model": "siglip", **off})
-    monkeypatch.setattr(api_bridge._queue_manager, "has_running_writer", lambda root: True)
-    api.read_kestrel_csv(str(folder))
-    df2 = pd.read_csv(os.path.join(kdir, "kestrel_database.csv"))
-    assert (df2["quality"] - df2["quality_legacy"]).abs().max() < 1e-6
-
-
-def test_first_read_under_the_default_scorer_switches_to_legacy_and_keeps_user_edits(api, folder, monkeypatch):
-    import pandas as pd
-    from kestrel_analyzer.ratings import quality_to_rating
 
     kdir = folder / ".kestrel"
-    _upgrade(str(kdir))  # written by the 3.0 release: SigLIP effective
+    _levels(monkeypatch, "strong", "strong")
+    _upgrade(str(kdir))
     df = pd.read_csv(kdir / "kestrel_database.csv")
     n = len(df)
     df["culled"] = (["reject", "", "accept", ""] + [""] * n)[:n]
@@ -502,34 +497,32 @@ def test_first_read_under_the_default_scorer_switches_to_legacy_and_keeps_user_e
     sd.write_text(json.dumps({"version": "2.0", "image_ratings": {"A.CR3": {"rating": 5, "origin": "manual"}}, "scenes": {}}))
     sd_before = sd.read_bytes()
 
-    monkeypatch.setattr(api_bridge, "load_persisted_settings", lambda: {"quality_head_influence": "none", "quality_occlusion_influence": "none"})  # no stored scorer: default; influence off
-    monkeypatch.setattr(settings_bridge, "load_persisted_settings", lambda: {"quality_head_influence": "none", "quality_occlusion_influence": "none"})  # no stored scorer: default; influence off
-    assert api.read_kestrel_csv(str(folder))["success"]
+    # Not while the folder is being analysed.
+    _levels(monkeypatch, "none", "none")
+    monkeypatch.setattr(api_bridge._queue_manager, "has_running_writer", lambda root: True)
+    api.read_kestrel_csv(str(folder))
+    assert _folder_levels(kdir) == ("strong", "strong")
 
+    monkeypatch.setattr(api_bridge._queue_manager, "has_running_writer", lambda root: False)
+    assert api.read_kestrel_csv(str(folder))["success"]
+    assert _folder_levels(kdir) == ("none", "none")
     after = pd.read_csv(kdir / "kestrel_database.csv")
-    assert (after["quality"] - after["quality_legacy"]).abs().max() < 1e-6
-    for cj in after["crops_json"]:
-        for c in json.loads(cj):
-            if c.get("quality_legacy", -1) < 0:
-                continue  # no legacy score for this crop: keeps its fallback value
-            assert c["quality"] == pytest.approx(c["quality_legacy"])
-            assert c["rating"] == quality_to_rating(c["quality_legacy"])
+    rows = after[after["quality_v5"] >= 0]
+    assert len(rows) and (rows["quality"] - rows["quality_v5"]).abs().max() < 1e-6
     assert after["culled"].fillna("").tolist() == df["culled"].fillna("").tolist()
     assert after["culled_origin"].fillna("").tolist() == df["culled_origin"].fillna("").tolist()
     assert sd.read_bytes() == sd_before                       # manual ratings and tags untouched
-    assert json.loads((kdir / "kestrel_metadata.json").read_text())["quality_model"] == "legacy"
 
 
 def test_failed_quality_rewrite_only_warns(api, folder, monkeypatch):
     kdir = folder / ".kestrel"
     _upgrade(str(kdir))
     before = (kdir / "kestrel_database.csv").read_bytes()
-    from kestrel_analyzer import quality_model as qm
 
     def denied(*a, **k):
         raise PermissionError("read-only volume")
 
-    monkeypatch.setattr(qm, "apply_quality_model", denied)
+    monkeypatch.setattr(qm, "apply_influence", denied)
     monkeypatch.setattr(api_bridge, "load_persisted_settings", lambda: {})
     monkeypatch.setattr(settings_bridge, "load_persisted_settings", lambda: {})
     r = api.read_kestrel_csv(str(folder))
@@ -561,9 +554,9 @@ def test_upgrades_run_one_at_a_time_in_request_order(api, folder, tmp_path, monk
             running["now"] -= 1
         return {}
 
-    monkeypatch.setattr(upgrade_v3, "upgrade_folder", fake)
-    j1 = api.upgrade_folder_v3(str(folder))
-    j2 = api.upgrade_folder_v3(str(second))
+    monkeypatch.setattr(upgrade, "upgrade_folder", fake)
+    j1 = api.upgrade_folder(str(folder))
+    j2 = api.upgrade_folder(str(second))
     assert j1["success"] and j2["success"] and j2["queued"] is True
     for _ in range(200):
         if order:
@@ -572,7 +565,7 @@ def test_upgrades_run_one_at_a_time_in_request_order(api, folder, tmp_path, monk
     rows = {r["job_id"]: r for r in _upgrade_rows(api)}
     assert rows[j1["job_id"]]["status"] == "running"
     assert rows[j2["job_id"]]["status"] == "pending" and rows[j2["job_id"]]["phase"] == "queued"
-    again = api.upgrade_folder_v3(str(second))  # re-queueing a waiting folder returns the same job
+    again = api.upgrade_folder(str(second))  # re-queueing a waiting folder returns the same job
     assert again["job_id"] == j2["job_id"] and again["already_running"] and again["queued"]
     release.set()
     assert _wait(api, j1["job_id"])["phase"] == "complete"
@@ -584,10 +577,10 @@ def test_upgrade_waits_while_an_analysis_run_holds_the_pipeline(api, folder, mon
     # The upgrade and the analysis queue share one pipeline. Loading models for
     # an analysis while an upgrade ran left the upgrade with species_clf None.
     calls = []
-    monkeypatch.setattr(upgrade_v3, "upgrade_folder", lambda *a, **k: calls.append(1) or {})
+    monkeypatch.setattr(upgrade, "upgrade_folder", lambda *a, **k: calls.append(1) or {})
     with api_bridge._queue_manager.pipeline_turn() as ours:
         assert ours
-        job = api.upgrade_folder_v3(str(folder))
+        job = api.upgrade_folder(str(folder))
         time.sleep(0.8)
         p = api.get_smart_search_index_progress(job["job_id"])["progress"]
         assert p["phase"] == "queued" and not p["done"] and not calls
@@ -595,9 +588,9 @@ def test_upgrade_waits_while_an_analysis_run_holds_the_pipeline(api, folder, mon
 
 
 def test_cancelling_an_upgrade_waiting_for_the_pipeline(api, folder, monkeypatch):
-    monkeypatch.setattr(upgrade_v3, "upgrade_folder", lambda *a, **k: pytest.fail("must not run"))
+    monkeypatch.setattr(upgrade, "upgrade_folder", lambda *a, **k: pytest.fail("must not run"))
     with api_bridge._queue_manager.pipeline_turn():
-        job = api.upgrade_folder_v3(str(folder))
+        job = api.upgrade_folder(str(folder))
         time.sleep(0.3)
         assert api.cancel_smart_search_index(job["job_id"]) == {"success": True}
         assert _wait(api, job["job_id"])["phase"] == "canceled"
@@ -606,9 +599,9 @@ def test_cancelling_an_upgrade_waiting_for_the_pipeline(api, folder, monkeypatch
 def test_cancelling_a_queued_upgrade_skips_it(api, folder, tmp_path, monkeypatch):
     started = _blocking_upgrade(monkeypatch, {"canceled": True})
     second = _second_folder(tmp_path)
-    j1 = api.upgrade_folder_v3(str(folder))
+    j1 = api.upgrade_folder(str(folder))
     assert started.wait(5)
-    j2 = api.upgrade_folder_v3(str(second))
+    j2 = api.upgrade_folder(str(second))
     assert api.cancel_smart_search_index(j2["job_id"]) == {"success": True}
     p2 = api.get_smart_search_index_progress(j2["job_id"])["progress"]
     assert p2["done"] and p2["phase"] == "canceled"  # settled at once, never started
@@ -619,11 +612,11 @@ def test_cancelling_a_queued_upgrade_skips_it(api, folder, tmp_path, monkeypatch
     assert _wait(api, j1["job_id"])["phase"] == "canceled"
 
 
-def test_upgrade_folders_v3_queues_eligible_and_reports_the_rest(api, folder, tmp_path):
+def test_upgrade_folders_queues_eligible_and_reports_the_rest(api, folder, tmp_path):
     old = tmp_path / "old"
     _make_folder(old, [("A.CR3", 1, "Song Sparrow", [(250, 0, 0)])], version="1.7.0")
     second = _second_folder(tmp_path)
-    r = api.upgrade_folders_v3([str(folder), str(old), str(second), str(tmp_path / "missing"), 7])
+    r = api.upgrade_folders([str(folder), str(old), str(second), str(tmp_path / "missing"), 7])
     assert r["success"]
     by_path = {x["path"]: x for x in r["results"]}
     assert by_path[str(folder)]["success"] and by_path[str(second)]["success"]
@@ -631,6 +624,6 @@ def test_upgrade_folders_v3_queues_eligible_and_reports_the_rest(api, folder, tm
     assert by_path[str(tmp_path / "missing")]["success"] is False
     for p in (folder, second):
         assert _wait(api, by_path[str(p)]["job_id"])["phase"] == "complete"
-    again = api.upgrade_folders_v3([str(folder)])["results"][0]
+    again = api.upgrade_folders([str(folder)])["results"][0]
     assert again["success"] is False and again["error"] == "current"
-    assert api.upgrade_folders_v3("nope")["success"] is False
+    assert api.upgrade_folders("nope")["success"] is False

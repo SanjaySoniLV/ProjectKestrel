@@ -652,8 +652,8 @@
   border-color: var(--border);
 }
 
-/* Analysis pipeline version + Upgrade to 3.0 (left of Folder Actions).
-   Violet like the smart-search styling: 3.0 is what unlocks smart features. */
+/* Analysis pipeline version + Upgrade (left of Folder Actions). Violet like the
+   smart-search styling marks the current version; older versions stay grey. */
 .folder-pipeline-label {
   align-self: center;
   margin-right: 8px;

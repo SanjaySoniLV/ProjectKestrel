@@ -61,7 +61,7 @@ def _unit(v):
 
 
 def _folder(tmp_path):
-    """A pipeline-3.0 folder with two photos: one whose embedding points along
+    """A pipeline-4 folder with two photos: one whose embedding points along
     the head-visible probe (head visible) and one pointing against it."""
     from kestrel_analyzer.database import BASE_COLUMNS
     from kestrel_analyzer.ml import siglip
@@ -70,13 +70,13 @@ def _folder(tmp_path):
     kdir.mkdir()
     rows = []
     for fn in ("A.JPG", "B.JPG"):
-        crop = {"quality": 0.5, "quality_siglip": 0.4, "quality_legacy": 0.5, "detection_index": 0}
+        crop = {"quality": 0.5, "quality_v5": 0.5, "detection_index": 0}
         row = {c: "" for c in BASE_COLUMNS}
-        row.update(filename=fn, quality=0.5, quality_siglip=0.4, quality_legacy=0.5,
+        row.update(filename=fn, quality=0.5, quality_v5=0.5,
                    crops_json=json.dumps([crop]), primary_crop_index=0)
         rows.append(row)
     pd.DataFrame(rows, columns=BASE_COLUMNS).to_csv(kdir / "kestrel_database.csv", index=False)
-    (kdir / "kestrel_metadata.json").write_text(json.dumps({"quality_model": "legacy"}))
+    (kdir / "kestrel_metadata.json").write_text(json.dumps({"pipeline_version": "4.0.0"}))
     w = qa.shared_probes()._head[1]
     store = siglip.open_store(str(kdir))
     store.put("A.JPG", {0: _unit(w)})
@@ -91,8 +91,8 @@ def _read(kdir):
 
 def test_apply_moves_scores_by_head_visibility(tmp_path):
     kdir = _folder(tmp_path)
-    assert qm.needs_apply(str(kdir), "legacy", ("moderate", "none"))
-    assert qm.apply_quality_model(str(kdir), "legacy", levels=("moderate", "none"))
+    assert qm.needs_apply(str(kdir), ("moderate", "none"))
+    assert qm.apply_influence(str(kdir), levels=("moderate", "none"))
     df = _read(kdir)
     assert float(df.at["A.JPG", "quality"]) > 0.5 > float(df.at["B.JPG", "quality"])
     crop = json.loads(df.at["A.JPG", "crops_json"])[0]
@@ -104,34 +104,34 @@ def test_apply_moves_scores_by_head_visibility(tmp_path):
 
 def test_needs_apply_tracks_settings_and_unapplied_rows(tmp_path):
     kdir = _folder(tmp_path)
-    qm.apply_quality_model(str(kdir), "legacy", levels=("slight", "slight"))
-    assert not qm.needs_apply(str(kdir), "legacy", ("slight", "slight"))
-    assert qm.needs_apply(str(kdir), "legacy", ("strong", "slight"))
+    qm.apply_influence(str(kdir), levels=("slight", "slight"))
+    assert not qm.needs_apply(str(kdir), ("slight", "slight"))
+    assert qm.needs_apply(str(kdir), ("strong", "slight"))
     # A row merged in later (no influence keys yet) triggers a rewrite.
     df = _read(kdir).reset_index()
     extra = df.iloc[[0]].copy()
     extra["filename"] = "C.JPG"
-    extra["crops_json"] = json.dumps([{"quality": 0.5, "quality_siglip": 0.4, "quality_legacy": 0.5}])
+    extra["crops_json"] = json.dumps([{"quality": 0.5, "quality_v5": 0.5}])
     pd.concat([df, extra]).to_csv(kdir / "kestrel_database.csv", index=False)
-    assert qm.needs_apply(str(kdir), "legacy", ("slight", "slight"))
+    assert qm.needs_apply(str(kdir), ("slight", "slight"))
 
 
 def test_none_levels_restore_the_sharpness_score(tmp_path):
     kdir = _folder(tmp_path)
-    qm.apply_quality_model(str(kdir), "legacy", levels=("strong", "strong"))
-    qm.apply_quality_model(str(kdir), "legacy", levels=("none", "none"))
+    qm.apply_influence(str(kdir), levels=("strong", "strong"))
+    qm.apply_influence(str(kdir), levels=("none", "none"))
     df = _read(kdir)
     assert df["quality"].astype(float).tolist() == [0.5, 0.5]
 
 
 def test_new_probe_version_rescores_applied_folders(tmp_path):
     kdir = _folder(tmp_path)
-    qm.apply_quality_model(str(kdir), "legacy", levels=("slight", "slight"))
+    qm.apply_influence(str(kdir), levels=("slight", "slight"))
     meta_path = kdir / "kestrel_metadata.json"
     meta = json.loads(meta_path.read_text())
     meta[qa.METADATA_KEY]["probes"] = qa.shared_probes().version - 1
     meta_path.write_text(json.dumps(meta))
-    assert qm.needs_apply(str(kdir), "legacy", ("slight", "slight"))
+    assert qm.needs_apply(str(kdir), ("slight", "slight"))
 
 
 _INFLUENCE_JS = Path(__file__).resolve().parents[2] / "js" / "quality-influence.js"

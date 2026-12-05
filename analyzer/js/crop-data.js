@@ -64,8 +64,8 @@
     }
 
     function _serializeCropRecords(crops) {
-      // Spread first so fields this UI does not know about (pipeline 3.0.0's
-      // quality_siglip / quality_legacy / animal_score / subject, ...) survive a
+      // Spread first so fields this UI does not know about (the pipeline's
+      // quality_v5 / animal_score / subject, ...) survive a
       // round trip through the UI instead of being silently dropped.
       return (Array.isArray(crops) ? crops : []).map((crop, idx) => ({
         ..._withoutInternalKeys(crop),
@@ -274,11 +274,8 @@
       row.family = crop.family || row.family || 'Unknown';
       row.family_confidence = _numberOr(crop.family_confidence, _numberOr(row.family_confidence, 0));
       row.quality = _numberOr(crop.quality, _numberOr(row.quality, -1));
-      // Pipeline 3.0.0 keeps both scorers' raw outputs next to the effective one.
-      if ('quality_siglip' in crop) row.quality_siglip = _numberOr(crop.quality_siglip, -1);
-      if ('quality_legacy' in crop) row.quality_legacy = _numberOr(crop.quality_legacy, -1);
-      // Experimental quality v4 candidate scores (quality_exp*), when the folder has them.
-      for (const k of Object.keys(crop)) if (k.startsWith('quality_exp')) row[k] = _numberOr(crop[k], -1);
+      // The raw v5 sharpness score, before the head / occlusion influence.
+      if ('quality_v5' in crop) row.quality_v5 = _numberOr(crop.quality_v5, -1);
       row.exposure_correction = _numberOr(crop.exposure_correction, _numberOr(row.exposure_correction, 0));
       row.exposure_pipeline = getRowExposurePipelineMode(crop);
       row.exposure_subject_stops = _numberOr(crop.exposure_subject_stops, _numberOr(row.exposure_subject_stops, 0));
