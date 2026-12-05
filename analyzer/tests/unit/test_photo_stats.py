@@ -404,11 +404,24 @@ def test_every_confident_bird_in_a_photo_counts_toward_its_species():
     crops = json.dumps([_crop('Song Sparrow', 0.9), _crop('Great Blue Heron', 0.8),
                         _crop('Mallard', 0.3), _crop('White-tailed Deer', 0.99, 'wildlife')])
     row = {**_row('x.CR3', 'Song Sparrow', 0.9, 1, '2025-05-01T07:00:00'), 'crops_json': crops}
-    s = photo_stats.summarize_rows([row], {})
-    assert s['species_photos'] == {'Song Sparrow': 1, 'Great Blue Heron': 1}
+    second = {**row, 'filename': 'y.CR3'}
+    s = photo_stats.summarize_rows([row, second], {})
+    assert s['species_photos'] == {'Song Sparrow': 2, 'Great Blue Heron': 2}
     assert s['species_scenes'] == {'Song Sparrow': 1, 'Great Blue Heron': 1}
-    assert s['bird_photos'] == 1 and s['birds_detected'] == 3
-    assert s['months']['2025-05']['species'] == {'Song Sparrow': 1, 'Great Blue Heron': 1}
+    assert s['bird_photos'] == 2 and s['birds_detected'] == 6
+    assert s['months']['2025-05']['species'] == {'Song Sparrow': 2, 'Great Blue Heron': 2}
+
+
+def test_a_stray_identification_in_a_burst_does_not_add_a_species():
+    burst = [_row(f'b{i}.CR3', 'Song Sparrow', 0.9, 1, '2025-05-01T07:00:00') for i in range(8)]
+    burst[3] = _row('b3.CR3', 'Lincoln\'s Sparrow', 0.95, 1, '2025-05-01T07:00:00')
+    burst[5] = {**burst[5], 'crops_json': json.dumps([_crop('Song Sparrow', 0.9), _crop('Mallard', 0.9)])}
+    s = photo_stats.summarize_rows(burst, {})
+    assert s['species_scenes'] == {'Song Sparrow': 1}
+    assert s['species_photos'] == {'Song Sparrow': 8}  # the whole scene is one species
+    lone = photo_stats.summarize_rows([{**_row('z.CR3', 'Song Sparrow', 0.9, 1, '2025-05-01T07:00:00'),
+                                         'crops_json': json.dumps([_crop('Song Sparrow', 0.9), _crop('Mallard', 0.9)])}], {})
+    assert lone['species_scenes'] == {'Song Sparrow': 1}
 
 
 def test_years_hold_every_species_days_and_culling():

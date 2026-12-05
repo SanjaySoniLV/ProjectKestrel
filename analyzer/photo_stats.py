@@ -41,6 +41,10 @@ STATS_VERSION = 3
 #: The scene grid's default species-confidence threshold, so stats match what
 #: the user sees with default settings.
 SPECIES_CONFIDENCE = 0.75
+#: An unconfirmed scene counts at most this many species; past the first, each
+#: must be seen in at least half the scene's photos and this many photos.
+SCENE_MAX_SPECIES = 3
+SCENE_EXTRA_MIN_PHOTOS = 2
 #: A crop is kept as a species thumbnail only when the ID and the photo are good.
 CROP_MIN_CONFIDENCE = 0.85
 CROP_MIN_QUALITY = 0.45
@@ -170,13 +174,28 @@ def _confident_species(row: dict) -> set[str]:
 
 
 def _scene_species(rows: list[dict], scene: dict | None) -> set[str]:
-    """Species of one scene: the user's finalized tags, else confident IDs."""
+    """Species of one scene: the user's finalized tags, else the species seen in
+    the most photos, plus up to two more that appear in at least half of them.
+
+    A long burst nearly always has a stray confident misidentification in a
+    frame or two; counting it would invent species. A second bird that stays in
+    the frame through the burst is real and counts. Mixed flocks undercount a
+    little, which is the safer error for a species total."""
     tags = (scene or {}).get('user_tags') or {}
     if tags.get('finalized') and isinstance(tags.get('species'), list):
         named = {s for s in tags['species'] if isinstance(s, str) and _is_species(s)}
         if named:
             return named
-    return set().union(*(_confident_species(r) for r in rows)) if rows else set()
+    votes: Counter = Counter()
+    main: Counter = Counter()   # each photo's own ID breaks ties, as the scene list shows it
+    for r in rows:
+        votes.update(_confident_species(r))
+        main[_confident(r)] += 1
+    if not votes:
+        return set()
+    ranked = sorted(votes.items(), key=lambda kv: (-kv[1], -main[kv[0]], kv[0]))
+    need = max(SCENE_EXTRA_MIN_PHOTOS, -(-len(rows) // 2))
+    return {ranked[0][0]} | {n for n, c in ranked[1:SCENE_MAX_SPECIES] if c >= need}
 
 
 def _photo_species(row: dict, scene_names: set[str]) -> set[str]:
