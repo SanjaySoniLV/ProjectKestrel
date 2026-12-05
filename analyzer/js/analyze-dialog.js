@@ -94,11 +94,11 @@
     let analyzeDlgInspectionCache = new Map();// Map<path, {total, processed, errored, has_kestrel, pipeline_major}>
     let analyzeDlgReanalyzeUnlocked = false;  // gates the "re-analyze fully-analyzed" path
     let _analyzeDlgInspectionVersion = 0;     // bumped on each scan to cancel stale callbacks
-    // Pipeline-3 upgrade eligibility for checked, fully analysed folders
-    // (upgrade_v3.eligibility via smart_search_status). A folder whose status
-    // is 'upgradable' gets a per-folder "Upgrade to 3.0 / Re-analyze" choice in
-    // the queued list, defaulting to the upgrade. Unknown or failed lookups keep
-    // the dialog's pre-3.0 behaviour for that folder.
+    // Upgrade eligibility for checked, fully analysed folders
+    // (upgrade.eligibility via smart_search_status). A folder whose status
+    // is 'upgradable' gets a per-folder "Upgrade / Re-analyze" choice in
+    // the queued list, defaulting to the upgrade. Unknown or failed lookups
+    // fall back to re-analysis for that folder.
     let analyzeDlgUpgradeStatus = new Map();  // Map<norm, eligibility|null>
     let analyzeDlgUpgradeChoice = new Map();  // Map<norm, 'upgrade'|'reanalyze'>
     const _adlgUpgradePending = new Map();    // Map<norm, Promise>
@@ -144,8 +144,8 @@
       return Promise.all(waits).then(() => undefined);
     }
 
-    /** 'upgrade' | 'reanalyze' for a folder that can be upgraded to pipeline
-     *  3.0, or null when the choice does not apply (not upgradable, not fully
+    /** 'upgrade' | 'reanalyze' for a folder that can be upgraded to the current
+     *  pipeline, or null when the choice does not apply (not upgradable, not fully
      *  analysed, or eligibility unknown). */
     function analyzeDlgUpgradeModeFor(norm) {
       if (!_adlgIsUpgradeCandidate(norm)) return null;
@@ -419,7 +419,7 @@ ${node.path}` : node.path);
           + (isChecked ? (upgradeMode === 'upgrade' ? ' upgrade' : ' warning') : '');
         outdatedBadge.textContent = `v↑ ${folderPipelineLabel(node)}`.trim();
         outdatedBadge.title = upgradeMode
-          ? T('Analyzed with analysis version {version}; current is {current}.0. Can be upgraded to analysis version 3.0 (keeps your culls) — choose in the queued folders list.', { version: folderPipelineLabel(node), current: CURRENT_PIPELINE_MAJOR })
+          ? T('Analyzed with analysis version {version}; current is {current}.0. Can be upgraded (keeps your culls) — choose in the queued folders list.', { version: folderPipelineLabel(node), current: CURRENT_PIPELINE_MAJOR })
           : T('Analyzed with analysis version {version}; current is {current}.0. Will re-analyze (destructive) if checked.', { version: folderPipelineLabel(node), current: CURRENT_PIPELINE_MAJOR });
       }
 
@@ -883,8 +883,8 @@ ${node.path}` : node.path);
       window.KestrelAnalyzeSteps.setSummary({ folders: t.folders, images: t.images, upgrade: t.upgrade, skip: t.skip, eta });
     }
 
-    /** Per-folder "Upgrade to 3.0 / Re-analyze" dropdown for a folder that
-     *  was analysed on pipeline 2.x. The upgrade always runs on this
+    /** Per-folder "Upgrade / Re-analyze" dropdown for a folder analysed on an
+     *  older pipeline. The upgrade always runs on this
      *  computer (it re-reads the stored crops), even with Cloud Compute as
      *  the destination; only "Re-analyze" goes to the chosen destination. */
     function _adlgBuildUpgradeChoice(f) {
@@ -895,7 +895,7 @@ ${node.path}` : node.path);
       sel.setAttribute('aria-label', T('What to do with {name}', { name: f.name }));
       const cloud = _isCloudDestination();
       const opts = [
-        ['upgrade', T('Upgrade to analysis version 3.0 (fast, keeps your culls)')],
+        ['upgrade', T('Upgrade to analysis version {current}.0 (fast, keeps your culls)', { current: CURRENT_PIPELINE_MAJOR })],
         ['reanalyze', cloud
           ? T('Analyze again from scratch on Cloud Compute (erases Kestrel data)')
           : T('Analyze again from scratch (erases Kestrel data)')],
@@ -917,8 +917,8 @@ ${node.path}` : node.path);
         const hint = document.createElement('div');
         hint.className = 'adlg-upgrade-hint';
         hint.textContent = cloud
-          ? T('Re-reads the saved crops to update species IDs, add the sharpness score and smart search. Ratings, decisions and edited tags are kept. Runs on this computer; upgrades don’t use Cloud Compute.')
-          : T('Re-reads the saved crops to update species IDs, add the sharpness score and smart search. Ratings, decisions and edited tags are kept.');
+          ? T('Re-reads the saved crops to rescore sharpness with the new quality model and update species IDs and smart search. Sharpness scored from saved crops can differ a little from a full analysis. Ratings, decisions and edited tags are kept. Runs on this computer; upgrades don’t use Cloud Compute.')
+          : T('Re-reads the saved crops to rescore sharpness with the new quality model and update species IDs and smart search. Sharpness scored from saved crops can differ a little from a full analysis. Ratings, decisions and edited tags are kept.');
         wrap.appendChild(hint);
       }
       return wrap;

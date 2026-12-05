@@ -19,9 +19,6 @@ from .config import (
     DEFAULT_DETECTOR_NAME,
     BIOCLIP_MODELS_DIR,
     PIPELINE_MAJOR,
-    LEGACY_QUALITY_MODEL_ID,
-    QUALITYCLASSIFIER_PATH,
-    QUALITY_NORMALIZATION_DATA_PATH,
     KESTREL_DIR_NAME,
     METADATA_FILENAME,
     RAW_EXTENSIONS,
@@ -79,8 +76,8 @@ from .ml import siglip
 from .ml import providers as provider_diag
 from .bird_catalog import resolve_species_regions
 from . import embedding_store
-from . import quality_model as quality_model_mod
-from .ml.quality import QualityClassifier
+from . import quality_model as quality_model_mod, quality_adjust
+from .ml import quality_v5
 
 
 def _write_jpeg(path: str, bgr: np.ndarray, params) -> bool:
@@ -121,7 +118,6 @@ class ConsecutiveErrorTracker:
 class AnalysisPipeline:
     # Class-level defaults so instances built with ``__new__`` (tests) work.
     siglip_img = None
-    siglip_quality = None
     animal_gate = None
 
     def __init__(self, use_gpu: bool, detector_name: str = DEFAULT_DETECTOR_NAME):
@@ -129,13 +125,11 @@ class AnalysisPipeline:
         self.detector_name = str(detector_name)
         self.sn_sam: Optional[DetectorSAMHQWrapper] = None
         self.species_clf: Optional[BioClipSpeciesClassifier] = None
-        self.quality_clf: Optional[QualityClassifier] = None
-        # Pipeline 3.0.0: SigLIP 2 image tower (search embeddings + optional
-        # siglip quality scorer) and the BioCLIP false-positive gate. Both best-effort: a
-        # missing asset logs a warning and analysis carries on (quality then
-        # falls back to the legacy CNN, every MegaDetector box is kept).
+        self.quality_clf: Optional[quality_v5.QualityV5Classifier] = None
+        # SigLIP 2 image tower (search embeddings, head/occlusion probes) and the BioCLIP
+        # false-positive gate. Both best-effort: a missing asset logs a warning and analysis
+        # carries on (no search or influence, every MegaDetector box is kept).
         self.siglip_img: Optional[siglip.SiglipImageEmbedder] = None
-        self.siglip_quality: Optional[siglip.SiglipQualityScorer] = None
         self.animal_gate: Optional[AnimalGate] = None
         self._log_path: Optional[str] = None
         self._save_failure_streak = 0
@@ -160,7 +154,7 @@ class AnalysisPipeline:
         self.stage_counts = {}
 
     def _load_v3_extras(self, coord) -> None:
-        """SigLIP image tower + quality scorer + animal gate (each best-effort)."""
+        """SigLIP image tower + animal gate (each best-effort)."""
         if self.siglip_img is None:
             if siglip.image_assets_available():
                 try:
@@ -169,13 +163,7 @@ class AnalysisPipeline:
                     log_warning(self._log_path, f"[siglip] image tower failed to load: {type(e).__name__}: {e}",
                                 stage="load_models")
             else:
-                log_warning(self._log_path, "[siglip] image tower asset missing; quality falls back to the legacy CNN",
-                            stage="load_models")
-        if self.siglip_quality is None and self.siglip_img is not None:
-            try:
-                self.siglip_quality = siglip.SiglipQualityScorer()
-            except Exception as e:
-                log_warning(self._log_path, f"[siglip] quality calibration failed to load: {type(e).__name__}: {e}",
+                log_warning(self._log_path, "[siglip] image tower asset missing; no smart search or quality influence",
                             stage="load_models")
         if self.animal_gate is None:
             try:
@@ -752,11 +740,7 @@ class AnalysisPipeline:
         if not self.species_clf:
             self.species_clf = BioClipSpeciesClassifier(str(BIOCLIP_MODELS_DIR), coord)
         if not self.quality_clf:
-            self.quality_clf = QualityClassifier(
-                str(QUALITYCLASSIFIER_PATH),
-                normalization_data_path=str(QUALITY_NORMALIZATION_DATA_PATH),
-                coord=coord,
-            )
+            self.quality_clf = quality_v5.QualityV5Classifier(coord=coord)
         self._load_v3_extras(coord)
         if not getattr(coord, "_pipeline_fallback_listener", False):
             coord.add_fallback_listener(self._on_cpu_fallback)
@@ -839,7 +823,6 @@ class AnalysisPipeline:
         thumbnail_jpeg_compression: Optional[float] = None,
         species_regions: Optional[List[str]] = None,
         smart_search_enabled: Optional[bool] = None,
-        quality_model: Optional[str] = None,
         raw_use_embedded_preview: Optional[bool] = None,
         stop_on_gpu_loss: bool = False,
         max_consecutive_errors: int = 0,
@@ -869,15 +852,11 @@ class AnalysisPipeline:
         "last_error"}``; ``self.error_count`` is the number of Error rows this
         run wrote either way. Default off, so existing callers are unchanged.
 
-        Pipeline 3.0.0 always stores the BioCLIP and SigLIP crop embeddings
-        (the SigLIP one also scores quality when the quality_model setting is siglip).
+        Pipeline 4 always stores the BioCLIP and SigLIP crop embeddings (the SigLIP one feeds
+        the head-visibility and occlusion probes).
         ``smart_search_enabled`` additionally embeds the downscaled whole
         frame with SigLIP for context queries ("bird on a wire", "wide
         landscape"); ``None`` falls back to the persisted setting (default on).
-
-        ``quality_model`` (``"siglip"`` | ``"legacy"``) picks which stored
-        score becomes the effective ``quality``; ``None`` = the persisted
-        ``quality_model`` setting (default ``"legacy"``).
 
         ``species_regions`` geofences the bird species classifier: a list of
         ``bird_catalog.ALLOWED_REGION_CODES``, or ``["global"]`` for every IOC
@@ -1012,11 +991,7 @@ class AnalysisPipeline:
                     raw_use_embedded_preview = False
         # Read by _decode_image on the prefetch threads.
         self._raw_use_embedded_preview = bool(raw_use_embedded_preview)
-        quality_model = (
-            quality_model_mod.resolve(quality_model)
-            if quality_model is not None
-            else quality_model_mod.settings_quality_model()
-        )
+        adjust_levels = quality_model_mod.settings_adjust_levels()
         thumbnail_jpeg_compression = max(0.5, min(1.0, thumbnail_jpeg_compression))
         thumbnail_jpeg_quality = int(round(thumbnail_jpeg_compression * 100.0))
         thumbnail_jpeg_quality = max(50, min(100, thumbnail_jpeg_quality))
@@ -1323,8 +1298,7 @@ class AnalysisPipeline:
                     "family": "Unknown",
                     "family_confidence": 0.0,
                     "quality": -1.0,
-                    "quality_siglip": -1.0,
-                    "quality_legacy": -1.0,
+                    quality_v5.COLUMN: -1.0,
                     "export_path": "N/A",
                     "crop_path": "N/A",
                     "crops_json": "[]",
@@ -1863,7 +1837,6 @@ class AnalysisPipeline:
                                 float(item.get("total_stops", item["stops"])),
                                 4,
                             )
-                            q_siglip = -1.0
                             if self.siglip_img is not None:
                                 stage_ctx["stage"] = "siglip_crop"
                                 _t = time.perf_counter()
@@ -1872,8 +1845,6 @@ class AnalysisPipeline:
                                         lambda _c=item["quality_crop"]: self.siglip_img.embed(_c)[0]
                                     )
                                     item["siglip_embedding"] = sig
-                                    if self.siglip_quality is not None:
-                                        q_siglip = float(self.siglip_quality.score(sig))
                                 except Exception as _sig_e:
                                     siglip_errors[0] += 1
                                     if siglip_errors[0] <= 3:
@@ -1886,11 +1857,10 @@ class AnalysisPipeline:
                                 self._timing_add("siglip_crop", _t)
                             stage_ctx["stage"] = "quality_score"
                             _t = time.perf_counter()
-                            q_legacy = float(self.quality_clf.classify(item["quality_crop"], item["quality_mask"]))
-                            self._timing_add("legacy_quality", _t)
-                            item["quality_siglip"] = round(q_siglip, 6) if q_siglip >= 0 else -1.0
-                            item["quality_legacy"] = round(q_legacy, 6) if q_legacy >= 0 else -1.0
-                            quality_score = quality_model_mod.effective(q_siglip, q_legacy, quality_model)
+                            q_v5 = float(self.quality_clf.classify(item["quality_crop"], item["quality_mask"]))
+                            self._timing_add("quality_v5", _t)
+                            item[quality_v5.COLUMN] = round(q_v5, 6) if q_v5 >= 0 else -1.0
+                            quality_score = quality_adjust.apply_to_item(item, item[quality_v5.COLUMN], adjust_levels)
                             item["quality"] = quality_score
                             item["rating"] = quality_to_rating(quality_score, rating_thresholds)
                         if quality_cb:
@@ -1943,8 +1913,8 @@ class AnalysisPipeline:
                                 "crop_bbox": i.get("crop_bbox"),
                                 "embedding": i.get("embedding"),
                                 "siglip_embedding": i.get("siglip_embedding"),
-                                "quality_siglip": i.get("quality_siglip", -1.0),
-                                "quality_legacy": i.get("quality_legacy", -1.0),
+                                quality_v5.COLUMN: i.get(quality_v5.COLUMN, -1.0),
+                                **quality_adjust.fields(i),
                                 "animal_score": i.get("animal_score"),
                                 "route": i.get("route"),
                             }
@@ -2063,8 +2033,8 @@ class AnalysisPipeline:
                                 "family": str(crop_item.get("family", "Unknown") or "Unknown"),
                                 "family_confidence": float(crop_item.get("family_confidence", 0.0)),
                                 "quality": float(crop_item.get("quality", -1.0)),
-                                "quality_siglip": float(crop_item.get("quality_siglip", -1.0)),
-                                "quality_legacy": float(crop_item.get("quality_legacy", -1.0)),
+                                quality_v5.COLUMN: float(crop_item.get(quality_v5.COLUMN, -1.0)),
+                                **quality_adjust.fields(crop_item),
                                 "rating": int(crop_item.get("rating", 0)),
                                 "exposure_correction": float(crop_item.get("exposure_correction", 0.0)),
                                 "exposure_pipeline": str(crop_item.get("exposure_pipeline", "legacy_auto_bright_v1") or "legacy_auto_bright_v1"),
@@ -2116,8 +2086,7 @@ class AnalysisPipeline:
                             "crop_path": primary_crop["crop_path"],
                             "crops_json": json.dumps(serialized_crops),
                             "primary_crop_index": primary_crop_index,
-                            "quality_siglip": primary_crop.get("quality_siglip", -1.0),
-                            "quality_legacy": primary_crop.get("quality_legacy", -1.0),
+                            quality_v5.COLUMN: primary_crop.get(quality_v5.COLUMN, -1.0),
                         }
                     )
 
@@ -2350,7 +2319,6 @@ class AnalysisPipeline:
                             "thumbnail_jpeg_quality": int(thumbnail_jpeg_quality),
                             "species_model": SPECIES_MODEL_ID,
                             "species_regions": list(species_regions),
-                            "quality_model": quality_model,
                             "animal_gate": GATE_METHOD if self.animal_gate is not None else "off",
                             "smart_search_frames": bool(frame_store_effective is not None),
                         }
@@ -2370,10 +2338,12 @@ class AnalysisPipeline:
                             "detector": str(getattr(self, "detector_name", "") or ""),
                             "species": SPECIES_MODEL_ID,
                             "siglip": siglip.MODEL_ID if self.siglip_img is not None else None,
-                            "legacy_quality": LEGACY_QUALITY_MODEL_ID,
+                            "quality": quality_v5.MODEL_ID,
                             "animal_gate": GATE_METHOD if self.animal_gate is not None else None,
                         }
-                        _meta[quality_model_mod.METADATA_KEY] = quality_model
+                        _adj = quality_model_mod.adjust_metadata(adjust_levels)
+                        if _adj is not None:
+                            _meta[quality_adjust.METADATA_KEY] = _adj
                         with open(metadata_path, "w", encoding="utf-8") as mf:
                             _json.dump(_meta, mf, indent=2)
                     except Exception as _meta_e:

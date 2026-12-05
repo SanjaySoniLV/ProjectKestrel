@@ -1268,7 +1268,7 @@ def merge_pack_into_kestrel(
             shutil.copy2(src_metadata, target_kestrel / "kestrel_metadata.json")
         _stamp_pipeline_major(
             target_kestrel,
-            pack_is_v3=_csv_has_column(src_csv, "quality_siglip"),
+            pack_is_current=_csv_has_column(src_csv, "quality_v5"),
             prior_major=prior_major,
             prior_had_rows=prior_had_rows,
         )
@@ -1305,16 +1305,16 @@ def _csv_has_rows(path: Path) -> bool:
 
 
 def _stamp_pipeline_major(
-    target_kestrel: Path, *, pack_is_v3: bool, prior_major: int, prior_had_rows: bool
+    target_kestrel: Path, *, pack_is_current: bool, prior_major: int, prior_had_rows: bool
 ) -> None:
     """Set ``pipeline_major`` in the merged folder's metadata.
 
     The pack's metadata replaced the local one above, but Modal exits on the
     caught-up path before the pipeline's post-analysis step that stamps
     ``pipeline_major``, and a pack only describes its own images. So decide
-    from the folder as a whole: it is pipeline 3 when the pack is (its CSV has
-    ``quality_siglip``) and every row that was there before was too (prior
-    stamp >= 3, or no rows yet). A pre-3 pack landing in a pipeline-3 folder
+    from the folder as a whole: it is the current pipeline when the pack is (its
+    CSV has ``quality_v5``) and every row that was there before was too (prior
+    stamp current, or no rows yet). An older pack landing in a current folder
     drops the stamp, so the folder is offered the local upgrade again.
     """
     try:
@@ -1328,12 +1328,12 @@ def _stamp_pipeline_major(
             meta = json.load(f)
     except Exception:
         meta = {}
-    if pack_is_v3 and (prior_major >= PIPELINE_MAJOR or not prior_had_rows):
+    if pack_is_current and (prior_major >= PIPELINE_MAJOR or not prior_had_rows):
         major = PIPELINE_MAJOR
     elif not prior_had_rows:
         major = int(meta.get("pipeline_major") or 0)
     else:
-        major = 0  # mixed folder: some rows predate pipeline 3
+        major = 0  # mixed folder: some rows predate the current pipeline
     if int(meta.get("pipeline_major") or 0) == major and "pipeline_major" in meta:
         return
     meta["pipeline_major"] = major

@@ -1,14 +1,14 @@
 {
   "big_file_lines": {
-    "analyzer/api_bridge.py": 9723,
+    "analyzer/api_bridge.py": 9714,
     "analyzer/cloud_compute_client.py": 1729,
     "analyzer/css/perch.css": 1789,
     "analyzer/js/cloud-compute.js": 2318,
     "analyzer/js/perch.js": 1702,
     "analyzer/js/queue.js": 1661,
     "analyzer/js/scene-dialog.js": 2919,
-    "analyzer/kestrel_analyzer/pipeline.py": 2459,
-    "analyzer/visualizer.html": 1757,
+    "analyzer/kestrel_analyzer/pipeline.py": 2429,
+    "analyzer/visualizer.html": 1749,
     "analyzer/visualizer.py": 1612
   },
   "css_hex_outside_tokens": 607,
@@ -16,8 +16,8 @@
   "html_inline_styles": 0,
   "js_empty_catch": 184,
   "py_dual_import_fallbacks": 102,
-  "py_except_exception_pass": 163,
-  "py_long_functions": 21,
+  "py_except_exception_pass": 161,
+  "py_long_functions": 20,
   "tombstone_comments": 36,
   "untranslated_ui_text": 30
 }

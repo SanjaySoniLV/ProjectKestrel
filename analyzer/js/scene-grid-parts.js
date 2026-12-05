@@ -547,9 +547,9 @@
     return actionsWrap;
   }
 
-  // Analysis version label + Upgrade to 3.0. Filled in once the folder's
-  // status arrives; the button stays hidden for folders already on 3.0 (or
-  // needing a full re-analysis).
+  // Analysis version label + Upgrade. Filled in once the folder's status
+  // arrives; the button stays hidden for folders already on the current
+  // version (or needing a full re-analysis).
   function appendPipelineControls(folderPath, rightActions) {
     const pipelineLabel = document.createElement('span');
     pipelineLabel.className = 'folder-pipeline-label hidden';
@@ -558,16 +558,16 @@
     upgradeBtn.type = 'button';
     upgradeBtn.className = 'action-btn folder-upgrade-btn hidden';
     upgradeBtn.dataset.folderPath = folderPath;
-    upgradeBtn.innerHTML = T('{kestrelIcon} Upgrade to 3.0', { kestrelIcon: KestrelIcon('sparkle') });
-    upgradeBtn.title = T('Upgrade to analysis version 3.0 from the crops Kestrel already saved: new species IDs, the sharpness score and smart search. No re-analysis; ratings, culls and tags are kept.');
-    upgradeBtn.addEventListener('click', (ev) => { ev.stopPropagation(); upgradeFolderToV3(folderPath); });
+    upgradeBtn.innerHTML = T('{kestrelIcon} Upgrade to {version}', { kestrelIcon: KestrelIcon('sparkle'), version: `${CURRENT_PIPELINE_MAJOR}.0` });
+    upgradeBtn.title = T('Upgrade to analysis version {version} from the crops Kestrel already saved: sharpness rescored with the new quality model, plus species IDs and smart search. No re-analysis; ratings, culls and tags are kept.', { version: `${CURRENT_PIPELINE_MAJOR}.0` });
+    upgradeBtn.addEventListener('click', (ev) => { ev.stopPropagation(); upgradeFolderToCurrent(folderPath); });
     rightActions.appendChild(upgradeBtn);
     folderPipelineStatus(folderPath).then((up) => {
       const label = _pipelineVersionLabel(up);
       pipelineLabel.textContent = label;
       pipelineLabel.title = up?.reason || '';
       pipelineLabel.classList.toggle('hidden', !label);
-      pipelineLabel.classList.toggle('is-current', (Number(up?.pipeline_major) || 0) >= 3);
+      pipelineLabel.classList.toggle('is-current', (Number(up?.pipeline_major) || 0) >= CURRENT_PIPELINE_MAJOR);
       upgradeBtn.dataset.upgradable = up?.status === 'upgradable' ? '1' : '0';
       syncFolderUpgradeButtons();
     });

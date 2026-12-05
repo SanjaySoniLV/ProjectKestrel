@@ -577,7 +577,7 @@ def send_donate_event(
 # no filenames, paths, species, image data or scene ids. The worker keeps the
 # same allowlist and rejects anything else.
 QUALITY_THUMBS_UP_EVENT = 'quality_thumbs_up'
-QUALITY_THUMBS_SCORERS = frozenset({'siglip', 'legacy'})
+QUALITY_THUMBS_SCORERS = frozenset({'v5'})
 
 
 def send_quality_thumbs_up(
@@ -599,7 +599,7 @@ def send_quality_thumbs_up(
     scene_crops : int
         How many of them have a bird crop.
     scorer : str
-        Active sharpness scorer, ``'siglip'`` or ``'legacy'`` ('' if unknown).
+        Sharpness scorer, ``'v5'`` ('' if unknown).
     """
     try:
         def _count(v) -> int:

@@ -78,7 +78,7 @@
         const perItemOptions = {};
         const destructive = []; // [{path, name, reason}]
         const analysisNorms = [];
-        const upgradeNorms = []; // queued via upgrade_folders_v3, not analysed
+        const upgradeNorms = []; // queued via upgrade_folders, not analysed
         for (const norm of checkedNorms) {
           const node = _adlgFindNode(norm);
           const info = analyzeDlgInspectionCache.get(norm);
@@ -100,7 +100,7 @@
           if (plan.kind === 'reanalyze') {
             opts.delete_kestrel_on_start = true;
             const reason = plan.reason === 'chosen'
-              ? T('re-analyze from scratch instead of upgrading to analysis version 3.0')
+              ? T('re-analyze from scratch instead of upgrading')
               : plan.reason === 'outdated'
                 ? T('outdated (pipeline {from} → {to}.0)', { from: folderPipelineLabel(node), to: CURRENT_PIPELINE_MAJOR })
                 : T('fully analyzed — will erase data');
@@ -129,7 +129,7 @@
     // Persist advanced settings, then call start_analysis_queue. Used by
     // both the direct-start path (no destructive flags) and the post-
     // confirmation path. `upgradePaths` are folders the user left on
-    // "Upgrade to pipeline 3.0": they are queued as upgrade jobs (shown as
+    // "Upgrade": they are queued as upgrade jobs (shown as
     // upgrade rows in the queue panel) and never analysed. Upgrades always
     // run locally, also when the destination is Cloud Compute — they only
     // re-read stored crops, which the cloud service does not have.
@@ -189,7 +189,7 @@
             }
           }
           if (!paths.length) {
-            setStatus(T.n(upgradesQueued, '{n} folder queued for the analysis version 3.0 upgrade', '{n} folders queued for the analysis version 3.0 upgrade'));
+            setStatus(T.n(upgradesQueued, '{n} folder queued for upgrade', '{n} folders queued for upgrade'));
             return;
           }
         }
@@ -231,7 +231,7 @@
           const skipped = Array.isArray(result.skipped_paths) ? result.skipped_paths : [];
           const queued = result.added || (paths.length - skipped.length);
           const parts = [T.n(queued, 'Analysis queue started — {n} folder queued', 'Analysis queue started — {n} folders queued')];
-          if (upgradesQueued) parts.push(T('{n} queued for the analysis version 3.0 upgrade', { n: upgradesQueued }));
+          if (upgradesQueued) parts.push(T('{n} queued for upgrade', { n: upgradesQueued }));
           // Folders that vanished between being listed and being queued.
           // Say so; the rest of the queue is running.
           if (skipped.length) parts.push(T('{n} skipped (no longer exist): {names}', { n: skipped.length, names: skipped.join(', ') }));

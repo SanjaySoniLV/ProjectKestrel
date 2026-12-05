@@ -145,7 +145,7 @@
                it aligns with the row checkboxes above. The checkbox inside the
                select button is purely visual (pointer-events: none in CSS). -->
           <div id="treeUpgradeAllRow" class="tree-upgrade-all-row hidden">
-            <button data-i18n data-i18n-attr="title" id="treeUpgradeAll" type="button" class="tree-upgrade-all-btn" title="Upgrade every loaded folder that can be upgraded to analysis version 3.0 from its saved crops. No re-analysis; ratings, culls and tags are kept."><i class="k-icon k-icon--sparkle" aria-hidden="true"></i> Upgrade All to 3.0…</button>
+            <button data-i18n data-i18n-attr="title" id="treeUpgradeAll" type="button" class="tree-upgrade-all-btn" title="Upgrade every loaded folder that can be upgraded to the current analysis version from its saved crops. No re-analysis; ratings, culls and tags are kept."><i class="k-icon k-icon--sparkle" aria-hidden="true"></i> Upgrade all…</button>
           </div>
           <div id="folderTreeFooter" class="folder-tree-footer segmented-strip">
             <button data-i18n data-i18n-attr="title" id="treeClear" class="segmented-strip-item danger-item tree-clear-btn" title="Unload all folders and reset the tree" disabled>Clear</button>
@@ -906,14 +906,6 @@
             <button data-i18n type="button" class="k-btn--sm" id="ratingCustomReset">Reset to Balanced</button>
             <span data-i18n class="k-row-hint">Drag a star to change the quality it needs. Arrow keys move it by 0.01.</span>
           </div>
-        </div>
-        <div class="k-row">
-          <label data-i18n class="k-row-label" for="settingsQualityModel">Quality scorer
-            <span data-i18n class="k-row-hint">Both judge focus and sharpness only. Both scores are saved during analysis, so switching is instant. Folders analyzed before analysis version 3.0 have only the original score until they are upgraded.</span></label>
-          <select id="settingsQualityModel">
-            <option data-i18n value="legacy">Original model (default)</option>
-            <option data-i18n value="siglip">Newer model (added in Arctic Tern)</option>
-          </select>
         </div>
       </section>
 

@@ -58,7 +58,8 @@
 
     function _fsetPipelineText(info) {
       if (info.pipeline_version) return info.pipeline_version;
-      return (Number(info.pipeline_major) || 0) >= 3 ? '3.0' : T('older than 2.0');
+      const major = Number(info.pipeline_major) || 0;
+      return major >= 2 ? `${major}.x` : T('older than 2.0');
     }
 
     function _fsetRegionText(codes) {
@@ -280,7 +281,7 @@
       const regions = (Array.isArray(meta.regions) ? meta.regions : []).filter(r => r && r.code && r.code !== 'Worldwide');
       const current = Array.isArray(info.species_regions) ? info.species_regions : [];
       const isGlobal = current.some(c => String(c).toLowerCase() === 'global');
-      // No recorded region (e.g. a pre-3.0 folder): don't pre-select an arbitrary one.
+      // No recorded region (e.g. a folder analyzed before regions were recorded): don't pre-select an arbitrary one.
       let html = current.length ? '' : '<option value="" disabled selected data-i18n>Choose a region…</option>';
       if (regions.length) {
         html += `<optgroup label="${escapeHtml(T('One region'))}">`;

@@ -150,35 +150,28 @@ class TestLegacyDatabaseMigration:
                 f"{value!r}; legacy sizes must read as unknown."
             )
 
-    def test_schema3_quality_columns_after_load(self, legacy_csv_in_temp_dir):
-        """Schema 3 (pipeline 3.0): every older fixture gains ``quality_legacy``
-        (its old ``quality`` WAS the legacy CNN) and ``quality_siglip`` = -1,
-        and its effective ``quality`` is unchanged."""
+    def test_schema4_quality_column_after_load(self, legacy_csv_in_temp_dir):
+        """Schema 4 (pipeline 4.0): every older fixture gains ``quality_v5`` = -1 (not scored
+        by v5 until it is upgraded) and keeps its effective ``quality``."""
         tmp_path, fixture_path = legacy_csv_in_temp_dir
         kestrel_dir = tmp_path / ".kestrel"
         original = pd.read_csv(kestrel_dir / "kestrel_database.csv")
         db, _ = load_database(str(kestrel_dir), "test_analyzer", None)
-        assert "quality_siglip" in db.columns and "quality_legacy" in db.columns
-        if "quality_siglip" in original.columns:
-            pytest.skip(f"{fixture_path.name} is already schema 3")
+        assert "quality_v5" in db.columns
         q_old = pd.to_numeric(original["quality"], errors="coerce").fillna(-1.0).tolist()
         assert pd.to_numeric(db["quality"], errors="coerce").fillna(-1.0).tolist() == q_old
-        assert pd.to_numeric(db["quality_legacy"], errors="coerce").fillna(-1.0).tolist() == q_old
-        assert all(float(v) == -1.0 for v in db["quality_siglip"])
+        assert all(float(v) == -1.0 for v in db["quality_v5"])
 
-    def test_quality_switch_leaves_pre_v3_folders_alone(self, legacy_csv_in_temp_dir):
-        """Switching the quality scorer must not rewrite a folder that has no SigLIP scores."""
+    def test_influence_leaves_pre_v4_folders_alone(self, legacy_csv_in_temp_dir):
+        """The head / occlusion influence must not rewrite a folder that has no v5 scores."""
         from kestrel_analyzer import quality_model as qm
 
         tmp_path, fixture_path = legacy_csv_in_temp_dir
         kestrel_dir = tmp_path / ".kestrel"
-        original = pd.read_csv(kestrel_dir / "kestrel_database.csv")
-        if "quality_siglip" in original.columns:
-            pytest.skip(f"{fixture_path.name} is already schema 3")
         before = (kestrel_dir / "kestrel_database.csv").read_bytes()
-        for model in ("siglip", "legacy"):
-            assert not qm.needs_apply(str(kestrel_dir), model)
-            assert not qm.apply_quality_model(str(kestrel_dir), model)
+        for levels in (("none", "none"), ("strong", "strong")):
+            assert not qm.needs_apply(str(kestrel_dir), levels)
+            assert not qm.apply_influence(str(kestrel_dir), levels=levels)
         assert (kestrel_dir / "kestrel_database.csv").read_bytes() == before
 
     def test_rating_migrated_to_scenedata(self, legacy_csv_in_temp_dir):
@@ -234,10 +227,7 @@ class TestSchema3Fixture:
         import json as _json
         meta = _json.loads((kestrel_dir / "kestrel_metadata.json").read_text())
         assert meta["schema_version"] == 3 and meta["pipeline_major"] == 3
-        model = meta.get("quality_model", "siglip")
-        col = "quality_siglip" if model == "siglip" else "quality_legacy"
-        assert (db["quality"].astype(float) - db[col].astype(float)).abs().max() < 1e-6
-        for cj in db["crops_json"]:
-            for c in _json.loads(cj):
-                if int(c.get("detection_index", -1)) >= 0:
-                    assert "quality_siglip" in c and "quality_legacy" in c
+        # Kept as it was until the folder is upgraded to pipeline 4.
+        original = pd.read_csv(src)
+        assert (db["quality"].astype(float) - original["quality"].astype(float)).abs().max() < 1e-6
+        assert all(float(v) == -1.0 for v in db["quality_v5"])

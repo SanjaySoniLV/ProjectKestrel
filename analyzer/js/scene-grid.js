@@ -23,13 +23,13 @@
       if (ev.key === 'Escape' && _openFolderActionsMenu) _closeFolderActionsMenu();
     });
 
-    /** True when a folder can be upgraded in place and is not on pipeline 3.x yet. */
-    function _isUpgradableTo3(up) {
-      return up?.status === 'upgradable' && (Number(up.pipeline_major) || 0) < 3;
+    /** True when a folder can be upgraded in place and is not on the current pipeline yet. */
+    function _isUpgradable(up) {
+      return up?.status === 'upgradable' && (Number(up.pipeline_major) || 0) < CURRENT_PIPELINE_MAJOR;
     }
 
     /** ``pipelineStatus`` is the folder's upgrade status (folderPipelineStatus);
-     *  the Upgrade entry is only listed while ``_isUpgradableTo3`` holds. */
+     *  the Upgrade entry is only listed while ``_isUpgradable`` holds. */
     function _buildFolderActionsMenu(folderPath, refreshCallback, pipelineStatus = null) {
       const menu = document.createElement('div');
       menu.className = 'folder-group-actions-menu';
@@ -41,9 +41,9 @@
           run: () => writeMetadataForFolder(folderPath) },
         { icon: 'gear', label: T('Folder settings…'),
           run: () => openFolderSettingsDialog(folderPath) },
-        ...(_isUpgradableTo3(pipelineStatus) ? [
-          { icon: 'sparkle', label: T('Upgrade to Analysis Version 3.0…'),
-            run: () => upgradeFolderToV3(folderPath) },
+        ...(_isUpgradable(pipelineStatus) ? [
+          { icon: 'sparkle', label: T('Upgrade to Analysis Version {version}…', { version: `${CURRENT_PIPELINE_MAJOR}.0` }),
+            run: () => upgradeFolderToCurrent(folderPath) },
         ] : []),
         { divider: true },
         { icon: 'trash', label: T('Clear Kestrel Analysis Data'), danger: true,
@@ -73,9 +73,10 @@
       return menu;
     }
 
-    /** Folder action: upgrade an analysed folder to pipeline 3.0 from its stored
-     *  crops (species re-ID, SigLIP quality, smart-search index). Local only. */
-    async function upgradeFolderToV3(folderPath) {
+    /** Folder action: upgrade an analysed folder to the current pipeline from its
+     *  stored crops (quality v5 rescoring, plus species re-ID and the smart-search
+     *  index for 2.x folders). Local only. */
+    async function upgradeFolderToCurrent(folderPath) {
       const api = window.pywebview?.api;
       if (!api?.smart_search_status) return;
       let st = null;
@@ -83,14 +84,14 @@
       const up = st?.upgrade || {};
       const name = (folderPath || '').split(/[\\/]/).filter(Boolean).pop() || folderPath;
       if (up.status === 'current') {
-        showToast(T('{name} is already on analysis version 3.0.', { name: name }), 4000);
+        showToast(T('{name} is already on analysis version {version}.', { name: name, version: `${CURRENT_PIPELINE_MAJOR}.0` }), 4000);
         return;
       }
       if (up.status === 'reanalyze' || up.status === 'not_analyzed') {
-        showToast(`${name}: ${up.reason || T('analyze this folder again to use analysis version 3.0.')}`, 7000);
+        showToast(`${name}: ${up.reason || T('analyze this folder again to use analysis version {version}.', { version: `${CURRENT_PIPELINE_MAJOR}.0` })}`, 7000);
         return;
       }
-      const ok = await KestrelDialog.confirm('upgradeFolder', { name, skipped: '' });
+      const ok = await KestrelDialog.confirm('upgradeFolder', { name, skipped: '', version: `${CURRENT_PIPELINE_MAJOR}.0` });
       if (!ok) return;
       if (typeof smartSearchUpgradeFolder === 'function') await smartSearchUpgradeFolder(folderPath);
     }
@@ -119,7 +120,7 @@
     /** Header label for a folder's analysis pipeline ("Pipeline 2.0.4"). */
     function _pipelineVersionLabel(up) {
       if (!up || up.status === 'not_analyzed') return '';
-      if ((Number(up.pipeline_major) || 0) >= 3) return T('Analysis version 3.0');
+      if ((Number(up.pipeline_major) || 0) >= CURRENT_PIPELINE_MAJOR) return T('Analysis version {version}', { version: `${CURRENT_PIPELINE_MAJOR}.0` });
       return up.version ? T('Analysis version {version}', { version: up.version }) : T('Analysis version < 2.0');
     }
 
@@ -133,26 +134,26 @@
         const fp = btn.dataset.folderPath;
         const queued = busy.has(String(fp).replace(/\\/g, '/'));
         btn.disabled = queued;
-        btn.innerHTML = queued ? `${KestrelIcon('hourglass')} ${escapeHtml(T('In upgrade queue'))}` : `${KestrelIcon('sparkle')} ${escapeHtml(T('Upgrade to 3.0'))}`;
+        btn.innerHTML = queued ? `${KestrelIcon('hourglass')} ${escapeHtml(T('In upgrade queue'))}` : `${KestrelIcon('sparkle')} ${escapeHtml(T('Upgrade to {version}', { version: `${CURRENT_PIPELINE_MAJOR}.0` }))}`;
         btn.classList.toggle('hidden', !(queued || btn.dataset.upgradable === '1'));
       }
       syncUpgradeAllButton();
     }
     window.syncFolderUpgradeButtons = syncFolderUpgradeButtons;
 
-    /** Show the left panel's "Upgrade All to 3.0" row only while a loaded folder can be upgraded. */
+    /** Show the left panel's "Upgrade all" row only while a loaded folder can be upgraded. */
     async function syncUpgradeAllButton() {
       const row = document.getElementById('treeUpgradeAllRow');
       if (!row) return;
       const loaded = [...new Set((rows || []).map(r => r.__rootPath).filter(Boolean))];
       const statuses = await Promise.all(loaded.map(fp => folderPipelineStatus(fp)));
-      row.classList.toggle('hidden', !statuses.some(_isUpgradableTo3));
+      row.classList.toggle('hidden', !statuses.some(_isUpgradable));
     }
     window.syncUpgradeAllButton = syncUpgradeAllButton;
-    document.getElementById('treeUpgradeAll')?.addEventListener('click', () => { upgradeAllLoadedFoldersToV3(); });
+    document.getElementById('treeUpgradeAll')?.addEventListener('click', () => { upgradeAllLoadedFoldersToCurrent(); });
 
     /** Folder action: queue every loaded folder that can be upgraded. */
-    async function upgradeAllLoadedFoldersToV3() {
+    async function upgradeAllLoadedFoldersToCurrent() {
       const loaded = [...new Set((rows || []).map(r => r.__rootPath).filter(Boolean))];
       if (!loaded.length) return;
       invalidateFolderPipelineStatus();
@@ -162,7 +163,7 @@
       if (!targets.length) {
         showToast(needReanalysis
           ? T.n(needReanalysis, 'No loaded folder can be upgraded in place; {n} needs to be analyzed again.', 'No loaded folder can be upgraded in place; {n} need to be analyzed again.')
-          : T('All loaded folders are already on analysis version 3.0.'), 6000);
+          : T('All loaded folders are already on analysis version {version}.', { version: `${CURRENT_PIPELINE_MAJOR}.0` }), 6000);
         return;
       }
       const skipped = needReanalysis ? KestrelDialog.text('upgradeFoldersSkipped', { count: needReanalysis }) : '';
@@ -195,7 +196,7 @@
       const includeSecondary = includeSecondaryCheckbox ? includeSecondaryCheckbox.checked : !!getSetting('includeSecondarySpecies', false);
       const includeFamilies = true;
       scenes = aggregateScenes(minC, search, sortBy, includeSecondary, includeFamilies);
-      syncUpgradeAllButton(); // left-panel "Upgrade All to 3.0" row follows the loaded folders
+      syncUpgradeAllButton(); // left-panel "Upgrade all" row follows the loaded folders
 
       // Re-resolve _currentScene so the open scene dialog keeps working
       // after the scenes array is regenerated with new objects.

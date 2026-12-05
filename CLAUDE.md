@@ -41,9 +41,9 @@ The rest of this file adds detail for working on the code.
        ▼
   kestrel_analyzer/pipeline.py (AnalysisPipeline.process_folder)
        │   decode → detect (MegaDetector) → animal gate + species ID (BioCLIP 2)
-       │   → segment (SAM-HQ) → quality score (SigLIP 2, legacy CNN fallback)
+       │   → segment (SAM-HQ) → quality score (quality v5: crop + mask ConvNeXt)
        │   → exposure solve → scene-cluster → crop/export → write .kestrel/
-       │   (pipeline 3.0; `upgrade_v3.py` backfills older folders in place)
+       │   (pipeline 4.0; `upgrade.py` fast-upgrades 2.x and 3.x folders in place)
        ▼
   kestrel_analyzer/ml/   ── ONNX Runtime sessions (DirectML on Windows, CoreML on
        │                     macOS, CPU everywhere). Lazy-loaded on first analysis.

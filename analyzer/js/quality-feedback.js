@@ -38,7 +38,7 @@
       const imgs = (scene && scene.images) || [];
       const withCrop = imgs.filter(_qfHasCrop);
       if (withCrop.length < 2) return false;
-      return withCrop.some(r => _qfNum(r.quality) !== null || _qfNum(r.quality_siglip) !== null || _qfNum(r.quality_legacy) !== null);
+      return withCrop.some(r => _qfNum(r.quality_v5) !== null);
     }
 
     function _qfSceneKey(scene) {
@@ -68,7 +68,7 @@
         const p = window.pywebview.api.record_quality_thumbs_up({
           scene_images: imgs.length,
           scene_crops: imgs.filter(_qfHasCrop).length,
-          has_siglip: imgs.some(r => _qfNum(r?.quality_siglip) !== null),
+          has_v5: imgs.some(r => _qfNum(r?.quality_v5) !== null),
         });
         if (p && typeof p.catch === 'function') p.catch(() => { });
       } catch (_) { /* failsafe: never block "Thanks!" */ }

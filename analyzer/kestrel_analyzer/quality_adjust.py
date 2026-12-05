@@ -4,7 +4,8 @@ The quality scorers judge sharpness only. Two optional preferences adjust the
 effective score on top of that, each with a user-set influence:
 
 * head visibility: is the bird's head and eye visible?
-* occlusion: is something (leaves, twigs, reeds) in front of the bird?
+* occlusion: do leaves, branches or reeds cover a large part of the bird?
+  A thin twig across an otherwise clear bird does not count.
 
 Both come from small linear probes on the SigLIP 2 crop embedding that
 analysis already stores (``models/siglip/pose_probes.json``), so they cost one
@@ -129,6 +130,30 @@ def folder_probabilities(kestrel_dir: str, probes: Optional[PoseProbes] = None
     ph, po = probes.probabilities(mat)
     return {(fn, int(ci)): (round(float(h), 3), round(float(o), 3))
             for (fn, ci), h, o in zip(keys, ph.tolist(), po.tolist())}
+
+
+def apply_to_item(item: dict, base: float, levels: Tuple[str, str]) -> float:
+    """Score one crop during analysis: record ``quality_base`` and the probe
+    probabilities from its SigLIP embedding in ``item``, and return the
+    adjusted quality, so the viewer shows the influence while a folder is still
+    being analysed. :func:`quality_model.apply_quality_model` writes the same
+    values from the stored embeddings when the folder is next opened."""
+    item[BASE_KEY] = base
+    ph = po = None
+    emb = item.get("siglip_embedding")
+    if emb is not None:
+        try:
+            h, o = shared_probes().probabilities(np.asarray(emb, np.float32).reshape(1, -1))
+            ph, po = round(float(h[0]), 3), round(float(o[0]), 3)
+        except (OSError, ValueError, KeyError):
+            pass  # no bundled probes or a malformed embedding: the score stays sharpness-only
+    item[HEAD_KEY], item[OCCLUSION_KEY] = ph, po
+    return adjust(base, ph, po, *levels)
+
+
+def fields(item: dict) -> dict:
+    """The influence keys present in a crop dict, for its ``crops_json`` entry."""
+    return {k: item[k] for k in (BASE_KEY, HEAD_KEY, OCCLUSION_KEY) if k in item}
 
 
 def metadata_value(head_level: str, occlusion_level: str, probes_version: int) -> dict:

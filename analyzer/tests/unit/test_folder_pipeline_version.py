@@ -168,10 +168,13 @@ def test_app_version_and_pipeline_version_are_separate():
 FOLDER_TREE_JS = (ANALYZER / "js" / "folder-tree.js").read_text(encoding="utf-8")
 
 JS_CASES = """
+const T = (s, p) => s.replace(/\{(\w+)\}/g, (m, k) => (p && k in p ? p[k] : m));
 const cases = [
+  {has_kestrel: true, pipeline_major: 4, pipeline_version: '4.0.0'},
+  {has_kestrel: true, pipeline_major: 4, pipeline_version: '4.0.0', upgraded: true},
+  {has_kestrel: true, pipeline_major: 4, pipeline_version: '4.0.0', stale_field: '1.0.0'},
   {has_kestrel: true, pipeline_major: 3, pipeline_version: '3.0.0'},
-  {has_kestrel: true, pipeline_major: 3, pipeline_version: '3.0.0', upgraded: true},
-  {has_kestrel: true, pipeline_major: 3, pipeline_version: '3.0.0', stale_field: '1.0.0'},
+  {has_kestrel: true, pipeline_major: 4},
   {has_kestrel: true, pipeline_major: 2, pipeline_version: '2.0.4'},
   {has_kestrel: true, pipeline_major: 2},
   {has_kestrel: true, pipeline_major: null},
@@ -193,9 +196,11 @@ def test_js_outdated_logic_uses_only_the_pipeline_major():
     out = subprocess.run(["node", "-e", code], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     assert json.loads(out.stdout) == [
-        [False, "3.0.0", "Pipeline 3.0.0"],
-        [False, "3.0.0", "Pipeline 3.0.0 (upgraded in place from 2.x)"],
-        [False, "3.0.0", "Pipeline 3.0.0"],
+        [False, "4.0.0", "Pipeline 4.0.0"],
+        [False, "4.0.0", "Pipeline 4.0.0 (upgraded from saved crops)"],
+        [False, "4.0.0", "Pipeline 4.0.0"],
+        [True, "3.0.0", "Pipeline 3.0.0"],
+        [False, "4.0", "Pipeline 4.0"],
         [True, "2.0.4", "Pipeline 2.0.4"],
         [True, "2.x", "Pipeline 2.x"],
         [False, "", ""],
