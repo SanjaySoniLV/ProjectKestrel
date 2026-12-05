@@ -1,4 +1,4 @@
-"""Quality v4 candidate scorers: RGB + mask ConvNeXt models (``[1, 4, S, S]`` NCHW input).
+"""RGB + mask ConvNeXt quality scorers (the v4 architecture; quality v5 uses it) (``[1, 4, S, S]`` NCHW input).
 
 The legacy CNN takes a Sobel magnitude image; these take the ImageNet-normalized RGB crop plus
 the SAM-HQ mask as a fourth channel (``mask - 0.5``), at 1024 or 512 px. Their output is an
@@ -19,7 +19,7 @@ from .resilient_session import ResilientOnnxSession
 IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
-# One session kind for every v4 candidate: routed to the enhanced-GPU vendor EP when that mode
+# One session kind for every RGB + mask model: routed to the enhanced-GPU vendor EP when that mode
 # is active (see enhanced_gpu.HAND_VALIDATED_KINDS), else DirectML / CoreML / CPU.
 SESSION_KIND = "quality_v4"
 

@@ -141,7 +141,6 @@ _INFLUENCE_JS = Path(__file__).resolve().parents[2] / "js" / "quality-influence.
 def test_viewer_breakdown_adds_up_to_the_python_adjustment():
     """The scene viewer splits the change between head and occlusion with a JS
     copy of adjust(); its parts must sum to what Python stored."""
-    import subprocess
     base, ph, po = 0.42, 0.2, 0.7
     script = (
         "global.document = { getElementById: () => null };"

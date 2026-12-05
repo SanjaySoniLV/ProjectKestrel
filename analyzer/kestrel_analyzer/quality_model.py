@@ -3,10 +3,11 @@
 Since 3.0.0 every crop is scored twice and both raw 0-1 scores are stored:
 
 * ``quality_siglip`` -- zero-shot SigLIP 2 sharpness (optional; ``ml/siglip.py``)
-* ``quality_legacy`` -- the quality CNN (``models/quality.onnx``), the default.
-  It sees the crop at 1024x1024, which separates fine focus detail better than
-  SigLIP's 224x224 input. Legacy stays the default until a better model can be
-  trained from the quality-feedback data.
+* ``quality_legacy`` -- the original quality CNN (``models/quality.onnx``).
+* ``quality_v5`` -- the default: a ConvNeXt on the RGB crop plus its mask at
+  1024x1024 (``quality_candidates.py``), trained on the quality-feedback data.
+  Folders analysed before it shipped have no ``quality_v5`` column and fall
+  back to the legacy score.
 
 ``quality`` (in the CSV and in each ``crops_json`` entry) stays *the
 effective score*, so every existing reader -- ratings, culling assistant,
@@ -40,10 +41,10 @@ from . import quality_adjust
 
 from .quality_candidates import CANDIDATES, COLUMNS as CANDIDATE_COLUMNS, column_for
 
-# The experimental v4 candidates (quality_candidates.py) are selectable too; each falls back to
-# the legacy score where its own column is missing.
+# The RGB + mask models (quality_candidates.py) are selectable too; each falls back to the legacy
+# score where its own column is missing (folders analysed before the model shipped).
 QUALITY_MODELS = ("siglip", "legacy") + tuple(CANDIDATES)
-DEFAULT_QUALITY_MODEL = "legacy"
+DEFAULT_QUALITY_MODEL = "v5"
 METADATA_KEY = "quality_model"
 
 

@@ -1,4 +1,4 @@
-"""Experimental quality v4 candidates: preprocessing, logit normalization, and model switching."""
+"""RGB + mask quality models (v5): preprocessing, logit normalization, and model switching."""
 
 import json
 import sys
@@ -45,10 +45,10 @@ def test_candidates_are_selectable_and_fall_back_to_legacy():
     for cid in qc.CANDIDATES:
         assert qm.resolve(cid) == cid
         assert su._sanitize_settings_payload({"quality_model": cid})["quality_model"] == cid
-    assert qm.effective(0.8, 0.3, "exp07_last", {"quality_exp07_last": 0.9}) == 0.9
-    assert qm.effective(0.8, 0.3, "exp07_last", {"quality_exp07_last": -1.0}) == 0.3
-    assert qm.effective(0.8, 0.3, "exp07_last") == 0.3
-    assert qm.effective(0.8, 0.3, "legacy", {"quality_exp07_last": 0.9}) == 0.3
+    assert qm.effective(0.8, 0.3, "v5", {"quality_v5": 0.9}) == 0.9
+    assert qm.effective(0.8, 0.3, "v5", {"quality_v5": -1.0}) == 0.3
+    assert qm.effective(0.8, 0.3, "v5") == 0.3
+    assert qm.effective(0.8, 0.3, "legacy", {"quality_v5": 0.9}) == 0.3
 
 
 def test_apply_switches_row_and_crop_scores(tmp_path):
@@ -56,18 +56,18 @@ def test_apply_switches_row_and_crop_scores(tmp_path):
     kdir = tmp_path / ".kestrel"
     kdir.mkdir()
     crops = [{"crop_index": 0, "quality": 0.3, "quality_siglip": 0.8, "quality_legacy": 0.3,
-              "quality_exp08_best": 0.95, "rating": 2}]
+              "quality_v5": 0.95, "rating": 2}]
     df = pd.DataFrame([{"filename": "a.jpg", "quality": 0.3, "quality_siglip": 0.8, "quality_legacy": 0.3,
-                        "quality_exp08_best": 0.95, "crops_json": json.dumps(crops)}])
+                        "quality_v5": 0.95, "crops_json": json.dumps(crops)}])
     save_database(df, str(kdir / "kestrel_database.csv"))
     (kdir / "kestrel_metadata.json").write_text(json.dumps({"quality_model": "legacy"}), encoding="utf-8")
 
-    assert qm.needs_apply(str(kdir), "exp08_best")
-    assert qm.apply_quality_model(str(kdir), "exp08_best", thresholds=None)
+    assert qm.needs_apply(str(kdir), "v5")
+    assert qm.apply_quality_model(str(kdir), "v5", thresholds=None)
     out = pd.read_csv(kdir / "kestrel_database.csv")
     assert out.loc[0, "quality"] == pytest.approx(0.95)
     assert json.loads(out.loc[0, "crops_json"])[0]["quality"] == pytest.approx(0.95)
-    assert qm.folder_quality_model(str(kdir)) == "exp08_best"
+    assert qm.folder_quality_model(str(kdir)) == "v5"
 
     assert qm.needs_apply(str(kdir), "legacy")
     qm.apply_quality_model(str(kdir), "legacy", thresholds=None)
@@ -83,6 +83,16 @@ def test_score_stores_one_column_per_candidate():
             return self.v
 
     item = {"quality_crop": None, "quality_mask": None}
-    out = qc.score({"quality_exp07_last": Fake(0.4), "quality_exp08_best": Fake(-1.0)}, item)
-    assert out == {"quality_exp07_last": 0.4, "quality_exp08_best": -1.0}
+    out = qc.score({"quality_v5": Fake(0.4)}, item)
+    assert out == {"quality_v5": 0.4}
     assert qc.fields(item) == out
+
+
+def test_v5_ships_with_the_app():
+    """The default scorer's files are bundled (models/ ships wholesale)."""
+    v5 = qc.CANDIDATES["v5"]
+    assert qm.DEFAULT_QUALITY_MODEL == "v5" and su.DEFAULT_QUALITY_MODEL == "v5"
+    assert v5.curve_path.is_file()
+    assert v5.model_path.is_file()
+    curve = quality_v4.load_percentile_curve(str(v5.curve_path))
+    assert len(curve[0]) > 10 and np.all(np.diff(curve[1]) >= 0)

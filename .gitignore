@@ -57,5 +57,3 @@ _kestrel*
 # JS lint tooling (development only)
 node_modules/
 
-# Experimental quality v4 candidate weights (local test-drive only; see kestrel_analyzer/quality_candidates.py)
-analyzer/models/quality_candidates/

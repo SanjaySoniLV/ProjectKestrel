@@ -910,10 +910,11 @@
         </div>
         <div class="k-row">
           <label data-i18n class="k-row-label" for="settingsQualityModel">Quality scorer
-            <span data-i18n class="k-row-hint">Both judge focus and sharpness only. Both scores are saved during analysis, so switching is instant. Folders analyzed before analysis version 3.0 have only the original score until they are upgraded.</span></label>
+            <span data-i18n class="k-row-hint">All three judge focus and sharpness only. Every score is saved during analysis, so switching is instant. Folders analyzed before Arctic Tern FP4 have only the older scores until they are analyzed again.</span></label>
           <select id="settingsQualityModel">
-            <option data-i18n value="legacy">Original model (default)</option>
-            <option data-i18n value="siglip">Newer model (added in Arctic Tern)</option>
+            <option data-i18n value="v5">Current model (default)</option>
+            <option data-i18n value="legacy">Original model</option>
+            <option data-i18n value="siglip">SigLIP model (added in Arctic Tern)</option>
           </select>
         </div>
       </section>

@@ -8,28 +8,11 @@
     function saveSettings(obj) { localStorage.setItem(SETTINGS_KEY, JSON.stringify(obj || {})); }
     function getSetting(k, def) { const s = loadSettings(); return (k in s) ? s[k] : def; }
 
-    // Experimental quality v4 candidates (kestrel_analyzer/quality_candidates.py). Their scores
-    // exist only in folders analyzed while the candidate models were installed; elsewhere the
-    // backend falls back to the original model's score.
-    const QUALITY_CANDIDATE_LABELS = {
-      exp07_last: 'Experimental v4: exp07, epoch 7',
-      exp07_best: 'Experimental v4: exp07, epoch 1',
-      exp08_best: 'Experimental v4: exp08, 512 px',
-      exp13_ep3: 'Experimental v5: exp13, epoch 3',
-      exp13_best: 'Experimental v5: exp13, epoch 4',
-      exp14_best: 'Experimental v5: exp14, 512 px',
-    };
+    // Quality scorers the settings sanitizer accepts (settings_utils._ALLOWED_QUALITY_MODELS);
+    // the first is the default.
+    const QUALITY_MODELS = ['v5', 'legacy', 'siglip'];
     function _qualityModelValue(v) {
-      return (v === 'siglip' || v in QUALITY_CANDIDATE_LABELS) ? v : 'legacy';
-    }
-    function _addQualityCandidateOptions(sel) {
-      for (const [id, label] of Object.entries(QUALITY_CANDIDATE_LABELS)) {
-        if (sel.querySelector(`option[value="${id}"]`)) continue;
-        const opt = document.createElement('option');
-        opt.value = id;
-        opt.textContent = label;
-        sel.appendChild(opt);
-      }
+      return QUALITY_MODELS.includes(v) ? v : QUALITY_MODELS[0];
     }
 
     // ── Custom rating profile ─────────────────────────────────────────────────
@@ -431,8 +414,7 @@
       if (rawPreviewCb) rawPreviewCb.checked = getSetting('raw_use_embedded_preview', false) === true;
       const qualityModelSel = document.getElementById('settingsQualityModel');
       if (qualityModelSel) {
-        _addQualityCandidateOptions(qualityModelSel);
-        qualityModelSel.value = _qualityModelValue(getSetting('quality_model', 'legacy'));
+        qualityModelSel.value = _qualityModelValue(getSetting('quality_model'));
       }
       for (const [id, key] of QUALITY_INFLUENCE_FIELDS) {
         const sel = document.getElementById(id);
@@ -601,7 +583,8 @@
         try {
           if (dirty && typeof saveCsv === 'function') await saveCsv();
           if (typeof reloadCurrentFolders === 'function') await reloadCurrentFolders();
-          const qmLabel = QUALITY_CANDIDATE_LABELS[qualityModel] || (qualityModel === 'legacy' ? 'older sharpness model' : 'newer sharpness model');
+          const qmOpt = qualityModelEl && qualityModelEl.selectedOptions[0];
+          const qmLabel = qmOpt ? qmOpt.textContent : qualityModel;
           if (qualityModelChanged) showToast(T('Quality scorer: {value}', { value: qmLabel }), 3000);
           else showToast(T('Quality scores updated'), 3000);
         } catch (e) {
