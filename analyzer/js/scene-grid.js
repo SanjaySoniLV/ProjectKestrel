@@ -39,6 +39,8 @@
           run: () => window.pywebview.api.open_file_explorer(folderPath) },
         { icon: 'file-text', label: T('Write Photo Metadata'),
           run: () => writeMetadataForFolder(folderPath) },
+        { icon: 'heart', label: T('Copy favorites to a folder…'),
+          run: () => KestrelFavoritesExport.open(folderPath) },
         { icon: 'gear', label: T('Folder settings…'),
           run: () => openFolderSettingsDialog(folderPath) },
         ...(_isUpgradable(pipelineStatus) ? [

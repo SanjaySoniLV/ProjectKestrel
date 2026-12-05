@@ -153,3 +153,96 @@ def copy_file_atomic(src_path: str, dst_path: str) -> None:
             pass  # best-effort, as with shutil.copy2
 
     write_atomic(dst_path, _copy, binary=True, before_replace=_copystat)
+
+
+def _unlink_src_or_rollback(src: str, dst: str) -> None:
+    """Unlink ``src`` after ``dst`` was created; drop ``dst`` if that unlink fails.
+
+    The no-overwrite guard treats an existing ``dst`` as a permanent conflict.
+    If we created ``dst`` (hard link or exclusive copy) and then fail to remove
+    ``src``, the caller reports failure while ``dst`` still exists — a retry
+    for the same name is then refused forever. Rolling back ``dst`` restores
+    the pre-move state so a later attempt can succeed.
+    """
+    try:
+        os.unlink(src)
+    except OSError:
+        try:
+            os.unlink(dst)
+        except OSError:
+            pass
+        raise
+
+
+def copy_no_overwrite(src: str, dst: str) -> None:
+    """Copy ``src`` to a new file ``dst``; raise ``FileExistsError`` if it exists.
+
+    The destination is created with ``O_CREAT|O_EXCL``, so a file that appears
+    between a caller's ``exists()`` check and the copy is never replaced. On
+    any failure the partial destination is removed. mtime and mode are carried
+    across best-effort: ``copystat`` can legitimately fail on SMB/NFS and exFAT
+    targets, and a lost timestamp must never fail a copy whose bytes are
+    already durable.
+    """
+    src = os.fspath(src)
+    dst = os.fspath(dst)
+    parent = os.path.dirname(dst)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    if hasattr(os, 'O_BINARY'):
+        flags |= os.O_BINARY
+    fd = os.open(dst, flags)
+    try:
+        with os.fdopen(fd, 'wb') as dest_fh:
+            fd = -1
+            with open(src, 'rb') as src_fh:
+                shutil.copyfileobj(src_fh, dest_fh)
+            dest_fh.flush()
+            os.fsync(dest_fh.fileno())
+    except Exception:
+        if fd >= 0:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        try:
+            os.unlink(dst)
+        except OSError:
+            pass
+        raise
+    try:
+        shutil.copystat(src, dst)
+    except OSError:
+        pass
+
+
+def move_no_overwrite(src: str, dst: str) -> None:
+    """Move ``src`` to ``dst`` without replacing an existing destination.
+
+    ``os.rename`` / ``shutil.move`` overwrite on POSIX. Prefer a same-filesystem
+    hard link (``os.link`` raises ``FileExistsError`` if ``dst`` already exists)
+    then unlink the source. When linking is unsupported (cross-device, some
+    Windows setups), copy with :func:`copy_no_overwrite` then unlink the source.
+    Never falls through to ``shutil.move``. If unlinking ``src`` fails after
+    ``dst`` exists, ``dst`` is removed so a retry is not blocked.
+
+    Both paths preserve the source's mtime and mode. The hard link gets that for
+    free — it is the same inode — but the copy fallback would otherwise stamp the
+    destination with the time of the move and default permission bits. That
+    fallback is not an exotic branch: ``os.link`` fails cross-device and on
+    exFAT/FAT32, which is how camera cards and most portable drives are
+    formatted, so it is the *common* path for a destination on another volume.
+    """
+    src = os.fspath(src)
+    dst = os.fspath(dst)
+    parent = os.path.dirname(dst)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    try:
+        os.link(src, dst)
+    except FileExistsError:
+        raise
+    except OSError:
+        copy_no_overwrite(src, dst)
+    _unlink_src_or_rollback(src, dst)

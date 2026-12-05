@@ -38,6 +38,7 @@ from editor_bridge import EditorBridgeMixin
 from video_bridge import VideoBridgeMixin
 from stats_bridge import StatsBridgeMixin
 from folder_inspector import root_access_problem
+from favorites_bridge import FavoritesBridgeMixin
 
 try:
     from kestrel_analyzer.exposure_compensation import preserve_highlights_for_stops as _preserve_highlights_for_stops
@@ -123,6 +124,7 @@ from kestrel_analyzer.config import (
     RAW_EXTENSIONS as _RAW_EXTENSIONS,
 )
 from kestrel_analyzer.database import copy_file_atomic
+from kestrel_analyzer.atomic_io import move_no_overwrite as _move_no_overwrite
 import cull_session
 from kestrel_analyzer.pipeline_version import folder_pipeline_major, read_app_version, scan_summary
 
@@ -490,93 +492,13 @@ def _existing_sidecar_names(root_path: str, names: tuple[str, ...]) -> list[str]
 
 _REJECT_DEST_EXISTS_REASON = 'a file with this name already exists in the reject folder'
 _SHOOT_DEST_EXISTS_REASON = 'a file with this name already exists in the shoot folder'
+_FOLDER_PICKER_PROMPTS = {
+    '': 'Select folder containing analyzed photos',
+    'favorites': 'Choose a folder for your favorites',
+}
 
 
-def _unlink_src_or_rollback(src: str, dst: str) -> None:
-    """Unlink ``src`` after ``dst`` was created; drop ``dst`` if that unlink fails.
-
-    The no-overwrite guard treats an existing ``dst`` as a permanent conflict.
-    If we created ``dst`` (hard link or exclusive copy) and then fail to remove
-    ``src``, the caller reports failure while ``dst`` still exists — a retry
-    for the same name is then refused forever. Rolling back ``dst`` restores
-    the pre-move state so a later attempt can succeed.
-    """
-    try:
-        os.unlink(src)
-    except OSError:
-        try:
-            os.unlink(dst)
-        except OSError:
-            pass
-        raise
-
-
-def _move_no_overwrite(src: str, dst: str) -> None:
-    """Move ``src`` to ``dst`` without replacing an existing destination.
-
-    ``os.rename`` / ``shutil.move`` overwrite on POSIX. Prefer a same-filesystem
-    hard link (``os.link`` raises ``FileExistsError`` if ``dst`` already exists)
-    then unlink the source. When linking is unsupported (cross-device, some
-    Windows setups), copy via ``O_CREAT|O_EXCL`` then unlink the source.
-    Never falls through to ``shutil.move``. If unlinking ``src`` fails after
-    ``dst`` exists, ``dst`` is removed so a retry is not blocked.
-
-    Both paths preserve the source's mtime and mode. The hard link gets that for
-    free — it is the same inode — but the copy fallback would otherwise stamp the
-    destination with the time of the move and default permission bits. That
-    fallback is not an exotic branch here: ``os.link`` fails cross-device and on
-    exFAT/FAT32, which is how camera cards and most portable drives are
-    formatted, so it is the *common* path for a reject folder on another volume.
-    Culling 200 files would then land 200 files all dated today, silently
-    destroying date-sort in the reject folder. ``copystat`` is best-effort — it
-    can legitimately fail on SMB/NFS and on exFAT targets, and a lost timestamp
-    must never fail a move that has otherwise succeeded.
-    """
-    src = os.fspath(src)
-    dst = os.fspath(dst)
-    parent = os.path.dirname(dst)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    try:
-        os.link(src, dst)
-    except FileExistsError:
-        raise
-    except OSError:
-        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-        if hasattr(os, 'O_BINARY'):
-            flags |= os.O_BINARY
-        fd = os.open(dst, flags)
-        try:
-            with os.fdopen(fd, 'wb') as dest_fh:
-                fd = -1
-                with open(src, 'rb') as src_fh:
-                    shutil.copyfileobj(src_fh, dest_fh)
-                dest_fh.flush()
-                os.fsync(dest_fh.fileno())
-        except Exception:
-            if fd >= 0:
-                try:
-                    os.close(fd)
-                except OSError:
-                    pass
-            try:
-                os.unlink(dst)
-            except OSError:
-                pass
-            raise
-        # Carry mtime/mode across, as the hard-link path does implicitly. Same
-        # best-effort handling as ``database.copy_file_atomic``: the bytes are
-        # already durable, so a metadata failure must not fail the move.
-        try:
-            shutil.copystat(src, dst)
-        except OSError:
-            pass
-        _unlink_src_or_rollback(src, dst)
-        return
-    _unlink_src_or_rollback(src, dst)
-
-
-class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, EditorBridgeMixin, VideoBridgeMixin, StatsBridgeMixin):
+class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, EditorBridgeMixin, VideoBridgeMixin, StatsBridgeMixin, FavoritesBridgeMixin):
     """JavaScript API exposed to webview for native file/folder operations."""
 
     # Extension → MIME type map used by read_image_file (avoids mimetypes.guess_type overhead)
@@ -1080,10 +1002,14 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
             return []
         return [str(p) for p in result if p]
 
-    def choose_directory(self):
+    def choose_directory(self, purpose: str = ''):
         """Open native folder picker dialog.
+
+        ``purpose`` picks the prompt from ``_FOLDER_PICKER_PROMPTS`` (a key, never
+        free text: the prompt is spliced into an AppleScript string).
         Returns: absolute path to selected folder, or None if cancelled.
         """
+        prompt = _FOLDER_PICKER_PROMPTS.get(purpose, _FOLDER_PICKER_PROMPTS[''])
         try:
             sandboxed = (
                 sys.platform == 'darwin'
@@ -1098,7 +1024,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                 if folder:
                     _mac_sandbox.remember_folder(folder)
             elif sys.platform == 'darwin':
-                script = 'POSIX path of (choose folder with prompt "Select folder containing analyzed photos")'
+                script = f'POSIX path of (choose folder with prompt "{prompt}")'
                 result = subprocess.run(
                     ['osascript', '-e', script],
                     capture_output=True,
@@ -1113,7 +1039,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                 root = tk.Tk()
                 root.withdraw()
                 root.attributes('-topmost', True)
-                folder = filedialog.askdirectory(title="Select folder containing analyzed photos")
+                folder = filedialog.askdirectory(title=prompt)
                 root.destroy()
 
             info(f'[API] choose_directory -> {folder!r}' if folder else '[API] choose_directory -> cancelled')
