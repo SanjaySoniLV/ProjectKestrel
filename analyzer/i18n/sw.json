@@ -2278,6 +2278,17 @@
       "one": "Folda {n} imewekwa kwenye foleni ya kuboreshwa",
       "other": "Folda {n} zimewekwa kwenye foleni ya kuboreshwa"
     },
-    "{n} queued for upgrade": "{n} imewekwa kwenye foleni ya kuboreshwa"
+    "{n} queued for upgrade": "{n} imewekwa kwenye foleni ya kuboreshwa",
+    "Head and face seem clearly visible": "Kichwa na uso vinaonekana wazi",
+    "Head and face seem hidden": "Kichwa na uso vinaonekana kufichwa",
+    "Leaves or branches seem to cover the bird": "Majani au matawi yanaonekana kufunika ndege",
+    "Click to change how much this counts": "Bofya ili kubadilisha kiasi hiki kinavyohesabiwa",
+    "No change to the score": "Hakuna mabadiliko kwenye alama",
+    "Sharpness {score}": "Ukali {score}",
+    "What counts besides sharpness": "Vinavyohesabiwa mbali na ukali",
+    "For this pass only. Drag to see the photos move.": "Kwa mzunguko huu tu. Buruta ili kuona picha zikisogea.",
+    "Visible head and face": "Kichwa na uso vinavyoonekana",
+    "Leaves or branches in front": "Majani au matawi mbele",
+    "Slight": "Kidogo"
   }
 }

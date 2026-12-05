@@ -2278,6 +2278,17 @@
       "one": "{n} Ordner für das Upgrade eingereiht",
       "other": "{n} Ordner für das Upgrade eingereiht"
     },
-    "{n} queued for upgrade": "{n} für das Upgrade eingereiht"
+    "{n} queued for upgrade": "{n} für das Upgrade eingereiht",
+    "Head and face seem clearly visible": "Kopf und Gesicht scheinen deutlich sichtbar",
+    "Head and face seem hidden": "Kopf und Gesicht scheinen verborgen",
+    "Leaves or branches seem to cover the bird": "Blätter oder Zweige scheinen den Vogel zu verdecken",
+    "Click to change how much this counts": "Klicken, um die Gewichtung zu ändern",
+    "No change to the score": "Keine Änderung der Bewertung",
+    "Sharpness {score}": "Schärfe {score}",
+    "What counts besides sharpness": "Was neben der Schärfe zählt",
+    "For this pass only. Drag to see the photos move.": "Nur für diesen Durchgang. Ziehen, um die Veränderung der Fotos zu sehen.",
+    "Visible head and face": "Sichtbarer Kopf und Gesicht",
+    "Leaves or branches in front": "Blätter oder Zweige davor",
+    "Slight": "Gering"
   }
 }

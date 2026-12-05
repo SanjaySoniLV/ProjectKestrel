@@ -168,3 +168,46 @@ def test_analysis_applies_the_influence_to_each_new_crop():
     bare = {}
     assert qa.apply_to_item(bare, 0.5, ("strong", "strong")) == 0.5
     assert bare[qa.HEAD_KEY] is None and bare[qa.OCCLUSION_KEY] is None
+
+
+def _influence_js(body: str):
+    script = (
+        "global.document = { getElementById: () => null };"
+        "global.window = {}; global.T = s => s;"
+        "global.getSetting = (k, d) => d;"
+        "global.getRowCropRecords = r => JSON.parse(r.crops_json);"
+        "global.getRowPrimaryCropIndex = r => Number(r.primary_crop_index);"
+        f"eval(require('fs').readFileSync({json.dumps(str(_INFLUENCE_JS))}, 'utf8'));"
+        "const QI = window.KestrelQualityInfluence;"
+        f"console.log(JSON.stringify((() => {{ {body} }})()));"
+    )
+    return json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node is not installed")
+def test_factor_rows_are_signed_only_when_kestrel_is_sure():
+    """+ / − when the probe is past the cut-offs, ~ in between; a bird that is
+    clearly not covered gets no occlusion row."""
+    out = _influence_js(
+        "const f = (h, o) => QI.factors(QI.breakdown({quality_base: 0.5, head_visible: h, occluded: o}))"
+        "  .map(x => x.key + x.sign);"
+        "return [f(0.9, 0.1), f(0.1, 0.8), f(0.5, 0.4)];"
+    )
+    assert out == [["head+"], ["head-", "occ-"], ["head~", "occ~"]]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node is not installed")
+def test_cull_pass_influence_rescores_the_primary_crop_like_python():
+    """Cull mode's sliders rescore each photo from its primary crop's sharpness
+    score with any influence, matching quality_adjust.adjust at the levels."""
+    crops = [{"quality_base": 0.9, "head_visible": 0.9, "occluded": 0.0},
+             {"quality_base": 0.42, "head_visible": 0.2, "occluded": 0.7}]
+    row = {"quality": 0.4, "primary_crop_index": "1", "crops_json": json.dumps(crops)}
+    out = _influence_js(
+        f"const row = {json.dumps(row)};"
+        "return [QI.rowQualityWith(row, 0.8, 1.6), QI.rowQualityWith(row, 0, 0),"
+        "        QI.rowQualityWith({quality: 0.3, primary_crop_index: '0', crops_json: '[{}]'}, 1.6, 1.6)];"
+    )
+    assert out[0] == pytest.approx(qa.adjust(0.42, 0.2, 0.7, "moderate", "strong"), abs=1e-6)
+    assert out[1] == pytest.approx(0.42)
+    assert out[2] == pytest.approx(0.3)  # no influence data: the stored Quality

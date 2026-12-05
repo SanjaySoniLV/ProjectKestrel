@@ -2165,6 +2165,17 @@
     "{n} folders queued for upgrade": {
       "other": "{n} 個のフォルダーをアップグレードのキューに追加しました"
     },
-    "{n} queued for upgrade": "{n} 個がアップグレードのキューに入っています"
+    "{n} queued for upgrade": "{n} 個がアップグレードのキューに入っています",
+    "Head and face seem clearly visible": "頭と顔がはっきり見えているようです",
+    "Head and face seem hidden": "頭と顔が隠れているようです",
+    "Leaves or branches seem to cover the bird": "葉や枝が鳥を覆っているようです",
+    "Click to change how much this counts": "クリックして影響の度合いを変更",
+    "No change to the score": "スコアは変わりません",
+    "Sharpness {score}": "シャープネス {score}",
+    "What counts besides sharpness": "シャープネス以外の影響要素",
+    "For this pass only. Drag to see the photos move.": "この処理のみに適用されます。ドラッグすると写真の並びの変化を確認できます。",
+    "Visible head and face": "見えている頭と顔",
+    "Leaves or branches in front": "手前の葉や枝",
+    "Slight": "弱"
   }
 }

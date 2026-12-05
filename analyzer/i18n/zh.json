@@ -2165,6 +2165,17 @@
     "{n} folders queued for upgrade": {
       "other": "{n} 个文件夹已排队等待升级"
     },
-    "{n} queued for upgrade": "{n} 个已排队等待升级"
+    "{n} queued for upgrade": "{n} 个已排队等待升级",
+    "Head and face seem clearly visible": "头部和面部似乎清晰可见",
+    "Head and face seem hidden": "头部和面部似乎被遮挡",
+    "Leaves or branches seem to cover the bird": "树叶或树枝似乎遮住了鸟",
+    "Click to change how much this counts": "点击以更改此项的影响程度",
+    "No change to the score": "评分未改变",
+    "Sharpness {score}": "清晰度 {score}",
+    "What counts besides sharpness": "除清晰度外的影响因素",
+    "For this pass only. Drag to see the photos move.": "仅对本次筛选生效。拖动即可看到照片的变化。",
+    "Visible head and face": "可见的头部和面部",
+    "Leaves or branches in front": "前景中的树叶或树枝",
+    "Slight": "轻微"
   }
 }

@@ -2278,6 +2278,17 @@
       "one": "{n}টি ফোল্ডার আপগ্রেডের জন্য সারিবদ্ধ",
       "other": "{n}টি ফোল্ডার আপগ্রেডের জন্য সারিবদ্ধ"
     },
-    "{n} queued for upgrade": "{n}টি আপগ্রেডের জন্য সারিবদ্ধ"
+    "{n} queued for upgrade": "{n}টি আপগ্রেডের জন্য সারিবদ্ধ",
+    "Head and face seem clearly visible": "মাথা ও মুখ স্পষ্ট দেখা যাচ্ছে",
+    "Head and face seem hidden": "মাথা ও মুখ লুকানো মনে হচ্ছে",
+    "Leaves or branches seem to cover the bird": "পাতা বা ডাল পাখিটিকে ঢেকে রেখেছে বলে মনে হচ্ছে",
+    "Click to change how much this counts": "এটি কতটা গণনায় আসবে তা বদলাতে ক্লিক করুন",
+    "No change to the score": "স্কোরে কোনো পরিবর্তন নেই",
+    "Sharpness {score}": "শার্পনেস {score}",
+    "What counts besides sharpness": "শার্পনেস ছাড়া আর কী গণনায় আসবে",
+    "For this pass only. Drag to see the photos move.": "শুধু এই পাসের জন্য। ছবি সরে যাওয়া দেখতে টেনে আনুন।",
+    "Visible head and face": "দৃশ্যমান মাথা ও মুখ",
+    "Leaves or branches in front": "সামনে থাকা পাতা বা ডাল",
+    "Slight": "সামান্য"
   }
 }

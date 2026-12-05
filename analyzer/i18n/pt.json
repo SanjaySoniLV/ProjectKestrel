@@ -2386,6 +2386,17 @@
       "many": "{n} pastas na fila para atualização",
       "other": "{n} pastas na fila para atualização"
     },
-    "{n} queued for upgrade": "{n} na fila para atualização"
+    "{n} queued for upgrade": "{n} na fila para atualização",
+    "Head and face seem clearly visible": "Cabeça e rosto parecem claramente visíveis",
+    "Head and face seem hidden": "Cabeça e rosto parecem ocultos",
+    "Leaves or branches seem to cover the bird": "Folhas ou galhos parecem cobrir o pássaro",
+    "Click to change how much this counts": "Clique para mudar o peso disso",
+    "No change to the score": "Nenhuma mudança na pontuação",
+    "Sharpness {score}": "Nitidez {score}",
+    "What counts besides sharpness": "O que conta além da nitidez",
+    "For this pass only. Drag to see the photos move.": "Só para esta passagem. Arraste para ver as fotos se moverem.",
+    "Visible head and face": "Cabeça e rosto visíveis",
+    "Leaves or branches in front": "Folhas ou galhos na frente",
+    "Slight": "Leve"
   }
 }

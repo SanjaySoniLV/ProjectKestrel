@@ -2165,6 +2165,17 @@
     "{n} folders queued for upgrade": {
       "other": "{n} โฟลเดอร์เข้าคิวเพื่ออัปเกรดแล้ว"
     },
-    "{n} queued for upgrade": "{n} เข้าคิวเพื่ออัปเกรดแล้ว"
+    "{n} queued for upgrade": "{n} เข้าคิวเพื่ออัปเกรดแล้ว",
+    "Head and face seem clearly visible": "หัวและใบหน้าดูเห็นชัดเจน",
+    "Head and face seem hidden": "หัวและใบหน้าดูถูกบัง",
+    "Leaves or branches seem to cover the bird": "ใบไม้หรือกิ่งไม้ดูเหมือนจะบังตัวนก",
+    "Click to change how much this counts": "คลิกเพื่อเปลี่ยนระดับอิทธิพลของสิ่งนี้",
+    "No change to the score": "ไม่ได้เปลี่ยนคะแนน",
+    "Sharpness {score}": "ความคมชัด {score}",
+    "What counts besides sharpness": "ปัจจัยอื่นนอกจากความคมชัด",
+    "For this pass only. Drag to see the photos move.": "ใช้กับการคัดรอบนี้เท่านั้น ลากเพื่อดูภาพเปลี่ยนตำแหน่ง",
+    "Visible head and face": "หัวและใบหน้าที่มองเห็น",
+    "Leaves or branches in front": "ใบไม้หรือกิ่งไม้ที่อยู่ด้านหน้า",
+    "Slight": "น้อย"
   }
 }

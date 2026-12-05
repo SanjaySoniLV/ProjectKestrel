@@ -2165,6 +2165,17 @@
     "{n} folders queued for upgrade": {
       "other": "{n} folder masuk antrean untuk peningkatan"
     },
-    "{n} queued for upgrade": "{n} masuk antrean untuk peningkatan"
+    "{n} queued for upgrade": "{n} masuk antrean untuk peningkatan",
+    "Head and face seem clearly visible": "Kepala dan wajah tampak jelas terlihat",
+    "Head and face seem hidden": "Kepala dan wajah tampak tersembunyi",
+    "Leaves or branches seem to cover the bird": "Daun atau dahan tampaknya menutupi burung",
+    "Click to change how much this counts": "Klik untuk mengubah seberapa besar pengaruhnya",
+    "No change to the score": "Tidak ada perubahan skor",
+    "Sharpness {score}": "Ketajaman {score}",
+    "What counts besides sharpness": "Faktor selain ketajaman",
+    "For this pass only. Drag to see the photos move.": "Hanya untuk putaran ini. Seret untuk melihat foto bergerak.",
+    "Visible head and face": "Kepala dan wajah terlihat",
+    "Leaves or branches in front": "Daun atau dahan di depan",
+    "Slight": "Ringan"
   }
 }

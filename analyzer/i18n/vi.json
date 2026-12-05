@@ -2165,6 +2165,17 @@
     "{n} folders queued for upgrade": {
       "other": "{n} thư mục đã xếp vào hàng đợi để nâng cấp"
     },
-    "{n} queued for upgrade": "{n} đã xếp vào hàng đợi để nâng cấp"
+    "{n} queued for upgrade": "{n} đã xếp vào hàng đợi để nâng cấp",
+    "Head and face seem clearly visible": "Đầu và mặt có vẻ rõ ràng",
+    "Head and face seem hidden": "Đầu và mặt có vẻ bị che khuất",
+    "Leaves or branches seem to cover the bird": "Lá hoặc cành cây có vẻ che phần lớn con chim",
+    "Click to change how much this counts": "Nhấp để thay đổi mức ảnh hưởng của yếu tố này",
+    "No change to the score": "Không thay đổi điểm",
+    "Sharpness {score}": "Độ sắc nét {score}",
+    "What counts besides sharpness": "Các yếu tố khác ngoài độ sắc nét",
+    "For this pass only. Drag to see the photos move.": "Chỉ áp dụng cho lượt xét này. Kéo để xem ảnh thay đổi.",
+    "Visible head and face": "Đầu và mặt rõ ràng",
+    "Leaves or branches in front": "Lá hoặc cành cây ở phía trước",
+    "Slight": "Nhẹ"
   }
 }
