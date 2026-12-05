@@ -140,6 +140,81 @@ _DEFAULT_FIELDS = {
 # It deliberately leaves xmp:Rating and xmp:Label alone: stars are the user's
 # star rating and the colour label already carries accept / reject.
 FAVORITE_KEYWORD = 'Kestrel|Favorite'
+_ALLOWED_SPECIES_HIERARCHIES = {'separate', 'family'}
+_DEFAULT_SPECIES_TOP_LEVEL = 'Birds'
+_MAX_TOP_LEVEL_CHARS = 64
+
+
+def _normalize_species_hierarchy(value) -> str:
+    s = str(value or '').strip().lower()
+    return s if s in _ALLOWED_SPECIES_HIERARCHIES else 'separate'
+
+
+def _normalize_top_level(value) -> str:
+    if value is None:
+        return ''
+    cleaned = re.sub(r'[\x00-\x1f\x7f]+', '', str(value))
+    parts = [seg.strip() for seg in cleaned.split('|') if seg.strip()]
+    joined = '|'.join(parts)
+    if len(joined) > _MAX_TOP_LEVEL_CHARS:
+        joined = joined[:_MAX_TOP_LEVEL_CHARS].rstrip('|').strip()
+    return joined
+
+
+def _build_keywords(
+    rating: int,
+    write_rating: bool,
+    write_favorite: bool,
+    has_species: bool,
+    species: str,
+    has_family: bool,
+    family: str,
+    species_hierarchy: str = 'separate',
+    species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
+) -> tuple[list[str], list[str]]:
+    """Build ``(dc:subject, lr:hierarchicalSubject)`` keyword lists.
+
+    ``'separate'`` preserves the default Kestrel|Species|… and Kestrel|Family|…
+    branches in ``dc:subject`` with no ``lr:hierarchicalSubject``.
+    ``'family'`` writes a single grouped tree under ``lr:hierarchicalSubject``
+    (e.g. ``Birds|<family>|<species>``) and flat leaf terms in ``dc:subject``
+    so Lightroom Classic imports the grouped tree without duplicates.
+    """
+    mode = _normalize_species_hierarchy(species_hierarchy)
+    subject: list[str] = []
+    if write_rating:
+        subject.append(f'Kestrel|Rating|{rating} Star')
+    if write_favorite:
+        subject.append(FAVORITE_KEYWORD)
+
+    if mode == 'separate':
+        if has_species:
+            subject.append(f'Kestrel|Species|{species}')
+        if has_family:
+            subject.append(f'Kestrel|Family|{family}')
+        return subject, []
+
+    if has_species:
+        subject.append(species)
+    if has_family and (not has_species or family != species):
+        subject.append(family)
+
+    hierarchical: list[str] = []
+    if write_rating:
+        hierarchical.append(f'Kestrel|Rating|{rating} Star')
+    if write_favorite:
+        hierarchical.append(FAVORITE_KEYWORD)
+    taxa_parts = []
+    if has_family:
+        taxa_parts.append(family)
+    if has_species:
+        taxa_parts.append(species)
+    if taxa_parts:
+        top = _normalize_top_level(species_top_level)
+        taxa_path = '|'.join(taxa_parts)
+        hierarchical.append(f'{top}|{taxa_path}' if top else taxa_path)
+
+    return subject, hierarchical
 
 
 def _is_truthy(value) -> bool:
@@ -243,6 +318,8 @@ def _build_xmp_packet(
     quality_score: float = -1.0,
     fields: dict | None = None,
     favorite: bool = False,
+    species_hierarchy: str = 'separate',
+    species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
 ) -> str:
     """Build a complete XMP packet string with rating, label, and Kestrel metadata.
 
@@ -314,23 +391,33 @@ def _build_xmp_packet(
             '      </dc:description>',
         ]
 
-    # dc:subject — hierarchical keywords for Lightroom keyword panel
-    subject_lines = []
-    if write_rating:
-        subject_lines.append(f'          <rdf:li>Kestrel|Rating|{rating} Star</rdf:li>')
-    if write_favorite:
-        subject_lines.append(f'          <rdf:li>{FAVORITE_KEYWORD}</rdf:li>')
-    if has_species:
-        subject_lines.append(f'          <rdf:li>Kestrel|Species|{_xml_escape(species)}</rdf:li>')
-    if has_family:
-        subject_lines.append(f'          <rdf:li>Kestrel|Family|{_xml_escape(family)}</rdf:li>')
-    if subject_lines:
+    # dc:subject (and lr:hierarchicalSubject when grouped by family)
+    subject, hierarchical = _build_keywords(
+        rating=rating,
+        write_rating=write_rating,
+        write_favorite=write_favorite,
+        has_species=has_species,
+        species=species,
+        has_family=has_family,
+        family=family,
+        species_hierarchy=species_hierarchy,
+        species_top_level=species_top_level,
+    )
+    if subject:
         lines += [
             '      <dc:subject>',
             '        <rdf:Bag>',
-            *subject_lines,
+            *[f'          <rdf:li>{_xml_escape(kw)}</rdf:li>' for kw in subject],
             '        </rdf:Bag>',
             '      </dc:subject>',
+        ]
+    if hierarchical:
+        lines += [
+            '      <lr:hierarchicalSubject>',
+            '        <rdf:Bag>',
+            *[f'          <rdf:li>{_xml_escape(kw)}</rdf:li>' for kw in hierarchical],
+            '        </rdf:Bag>',
+            '      </lr:hierarchicalSubject>',
         ]
 
     lines += [
@@ -519,6 +606,8 @@ def _build_embed_xmp_dict(
     quality_score: float,
     fields: dict,
     favorite: bool = False,
+    species_hierarchy: str = 'separate',
+    species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
 ) -> dict:
     """Build the ``{Xmp.* : value}`` dict written into a JPEG's XMP segment.
 
@@ -553,17 +642,21 @@ def _build_embed_xmp_dict(
         # None deletes the property, so un-favoriting clears an earlier write.
         xd['Xmp.kestrel.Favorite'] = 'True' if write_favorite else None
 
-    subject = []
-    if write_rating:
-        subject.append(f'Kestrel|Rating|{rating} Star')
-    if write_favorite:
-        subject.append(FAVORITE_KEYWORD)
-    if has_species:
-        subject.append(f'Kestrel|Species|{species}')
-    if has_family:
-        subject.append(f'Kestrel|Family|{family}')
+    subject, hierarchical = _build_keywords(
+        rating=rating,
+        write_rating=write_rating,
+        write_favorite=write_favorite,
+        has_species=has_species,
+        species=species,
+        has_family=has_family,
+        family=family,
+        species_hierarchy=species_hierarchy,
+        species_top_level=species_top_level,
+    )
     if subject:
         xd['Xmp.dc.subject'] = subject
+    if hierarchical:
+        xd['Xmp.lr.hierarchicalSubject'] = hierarchical
 
     desc_parts = []
     if has_species:
@@ -581,6 +674,17 @@ def _build_embed_xmp_dict(
     return xd
 
 
+def _strip_favorite_keyword(existing_xmp: dict, xd: dict, xmp_key: str) -> None:
+    """Drop FAVORITE_KEYWORD from ``xmp_key`` when no other keyword replaces it."""
+    if xmp_key in xd:
+        return
+    old = existing_xmp.get(xmp_key) or []
+    old = [old] if isinstance(old, str) else list(old)
+    if FAVORITE_KEYWORD in old:
+        kept = [k for k in old if k != FAVORITE_KEYWORD]
+        xd[xmp_key] = kept or None
+
+
 def _embed_xmp_in_jpeg(
     image_path: str,
     rating: int,
@@ -592,6 +696,8 @@ def _embed_xmp_in_jpeg(
     quality_score: float,
     fields: dict,
     favorite: bool = False,
+    species_hierarchy: str = 'separate',
+    species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
 ) -> None:
     """Embed Kestrel XMP fields directly into a JPEG's APP1 XMP segment.
 
@@ -605,17 +711,19 @@ def _embed_xmp_in_jpeg(
     xd = _build_embed_xmp_dict(
         rating, label, cull_status, filename, species, family, quality_score, fields,
         favorite=favorite,
+        species_hierarchy=species_hierarchy,
+        species_top_level=species_top_level,
     )
     img = pyexiv2.Image(image_path)
     try:
-        if _normalize_fields(fields)['favorite'] and 'Xmp.dc.subject' not in xd:
-            # No other keyword is being written, so dc:subject is not replaced;
+        if _normalize_fields(fields)['favorite'] and (
+            'Xmp.dc.subject' not in xd or 'Xmp.lr.hierarchicalSubject' not in xd
+        ):
+            # No other keyword is being written, so the bag is not replaced;
             # drop a Kestrel|Favorite left by an earlier write by hand.
-            old = img.read_xmp().get('Xmp.dc.subject') or []
-            old = [old] if isinstance(old, str) else list(old)
-            if FAVORITE_KEYWORD in old:
-                kept = [k for k in old if k != FAVORITE_KEYWORD]
-                xd['Xmp.dc.subject'] = kept or None
+            existing_xmp = img.read_xmp()
+            _strip_favorite_keyword(existing_xmp, xd, 'Xmp.dc.subject')
+            _strip_favorite_keyword(existing_xmp, xd, 'Xmp.lr.hierarchicalSubject')
         img.modify_xmp(xd)
     finally:
         img.close()
@@ -656,6 +764,8 @@ def write_xmp_metadata(
     use_auto_labels: bool = False,
     fields: dict | None = None,
     embed_jpeg: bool = False,
+    species_hierarchy: str = 'separate',
+    species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
 ):
     """Write XMP sidecar files for each image, embedding star rating, culling
     label, and analysis metadata (species, family, quality score).
@@ -831,6 +941,8 @@ def write_xmp_metadata(
                             quality_score=quality_score,
                             fields=field_flags,
                             favorite=favorite,
+                            species_hierarchy=species_hierarchy,
+                            species_top_level=species_top_level,
                         )
                         embedded += 1
                         info(f'[metadata] embed_jpeg: embedded XMP into {filename}')
@@ -848,6 +960,8 @@ def write_xmp_metadata(
                     quality_score=quality_score,
                     fields=field_flags,
                     favorite=favorite,
+                    species_hierarchy=species_hierarchy,
+                    species_top_level=species_top_level,
                 )
 
                 _write_text_atomic(xmp_path, xmp_content)

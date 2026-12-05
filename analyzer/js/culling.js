@@ -293,6 +293,16 @@
       };
       const savedXmpFields = getSetting('xmp_fields', xmpFieldDefaults) || {};
       const xmpFields = { ...xmpFieldDefaults, ...savedXmpFields };
+      const speciesHierarchy = getSetting('xmp_species_hierarchy', 'separate') === 'family' ? 'family' : 'separate';
+      const rawTopLevel = getSetting('xmp_species_top_level', 'Birds');
+      const speciesTopLevel = typeof rawTopLevel === 'string' ? rawTopLevel : 'Birds';
+      const hierarchyNote = speciesHierarchy === 'family'
+        ? `<div style="font-size:11px;color:#7a90b8;margin-top:6px;">${escapeHtml(
+          speciesTopLevel
+            ? T('Species keywords grouped by family under “{name}” (Settings → Metadata export).', { name: speciesTopLevel })
+            : T('Species keywords grouped by family (Settings → Metadata export).')
+        )}</div>`
+        : '';
       const fieldRow = (key, title, desc) => `
         <label style="display:flex;align-items:flex-start;gap:8px;padding:5px 8px;border-radius:5px;cursor:pointer;" class="wm-field-row">
           <input type="checkbox" data-xmp-field="${key}" ${xmpFields[key] ? 'checked' : ''} style="margin-top:2px;flex-shrink:0;" />
@@ -344,6 +354,7 @@
               ${fieldRow('quality', T('Quality Score'), T('kestrel:QualityScore (0–1).'))}
               ${fieldRow('favorite', T('Favorite'), T('kestrel:Favorite + Kestrel|Favorite keyword.'))}
             </div>
+            ${hierarchyNote}
           </div>
           ${embedSection}
           <div style="background:#1a1f10;border:1px solid #3a4020;border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:#b0c070;line-height:1.5;">
@@ -466,7 +477,9 @@
         showView('wmProgressView');
         addStep('write', embedJpeg ? T('Writing XMP sidecars + embedding into JPEGs') : T('Writing XMP sidecar files'), 'running');
         try {
-          const res = await window.pywebview.api.write_xmp_metadata(rootPath, payload, false, false, fieldSelection, embedJpeg);
+          const res = await window.pywebview.api.write_xmp_metadata(
+            rootPath, payload, false, false, fieldSelection, embedJpeg, speciesHierarchy, speciesTopLevel,
+          );
           if (!res.success) {
             setStep('write', 'failed', res.error || T('Unknown error'));
             dlg.querySelector('#wmProgressActions').style.display = 'flex';
@@ -500,7 +513,9 @@
               showView('wmProgressView');
               addStep('overwrite', T('Overwriting conflicting XMP files'), 'running');
               try {
-                const res2 = await window.pywebview.api.write_xmp_metadata(rootPath, payload, true, false, fieldSelection, embedJpeg);
+                const res2 = await window.pywebview.api.write_xmp_metadata(
+                  rootPath, payload, true, false, fieldSelection, embedJpeg, speciesHierarchy, speciesTopLevel,
+                );
                 if (!res2.success) {
                   setStep('overwrite', 'failed', res2.error || T('Unknown error'));
                 } else {

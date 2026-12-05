@@ -88,6 +88,9 @@ _ALLOWED_KEYBINDING_ACTIONS = {
 _MAX_KEYS_PER_ACTION = 2
 _KEY_ID_RE = re.compile(r'^[^\x00-\x1f]{1,16}$')
 _ALLOWED_ANALYZE_SETTINGS_VIEWS = {'essentials', 'all'}
+_ALLOWED_XMP_SPECIES_HIERARCHIES = {'separate', 'family'}
+_MAX_XMP_TOP_LEVEL_CHARS = 64
+_XMP_FIELD_KEYS = ('rating', 'label', 'species', 'family', 'quality', 'favorite')
 _QUALITY_FEEDBACK_INSTALL_ID_RE = re.compile(r'^qfi_[0-9a-f]{32}$')
 _ALLOWED_QUEUE_DETECTOR_NAMES = {'mdv5a', 'mdv1000-cedar'}
 # Biogeographic region codes for the species combobox. Sourced from the
@@ -476,6 +479,27 @@ def _merge_forward_compatible_keys(out: dict[str, Any], data: dict, emit_log: bo
         warn(f'[settings] Could not preserve {len(skipped)} key(s) (unsupported type): {sample}{suffix}')
 
 
+def _sanitize_xmp_top_level(value: Any) -> str:
+    """Normalize an XMP hierarchy top-level prefix (empty string means none)."""
+    if value is None:
+        return ''
+    cleaned = re.sub(r'[\x00-\x1f\x7f]+', '', str(value))
+    parts = [seg.strip() for seg in cleaned.split('|') if seg.strip()]
+    joined = '|'.join(parts)
+    if len(joined) > _MAX_XMP_TOP_LEVEL_CHARS:
+        joined = joined[:_MAX_XMP_TOP_LEVEL_CHARS].rstrip('|').strip()
+    return joined
+
+
+def _sanitize_xmp_fields(value: Any) -> dict[str, bool]:
+    out = {k: True for k in _XMP_FIELD_KEYS}
+    if isinstance(value, dict):
+        for k in _XMP_FIELD_KEYS:
+            if k in value:
+                out[k] = _coerce_bool(value.get(k), default=True)
+    return out
+
+
 def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     if not isinstance(data, dict):
         return {}
@@ -664,6 +688,14 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
         out['analyze_settings_view'] = _coerce_enum(
             data.get('analyze_settings_view'), _ALLOWED_ANALYZE_SETTINGS_VIEWS, default='essentials',
         )
+    if 'xmp_species_hierarchy' in data:
+        out['xmp_species_hierarchy'] = _coerce_enum(
+            data.get('xmp_species_hierarchy'), _ALLOWED_XMP_SPECIES_HIERARCHIES, default='separate',
+        )
+    if 'xmp_species_top_level' in data:
+        out['xmp_species_top_level'] = _sanitize_xmp_top_level(data.get('xmp_species_top_level'))
+    if 'xmp_fields' in data:
+        out['xmp_fields'] = _sanitize_xmp_fields(data.get('xmp_fields'))
 
     if 'sortBy' in data:
         sort_by = _coerce_string(data.get('sortBy'), default='captureTime', max_len=64)

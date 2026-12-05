@@ -417,3 +417,103 @@ class TestFavoriteMapping:
         xmp = self._write(tmp_path, favorite=True, fields=only)
         assert '<rdf:li>Kestrel|Favorite</rdf:li>' in xmp
         assert 'xmp:Rating' not in xmp and 'xmp:Label' not in xmp
+
+
+class TestSpeciesHierarchy:
+    """Optional family-grouped species keywords in lr:hierarchicalSubject."""
+
+    def _write(self, root, **kwargs):
+        entry = {
+            'filename': 'IMG_001.CR3',
+            'rating': 4,
+            'culled': 'accept',
+            'culled_origin': 'manual',
+            'species': 'Atlantic Puffin',
+            'family': 'Alcidae',
+            'quality': 0.85,
+            'favorite': True,
+        }
+        entry.update(kwargs.pop('entry', {}))
+        res = write_xmp_metadata(str(root), [entry], **kwargs)
+        assert res['success'] and res['written'] == 1, res
+        return (root / 'IMG_001.xmp').read_text(encoding='utf-8')
+
+    def test_default_keeps_separate_branches_without_lr_hierarchy(self, tmp_path):
+        (tmp_path / 'IMG_001.CR3').touch()
+        xmp = self._write(tmp_path)
+        assert '<rdf:li>Kestrel|Species|Atlantic Puffin</rdf:li>' in xmp
+        assert '<rdf:li>Kestrel|Family|Alcidae</rdf:li>' in xmp
+        assert '<lr:hierarchicalSubject>' not in xmp
+
+    def test_family_mode_with_default_top_level(self, tmp_path):
+        (tmp_path / 'IMG_001.CR3').touch()
+        xmp = self._write(tmp_path, species_hierarchy='family')
+        assert '<lr:hierarchicalSubject>' in xmp
+        assert '<rdf:li>Birds|Alcidae|Atlantic Puffin</rdf:li>' in xmp
+        assert '<rdf:li>Atlantic Puffin</rdf:li>' in xmp
+        assert '<rdf:li>Alcidae</rdf:li>' in xmp
+        assert 'Kestrel|Species|' not in xmp
+        assert 'Kestrel|Family|' not in xmp
+        # Rating and favorite stay available in both dc:subject and lr:hierarchicalSubject.
+        assert xmp.count('<rdf:li>Kestrel|Rating|4 Star</rdf:li>') == 2
+        assert xmp.count('<rdf:li>Kestrel|Favorite</rdf:li>') == 2
+
+    def test_family_mode_with_custom_and_empty_top_level(self, tmp_path):
+        (tmp_path / 'IMG_001.CR3').touch()
+        xmp_custom = self._write(
+            tmp_path,
+            species_hierarchy='family',
+            species_top_level=' Animals | Birds ',
+        )
+        assert '<rdf:li>Animals|Birds|Alcidae|Atlantic Puffin</rdf:li>' in xmp_custom
+
+        for blank in ('', '   ', '|||', None):
+            xmp_none = self._write(
+                tmp_path,
+                species_hierarchy='family',
+                species_top_level=blank,
+            )
+            assert '<rdf:li>Alcidae|Atlantic Puffin</rdf:li>' in xmp_none
+            assert '<rdf:li>|Alcidae|Atlantic Puffin</rdf:li>' not in xmp_none
+
+    def test_family_mode_missing_family_or_species_or_both(self, tmp_path):
+        (tmp_path / 'IMG_001.CR3').touch()
+        no_fam = self._write(
+            tmp_path,
+            entry={'family': ''},
+            species_hierarchy='family',
+            species_top_level='Birds',
+        )
+        assert '<rdf:li>Birds|Atlantic Puffin</rdf:li>' in no_fam
+
+        no_sp = self._write(
+            tmp_path,
+            entry={'species': ''},
+            species_hierarchy='family',
+            species_top_level='Birds',
+        )
+        assert '<rdf:li>Birds|Alcidae</rdf:li>' in no_sp
+
+        neither = self._write(
+            tmp_path,
+            entry={'species': '', 'family': '', 'favorite': False},
+            fields={'rating': False, 'label': True, 'species': True, 'family': True, 'quality': False, 'favorite': False},
+            species_hierarchy='family',
+            species_top_level='Birds',
+        )
+        assert '<dc:subject>' not in neither
+        assert '<lr:hierarchicalSubject>' not in neither
+
+    def test_family_mode_escapes_xml_in_top_level_and_taxa(self, tmp_path):
+        (tmp_path / 'IMG_001.CR3').touch()
+        xmp = self._write(
+            tmp_path,
+            entry={'species': 'A & B', 'family': '<Fam>'},
+            species_hierarchy='family',
+            species_top_level='Top & <Root>',
+        )
+        assert '&lt;Root&gt;' in xmp
+        assert '&lt;Fam&gt;' in xmp
+        assert 'A &amp; B' in xmp
+        assert '<Fam>' not in xmp
+        assert '<Root>' not in xmp

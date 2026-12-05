@@ -7884,6 +7884,8 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
         use_auto_labels: bool = False,
         fields=None,
         embed_jpeg: bool = False,
+        species_hierarchy: str = 'separate',
+        species_top_level: str | None = 'Birds',
     ):
         """Write XMP sidecar files for each image, embedding star rating and culling label.
 
@@ -7896,6 +7898,10 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
         what makes Kestrel's ratings/labels visible to Adobe Lightroom, which
         ignores .xmp sidecars for JPEGs. It modifies the original JPEG files
         (pixel data untouched); non-JPEG files are unaffected.
+
+        ``species_hierarchy`` (``'separate'`` default, or ``'family'``) and
+        ``species_top_level`` (default ``'Birds'``; blank for none) control
+        whether species/family keywords are grouped under one Lightroom tree.
         """
         if _write_xmp_metadata is None:
             return {'success': False, 'error': 'metadata_writer module not available'}
@@ -7909,6 +7915,8 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
             use_auto_labels,
             fields=fields if isinstance(fields, dict) else None,
             embed_jpeg=bool(embed_jpeg),
+            species_hierarchy=species_hierarchy,
+            species_top_level=species_top_level,
         )
 
     def _restore_file_with_sidecars(self, reject_dir: str, root_path: str, filename: str,

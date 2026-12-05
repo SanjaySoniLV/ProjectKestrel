@@ -2259,6 +2259,20 @@
     "Missing an outing? Open its folder once and it is added.": "お出かけが抜けていませんか？そのフォルダーを一度開けば追加されます。",
     "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "今年の野鳥写真はまだありません。今年撮影したフォルダーを開くと、Kestrel が Rewind に追加します。",
     "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "写真の統計情報はこのバージョンで新しく追加された機能のため、Kestrel はフォルダーを開いたときに集計します。Rewind には、アップデート後に開いたすべてのフォルダーが含まれます。まとめて追加するには、それらの写真が入っているフォルダーを選んでください。",
-    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "あなたの一年の野鳥記録を共有する準備ができました。トップの種、最も忙しかった月などをまとめています。写真の統計情報はこのバージョンで新しく追加された機能のため、Kestrel はアップデート後に開いたフォルダーしか把握していません。共有する前に、今年の写真が入っている各フォルダーを一度開くか、それらが入っているフォルダーを選んでください。"
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "あなたの一年の野鳥記録を共有する準備ができました。トップの種、最も忙しかった月などをまとめています。写真の統計情報はこのバージョンで新しく追加された機能のため、Kestrel はアップデート後に開いたフォルダーしか把握していません。共有する前に、今年の写真が入っている各フォルダーを一度開くか、それらが入っているフォルダーを選んでください。",
+    "Default fields to write": "書き込む既定の項目",
+    "Defaults for Write Photo Metadata and Cull mode. Existing files are never changed until you write metadata.": "「写真メタデータを書き込む」と選別モードの既定値です。メタデータを書き込むまで既存のファイルは変更されません。",
+    "Example: {path}": "例: {path}",
+    "Grouped by family": "科ごとにグループ化",
+    "Metadata export": "メタデータ書き出し",
+    "None (start with family)": "なし（科から開始）",
+    "Parent folder above each bird family. Leave blank to start directly with family names.": "各鳥類の科の上に置く親フォルダー。空欄にすると科名から直接始まります。",
+    "Preselected in Write Photo Metadata and used when finishing a Cull mode pass.": "「写真メタデータを書き込む」で初期選択され、選別モードのパス完了時に使われます。",
+    "Separate branches (default)": "別々の階層（既定）",
+    "Separate branches write Kestrel|Species|… and Kestrel|Family|… in flat keywords. Grouped by family writes one tree for Lightroom Classic and keeps flat names in dc:subject.": "「別々の階層」では Kestrel|Species|… と Kestrel|Family|… をフラットなキーワードに書き込みます。「科ごとにグループ化」では Lightroom Classic 向けに 1 つのツリーを書き込み、dc:subject には単純な名前を残します。",
+    "Species keyword layout": "種キーワードの構成",
+    "Species keywords grouped by family (Settings → Metadata export).": "種キーワードを科ごとにグループ化（設定 → メタデータ書き出し）。",
+    "Species keywords grouped by family under “{name}” (Settings → Metadata export).": "種キーワードを「{name}」の下で科ごとにグループ化（設定 → メタデータ書き出し）。",
+    "Top-level keyword": "最上位キーワード"
   }
 }

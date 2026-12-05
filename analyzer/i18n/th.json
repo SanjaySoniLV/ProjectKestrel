@@ -2259,6 +2259,20 @@
     "Missing an outing? Open its folder once and it is added.": "พลาดทริปไปหรือเปล่า เปิดโฟลเดอร์ของทริปนั้นสักครั้ง ก็จะถูกเพิ่มเข้ามา",
     "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "ยังไม่มีภาพนกจากปีนี้ เปิดโฟลเดอร์ที่มีภาพที่คุณถ่ายในปีนี้ Kestrel จะเพิ่มลงใน Rewind ของคุณ",
     "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "สถิติภาพถ่ายเป็นฟีเจอร์ใหม่ในเวอร์ชันนี้ Kestrel จึงนับโฟลเดอร์เมื่อคุณเปิดโฟลเดอร์นั้น Rewind ของคุณรวมทุกโฟลเดอร์ที่คุณเปิดตั้งแต่อัปเดตเป็นต้นมา หากต้องการเพิ่มหลายโฟลเดอร์พร้อมกัน ให้เลือกโฟลเดอร์ที่เก็บโฟลเดอร์เหล่านั้นไว้",
-    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "ปีของคุณกับนกพร้อมแชร์แล้ว ทั้งสปีชีส์ที่พบบ่อยที่สุด เดือนที่วุ่นวายที่สุด และอื่น ๆ สถิติภาพถ่ายเป็นฟีเจอร์ใหม่ในเวอร์ชันนี้ Kestrel จึงรู้จักเฉพาะโฟลเดอร์ที่คุณเปิดตั้งแต่อัปเดตเท่านั้น ก่อนแชร์ ให้เปิดแต่ละโฟลเดอร์ของภาพถ่ายปีนี้สักครั้ง หรือเลือกโฟลเดอร์ที่เก็บโฟลเดอร์เหล่านั้นไว้"
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "ปีของคุณกับนกพร้อมแชร์แล้ว ทั้งสปีชีส์ที่พบบ่อยที่สุด เดือนที่วุ่นวายที่สุด และอื่น ๆ สถิติภาพถ่ายเป็นฟีเจอร์ใหม่ในเวอร์ชันนี้ Kestrel จึงรู้จักเฉพาะโฟลเดอร์ที่คุณเปิดตั้งแต่อัปเดตเท่านั้น ก่อนแชร์ ให้เปิดแต่ละโฟลเดอร์ของภาพถ่ายปีนี้สักครั้ง หรือเลือกโฟลเดอร์ที่เก็บโฟลเดอร์เหล่านั้นไว้",
+    "Default fields to write": "ฟิลด์เริ่มต้นที่จะเขียน",
+    "Defaults for Write Photo Metadata and Cull mode. Existing files are never changed until you write metadata.": "ค่าเริ่มต้นสำหรับเขียนเมตาดาต้ารูปภาพและโหมดคัดภาพ ไฟล์ที่มีอยู่จะไม่ถูกแก้ไขจนกว่าคุณจะเขียนเมตาดาต้า",
+    "Example: {path}": "ตัวอย่าง: {path}",
+    "Grouped by family": "จัดกลุ่มตามวงศ์",
+    "Metadata export": "ส่งออกเมตาดาต้า",
+    "None (start with family)": "ไม่มี (เริ่มด้วยวงศ์)",
+    "Parent folder above each bird family. Leave blank to start directly with family names.": "โฟลเดอร์หลักเหนือแต่ละวงศ์นก เว้นว่างไว้เพื่อเริ่มด้วยชื่อวงศ์โดยตรง",
+    "Preselected in Write Photo Metadata and used when finishing a Cull mode pass.": "เลือกไว้ล่วงหน้าในหน้าเขียนเมตาดาต้ารูปภาพ และใช้เมื่อจบรอบของโหมดคัดภาพ",
+    "Separate branches (default)": "แยกกิ่ง (ค่าเริ่มต้น)",
+    "Separate branches write Kestrel|Species|… and Kestrel|Family|… in flat keywords. Grouped by family writes one tree for Lightroom Classic and keeps flat names in dc:subject.": "การแยกกิ่งจะเขียน Kestrel|Species|… และ Kestrel|Family|… ในคีย์เวิร์ดแบบแบน การจัดกลุ่มตามวงศ์จะเขียนโครงสร้างต้นไม้เดียวสำหรับ Lightroom Classic และเก็บชื่อธรรมดาไว้ใน dc:subject",
+    "Species keyword layout": "รูปแบบคีย์เวิร์ดชนิดพันธุ์",
+    "Species keywords grouped by family (Settings → Metadata export).": "จัดกลุ่มคีย์เวิร์ดชนิดพันธุ์ตามวงศ์ (การตั้งค่า → ส่งออกเมตาดาต้า)",
+    "Species keywords grouped by family under “{name}” (Settings → Metadata export).": "จัดกลุ่มคีย์เวิร์ดชนิดพันธุ์ตามวงศ์ภายใต้ “{name}” (การตั้งค่า → ส่งออกเมตาดาต้า)",
+    "Top-level keyword": "คีย์เวิร์ดระดับบนสุด"
   }
 }
