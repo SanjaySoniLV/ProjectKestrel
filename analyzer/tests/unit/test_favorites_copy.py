@@ -250,7 +250,7 @@ def _run_node(rows, cases):
         pytest.skip("node not installed")
     proc = subprocess.run(
         [node, "-e", _HARNESS, "--", str(_EXPORT_JS), json.dumps(rows), json.dumps(cases)],
-        capture_output=True, text=True, timeout=30,
+        capture_output=True, text=True, encoding="utf-8", timeout=30,
     )
     assert proc.returncode == 0, proc.stderr
     return json.loads(proc.stdout.strip().splitlines()[-1])
