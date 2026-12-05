@@ -16,6 +16,14 @@
     thrLine: T('Accept Quality <b>{t}</b> and up <span class="cm-muted">(inside the ★{star} band)</span>'),
     snapHint: T('Hold <kbd>Shift</kbd> to snap to a star edge'),
     projection: T('<b>{a}</b> of {total} photos accepted ({pct}%)'),
+    factorsTitle: T('What counts besides sharpness'),
+    factorsSub: T('For this pass only. Drag to see the photos move.'),
+    headFactor: T('Visible head and face'),
+    occFactor: T('Leaves or branches in front'),
+    levelNone: T('None'),
+    levelSlight: T('Slight'),
+    levelModerate: T('Moderate'),
+    levelStrong: T('Strong'),
     atLeast: T('Accept at least'),
     atLeastSub: T('per scene, sharpest first'),
     atMost: T('Keep at most'),
@@ -111,7 +119,7 @@
   function newSession(edges) {
     return {
       version: 1, current: 1, ended: false, started: false,
-      rules: { threshold: Number(edges?.three ?? 0.4), min_per_scene: 1, max_per_scene: 0, no_bird: 'reject' },
+      rules: { threshold: Number(edges?.three ?? 0.4), min_per_scene: 1, max_per_scene: 0, no_bird: 'reject', ...influenceRules() },
       cuts: {}, confirmed: [], passes: [],
     };
   }
@@ -162,7 +170,36 @@
   // ── Starting picks ─────────────────────────────────────────────────────────
 
   function inScopeBirdQs() {
-    return CM().shownRows().filter(r => !CM().isNoBird(r)).map(r => parseNumber(r.quality));
+    return CM().shownRows().filter(r => !CM().isNoBird(r)).map(r => CM().qualityOf(r));
+  }
+
+  // ── Quality factors (head and occlusion influence for this pass) ──────────
+  // A pass starts from the Settings influence; the sliders change only the
+  // pass's own rules, so one pass can punish cover and the next reward a
+  // visible head. Kestrel's levels sit on a 0 to Strong scale.
+  const QI = () => window.KestrelQualityInfluence;
+  const INFL_MAX = 1.6;
+
+  function influenceRules() {
+    const s = QI().settingsInfluence();
+    return { head_influence: s.head, occlusion_influence: s.occ };
+  }
+
+  function influenceSlider(key, label, value) {
+    const lv = QI().LEVELS;
+    const ticks = [['none', TEXT.levelNone], ['slight', TEXT.levelSlight], ['moderate', TEXT.levelModerate], ['strong', TEXT.levelStrong]]
+      .map(([k, txt]) => `<span style="left:${(100 * lv[k]) / INFL_MAX}%">${escapeHtml(txt)}</span>`).join('');
+    return `<div class="cmd-infl-row"><span class="cmd-infl-name">${escapeHtml(label)}</span>
+      <div class="cmd-infl-track"><input type="range" data-infl="${key}" min="0" max="${INFL_MAX}" step="0.05" value="${value}" aria-label="${escapeHtml(label)}">
+      <div class="cmd-infl-ticks">${ticks}</div></div></div>`;
+  }
+
+  function influenceHtml(rules) {
+    return `<div class="cmd-infl cmd-keep">
+      <div class="cmd-infl-head">${escapeHtml(TEXT.factorsTitle)} <span class="k-row-hint">${escapeHtml(TEXT.factorsSub)}</span></div>
+      ${influenceSlider('head_influence', TEXT.headFactor, rules.head_influence)}
+      ${influenceSlider('occlusion_influence', TEXT.occFactor, rules.occlusion_influence)}
+    </div>`;
   }
 
   function histogramSvg(thr, edges) {
@@ -192,9 +229,10 @@
       <div class="cmd-body">
         <h3 class="k-dialog-title">${fill(start ? TEXT.startTitle : TEXT.picksTitle, { n })}</h3>
         <p class="cmd-sub">${n === 1 ? escapeHtml(TEXT.picksSub1) : fill(TEXT.picksSubN, { n, kept: total })}</p>
+        ${influenceHtml(ses.rules)}
         <div class="cmd-histo-wrap">${histogramSvg(t, st.edges)}</div>
         <div class="cmd-bands">${bands}</div>
-        <input type="range" class="cmd-thr-range" min="0.05" max="0.95" step="0.01" value="${t}" aria-label="Quality threshold">
+        <input type="range" class="cmd-thr-range cmd-keep" min="0.05" max="0.95" step="0.01" value="${t}" aria-label="Quality threshold">
         <div class="cmd-thrline"><span>${TEXT.thrLine.replace('{t}', t.toFixed(2)).replace('{star}', L.starFor(t, st.edges))}</span>
           <span class="cmd-hint">${TEXT.snapHint}</span></div>
         <div class="cmd-proj">${TEXT.projection.replace('{a}', c.a).replace('{total}', total).replace('{pct}', total ? Math.round((100 * c.a) / total) : 0)}</div>
@@ -226,8 +264,9 @@
   }
 
   /**
-   * Swap in the re-rendered dialog piece by piece, leaving the range input in
-   * the DOM: detaching it, even briefly, ends a drag after its first step.
+   * Swap in the re-rendered dialog piece by piece, leaving the range inputs
+   * (.cmd-keep) in the DOM: detaching one, even briefly, ends a drag after its
+   * first step.
    */
   function patchPicks(start) {
     const tmp = document.createElement('div');
@@ -235,7 +274,7 @@
     const oldKids = [...(dlg.querySelector('.cmd-body')?.children || [])];
     const newKids = [...tmp.querySelector('.cmd-body').children];
     if (oldKids.length !== newKids.length) { dlg.innerHTML = tmp.innerHTML; wirePicks(start); return; }
-    oldKids.forEach((o, i) => { if (!o.classList.contains('cmd-thr-range')) o.replaceWith(newKids[i]); });
+    oldKids.forEach((o, i) => { if (!o.classList.contains('cmd-keep')) o.replaceWith(newKids[i]); });
     dlg.querySelector('.kdlg-footer')?.replaceWith(tmp.querySelector('.kdlg-footer'));
   }
 
@@ -251,6 +290,13 @@
       S().session.rules.threshold = Math.round(v * 100) / 100;
       S().session.cuts = {};
       refreshPicks(start);
+    });
+    dlg.querySelectorAll('input[data-infl]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        S().session.rules[inp.dataset.infl] = Math.round(Number(inp.value) * 100) / 100;
+        S().session.cuts = {};
+        refreshPicks(start);
+      });
     });
   }
 
@@ -273,6 +319,8 @@
   }
 
   function openPicks(start) {
+    const ru = S().session.rules;
+    if (ru.head_influence == null || ru.occlusion_influence == null) Object.assign(ru, influenceRules());
     openDialog('md', picksHtml(start), (act, a) => {
       const ses = S().session;
       if (act === 'min' || act === 'max') { stepLimit(ses.rules, act, Number(a.dataset.v)); refreshPicks(start); }

@@ -76,12 +76,18 @@ def _num(value, lo: float, hi: float, default: float) -> float:
 def _rules(raw) -> dict:
     raw = raw if isinstance(raw, dict) else {}
     no_bird = str(raw.get('no_bird') or 'reject')
-    return {
+    out = {
         'threshold': round(_num(raw.get('threshold'), 0.0, 1.0, 0.5), 4),
         'min_per_scene': int(_num(raw.get('min_per_scene'), 0, 20, 1)),
         'max_per_scene': int(_num(raw.get('max_per_scene'), 0, 100, 0)),
         'no_bird': no_bird if no_bird in _NO_BIRD else 'reject',
     }
+    # The pass's head and occlusion influence (Starting picks sliders). Absent
+    # in sessions saved before the sliders: the pass then uses the settings.
+    for key in ('head_influence', 'occlusion_influence'):
+        if raw.get(key) is not None:
+            out[key] = round(_num(raw.get(key), 0.0, 2.0, 0.3), 3)
+    return out
 
 
 def _cuts(raw) -> dict:

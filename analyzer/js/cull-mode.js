@@ -116,10 +116,21 @@
   function isFirm(r) { return !!viewPass() || ['manual', 'verified'].includes(originOf(r)); }
   function isManual(r) { return originOf(r) === 'manual' && !!decisionOf(r); }
 
+  /**
+   * Quality as this pass sees it: the pass's head and occlusion influence
+   * (Starting picks sliders) applied to the photo's sharpness score. Equal
+   * to the stored Quality until the user moves a slider.
+   */
+  function qualityOf(r) {
+    const ru = S.session?.rules;
+    if (isNoBird(r) || r.__moved || ru?.head_influence == null || ru?.occlusion_influence == null) return parseNumber(r.quality);
+    return KestrelQualityInfluence.rowQualityWith(r, ru.head_influence, ru.occlusion_influence);
+  }
+
   function photoOf(r) {
     return {
       key: r.filename,
-      q: isNoBird(r) ? null : parseNumber(r.quality),
+      q: isNoBird(r) ? null : qualityOf(r),
       manual: isManual(r) ? decisionOf(r) : null,
       fav: KestrelFavorites.isFavorite(r),
       time: rowTime(r),
@@ -182,7 +193,7 @@
 
   function snapshot(scene) {
     const cut = S.session.cuts?.[scene.id];
-    const key = [S.session.current, rules().threshold, rules().min_per_scene, rules().max_per_scene, rules().no_bird, cut ?? '', S.order].join('|');
+    const key = [S.session.current, rules().threshold, rules().head_influence, rules().occlusion_influence, rules().min_per_scene, rules().max_per_scene, rules().no_bird, cut ?? '', S.order].join('|');
     const old = S.snaps.get(scene.id);
     if (old && old.key === key && old.n === scene.rows.length) return old;
     const plan = L.planScene(scene.rows.map(photoOf), rules(), cut ?? null, S.order);
@@ -193,7 +204,7 @@
 
   function stripRows(scene) {
     if (viewPass()) {
-      const q = (r) => (isNoBird(r) ? -1 : parseNumber(r.quality));
+      const q = (r) => (isNoBird(r) ? -1 : qualityOf(r));
       return scene.rows.slice().sort((a, b) => (decisionOf(a) === decisionOf(b) ? q(b) - q(a) : decisionOf(a) === 'accept' ? -1 : 1));
     }
     const byKey = new Map(scene.rows.map(r => [r.filename, r]));
@@ -745,7 +756,7 @@
       meta.innerHTML = `<span class="cm-warn">${KestrelIcon('warning')} ${escapeHtml(TEXT.noBird)}</span>`;
     } else {
       const stars = getRating(r);
-      meta.innerHTML = `<span class="cm-stars">${'★'.repeat(stars)}<s>${'★'.repeat(5 - stars)}</s></span><span>${parseNumber(r.quality).toFixed(2)}</span>`;
+      meta.innerHTML = `<span class="cm-stars">${'★'.repeat(stars)}<s>${'★'.repeat(5 - stars)}</s></span><span>${qualityOf(r).toFixed(2)}</span>`;
     }
     card.appendChild(meta);
     if (isNoBird(r)) card.insertAdjacentHTML('beforeend', `<span class="cm-nbtag">${KestrelIcon('warning')}</span>`);
@@ -856,7 +867,7 @@
     }
     const q = document.createElement('span');
     q.className = 'cm-q';
-    q.textContent = (isNoBird(r) ? '' : T('Quality {q}', { q: parseNumber(r.quality).toFixed(2) }) + ' · ')
+    q.textContent = (isNoBird(r) ? '' : T('Quality {q}', { q: qualityOf(r).toFixed(2) }) + ' · ')
       + T('{i} of {n}', { i: list.indexOf(r) + 1, n: list.length }) + ' · ' + timeLabel(rowTime(r));
     box.appendChild(q);
     if (!r.__moved) {
@@ -1158,7 +1169,7 @@
 
   window.KestrelCullMode = {
     enter, exit, reload, render, rebuild, go, step, flushSaves, queueSave, queueSessionSave, pickBird,
-    applyPicksAll, confirmAll, liveRows, shownRows, decisionOf, isNoBird, openScenes, orderedScenes, counts,
+    applyPicksAll, confirmAll, liveRows, shownRows, decisionOf, isNoBird, qualityOf, openScenes, orderedScenes, counts,
     get state() { return S; },
     TEXT,
   };
