@@ -109,6 +109,22 @@ def test_species_thumbnail_prefers_favorites_then_accepts_then_quality():
     assert 'fav' in crop([sharp, kept, fav, rejected])
 
 
+def test_families_add_up_from_species(tmp_path):
+    t = '2025-05-01T07:00:00'
+    rows = [_row('a.CR3', 'Song Sparrow', 0.9, 1, t), _row('b.CR3', 'Chipping Sparrow', 0.9, 2, t),
+            _row('c.CR3', 'Mallard', 0.9, 3, t, family='Ducks'), _row('d.CR3', 'Mallard', 0.9, 4, t, family='Ducks'),
+            _row('e.CR3', 'Mallard', 0.9, 5, t, family='Ducks')]
+    s = photo_stats.summarize_rows(rows, {})
+    assert s['families'] == {'Song Sparrow': 'Sparrows', 'Chipping Sparrow': 'Sparrows', 'Mallard': 'Ducks'}
+    photo_stats.collect_folder(*_folder(tmp_path / 'a', rows, crops=False))
+    total = photo_stats.aggregate(photo_stats.load_store())
+    assert total['family_count'] == 2
+    assert total['top_families_by_photos'] == [{'name': 'Ducks', 'count': 3}, {'name': 'Sparrows', 'count': 2}]
+    import rewind
+    r = rewind.summary(photo_stats.load_store(), '2025')
+    assert r['family_count'] == 2 and r['top_families_by_scenes'][0] == {'name': 'Ducks', 'count': 3}
+
+
 def test_collect_then_backfill_flag_and_totals(tmp_path):
     root, k = _folder(tmp_path / 'outing', ROWS)
     assert photo_stats.needs_refresh(root, k)

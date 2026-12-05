@@ -298,6 +298,29 @@ def _years(rows: list[dict], t: dict) -> dict:
     return dict(sorted(years.items()))
 
 
+def _families(rows: list[dict], species: set[str]) -> dict[str, str]:
+    """{species: family} for the species this folder counts, from the
+    detector's family labels. Family totals are worked out from species totals
+    (``family_totals``), so they follow the same counting rules."""
+    out: dict[str, str] = {}
+    for r in rows:
+        for c in [r] + _crops(r):
+            name = str(c.get('species') or '').strip()
+            fam = str(c.get('family') or '').strip()
+            if name in species and name not in out and fam and fam.lower() not in ('unknown', 'none'):
+                out[name] = fam
+    return out
+
+
+def family_totals(species_counts: Counter, families: dict[str, str]) -> Counter:
+    """Add species counts up by family. Species with no known family are left out."""
+    out: Counter = Counter()
+    for name, n in species_counts.items():
+        if families.get(name):
+            out[families[name]] += n
+    return out
+
+
 def summarize_rows(rows: list[dict], scenedata: dict) -> dict:
     """One folder's numbers from its CSV rows and scene data. Pure."""
     birds = [r for r in rows if _is_bird_row(r)]
@@ -321,6 +344,7 @@ def summarize_rows(rows: list[dict], scenedata: dict) -> dict:
         'timed_photos': len(timed),
         'species_scenes': {k: v for k, v in t['species_scenes'].items() if k in keep},
         'species_photos': {k: v for k, v in t['species_photos'].items() if k in keep},
+        'families': _families(rows, keep),
         'first_taken': bird_times[0] if bird_times else '',
         'last_taken': bird_times[-1] if bird_times else '',
         'favorites': sum(1 for r in rows if (r.get('favorite') or '').strip() not in ('', '0', 'false')),
@@ -611,8 +635,10 @@ def aggregate(store: dict) -> dict:
     totals = {k: int(sum(_num(e.get(k)) for e in entries)) for k in _SUMMED}
     by_scene: Counter = Counter()
     by_photo: Counter = Counter()
+    families: dict[str, str] = {}
     months: dict = {}
     for e in entries:
+        families.update(e.get('families') or {})
         by_scene.update({k: int(_num(v)) for k, v in (e.get('species_scenes') or {}).items()})
         by_photo.update({k: int(_num(v)) for k, v in (e.get('species_photos') or {}).items()})
         for m, v in (e.get('months') or {}).items():
@@ -627,10 +653,21 @@ def aggregate(store: dict) -> dict:
         'species_count': len(set(by_scene) | set(by_photo)),
         'top_by_scenes': [{'name': n, 'count': c} for n, c in by_scene.most_common(TOP_SPECIES)],
         'top_by_photos': [{'name': n, 'count': c} for n, c in by_photo.most_common(TOP_SPECIES)],
+        **family_fields(by_scene, by_photo, families),
         'first_taken': min(firsts) if firsts else '',
         'last_taken': max(lasts) if lasts else '',
         'months': dict(sorted(months.items())),
         'editor_opens': int(_num(store.get('counters', {}).get('editor_opens'))),
+    }
+
+
+def family_fields(by_scene: Counter, by_photo: Counter, families: dict[str, str]) -> dict:
+    fam_scenes = family_totals(by_scene, families)
+    fam_photos = family_totals(by_photo, families)
+    return {
+        'family_count': len(set(fam_scenes) | set(fam_photos)),
+        'top_families_by_scenes': [{'name': n, 'count': c} for n, c in fam_scenes.most_common(TOP_SPECIES)],
+        'top_families_by_photos': [{'name': n, 'count': c} for n, c in fam_photos.most_common(TOP_SPECIES)],
     }
 
 

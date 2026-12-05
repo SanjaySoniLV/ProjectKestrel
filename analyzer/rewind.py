@@ -55,6 +55,7 @@ def summary(store: dict, year: str) -> dict:
     by_photos: Counter = Counter()
     by_scenes: Counter = Counter()
     days: Counter = Counter()
+    families: dict[str, str] = {}
     folders = 0
     for e in store.get('folders', {}).values():
         if not isinstance(e, dict) or e.get('excluded'):
@@ -63,6 +64,7 @@ def summary(store: dict, year: str) -> dict:
         if not isinstance(y, dict):
             continue
         folders += 1
+        families.update(e.get('families') or {})
         for k in ('photos', 'bird_photos', 'birds_detected', 'favorites', 'accepted', 'rejected'):
             totals[k] += int(y.get(k) or 0)
         by_photos.update({k: int(v) for k, v in (y.get('species_photos') or {}).items()})
@@ -81,6 +83,7 @@ def summary(store: dict, year: str) -> dict:
         'species_count': len(set(by_photos) | set(by_scenes)),
         'top_by_photos': [{'name': n, 'count': c} for n, c in by_photos.most_common(TOP_SPECIES)],
         'top_by_scenes': [{'name': n, 'count': c} for n, c in by_scenes.most_common(TOP_SPECIES)],
+        **photo_stats.family_fields(by_scenes, by_photos, families),
         'months': months,
         'top_month': (months.index(max(months)) + 1) if any(months) else 0,
         'days_out': len(days),
