@@ -6,7 +6,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from folder_inspector import inspect_folder, inspect_folders
+import folder_inspector
+from folder_inspector import inspect_folder, inspect_folders, root_access_problem
 
 
 pytestmark = pytest.mark.unit
@@ -235,3 +236,73 @@ class TestListImagesUnreadable:
         err = capsys.readouterr().err
         assert "PermissionError" in err
         assert "Operation not permitted" in err
+class TestRootAccessProblem:
+    """root_access_problem() names why a picked path can't be used as a folder."""
+
+    def test_readable_folder_is_fine(self, tmp_path):
+        (tmp_path / "IMG_001.CR3").touch()
+        assert root_access_problem(str(tmp_path)) is None
+
+    def test_empty_folder_is_fine(self, tmp_path):
+        assert root_access_problem(str(tmp_path)) is None
+
+    def test_file_picked_instead_of_folder(self, tmp_path):
+        photo = tmp_path / "IMG_001.CR3"
+        photo.touch()
+        assert root_access_problem(str(photo)) == 'file'
+
+    def test_missing_path(self, tmp_path):
+        assert root_access_problem(str(tmp_path / "gone")) == 'missing'
+
+    def test_listing_denied(self, tmp_path, monkeypatch):
+        """macOS privacy denial: stat works but listing raises PermissionError."""
+        def denied(_path):
+            raise PermissionError(1, 'Operation not permitted')
+        monkeypatch.setattr(folder_inspector.os, 'scandir', denied)
+        assert root_access_problem(str(tmp_path)) == 'permission'
+
+    def test_stat_denied(self, tmp_path, monkeypatch):
+        def denied(_path, *a, **k):
+            raise PermissionError(1, 'Operation not permitted')
+        monkeypatch.setattr(folder_inspector.os, 'stat', denied)
+        assert root_access_problem(str(tmp_path)) == 'permission'
+
+
+class TestFolderAccessMessages:
+    """js/folder-access.js turns a reason code into advice (run in Node)."""
+
+    _HARNESS = r"""
+const fs = require('fs'); const vm = require('vm');
+const toasts = [];
+const ctx = { window: {}, showToast: (m) => toasts.push(m) };
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), ctx);
+const api = ctx.window.KestrelFolderAccess;
+const out = {
+  file: api.message('/Users/x/Pictures/IMG_1.CR3', 'file'),
+  permission: api.explain('/Volumes/CARD/DCIM/100CANON', 'permission'),
+  missing: api.message('C:\\Photos\\2026\\day1\\', 'missing'),
+  none: api.explain('/a/b', null),
+  unknown: api.message('/a/b', 'something-new'),
+  toasts,
+};
+process.stdout.write(JSON.stringify(out));
+"""
+
+    def test_messages(self, tmp_path):
+        import json
+        import shutil
+        import subprocess
+        node = shutil.which('node')
+        if not node:
+            pytest.skip('Node is not installed')
+        harness = tmp_path / 'harness.js'
+        harness.write_text(self._HARNESS, encoding='utf-8')
+        js = Path(__file__).resolve().parent.parent.parent / 'js' / 'folder-access.js'
+        out = json.loads(subprocess.run([node, str(harness), str(js)], capture_output=True,
+                                        text=True, check=True).stdout)
+        assert '"IMG_1.CR3" is a single file, not a folder' in out['file']
+        assert '"100CANON"' in out['permission'] and 'Privacy & Security' in out['permission']
+        assert out['missing'].startswith('"day1" can\'t be found')
+        assert out['none'] == '' and out['unknown'] == ''
+        assert out['toasts'] == [out['permission']]

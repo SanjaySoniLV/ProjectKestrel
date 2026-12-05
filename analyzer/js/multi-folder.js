@@ -327,6 +327,7 @@
           const r = await addFolderRoot(p);
           if (r.added) anyAdded = true;
           else if (r.alreadyLoaded) anyAlready = true;
+          else if (r.reason) KestrelFolderAccess.explain(p, r.reason);
         }
         // Persist recents (most-recent-first, deduped, capped via sanitizer).
         // MUST push to backend via save_settings_data — saveSettings() alone
