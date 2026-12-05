@@ -2393,6 +2393,16 @@
     "Species keyword layout": "প্রজাতি কীওয়ার্ড বিন্যাস",
     "Species keywords grouped by family (Settings → Metadata export).": "প্রজাতি কীওয়ার্ড গোত্র অনুযায়ী গোষ্ঠীভুক্ত (সেটিংস → মেটাডেটা রপ্তানি)।",
     "Species keywords grouped by family under “{name}” (Settings → Metadata export).": "প্রজাতি কীওয়ার্ড “{name}”-এর অধীনে গোত্র অনুযায়ী গোষ্ঠীভুক্ত (সেটিংস → মেটাডেটা রপ্তানি)।",
-    "Top-level keyword": "সর্বোচ্চ স্তরের কীওয়ার্ড"
+    "Top-level keyword": "সর্বোচ্চ স্তরের কীওয়ার্ড",
+    "+ Add tags…": "+ ট্যাগ যোগ করুন…",
+    "Add a short description…": "একটি সংক্ষিপ্ত বিবরণ যোগ করুন…",
+    "Click to add description…": "বিবরণ যোগ করতে ক্লিক করুন…",
+    "Click to add tags…": "ট্যাগ যোগ করতে ক্লিক করুন…",
+    "Comma-separated tags…": "কমা দিয়ে আলাদা করা ট্যাগ…",
+    "Could not save folder notes.": "ফোল্ডার নোট সংরক্ষণ করা যায়নি।",
+    "Folders that matched your query": "আপনার অনুসন্ধানের সাথে মিলে যাওয়া ফোল্ডার",
+    "Load only this folder": "শুধু এই ফোল্ডার লোড করুন",
+    "Remove tag {tag}": "ট্যাগ {tag} সরান",
+    "Unload all other folders and load only this folder": "অন্য সব ফোল্ডার সরিয়ে শুধু এই ফোল্ডার লোড করুন"
   }
 }

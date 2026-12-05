@@ -117,6 +117,7 @@
             } catch (_) {}
           }
           await loadFolderSettingsFor(root);
+          await window.KestrelFolderNotes?.loadFor(root);
           // Apply normalization (in-memory: sets r.__normalized_rating)
           if (hasPywebviewApi && window.pywebview?.api?.apply_normalization) {
             try {
@@ -188,6 +189,7 @@
           } catch (_) {}
         }
         await loadFolderSettingsFor(loadedRoot);
+        await window.KestrelFolderNotes?.loadFor(loadedRoot);
         
         // Apply normalization (in-memory: sets r.__normalized_rating)
         if (hasPywebviewApi && window.pywebview?.api?.apply_normalization) {
@@ -275,6 +277,36 @@
     }
     // Expose for cross-module callers (cloud-compute.js, queue.js).
     window.loadFolderIntoBrowser = loadFolderIntoBrowser;
+
+    /** Unload everything else, clear search, and load only ``targetPath``. */
+    async function loadOnlyFolder(targetPath) {
+      if (!targetPath) return;
+      const searchInput = el('#search');
+      if (searchInput) searchInput.value = '';
+      if (typeof smartSearchClearState === 'function') smartSearchClearState();
+
+      if (typeof _hasAnyRoots === 'function' && _hasAnyRoots()) {
+        const norm = p => String(p || '').replace(/\\/g, '/').replace(/\/+$/, '');
+        const want = norm(targetPath);
+        let treePath = targetPath;
+        if (typeof _getAllRoots === 'function' && typeof collectKestrelPaths === 'function') {
+          const allPaths = _getAllRoots().flatMap(root => collectKestrelPaths(root));
+          const match = allPaths.find(p => norm(p) === want);
+          if (match) treePath = match;
+        }
+        checkedFolderPaths.clear();
+        checkedFolderPaths.add(treePath);
+        if (typeof _snapshotCheckedFolderPathMap === 'function') {
+          _checkedFolderPathSnapshot = _snapshotCheckedFolderPathMap();
+        }
+        if (typeof renderFolderTree === 'function') renderFolderTree();
+        if (typeof updateSelectToggleVisibility === 'function') updateSelectToggleVisibility();
+        await loadMultipleFolders([treePath]);
+      } else {
+        await loadFolderFromPath(targetPath);
+      }
+    }
+    window.loadOnlyFolder = loadOnlyFolder;
 
     // Event wiring
     el('#pickFolder').addEventListener('click', async () => {

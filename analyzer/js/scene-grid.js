@@ -235,6 +235,15 @@
       }
       sceneGrid.innerHTML = '';
 
+      if (_searchOn && window.KestrelFolderNotes) {
+        const folderMatches = KestrelFolderNotes.collectLoadedFolderMatches(search);
+        if (folderMatches.length) {
+          sceneGrid.appendChild(
+            KestrelFolderNotes.buildMatchesPanel(folderMatches, window.loadOnlyFolder)
+          );
+        }
+      }
+
       // Show welcome panel when no data is loaded; hide it once a folder is open.
       // The timeline filter bar is the inverse: shown only when scenes exist.
       const _welcomePanel = document.getElementById('welcomePanel');
@@ -275,9 +284,12 @@
           sceneGrid.appendChild(bodyEl);
         }
 
-        // Favorites strip above the timeline. Hidden while searching: the
-        // results are a ranked list, not a folder.
+        // Inline folder notes + Favorites strip above the timeline. Hidden while searching:
+        // matching folders sit in the top panel and search results are a ranked list.
         const listed = !_searchOn && !_smartActive;
+        if (listed && ctx.showFolderHeaders && fd.folderPath && window.KestrelFolderNotes) {
+          bodyEl.appendChild(KestrelFolderNotes.buildBar(fd.folderPath));
+        }
         if (listed) {
           const folderScenes = fd.folderPath
             ? scenes.filter(s => (s.representative?.__rootPath || '') === fd.folderPath)

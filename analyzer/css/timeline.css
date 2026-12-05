@@ -415,3 +415,203 @@
 .vv-feedback:hover { text-decoration: underline; }
 /* Layout density choice in the View menu: the toggle sits at the row's right end. */
 .tfb-density-seg { margin-left: auto; }
+
+/* ── Per-folder description & tags (js/folder-notes.js) ─────────────────── */
+.folder-notes-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--divider);
+  background: var(--bg);
+}
+.folder-notes-desc-wrap {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.folder-notes-desc-btn {
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+}
+.folder-notes-desc-btn.is-empty { color: var(--subtle); }
+.folder-notes-desc-btn:hover {
+  border-color: var(--border);
+  background: var(--input-bg);
+}
+.folder-notes-tags-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.folder-notes-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--chip);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.folder-notes-tag.is-match {
+  border-color: var(--primary-border);
+  background: var(--primary-bg);
+  color: var(--text);
+}
+.folder-notes-tag-del {
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1;
+  cursor: pointer;
+}
+.folder-notes-tag-del:hover { color: var(--danger-text); }
+.folder-notes-add-tag-btn {
+  padding: 2px 8px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--subtle);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.folder-notes-add-tag-btn:hover {
+  border-color: var(--focus);
+  color: var(--text-2);
+}
+.folder-notes-input {
+  height: 24px;
+  padding: 2px 8px;
+  border: 1px solid var(--focus);
+  border-radius: var(--radius-xs);
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  outline: none;
+}
+.folder-notes-desc-input { width: min(440px, 100%); }
+.folder-notes-tag-input { width: 190px; }
+
+/* ── Search results: "Folders that matched your query" ─────────────────── */
+.folder-matches-panel {
+  margin: var(--space-3) var(--space-4) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+.folder-matches-head {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+}
+.folder-matches-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+.folder-matches-toggle:hover { color: var(--text); }
+.folder-matches-toggle .k-icon { color: var(--folder-icon); }
+.folder-matches-caret {
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  transition: transform .15s;
+}
+.folder-matches-panel.collapsed .folder-matches-caret { transform: rotate(-90deg); }
+.folder-matches-count {
+  color: var(--muted);
+  font-weight: 400;
+}
+.folder-matches-panel.collapsed .folder-matches-list { display: none; }
+.folder-matches-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.folder-match-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+.folder-match-thumb {
+  width: 84px;
+  height: 56px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  background: var(--input-bg);
+  color: var(--folder-icon);
+}
+.folder-match-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.folder-match-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.folder-match-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.folder-match-name {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text);
+}
+.folder-match-stats {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.folder-match-desc {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.folder-match-desc.is-match { color: var(--text); }
+.folder-match-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.folder-match-actions { flex: 0 0 auto; }

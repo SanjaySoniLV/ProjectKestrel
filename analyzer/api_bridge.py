@@ -2518,6 +2518,45 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
             error(f'[API] set_folder_setting({folder_path!r}) error: {e}')
             return {'success': False, 'error': str(e)}
 
+    def get_folder_notes(self, folder_path: str) -> dict:
+        """Per-folder user description and tags, empty defaults when none are stored."""
+        try:
+            _, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
+                folder_path, context='get_folder_notes', require_root_exists=True,
+            )
+            if err:
+                return {'success': False, 'error': err}
+            return {'success': True, 'notes': self._folder_settings_module().read_folder_notes(kestrel_dir)}
+        except Exception as e:
+            error(f'[API] get_folder_notes({folder_path!r}) error: {e}')
+            return {'success': False, 'error': str(e)}
+
+    def set_folder_notes(self, folder_path: str, description=None, tags=None) -> dict:
+        """Persist per-folder description and/or tags under ``.kestrel/kestrel_folder_notes.json``."""
+        try:
+            if description is not None and not isinstance(description, str):
+                return {'success': False, 'error': 'description must be a string'}
+            if tags is not None and (not isinstance(tags, list) or any(not isinstance(t, str) for t in tags)):
+                return {'success': False, 'error': 'tags must be a list of strings'}
+            _, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
+                folder_path, context='set_folder_notes', require_root_exists=True,
+            )
+            if err:
+                return {'success': False, 'error': err}
+            if not os.path.isdir(kestrel_dir):
+                return {'success': False, 'error': 'This folder has no Kestrel data'}
+            return {
+                'success': True,
+                'notes': self._folder_settings_module().write_folder_notes(
+                    kestrel_dir, description=description, tags=tags,
+                ),
+            }
+        except ValueError as e:
+            return {'success': False, 'error': str(e)}
+        except Exception as e:
+            error(f'[API] set_folder_notes({folder_path!r}) error: {e}')
+            return {'success': False, 'error': str(e)}
+
     def _region_rescore_jobs(self):
         import threading as _t
         if getattr(self, '_region_rescore_lock', None) is None:
