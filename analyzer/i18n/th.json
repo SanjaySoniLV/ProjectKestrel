@@ -2186,7 +2186,6 @@
     "Build your Kestrel Rewind": "สร้าง Kestrel Rewind ของคุณ",
     "Busiest month": "เดือนที่ยุ่งที่สุด",
     "Choose folder": "เลือกโฟลเดอร์",
-    "Count a photo library": "นับคลังภาพ",
     "Counted {n} analyzed folders.": {
       "other": "นับโฟลเดอร์ที่วิเคราะห์แล้ว {n} โฟลเดอร์"
     },
@@ -2205,16 +2204,13 @@
     "My longest run of days in a row": "ช่วงวันติดต่อกันที่ยาวที่สุดของฉัน",
     "My top species of {year}": "สายพันธุ์ที่ฉันถ่ายมากที่สุดในปี {year}",
     "My {year} in birds": "นกของฉันในปี {year}",
-    "No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.": "ยังไม่มีภาพนกที่มีวันที่ถ่าย วิเคราะห์หรือนับโฟลเดอร์เพื่อสร้าง Rewind ของคุณ",
     "Open your Rewind": "เปิด Rewind ของคุณ",
     "Photos taken": "ภาพที่ถ่าย",
-    "Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.": "เลือกโฟลเดอร์ที่เก็บภาพของคุณ Kestrel จะนับทุกโฟลเดอร์ย่อยที่คุณเคยวิเคราะห์แล้ว ไม่มีการวิเคราะห์ซ้ำ",
     "Previous": "ก่อนหน้า",
     "Save all": "บันทึกทั้งหมด",
     "Saved {n} images.": {
       "other": "บันทึกรูปภาพ {n} ภาพแล้ว"
     },
-    "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "ดูปีของคุณในโลกของนก: สายพันธุ์ที่ถ่ายมากที่สุด เดือนที่ยุ่งที่สุด และอื่น ๆ พร้อมแชร์ เลือกโฟลเดอร์ที่มีภาพของปีนี้ แล้ว Kestrel จะนับทุกอย่างที่คุณเคยวิเคราะห์",
     "The cards show numbers and species only, never where your photos are.": "การ์ดจะแสดงเฉพาะตัวเลขและสายพันธุ์เท่านั้น ไม่มีตำแหน่งที่เก็บภาพของคุณ",
     "The images could not be saved.": "ไม่สามารถบันทึกรูปภาพได้",
     "Your year in birds, ready to share.": "ปีของคุณในโลกของนก พร้อมแชร์",
@@ -2226,6 +2222,11 @@
       "other": "{n} วัน"
     },
     "{pct}% of my photos": "{pct}% ของภาพทั้งหมดของฉัน",
-    "Species seen": "สปีชีส์ที่พบ"
+    "Species seen": "สปีชีส์ที่พบ",
+    "Add folders": "เพิ่มโฟลเดอร์",
+    "Missing an outing? Open its folder once and it is added.": "พลาดทริปไปหรือเปล่า เปิดโฟลเดอร์ของทริปนั้นสักครั้ง ก็จะถูกเพิ่มเข้ามา",
+    "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "ยังไม่มีภาพนกจากปีนี้ เปิดโฟลเดอร์ที่มีภาพที่คุณถ่ายในปีนี้ Kestrel จะเพิ่มลงใน Rewind ของคุณ",
+    "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "สถิติภาพถ่ายเป็นฟีเจอร์ใหม่ในเวอร์ชันนี้ Kestrel จึงนับโฟลเดอร์เมื่อคุณเปิดโฟลเดอร์นั้น Rewind ของคุณรวมทุกโฟลเดอร์ที่คุณเปิดตั้งแต่อัปเดตเป็นต้นมา หากต้องการเพิ่มหลายโฟลเดอร์พร้อมกัน ให้เลือกโฟลเดอร์ที่เก็บโฟลเดอร์เหล่านั้นไว้",
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "ปีของคุณกับนกพร้อมแชร์แล้ว ทั้งสปีชีส์ที่พบบ่อยที่สุด เดือนที่วุ่นวายที่สุด และอื่น ๆ สถิติภาพถ่ายเป็นฟีเจอร์ใหม่ในเวอร์ชันนี้ Kestrel จึงรู้จักเฉพาะโฟลเดอร์ที่คุณเปิดตั้งแต่อัปเดตเท่านั้น ก่อนแชร์ ให้เปิดแต่ละโฟลเดอร์ของภาพถ่ายปีนี้สักครั้ง หรือเลือกโฟลเดอร์ที่เก็บโฟลเดอร์เหล่านั้นไว้"
   }
 }

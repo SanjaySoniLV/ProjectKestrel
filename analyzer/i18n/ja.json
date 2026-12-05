@@ -2186,7 +2186,6 @@
     "Build your Kestrel Rewind": "あなたの Kestrel Rewind を作る",
     "Busiest month": "一番忙しかった月",
     "Choose folder": "フォルダーを選択",
-    "Count a photo library": "写真ライブラリを集計",
     "Counted {n} analyzed folders.": {
       "other": "分析済みのフォルダーを{n}個集計しました。"
     },
@@ -2205,16 +2204,13 @@
     "My longest run of days in a row": "連続で出かけた最長記録",
     "My top species of {year}": "{year}年に一番多く撮った種",
     "My {year} in birds": "私の{year}年の野鳥",
-    "No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.": "撮影日のある野鳥写真はまだありません。フォルダーを分析または集計すると Rewind を作成できます。",
     "Open your Rewind": "Rewind を開く",
     "Photos taken": "撮影した写真",
-    "Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.": "写真が入っているフォルダーを選んでください。Kestrel は、その中で分析済みのフォルダーをすべて集計します。再分析は行いません。",
     "Previous": "前へ",
     "Save all": "すべて保存",
     "Saved {n} images.": {
       "other": "{n}枚の画像を保存しました。"
     },
-    "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "今年の野鳥を振り返りましょう。一番多く撮った種、一番忙しかった月などを、すぐに共有できる形でまとめます。今年の写真があるフォルダーを選ぶと、Kestrel が分析済みのものをすべて集計します。",
     "The cards show numbers and species only, never where your photos are.": "カードに表示されるのは数字と種名だけで、写真の保存場所は含まれません。",
     "The images could not be saved.": "画像を保存できませんでした。",
     "Your year in birds, ready to share.": "今年の野鳥を、共有できる形で。",
@@ -2226,6 +2222,11 @@
       "other": "{n}日"
     },
     "{pct}% of my photos": "私の写真の{pct}%",
-    "Species seen": "観察した種"
+    "Species seen": "観察した種",
+    "Add folders": "フォルダーを追加",
+    "Missing an outing? Open its folder once and it is added.": "お出かけが抜けていませんか？そのフォルダーを一度開けば追加されます。",
+    "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "今年の野鳥写真はまだありません。今年撮影したフォルダーを開くと、Kestrel が Rewind に追加します。",
+    "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "写真の統計情報はこのバージョンで新しく追加された機能のため、Kestrel はフォルダーを開いたときに集計します。Rewind には、アップデート後に開いたすべてのフォルダーが含まれます。まとめて追加するには、それらの写真が入っているフォルダーを選んでください。",
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "あなたの一年の野鳥記録を共有する準備ができました。トップの種、最も忙しかった月などをまとめています。写真の統計情報はこのバージョンで新しく追加された機能のため、Kestrel はアップデート後に開いたフォルダーしか把握していません。共有する前に、今年の写真が入っている各フォルダーを一度開くか、それらが入っているフォルダーを選んでください。"
   }
 }

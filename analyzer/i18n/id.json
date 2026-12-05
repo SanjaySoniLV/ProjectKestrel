@@ -2186,7 +2186,6 @@
     "Build your Kestrel Rewind": "Buat Kestrel Rewind Anda",
     "Busiest month": "Bulan paling sibuk",
     "Choose folder": "Pilih folder",
-    "Count a photo library": "Hitung pustaka foto",
     "Counted {n} analyzed folders.": {
       "other": "Menghitung {n} folder yang sudah dianalisis."
     },
@@ -2205,16 +2204,13 @@
     "My longest run of days in a row": "Rentetan hari berturut-turut terpanjang saya",
     "My top species of {year}": "Spesies teratas saya di {year}",
     "My {year} in birds": "Burung-burung saya di {year}",
-    "No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.": "Belum ada foto burung dengan tanggal pengambilan. Analisis atau hitung sebuah folder untuk membuat Rewind Anda.",
     "Open your Rewind": "Buka Rewind Anda",
     "Photos taken": "Foto yang diambil",
-    "Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.": "Pilih folder yang berisi foto Anda. Kestrel menghitung setiap folder di dalamnya yang sudah pernah Anda analisis. Tidak ada yang dianalisis ulang.",
     "Previous": "Sebelumnya",
     "Save all": "Simpan semua",
     "Saved {n} images.": {
       "other": "{n} gambar disimpan."
     },
-    "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "Lihat tahun Anda bersama burung: spesies teratas, bulan tersibuk, dan lainnya, siap dibagikan. Pilih folder berisi foto tahun ini, lalu Kestrel menghitung semua yang sudah Anda analisis.",
     "The cards show numbers and species only, never where your photos are.": "Kartu hanya menampilkan angka dan spesies, tidak pernah lokasi foto Anda.",
     "The images could not be saved.": "Gambar tidak dapat disimpan.",
     "Your year in birds, ready to share.": "Tahun Anda bersama burung, siap dibagikan.",
@@ -2226,6 +2222,11 @@
       "other": "{n} hari"
     },
     "{pct}% of my photos": "{pct}% dari foto saya",
-    "Species seen": "Spesies terlihat"
+    "Species seen": "Spesies terlihat",
+    "Add folders": "Tambah folder",
+    "Missing an outing? Open its folder once and it is added.": "Ada perjalanan yang terlewat? Buka foldernya sekali dan akan ditambahkan.",
+    "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "Belum ada foto burung dari tahun ini. Buka folder yang berisi foto yang Anda ambil tahun ini, dan Kestrel akan menambahkannya ke Rewind Anda.",
+    "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "Statistik foto baru ada di versi ini, jadi Kestrel menghitung folder setelah Anda membukanya. Rewind Anda mencakup setiap folder yang sudah Anda buka sejak pembaruan. Untuk menambahkan banyak sekaligus, pilih folder yang berisi foto-foto tersebut.",
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "Tahun Anda bersama burung siap dibagikan: spesies teratas, bulan tersibuk, dan lainnya. Statistik foto baru ada di versi ini, jadi Kestrel hanya mengetahui folder yang sudah Anda buka sejak pembaruan. Sebelum membagikan, buka setiap folder foto tahun ini sekali, atau pilih folder yang berisi foto-foto tersebut."
   }
 }

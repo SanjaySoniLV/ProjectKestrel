@@ -2300,7 +2300,6 @@
     "Build your Kestrel Rewind": "আপনার Kestrel Rewind তৈরি করুন",
     "Busiest month": "সবচেয়ে ব্যস্ত মাস",
     "Choose folder": "ফোল্ডার বেছে নিন",
-    "Count a photo library": "একটি ছবির লাইব্রেরি গণনা করুন",
     "Counted {n} analyzed folders.": {
       "one": "{n}টি বিশ্লেষিত ফোল্ডার গণনা করা হয়েছে।",
       "other": "{n}টি বিশ্লেষিত ফোল্ডার গণনা করা হয়েছে।"
@@ -2322,17 +2321,14 @@
     "My longest run of days in a row": "টানা কতগুলো দিন বাইরে ছিলাম তার সবচেয়ে দীর্ঘ সময়",
     "My top species of {year}": "{year} সালের আমার শীর্ষ প্রজাতি",
     "My {year} in birds": "{year} সালে আমার পাখিরা",
-    "No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.": "তারিখসহ এখনও কোনো পাখির ছবি নেই। আপনার Rewind তৈরি করতে একটি ফোল্ডার বিশ্লেষণ বা গণনা করুন।",
     "Open your Rewind": "আপনার Rewind খুলুন",
     "Photos taken": "তোলা ছবি",
-    "Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.": "যে ফোল্ডারে আপনার ছবি আছে সেটি বেছে নিন। Kestrel তার ভেতরের যেসব ফোল্ডার আপনি বিশ্লেষণ করেছেন সেগুলো গণনা করবে। কিছুই আবার বিশ্লেষণ করা হবে না।",
     "Previous": "আগের",
     "Save all": "সব সংরক্ষণ করুন",
     "Saved {n} images.": {
       "one": "{n}টি ছবি সংরক্ষণ করা হয়েছে।",
       "other": "{n}টি ছবি সংরক্ষণ করা হয়েছে।"
     },
-    "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "বছরজুড়ে আপনার পাখির গল্প দেখুন: শীর্ষ প্রজাতি, সবচেয়ে ব্যস্ত মাস আর আরও অনেক কিছু, শেয়ার করার জন্য তৈরি। এই বছরের ছবির ফোল্ডার বেছে নিন, Kestrel আপনার বিশ্লেষণ করা সব কিছু গণনা করবে।",
     "The cards show numbers and species only, never where your photos are.": "কার্ডে শুধু সংখ্যা ও প্রজাতি দেখানো হয়, আপনার ছবি কোথায় আছে তা কখনো নয়।",
     "The images could not be saved.": "ছবিগুলো সংরক্ষণ করা যায়নি।",
     "Your year in birds, ready to share.": "আপনার বছরের পাখি, শেয়ার করার জন্য প্রস্তুত।",
@@ -2346,6 +2342,11 @@
       "other": "{n} দিন"
     },
     "{pct}% of my photos": "আমার ছবির {pct}%",
-    "Species seen": "দেখা প্রজাতি"
+    "Species seen": "দেখা প্রজাতি",
+    "Add folders": "ফোল্ডার যোগ করুন",
+    "Missing an outing? Open its folder once and it is added.": "কোনো অভিযান বাদ পড়েছে? এর ফোল্ডারটি একবার খুললেই তা যোগ হয়ে যাবে।",
+    "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "এ বছরের কোনো পাখির ছবি এখনও নেই। এ বছর যে ফোল্ডারগুলোতে ছবি তুলেছেন সেগুলো খুলুন, Kestrel সেগুলো আপনার Rewind-এ যোগ করবে।",
+    "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "এই সংস্করণে ফটো পরিসংখ্যান নতুন, তাই কোনো ফোল্ডার খোলার পরেই Kestrel সেটি গণনা করে। আপডেটের পর থেকে আপনি যত ফোল্ডার খুলেছেন, সবই আপনার Rewind-এ থাকবে। একসঙ্গে অনেক যোগ করতে চাইলে, সেগুলো যে ফোল্ডারে আছে সেটি বেছে নিন।",
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "আপনার বছরের পাখি এখন শেয়ার করার জন্য প্রস্তুত: আপনার শীর্ষ প্রজাতি, সবচেয়ে ব্যস্ত মাস এবং আরও অনেক কিছু। এই সংস্করণে ফটো পরিসংখ্যান নতুন, তাই আপডেটের পর থেকে আপনি যে ফোল্ডারগুলো খুলেছেন, Kestrel শুধু সেগুলোই জানে। শেয়ার করার আগে এ বছরের ছবির প্রতিটি ফোল্ডার একবার খুলুন, অথবা সেগুলো যে ফোল্ডারে আছে সেটি বেছে নিন।"
   }
 }

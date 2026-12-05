@@ -2300,7 +2300,6 @@
     "Build your Kestrel Rewind": "Erstelle dein Kestrel Rewind",
     "Busiest month": "Aktivster Monat",
     "Choose folder": "Ordner wählen",
-    "Count a photo library": "Fotobibliothek zählen",
     "Counted {n} analyzed folders.": {
       "one": "{n} analysierter Ordner gezählt.",
       "other": "{n} analysierte Ordner gezählt."
@@ -2322,17 +2321,14 @@
     "My longest run of days in a row": "Meine längste Serie aufeinanderfolgender Tage",
     "My top species of {year}": "Meine Top-Arten {year}",
     "My {year} in birds": "Mein Vogeljahr {year}",
-    "No bird photos with a capture date yet. Analyze or count a folder to build your Rewind.": "Noch keine Vogelfotos mit Aufnahmedatum. Analysiere oder zähle einen Ordner, um dein Rewind zu erstellen.",
     "Open your Rewind": "Dein Rewind öffnen",
     "Photos taken": "Aufgenommene Fotos",
-    "Pick the folder that holds your photos. Kestrel counts every folder in it that you have analyzed. Nothing is analyzed again.": "Wähle den Ordner mit deinen Fotos. Kestrel zählt jeden darin enthaltenen Ordner, den du analysiert hast. Nichts wird erneut analysiert.",
     "Previous": "Zurück",
     "Save all": "Alle speichern",
     "Saved {n} images.": {
       "one": "{n} Bild gespeichert.",
       "other": "{n} Bilder gespeichert."
     },
-    "See your year in birds: your top species, your busiest month and more, ready to share. Pick the folder with this year’s photos and Kestrel counts everything you have analyzed.": "Sieh dir dein Vogeljahr an: deine Top-Arten, deinen aktivsten Monat und mehr, bereit zum Teilen. Wähle den Ordner mit den Fotos dieses Jahres, und Kestrel zählt alles, was du analysiert hast.",
     "The cards show numbers and species only, never where your photos are.": "Die Karten zeigen nur Zahlen und Arten, nie, wo deine Fotos liegen.",
     "The images could not be saved.": "Die Bilder konnten nicht gespeichert werden.",
     "Your year in birds, ready to share.": "Dein Vogeljahr, bereit zum Teilen.",
@@ -2346,6 +2342,11 @@
       "other": "{n} Tage"
     },
     "{pct}% of my photos": "{pct} % meiner Fotos",
-    "Species seen": "Gesehene Arten"
+    "Species seen": "Gesehene Arten",
+    "Add folders": "Ordner hinzufügen",
+    "Missing an outing? Open its folder once and it is added.": "Einen Ausflug vergessen? Öffne seinen Ordner einmal, dann wird er hinzugefügt.",
+    "No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.": "Noch keine Vogelfotos aus diesem Jahr. Öffne die Ordner mit deinen Fotos aus diesem Jahr, und Kestrel fügt sie deinem Rewind hinzu.",
+    "Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.": "Fotostatistiken sind in dieser Version neu. Deshalb zählt Kestrel einen Ordner, sobald du ihn öffnest. Dein Rewind enthält alle Ordner, die du seit dem Update geöffnet hast. Um viele auf einmal hinzuzufügen, wähle einen Ordner, der sie enthält.",
+    "Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.": "Dein Vogeljahr ist bereit zum Teilen: deine Top-Arten, dein aktivster Monat und mehr. Fotostatistiken sind in dieser Version neu, daher kennt Kestrel nur die Ordner, die du seit dem Update geöffnet hast. Bevor du teilst, öffne jeden Ordner mit den Fotos dieses Jahres einmal oder wähle einen Ordner, der sie enthält."
   }
 }
