@@ -14,7 +14,8 @@ Entries stay after a folder is deleted or its drive is unplugged, because the
 stats describe every photo the user has taken, not what is on disk today. The
 user can remove a folder from the stats; it then stays out until added back.
 
-The newest good crop of each species is kept as a small JPEG under
+The best crop of each species (a favorite, else an accepted photo, else the
+highest quality) is kept as a small JPEG under
 ``<app data>/stats/crops/``. Crops and paths stay on this computer; only the
 numbers and species names are meant to ever leave it.
 
@@ -209,11 +210,25 @@ def _photo_species(row: dict, scene_names: set[str]) -> set[str]:
 def _crop_candidate(rows: list[dict], name: str) -> dict | None:
     good = [r for r in rows if (r.get('species') or '') == name
             and _num(r.get('species_confidence')) >= CROP_MIN_CONFIDENCE
-            and _num(r.get('quality'), -1.0) >= CROP_MIN_QUALITY]
+            and _num(r.get('quality'), -1.0) >= CROP_MIN_QUALITY
+            and (r.get('culled') or '').strip() != 'reject']
     if not good:
         return None
-    best = max(good, key=lambda r: _num(r.get('quality'), -1.0))
-    return {'crop': (best.get('crop_path') or '').strip(), 'quality': round(_num(best.get('quality')), 3)}
+    best = max(good, key=lambda r: (_pick(r), _num(r.get('quality'), -1.0)))
+    return {'crop': (best.get('crop_path') or '').strip(), 'quality': round(_num(best.get('quality')), 3),
+            'pick': _pick(best)}
+
+
+def _pick(row: dict) -> int:
+    """2 for a favorite, 1 for an accepted photo, else 0: the user's own choice
+    of photo beats the quality score when choosing a species thumbnail."""
+    if (row.get('favorite') or '').strip() not in ('', '0', 'false'):
+        return 2
+    return 1 if (row.get('culled') or '').strip() == 'accept' else 0
+
+
+def _crop_rank(c: dict) -> tuple:
+    return (int(c.get('pick') or 0), _num(c.get('quality'), -1.0))
 
 
 def _month_add(months: dict, row: dict, species: set[str]) -> None:
@@ -237,7 +252,7 @@ def _tally_scenes(birds: list[dict], scenes_meta: dict) -> dict:
         for name in names:
             out['species_scenes'][name] += 1
             cand = _crop_candidate(rows, name)
-            if cand and (name not in out['crops'] or taken >= out['crops'][name]['taken']):
+            if cand and (name not in out['crops'] or _crop_rank(cand) > _crop_rank(out['crops'][name])):
                 out['crops'][name] = {'taken': taken, **cand}
         scene_year = _year(min((r.get('capture_time') or '' for r in rows), default=''))
         if scene_year:
@@ -410,10 +425,11 @@ def _make_thumbnail(src: str) -> bytes | None:
 
 
 def _update_crops(store: dict, kestrel_dir: str, candidates: dict) -> None:
-    """Keep the newest good crop of each species as a small JPEG in app data."""
+    """Keep the best crop of each species as a small JPEG in app data: a
+    favorite, else an accepted photo, else the highest quality score."""
     for name, cand in candidates.items():
         have = store['crops'].get(name)
-        if isinstance(have, dict) and have.get('taken', '') > cand['taken']:
+        if isinstance(have, dict) and _crop_rank(have) >= _crop_rank(cand):
             continue
         src = _resolve_crop(kestrel_dir, cand['crop'])
         data = _make_thumbnail(src) if src else None
@@ -421,7 +437,8 @@ def _update_crops(store: dict, kestrel_dir: str, candidates: dict) -> None:
             continue
         fname = species_slug(name) + '.jpg'
         write_bytes_atomic(os.path.join(_crops_dir(), fname), data)
-        store['crops'][name] = {'taken': cand['taken'], 'file': fname, 'quality': cand['quality']}
+        store['crops'][name] = {'taken': cand['taken'], 'file': fname, 'quality': cand['quality'],
+                                'pick': cand.get('pick', 0)}
 
 
 def collect_folder(root: str, kestrel_dir: str) -> dict | None:

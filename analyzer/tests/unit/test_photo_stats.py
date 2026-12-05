@@ -96,6 +96,19 @@ def test_low_quality_crops_are_not_kept_as_thumbnails():
     assert photo_stats.summarize_rows(rows, {})['_crops'] == {}
 
 
+def test_species_thumbnail_prefers_favorites_then_accepts_then_quality():
+    def crop(rows):
+        return photo_stats.summarize_rows(rows, {})['_crops']['Song Sparrow']['crop']
+    t = '2025-05-01T07:00:00'
+    sharp = _row('sharp.CR3', 'Song Sparrow', 0.95, 1, t, quality=0.9)
+    kept = _row('kept.CR3', 'Song Sparrow', 0.95, 2, t, quality=0.6, culled='accept')
+    fav = _row('fav.CR3', 'Song Sparrow', 0.95, 3, t, quality=0.5, fav='1')
+    rejected = _row('rej.CR3', 'Song Sparrow', 0.95, 4, t, quality=0.99, culled='reject')
+    assert 'sharp' in crop([sharp, _row('soft.CR3', 'Song Sparrow', 0.95, 1, t, quality=0.5)])
+    assert 'kept' in crop([sharp, kept, rejected])
+    assert 'fav' in crop([sharp, kept, fav, rejected])
+
+
 def test_collect_then_backfill_flag_and_totals(tmp_path):
     root, k = _folder(tmp_path / 'outing', ROWS)
     assert photo_stats.needs_refresh(root, k)
