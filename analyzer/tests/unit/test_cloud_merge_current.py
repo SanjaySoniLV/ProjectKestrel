@@ -1,4 +1,4 @@
-"""Cloud pack merge carries pipeline-3 data: embedding sidecars and ``pipeline_major``.
+"""Cloud pack merge carries current-pipeline data: embedding sidecars and ``pipeline_major``.
 
 A Modal segment pack holds the embedding rows of its own images only, and its
 metadata lacks ``pipeline_major`` (the caught-up exit skips post-analysis), so
@@ -32,16 +32,16 @@ def _vec(seed):
 def _make_pack(tmp_path: Path, name: str, filenames, *, v3=True, meta=None) -> Path:
     src = tmp_path / f"src_{name}" / ".kestrel"
     src.mkdir(parents=True)
-    cols = ["filename", "species", "quality"] + (["quality_siglip", "quality_legacy"] if v3 else [])
+    cols = ["filename", "species", "quality"] + (["quality_v5"] if v3 else [])
     with (src / "kestrel_database.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
         for fn in filenames:
             row = {"filename": fn, "species": "Roseate Spoonbill", "quality": "0.5"}
             if v3:
-                row.update(quality_siglip="0.5", quality_legacy="0.4")
+                row.update(quality_v5="0.5")
             w.writerow(row)
-    (src / "kestrel_metadata.json").write_text(json.dumps(meta or {"version": "3.0.0"}))
+    (src / "kestrel_metadata.json").write_text(json.dumps(meta or {"pipeline_version": "4.0.0"}))
     if v3:
         bio = es.EmbeddingStore(str(src), "bioclip-2", DIM)
         sig = es.EmbeddingStore(str(src), "siglip2-b16", DIM, slot="siglip2-b16")
@@ -60,7 +60,7 @@ def _major(root: Path) -> int:
     return int(json.loads((root / ".kestrel" / "kestrel_metadata.json").read_text()).get("pipeline_major") or 0)
 
 
-def test_segments_append_embeddings_and_stamp_v3(tmp_path):
+def test_segments_append_embeddings_and_stamp_current(tmp_path):
     root = tmp_path / "photos"
     root.mkdir()
     merge_pack_into_kestrel(_make_pack(tmp_path, "s1", ["a.CR3", "b.CR3"]), root)
@@ -75,7 +75,7 @@ def test_segments_append_embeddings_and_stamp_v3(tmp_path):
     # Vectors survive the round trip (float16 precision).
     got = dict(zip(skeys, smat.astype(np.float32)))
     assert np.allclose(got[("c.CR3", 1)], _vec(200 + 0), atol=1e-2)
-    assert _major(root) == 3
+    assert _major(root) == 4
 
 
 def test_local_rows_win_and_protected_are_skipped(tmp_path):
@@ -96,18 +96,18 @@ def test_local_rows_win_and_protected_are_skipped(tmp_path):
     assert ("anchor.CR3", 0) not in got
 
 
-def test_v2_pack_into_v3_folder_drops_the_stamp(tmp_path):
+def test_old_pack_into_current_folder_drops_the_stamp(tmp_path):
     root = tmp_path / "photos"
     root.mkdir()
     merge_pack_into_kestrel(_make_pack(tmp_path, "s1", ["a.CR3"]), root)
-    assert _major(root) == 3
+    assert _major(root) == 4
     merge_pack_into_kestrel(
         _make_pack(tmp_path, "old", ["b.CR3"], v3=False, meta={"version": "2.4.0"}), root
     )
     assert _major(root) == 0
 
 
-def test_v3_pack_into_v2_folder_is_not_stamped(tmp_path):
+def test_current_pack_into_old_folder_is_not_stamped(tmp_path):
     root = tmp_path / "photos"
     root.mkdir()
     merge_pack_into_kestrel(

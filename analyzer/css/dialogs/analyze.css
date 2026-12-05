@@ -90,7 +90,7 @@
 }
 
 .adlg-outdated-badge.upgrade {
-  /* Queued for the non-destructive pipeline-3 upgrade: violet, not a warning. */
+  /* Queued for the non-destructive upgrade: violet, not a warning. */
   color: #d4c6ff;
   background: rgba(106, 79, 179, 0.18);
   border-color: rgba(106, 79, 179, 0.7);
@@ -373,7 +373,7 @@
   color: var(--muted);
 }
 
-/* Pipeline-3 upgrade rows (status.upgrades) — violet like the ✨ smart-search
+/* Upgrade rows (status.upgrades) — violet like the ✨ smart-search
    toggle, so an upgrade reads as distinct from an analysis row. */
 .queue-item-status.upgrade.running {
   background: #2a2140;

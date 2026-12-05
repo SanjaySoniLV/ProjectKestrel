@@ -241,7 +241,7 @@
     }
 
     // Analysis pipeline generation this build writes (config.PIPELINE_MAJOR).
-    const CURRENT_PIPELINE_MAJOR = 3;
+    const CURRENT_PIPELINE_MAJOR = 4;
 
     /** True when a node's analysis pipeline is older than the current one.
      *  Judged only on pipeline_major (null = unknown, never flagged): the app
@@ -258,17 +258,17 @@
     function folderPipelineNote(node) {
       const label = folderPipelineLabel(node);
       if (!node || !node.has_kestrel || !label) return '';
-      return node.upgraded ? T('Pipeline {label} (upgraded in place from 2.x)', { label }) : T('Pipeline {label}', { label });
+      return node.upgraded ? T('Pipeline {label} (upgraded from saved crops)', { label }) : T('Pipeline {label}', { label });
     }
 
-    /** Pipeline label for a node: the full recorded version ("3.0.0"), else the
+    /** Pipeline label for a node: the full recorded version ("4.0.0"), else the
      *  generation ("2.x") when only the major is known. */
     function folderPipelineLabel(node) {
       if (!node || node.pipeline_major == null) return '';
       if (node.pipeline_version) return node.pipeline_version;
       const major = Number(node.pipeline_major);
       if (!Number.isFinite(major)) return '';
-      return major >= 3 ? '3.0' : `${major}.x`;
+      return major >= CURRENT_PIPELINE_MAJOR ? `${major}.0` : `${major}.x`;
     }
 
     /** Show a custom context menu at (x, y) with given items. */

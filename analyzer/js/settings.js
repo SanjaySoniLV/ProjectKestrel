@@ -8,13 +8,6 @@
     function saveSettings(obj) { localStorage.setItem(SETTINGS_KEY, JSON.stringify(obj || {})); }
     function getSetting(k, def) { const s = loadSettings(); return (k in s) ? s[k] : def; }
 
-    // Quality scorers the settings sanitizer accepts (settings_utils._ALLOWED_QUALITY_MODELS);
-    // the first is the default.
-    const QUALITY_MODELS = ['v5', 'legacy', 'siglip'];
-    function _qualityModelValue(v) {
-      return QUALITY_MODELS.includes(v) ? v : QUALITY_MODELS[0];
-    }
-
     // ── Custom rating profile ─────────────────────────────────────────────────
     // The 'custom' profile's cutoffs live in the rating_thresholds_custom
     // setting instead of RATING_PROFILES. This editor is the only place they
@@ -412,10 +405,6 @@
       if (smartSearchCb) smartSearchCb.checked = getSetting('smart_search_enabled', true) !== false;
       const rawPreviewCb = document.getElementById('settingsRawEmbeddedPreview');
       if (rawPreviewCb) rawPreviewCb.checked = getSetting('raw_use_embedded_preview', false) === true;
-      const qualityModelSel = document.getElementById('settingsQualityModel');
-      if (qualityModelSel) {
-        qualityModelSel.value = _qualityModelValue(getSetting('quality_model'));
-      }
       for (const [id, key] of QUALITY_INFLUENCE_FIELDS) {
         const sel = document.getElementById(id);
         if (sel) sel.value = _qualityInfluence(getSetting(key, 'slight'));
@@ -497,8 +486,6 @@
       const smartSearchEnabled = smartSearchCb2 ? smartSearchCb2.checked : true;
       const rawPreviewCb2 = document.getElementById('settingsRawEmbeddedPreview');
       const rawUseEmbeddedPreview = rawPreviewCb2 ? rawPreviewCb2.checked : getSetting('raw_use_embedded_preview', false) === true;
-      const qualityModelEl = document.getElementById('settingsQualityModel');
-      const qualityModel = _qualityModelValue(qualityModelEl && qualityModelEl.value);
       const qualityInfluence = {};
       for (const [id, key] of QUALITY_INFLUENCE_FIELDS) {
         const sel = document.getElementById(id);
@@ -545,7 +532,6 @@
         auto_save_enabled: autoSaveEnabled,
         smart_search_enabled: smartSearchEnabled,
         raw_use_embedded_preview: rawUseEmbeddedPreview,
-        quality_model: qualityModel,
         ...qualityInfluence,
         tower_device: towerDevice,
         enhanced_gpu_enabled: (() => { const el = document.getElementById('settingsEnhancedGpu'); return el && !el.disabled ? !!el.checked : !!existing.enhanced_gpu_enabled; })(),
@@ -572,23 +558,18 @@
       const thresholdsChanged =
         ratingProfile !== prevProfile ||
         (ratingProfile === 'custom' && nextCustom !== prevCustom);
-      // Quality scorer switch: the backend rewrites each folder's effective
+      // Head / occlusion influence: the backend rewrites each folder's effective
       // `quality` from the stored scores when its CSV is next read, so save
       // pending edits and reload what is open (no re-analysis).
-      const qualityModelChanged = _qualityModelValue(existing.quality_model) !== qualityModel;
-      // Head / occlusion influence: the same backend rewrite applies them.
       const influenceChanged = QUALITY_INFLUENCE_FIELDS.some(([, key]) =>
         _qualityInfluence(existing[key]) !== qualityInfluence[key]);
-      if ((qualityModelChanged || influenceChanged) && rows.length > 0) {
+      if (influenceChanged && rows.length > 0) {
         try {
           if (dirty && typeof saveCsv === 'function') await saveCsv();
           if (typeof reloadCurrentFolders === 'function') await reloadCurrentFolders();
-          const qmOpt = qualityModelEl && qualityModelEl.selectedOptions[0];
-          const qmLabel = qmOpt ? qmOpt.textContent : qualityModel;
-          if (qualityModelChanged) showToast(T('Quality scorer: {value}', { value: qmLabel }), 3000);
-          else showToast(T('Quality scores updated'), 3000);
+          showToast(T('Quality scores updated'), 3000);
         } catch (e) {
-          console.warn('[quality_model] reload failed', e);
+          console.warn('[quality influence] reload failed', e);
         }
       } else if (thresholdsChanged && rows.length > 0) {
         await reapplyNormalizationForLoadedFolders();

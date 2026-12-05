@@ -1,9 +1,10 @@
-"""RGB + mask ConvNeXt quality scorers (the v4 architecture; quality v5 uses it) (``[1, 4, S, S]`` NCHW input).
+"""Quality v5, Kestrel's sharpness scorer: a ConvNeXt on the bird crop plus its SAM-HQ mask.
 
-The legacy CNN takes a Sobel magnitude image; these take the ImageNet-normalized RGB crop plus
-the SAM-HQ mask as a fourth channel (``mask - 0.5``), at 1024 or 512 px. Their output is an
-unbounded logit (negative means blurry), so the percentile curve is applied to every finite
-value; the legacy classifier's ``quality < 0`` shortcut would leave blurry birds unnormalized.
+Input is ``[1, 4, 1024, 1024]`` NCHW: the ImageNet-normalized RGB crop plus the mask as a fourth
+channel (``mask - 0.5``). The output is an unbounded logit (negative means blurry), mapped onto
+Kestrel's 0-1 quality scale by the percentile curve in ``quality_normalization_data.csv``.
+The raw 0-1 score is stored per crop as ``quality_v5``; ``quality`` is that score after the
+head-visibility and occlusion influence (``quality_adjust.py``).
 """
 
 from __future__ import annotations
@@ -14,14 +15,21 @@ import cv2
 import numpy as np
 
 from ..logging_utils import debug
+from ..config import MODELS_DIR
 from .resilient_session import ResilientOnnxSession
 
 IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
-# One session kind for every RGB + mask model: routed to the enhanced-GPU vendor EP when that mode
-# is active (see enhanced_gpu.HAND_VALIDATED_KINDS), else DirectML / CoreML / CPU.
-SESSION_KIND = "quality_v4"
+MODEL_DIR = MODELS_DIR / "quality_v5"
+MODEL_PATH = MODEL_DIR / "model.onnx"
+CURVE_PATH = MODEL_DIR / "quality_normalization_data.csv"
+MODEL_ID = "kestrel-quality-v5"
+COLUMN = "quality_v5"
+INPUT_SIZE = 1024
+# Routed to the enhanced-GPU vendor EP when that mode is active (see
+# enhanced_gpu.HAND_VALIDATED_KINDS), else DirectML / CoreML / CPU.
+SESSION_KIND = "quality_v5"
 
 
 def preprocess(cropped_rgb: np.ndarray, cropped_mask: np.ndarray, size: int) -> np.ndarray:
@@ -68,21 +76,21 @@ def logit_to_percentile(logit: float, curve) -> float:
     return float(np.interp(float(logit), qs, ps))
 
 
-class QualityV4Classifier:
-    def __init__(self, model_path: str, normalization_data_path: str, size: int, *, coord):
+class QualityV5Classifier:
+    def __init__(self, *, coord, model_path=MODEL_PATH, curve_path=CURVE_PATH, size: int = INPUT_SIZE):
         self.size = int(size)
-        self.curve = load_percentile_curve(normalization_data_path)
-        self.session = ResilientOnnxSession(SESSION_KIND, model_path, coord)
+        self.curve = load_percentile_curve(str(curve_path))
+        self.session = ResilientOnnxSession(SESSION_KIND, str(model_path), coord)
         self._input_name = self.session.get_inputs()[0].name
-        debug(f"[QualityV4] {model_path}: providers {list(self.session.get_providers())}")
+        debug(f"[QualityV5] {model_path}: providers {list(self.session.get_providers())}")
 
     def classify(self, cropped_image, cropped_mask) -> float:
         try:
             x = preprocess(cropped_image, cropped_mask, self.size)
-        except (TypeError, ValueError, AttributeError, cv2.error):
+        except (TypeError, ValueError, AttributeError, IndexError, cv2.error):
             # Malformed crop/mask is a per-image data problem: "unrated", keep going.
             return -1.0
-        # Not wrapped: a dead GPU session must reach the pipeline's per-image handler (see
-        # QualityClassifier.classify).
+        # Not wrapped: a dead GPU session must reach the caller's provider-resilience handling,
+        # which rebuilds the sessions on the CPU and retries the image.
         out = self.session.run(None, {self._input_name: x})
         return logit_to_percentile(float(np.ravel(out[0])[0]), self.curve)

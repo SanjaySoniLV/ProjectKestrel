@@ -35,9 +35,9 @@ from ..atomic_io import write_json_atomic
 # Models that may run on the vendor EP when they pass validation.
 ROUTABLE_KINDS = ("detector", "sam_enc", "bird_species")
 # Models routed to the vendor EP whenever the mode is active, without the setup validation: the
-# RGB + mask quality models, whose OpenVINO output was checked against the CPU by hand (logit
+# quality v5 model, whose OpenVINO output was checked against the CPU by hand (logit
 # difference under 0.005). A runtime failure still falls back to DirectML.
-HAND_VALIDATED_KINDS = ("quality_v4",)
+HAND_VALIDATED_KINDS = ("quality_v5",)
 # Validation thresholds (ML time only, steady state after warm-up).
 MIN_COSINE = 0.9999
 MIN_SPEEDUP = 1.0  # any speed-up counts: the vendor EP is the better-supported path

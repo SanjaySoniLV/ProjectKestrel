@@ -59,7 +59,7 @@
     cutMoved: T('Moved Kestrel\'s cut for this scene'),
     cutTitle: T('Kestrel\'s cut. Drag to move it.'),
     everySceneDone: T('Every scene is confirmed. Finish when you are ready.'),
-    noLinks: T('No bird links for this photo yet (needs an analysis version 3.0 folder)'),
+    noLinks: T('No bird links for this photo yet (upgrade or analyze this folder again)'),
     focusOn: T('Focused on Bird {bird} in {n} photos'),
     focusOff: T('Focus on Bird {bird} undone'),
     mainBird: T('Main bird set to {i} of {n}'),
