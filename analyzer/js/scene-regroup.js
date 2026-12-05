@@ -58,7 +58,7 @@
       if (seconds < 60) return `${Math.round(seconds)}s`;
       if (seconds < 3600) {
         const m = seconds / 60;
-        return `${Number.isInteger(m) ? m : m.toFixed(1)} min`;
+        return T('{value} min', { value: Number.isInteger(m) ? m : m.toFixed(1) });
       }
       const h = seconds / 3600;
       return `${Number.isInteger(h) ? h : h.toFixed(1)} h`;
@@ -89,33 +89,33 @@
       const d = entry && entry.detail;
       if (!d) return '';
       if (d.kind === 'time') {
-        return `time gap ${_regroupFormatGap(d.value)} > ${_regroupFormatGap(d.threshold)} threshold`;
+        return T('time gap {gap} > {threshold} threshold', { gap: _regroupFormatGap(d.value), threshold: _regroupFormatGap(d.threshold) });
       }
       if (d.kind === 'feature' || d.kind === 'color') {
-        return `similarity ${Number(d.value).toFixed(2)} < ${Number(d.threshold).toFixed(2)} threshold`;
+        return T('similarity {value} < {threshold} threshold', { value: Number(d.value).toFixed(2), threshold: Number(d.threshold).toFixed(2) });
       }
       if (d.kind === 'orientation') {
-        return `camera rotated (${d.from} → ${d.to})`;
+        return T('camera rotated ({from} → {to})', { from: d.from, to: d.to });
       }
       return '';
     }
 
     function _regroupChangeBadge(entry, view) {
       const n = entry.change_count || 0;
-      if (entry.change === 'same') return { cls: 'same', text: 'Unchanged' };
+      if (entry.change === 'same') return { cls: 'same', text: T('Unchanged') };
       if (view === 'proposed') {
-        if (entry.change === 'merged') return { cls: 'merged', text: `Merged from ${n} scenes` };
-        return { cls: 'split', text: 'Split from a larger scene' };
+        if (entry.change === 'merged') return { cls: 'merged', text: T('Merged from {n} scenes', { n: n }) };
+        return { cls: 'split', text: T('Split from a larger scene') };
       }
-      if (entry.change === 'split') return { cls: 'split', text: `Will split into ${n} scenes` };
-      return { cls: 'merged', text: 'Will be joined with other photos' };
+      if (entry.change === 'split') return { cls: 'split', text: T('Will split into {n} scenes', { n: n }) };
+      return { cls: 'merged', text: T('Will be joined with other photos') };
     }
 
     function _regroupSimilarityNote(control) {
-      if (control <= 0.001) return 'Never split on appearance — only time and rotation start a new scene.';
-      if (Math.abs(control - 0.5) < 0.001) return 'As analyzed — reproduces the grouping this folder already has.';
-      if (control < 0.5) return 'More forgiving than the analysis — scenes will tend to join up.';
-      return 'Stricter than the analysis — images must look more alike to stay in one scene.';
+      if (control <= 0.001) return T('Never split on appearance — only time and rotation start a new scene.');
+      if (Math.abs(control - 0.5) < 0.001) return T('As analyzed — reproduces the grouping this folder already has.');
+      if (control < 0.5) return T('More forgiving than the analysis — scenes will tend to join up.');
+      return T('Stricter than the analysis — images must look more alike to stay in one scene.');
     }
 
     /** Rows for one folder, in the order the pipeline walked them. */
@@ -125,7 +125,7 @@
 
     async function openRegroupDialog(folderPath) {
       if (!hasPywebviewApi) {
-        showToast('Regrouping scenes requires desktop mode', 4000);
+        showToast(T('Regrouping scenes requires desktop mode'), 4000);
         return;
       }
       const dlg = _regroupEl('regroupDlg');
@@ -133,7 +133,7 @@
 
       const folderRows = _regroupRowsForFolder(folderPath);
       if (folderRows.length === 0) {
-        showToast('No analyzed images in this folder to regroup', 4000);
+        showToast(T('No analyzed images in this folder to regroup'), 4000);
         return;
       }
 
@@ -152,7 +152,7 @@
       if (nameEl) nameEl.textContent = folderBaseName(folderPath);
       const applyBtn = _regroupEl('regroupApplyBtn');
       if (applyBtn) applyBtn.disabled = true;
-      _regroupEl('regroupSummary').textContent = 'Reading analysis data…';
+      _regroupEl('regroupSummary').textContent = T('Reading analysis data…');
       _regroupEl('regroupCurrentList').innerHTML = '';
       _regroupEl('regroupProposedList').innerHTML = '';
       _regroupEl('regroupScoredNote').textContent = '';
@@ -170,7 +170,7 @@
       try {
         const res = await window.pywebview.api.regroup_scenes_prepare(folderPath, payload);
         if (!res || !res.success) {
-          showToast('Could not read this folder for regrouping: ' + ((res && res.error) || 'unknown error'), 5000);
+          showToast(T('Could not read this folder for regrouping: {error}', { error: (res && res.error) || T('unknown error') }), 5000);
           closeRegroupDialog();
           return;
         }
@@ -193,18 +193,17 @@
           const total = scored + (res.unscored_pairs || 0);
           const full = total === 0
             ? ''
-            : `Appearance was measured for ${scored} of ${total} image pairs. ` +
-              `The rest were grouped by the burst rule during analysis and carry no score, ` +
-              `so only the time settings can separate them.`;
+            : T('Appearance was measured for {scored} of {total} image pairs. The rest were grouped by the burst rule during analysis and carry no score, so only the time settings can separate them.',
+              { scored, total });
           scoreNote.textContent = total === 0
             ? ''
-            : `Appearance measured for ${scored} of ${total} pairs; the similarity control only acts on those.`;
+            : T('Appearance measured for {scored} of {total} pairs; the similarity control only acts on those.', { scored: scored, total: total });
           scoreNote.title = full;
         }
         _regroupRefreshPreview(true);
       } catch (e) {
         console.error('[regroup] prepare failed', e);
-        showToast('Could not start regrouping', 4000);
+        showToast(T('Could not start regrouping'), 4000);
         closeRegroupDialog();
       }
     }
@@ -248,7 +247,7 @@
         if (seq !== _regroupPreviewSeq) return;
         if (!res || !res.success) {
           _regroupEl('regroupSummary').textContent =
-            'Preview failed: ' + ((res && res.error) || 'unknown error');
+            T('Preview failed: {error}', { error: (res && res.error) || T('unknown error') });
           return;
         }
         _regroupPreview = res;
@@ -311,16 +310,16 @@
       head.className = 'regroup-scene-head';
       const idx = document.createElement('span');
       idx.className = 'regroup-scene-idx';
-      idx.textContent = `Scene ${s.scene}`;
+      idx.textContent = T('Scene {scene}', { scene: s.scene });
       const size = document.createElement('span');
       size.className = 'regroup-scene-size';
-      size.textContent = `${s.size} photo${s.size === 1 ? '' : 's'}`;
+      size.textContent = T.n(s.size, '{n} photo', '{n} photos');
       head.append(idx, size);
       const when = _regroupTimeText(s.start_time);
       if (when) {
         const t = document.createElement('span');
         t.className = 'regroup-scene-time muted';
-        t.textContent = `from ${when}`;
+        t.textContent = T('from {when}', { when: when });
         head.appendChild(t);
       }
       const badge = _regroupChangeBadge(s, view);
@@ -338,7 +337,7 @@
         const more = document.createElement('div');
         more.className = 'regroup-thumb-more';
         more.textContent = `+${s.size - names.length}`;
-        more.title = `${s.size - names.length} more photos in this scene`;
+        more.title = T('{value} more photos in this scene', { value: s.size - names.length });
         strip.appendChild(more);
       }
       sec.appendChild(strip);
@@ -357,7 +356,7 @@
       host.innerHTML = '';
       if (visible.length === 0) {
         host.innerHTML = '<div class="regroup-empty muted">' +
-          (changedOnly ? 'No scenes change with these settings.' : 'No scenes') + '</div>';
+          (changedOnly ? T('No scenes change with these settings.') : T('No scenes')) + '</div>';
         return;
       }
 
@@ -384,7 +383,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn regroup-more';
-        btn.textContent = `Show ${Math.min(rest, REGROUP_SCENE_CHUNK)} more of ${rest} remaining scenes`;
+        btn.textContent = T('Show {rest} more of {rest2} remaining scenes', { rest: Math.min(rest, REGROUP_SCENE_CHUNK), rest2: rest });
         btn.addEventListener('click', () => {
           _regroupSceneLimit += REGROUP_SCENE_CHUNK;
           _regroupRenderLists();
@@ -401,32 +400,31 @@
 
     function _regroupRenderPreview(preview) {
       const stats = preview.stats || {};
-      const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
       _regroupEl('regroupCurrentHead').textContent =
-        `Current grouping · ${plural(stats.current_scene_count || 0, 'scene')}`;
+        T.n(stats.current_scene_count || 0, 'Current grouping · {n} scene', 'Current grouping · {n} scenes');
       _regroupEl('regroupProposedHead').textContent =
-        `Proposed grouping · ${plural(stats.proposed_scene_count || 0, 'scene')}`;
+        T.n(stats.proposed_scene_count || 0, 'Proposed grouping · {n} scene', 'Proposed grouping · {n} scenes');
 
       const legend = _regroupEl('regroupLegend');
       if (legend) {
         legend.innerHTML =
-          '<span class="regroup-badge regroup-badge--same">Unchanged</span>' +
-          '<span class="regroup-badge regroup-badge--merged">Merged</span>' +
-          '<span class="regroup-badge regroup-badge--split">Split</span>';
+          '<span data-i18n class="regroup-badge regroup-badge--same">Unchanged</span>' +
+          '<span data-i18n class="regroup-badge regroup-badge--merged">Merged</span>' +
+          '<span data-i18n class="regroup-badge regroup-badge--split">Split</span>';
       }
 
       const delta = (stats.proposed_scene_count || 0) - (stats.current_scene_count || 0);
-      const deltaText = delta === 0 ? 'Same number of scenes'
-        : delta > 0 ? `${plural(delta, 'more scene')}`
-        : `${-delta} fewer scene${delta === -1 ? '' : 's'}`;
+      const deltaText = delta === 0 ? T('Same number of scenes')
+        : delta > 0 ? T.n(delta, '{n} more scene', '{n} more scenes')
+        : T.n(-delta, '{n} fewer scene', '{n} fewer scenes');
       const bits = [];
-      if (stats.unchanged_scenes) bits.push(`${stats.unchanged_scenes} unchanged`);
-      if (stats.merged_scenes) bits.push(`${stats.merged_scenes} merged`);
-      if (stats.split_scenes) bits.push(`${stats.split_scenes} split`);
+      if (stats.unchanged_scenes) bits.push(T('{count} unchanged', { count: stats.unchanged_scenes }));
+      if (stats.merged_scenes) bits.push(T('{count} merged', { count: stats.merged_scenes }));
+      if (stats.split_scenes) bits.push(T('{count} split', { count: stats.split_scenes }));
       _regroupEl('regroupSummary').textContent =
-        `${plural(preview.image_count, 'photo')} · ${deltaText}` +
-        (bits.length ? ` · proposed scenes: ${bits.join(', ')}` : '');
+        T.n(preview.image_count, '{n} photo', '{n} photos') + ` · ${deltaText}` +
+        (bits.length ? ' ' + T('· proposed scenes: {bits}', { bits: bits.join(', ') }) : '');
 
       _regroupRenderLists();
     }
@@ -534,7 +532,7 @@
         const opts = _regroupControls();
         const res = await window.pywebview.api.regroup_scenes_preview(folderPath, opts, true);
         if (!res || !res.success || !Array.isArray(res.assignment)) {
-          showToast('Regroup failed: ' + ((res && res.error) || 'unknown error'), 5000);
+          showToast(T('Regroup failed: {error}', { error: (res && res.error) || T('unknown error') }), 5000);
           if (applyBtn) applyBtn.disabled = false;
           return;
         }
@@ -554,7 +552,7 @@
           }
         }
         if (newSceneByFilename.size === 0) {
-          showToast('Regroup produced no changes', 3000);
+          showToast(T('Regroup produced no changes'), 3000);
           if (applyBtn) applyBtn.disabled = false;
           return;
         }
@@ -583,13 +581,13 @@
         closeRegroupDialog();
         renderScenes();
 
-        const bits = [`Regrouped into ${res.stats.proposed_scene_count} scene(s)`];
-        if (changed) bits.push(`${changed} photo(s) moved`);
-        if (migration.reset) bits.push(`${migration.reset} scene(s) need re-reviewing`);
+        const bits = [T.n(res.stats.proposed_scene_count, 'Regrouped into {n} scene', 'Regrouped into {n} scenes')];
+        if (changed) bits.push(T.n(changed, '{n} photo moved', '{n} photos moved'));
+        if (migration.reset) bits.push(T.n(migration.reset, '{n} scene needs re-reviewing', '{n} scenes need re-reviewing'));
         showToast(bits.join(' · '), 5000);
       } catch (e) {
         console.error('[regroup] apply failed', e);
-        showToast('Regroup failed', 4000);
+        showToast(T('Regroup failed'), 4000);
         if (applyBtn) applyBtn.disabled = false;
       }
     }

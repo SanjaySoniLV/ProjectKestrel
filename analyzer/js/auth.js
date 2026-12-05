@@ -4,7 +4,7 @@
     // hydration path and the post-sign-in onAuthSignIn handler so the UI is
     // consistent across both entry points.
     function _accountDisplayLabel(account) {
-      if (!account) return 'Signed in';
+      if (!account) return T('Signed in');
       const firstName = (account.firstName || account.first_name || '').trim();
       const lastName  = (account.lastName  || account.last_name  || '').trim();
       if (firstName && lastName) return `${firstName} ${lastName}`;
@@ -13,7 +13,7 @@
       if (displayName) return displayName;
       const handle = account.username || null;
       if (handle) return `@${handle}`;
-      return 'Signed in';
+      return T('Signed in');
     }
 
     // Perch Authentication Handler
@@ -95,8 +95,8 @@
         accountBtn.classList.add('signed-in');
         accountBtn.classList.remove('session-expired');
         const label = _accountDisplayLabel(accountObj);
-        accountBtn.title = `Perch — Signed in as ${label}`;
-        accountBtn.setAttribute('aria-label', `Perch account: signed in as ${label}`);
+        accountBtn.title = T('Perch — Signed in as {label}', { label: label });
+        accountBtn.setAttribute('aria-label', T('Perch account: signed in as {label}', { label: label }));
         if (labelEl) {
           labelEl.textContent = label;
           labelEl.classList.remove('hidden');
@@ -104,22 +104,25 @@
       } else if (expired) {
         accountBtn.classList.remove('signed-in');
         accountBtn.classList.add('session-expired');
-        accountBtn.title = 'Perch — Session expired, click to sign in again';
-        accountBtn.setAttribute('aria-label', 'Perch account: session expired, click to sign in again');
+        accountBtn.title = T('Perch — Session expired, click to sign in again');
+        accountBtn.setAttribute('aria-label', T('Perch account: session expired, click to sign in again'));
         if (labelEl) {
-          labelEl.textContent = 'Sign in';
+          labelEl.textContent = T('Sign in');
           labelEl.classList.remove('hidden');
         }
       } else {
         // Signed out: show an explicit "Sign In" label (not just the person
         // icon) so the affordance is unambiguous (§4a).
-        accountBtn.title = 'Perch — Sign in';
-        accountBtn.setAttribute('aria-label', 'Perch account: sign in');
+        accountBtn.title = T('Perch — Sign in');
+        accountBtn.setAttribute('aria-label', T('Perch account: sign in'));
         if (labelEl) {
-          labelEl.textContent = 'Sign In';
+          labelEl.textContent = T('Sign In');
           labelEl.classList.remove('hidden');
         }
       }
+
+      // Signing in sends any stats the user chose to sync (the bridge checks the opt-in).
+      if (signedIn && window.KestrelStats) void window.KestrelStats.load();
 
       // H6: show + populate the notification bell when signed in.
       if (window.KestrelNotifications) {
@@ -151,13 +154,13 @@
           try {
             window.pywebview.api.start_oauth_sign_in();
             if (typeof showToast === 'function') {
-              showToast('Sign-in in progress — complete sign-in in the window that opens, then return here.', 8000);
+              showToast(T('Sign-in in progress — complete sign-in in the window that opens, then return here.'), 8000);
             }
           } catch (e) {
             console.warn('start_oauth_sign_in failed:', e);
           }
         } else if (typeof showToast === 'function') {
-          showToast('Sign-in unavailable in this environment.', 5000);
+          showToast(T('Sign-in unavailable in this environment.'), 5000);
         }
       }
 
@@ -168,7 +171,7 @@
           try {
             window.pywebview.api.start_apple_native_sign_in();
             if (typeof showToast === 'function') {
-              showToast('Continue in the Apple sign-in window…', 8000);
+              showToast(T('Continue in the Apple sign-in window…'), 8000);
             }
           } catch (e) {
             console.warn('start_apple_native_sign_in failed:', e);
@@ -203,7 +206,7 @@
           if (typeof window.openCloudAccountPanel === 'function') {
             window.openCloudAccountPanel();
           } else if (typeof showToast === 'function') {
-            showToast('Account panel unavailable in this build.', 4000);
+            showToast(T('Account panel unavailable in this build.'), 4000);
           }
           return;
         }
@@ -249,7 +252,7 @@
         accountBtn.classList.remove('session-expired');
       }
       if (labelEl) {
-        labelEl.textContent = 'Signed in';
+        labelEl.textContent = T('Signed in');
         labelEl.classList.remove('hidden');
       }
       try {
@@ -257,8 +260,8 @@
           const accountRes = await window.pywebview.api.get_perch_account();
           if (accountRes?.success && accountRes.account && accountBtn) {
             const label = _accountDisplayLabel(accountRes.account);
-            accountBtn.title = `Perch — Signed in as ${label}`;
-            accountBtn.setAttribute('aria-label', `Perch account: signed in as ${label}`);
+            accountBtn.title = T('Perch — Signed in as {label}', { label: label });
+            accountBtn.setAttribute('aria-label', T('Perch account: signed in as {label}', { label: label }));
             if (labelEl) labelEl.textContent = label;
           }
         }
@@ -277,25 +280,25 @@
       console.warn('[auth] sign-in failed:', err, desc);
       let msg;
       switch (err) {
-        case 'timeout':         msg = 'Sign-in timed out. Click Sign In to try again.'; break;
-        case 'port_in_use':     msg = 'The local sign-in ports are all in use. Close other apps and try again.'; break;
-        case 'no_loopback_port': msg = 'Could not open a local sign-in port. If you run a VPN, firewall, or virtualization software (Hyper-V/WSL/Docker), restarting your PC usually clears this — then sign in again.'; break;
-        case 'state_mismatch':  msg = 'Sign-in failed (state mismatch). Click Sign In to try again.'; break;
-        case 'flow_in_progress': msg = 'Sign-in is already in progress. Complete it in your browser.'; break;
-        case 'browser_open_failed': msg = 'Could not open your browser. Sign in manually at myaccount.projectkestrel.org and try again.'; break;
+        case 'timeout':         msg = T('Sign-in timed out. Click Sign In to try again.'); break;
+        case 'port_in_use':     msg = T('The local sign-in ports are all in use. Close other apps and try again.'); break;
+        case 'no_loopback_port': msg = T('Could not open a local sign-in port. If you run a VPN, firewall, or virtualization software (Hyper-V/WSL/Docker), restarting your PC usually clears this — then sign in again.'); break;
+        case 'state_mismatch':  msg = T('Sign-in failed (state mismatch). Click Sign In to try again.'); break;
+        case 'flow_in_progress': msg = T('Sign-in is already in progress. Complete it in your browser.'); break;
+        case 'browser_open_failed': msg = T('Could not open your browser. Sign in manually at myaccount.projectkestrel.org and try again.'); break;
         // Native Sign in with Apple (App Store build).
-        case 'apple_unavailable': msg = 'Sign in with Apple isn’t available on this build. Use Continue with Google or email.'; break;
+        case 'apple_unavailable': msg = T('Sign in with Apple isn’t available on this build. Use Continue with Google or email.'); break;
         case 'apple_present_failed':
         case 'apple_auth_error':
-        case 'apple_no_identity_token': msg = 'Apple sign-in didn’t complete. Please try again.'; break;
-        case 'apple_signin_rejected': msg = 'Apple sign-in couldn’t be verified. Try again, or use Continue with Google or email.'; break;
+        case 'apple_no_identity_token': msg = T('Apple sign-in didn’t complete. Please try again.'); break;
+        case 'apple_signin_rejected': msg = T('Apple sign-in couldn’t be verified. Try again, or use Continue with Google or email.'); break;
         case 'apple_signup_rejected':
         case 'apple_signin_incomplete':
-        case 'apple_signup_incomplete': msg = 'Apple sign-in couldn’t finish setting up your account. Try again, or use Continue with Google or email.'; break;
+        case 'apple_signup_incomplete': msg = T('Apple sign-in couldn’t finish setting up your account. Try again, or use Continue with Google or email.'); break;
         case 'apple_no_session_id':
         case 'apple_no_session_token':
-        case 'apple_no_client_token': msg = 'Couldn’t finish signing in after Apple. Please try again.'; break;
-        default:                msg = `Sign-in failed: ${err}${desc ? ' — ' + desc : ''}`;
+        case 'apple_no_client_token': msg = T('Couldn’t finish signing in after Apple. Please try again.'); break;
+        default:                msg = T('Sign-in failed: {err}{value}', { err: err, value: desc ? ' — ' + desc : '' });
       }
       if (typeof showToast === 'function') showToast(msg, 8000);
     };
@@ -311,12 +314,12 @@
       if (accountBtn) {
         accountBtn.classList.remove('signed-in');
         accountBtn.classList.remove('session-expired');
-        accountBtn.title = 'Perch — Sign in';
-        accountBtn.setAttribute('aria-label', 'Perch account: sign in');
+        accountBtn.title = T('Perch — Sign in');
+        accountBtn.setAttribute('aria-label', T('Perch account: sign in'));
       }
       if (labelEl) {
         // §4a: keep the explicit "Sign In" affordance after sign-out.
-        labelEl.textContent = 'Sign In';
+        labelEl.textContent = T('Sign In');
         labelEl.classList.remove('hidden');
       }
       // If the account panel is open, close it — it's signed-in-only content.
@@ -346,14 +349,14 @@
       async function updateVersionBadge() {
         const number = (await readTextFile('VERSION_NUMBER.txt')).replace(/(\.\d+\.\d+)\.0$/, '$1');
         const codename = (await readTextFile('VERSION.txt')).replace(/^version:\s*/i, '');
-        versionBadge.textContent = number ? `Project Kestrel v${number}` : 'Project Kestrel';
+        versionBadge.textContent = number ? T('Project Kestrel v{number}', { number: number }) : T('Project Kestrel');
         const details = [];
         if (codename) details.push(codename);
         if (hasPywebviewApi && window.pywebview?.api?.get_pipeline_version) {
           try {
             const result = await window.pywebview.api.get_pipeline_version();
             const pipelineVersion = result?.version || result;
-            if (pipelineVersion && pipelineVersion !== 'unknown') details.push(`Analysis version ${pipelineVersion}`);
+            if (pipelineVersion && pipelineVersion !== 'unknown') details.push(T('Analysis version {pipelineVersion}', { pipelineVersion: pipelineVersion }));
           } catch (e) {
             console.error('[loadVersionBadge] Failed to fetch the analysis version:', e);
           }
@@ -540,6 +543,8 @@
         );
         if (!latestVersion) return;
 
+        window.KestrelAboutSettings?.setUpdate(latestVersion)
+          .catch(e => console.warn('[about] update row failed:', e));
         // Show update notification
         showVersionUpdateNotification(latestVersion);
       } catch (e) {
@@ -562,7 +567,7 @@
       
       // Title
       const titleEl = document.getElementById('versionUpdateTitle');
-      if (titleEl) titleEl.textContent = `Update Available: ${versionInfo.name}`;
+      if (titleEl) titleEl.textContent = T('Update Available: {name}', { name: versionInfo.name });
       
       // Changelog notes (show first 3)
       const notesEl = document.getElementById('versionUpdateNotes');
@@ -579,7 +584,7 @@
       const windowsNoteEl = document.getElementById('versionUpdateWindowsNote');
       if (windowsNoteEl) {
         if (platform === 'windows') {
-          windowsNoteEl.innerHTML = 'Windows users: Check for updates in the Microsoft Store within 1-3 days. If you used the traditional installer to install Kestrel, visit <a href="https://projectkestrel.org/download" target="_blank" style="color:#7ca3d9;text-decoration:underline;">projectkestrel.org/download</a> to manually update.';
+          windowsNoteEl.innerHTML = T('Windows users: Check for updates in the Microsoft Store within 1-3 days. If you used the traditional installer to install Kestrel, visit <a href="https://projectkestrel.org/download" target="_blank" style="color:#7ca3d9;text-decoration:underline;">projectkestrel.org/download</a> to manually update.');
           windowsNoteEl.style.display = 'block';
         } else {
           windowsNoteEl.style.display = 'none';
@@ -590,7 +595,7 @@
       const downloadBtn = document.getElementById('versionUpdateDownloadBtn');
       if (downloadBtn) {
         downloadBtn.href = `https://projectkestrel.org/download?platform=${platform}`;
-        downloadBtn.textContent = platform === 'macos' ? 'Go to MacOS Download' : 'Go to Windows Download';
+        downloadBtn.textContent = platform === 'macos' ? T('Go to MacOS Download') : T('Go to Windows Download');
         downloadBtn.onclick = (e) => {
           e.preventDefault();
           window.open(`https://projectkestrel.org/download?platform=${platform}`, '_blank');

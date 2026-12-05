@@ -18,6 +18,7 @@ from kestrel_analyzer.config import (
     select_camera_images,
 )
 from kestrel_analyzer.database import load_database
+from settings_utils import warn
 
 
 def list_images_in_folder(folder: str) -> list:
@@ -44,7 +45,11 @@ def list_images_in_folder(folder: str) -> list:
         files = select_camera_images(entries)
         files.sort()
         return files
-    except Exception:
+    except Exception as e:
+        # Callers rely on [] for an unreadable folder, but say why: on macOS a
+        # denied Files & Folders / Removable Volumes permission raises
+        # PermissionError here and otherwise looks exactly like an empty folder.
+        warn(f'[inspector] cannot list {folder!r}: {type(e).__name__}: {e}')
         return []
 
 

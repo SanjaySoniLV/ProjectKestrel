@@ -801,3 +801,31 @@ class TestClerkSessionRefresh:
         monkeypatch.setattr(api_bridge, "_keyring_load", lambda: None)
         # Transient failure -> keep the (still-briefly-valid) bundle, don't sign out.
         assert api._refresh_clerk_session(b) is b
+
+
+class TestOpenManyInEditor:
+    """open_many_in_editor: one launch, root-jailed, missing files skipped."""
+
+    def _capture(self, monkeypatch):
+        import editor_launch
+        calls = []
+        monkeypatch.setattr(editor_launch, "launch_many", lambda paths, editor: calls.append((list(paths), editor)))
+        return calls
+
+    def test_opens_photos_in_one_launch_and_skips_escapes_and_missing(self, api, monkeypatch, tmp_path):
+        calls = self._capture(monkeypatch)
+        (tmp_path / "a.jpg").write_bytes(b"")
+        (tmp_path / "b.jpg").write_bytes(b"")
+        outside = tmp_path.parent / "outside.jpg"
+        outside.write_bytes(b"")
+        res = api.open_many_in_editor(str(tmp_path), ["a.jpg", "b.jpg", "missing.jpg", "../outside.jpg"], "darktable")
+        assert res == {"success": True, "opened": 2, "skipped": 2}
+        assert calls == [([str(tmp_path / "a.jpg"), str(tmp_path / "b.jpg")], "darktable")]
+
+    def test_rejects_too_many_and_unknown_editor_falls_back(self, api, monkeypatch, tmp_path):
+        calls = self._capture(monkeypatch)
+        (tmp_path / "a.jpg").write_bytes(b"")
+        assert api.open_many_in_editor(str(tmp_path), ["a.jpg"] * 201, "darktable")["success"] is False
+        assert api.open_many_in_editor(str(tmp_path), [], "darktable")["success"] is False
+        assert api.open_many_in_editor(str(tmp_path), ["a.jpg"], "evil")["success"] is True
+        assert calls == [([str(tmp_path / "a.jpg")], "system")]

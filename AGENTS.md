@@ -92,6 +92,10 @@ The app ships as a frozen binary, so code that works from source can still break
 - **Dependencies.** New Python or JS dependencies must be AGPL-compatible (MIT, BSD, Apache-2.0,
   LGPL, GPL-3.0 are fine; GPL-2.0-only and proprietary are not). Prefer the standard library; ask
   before adding a dependency.
+- **In-app acknowledgements.** Settings > About credits every shipped model, dataset and
+  library (`CREDITS` in `analyzer/js/settings-about.js`). When you add, remove or swap a package
+  in `requirements*.txt` or a bundled model, update that list too; a unit test fails when a
+  shipped package has no credit.
 
 ## How to write code here
 
@@ -148,6 +152,12 @@ Reviewers check these rules; automatic checks cover some of them.
   style for one feature.
 - User-visible text is plain and sentence case, uses the words in `WORD_LIST.md`, and lives in the
   HTML or in one constant block per feature, not concatenated inside logic.
+- User-visible text is translated (`js/i18n.js`). Mark static text in the HTML with `data-i18n`
+  (attributes with `data-i18n-attr="title aria-label"`, a sentence with inline tags with
+  `data-i18n-rich`); in JS write `T('English text')`,
+  `T('{count} scenes', { count })` or `T.n(n, '{n} photo', '{n} photos')`, never a sentence
+  built by concatenation. Species names go through `T.species(name)` for display only; stored data
+  stays English. The quality ratchet counts unmarked UI text, so new text must be marked.
 
 **Security boundaries (non-negotiable)**
 - `api_bridge.py` is the only path from JS into privileged code. Any bridge method that takes a

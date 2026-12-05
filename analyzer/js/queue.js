@@ -120,9 +120,9 @@
         try {
           const reportResult = await apiSendRecoveryCrashReport();
           if (reportResult && reportResult.success === false) {
-            await KestrelDialog.notice('crashReportFailed', { error: reportResult.error || 'Unknown error' });
+            await KestrelDialog.notice('crashReportFailed', { error: reportResult.error || T('Unknown error') });
           } else {
-            showToast('Crash report sent. Thank you.', 3500);
+            showToast(T('Crash report sent. Thank you.'), 3500);
           }
         } catch (e) {
           await KestrelDialog.notice('crashReportFailed', { error: e.message || e });
@@ -147,8 +147,7 @@
         const gpuMsg = document.getElementById('gpuLostMsg');
         if (gpuBanner && gpuMsg) {
           if (status && status.gpu_lost) {
-            gpuMsg.textContent = 'The GPU stopped responding, so analysis was stopped. '
-              + 'Your progress is saved. Restart Kestrel, then analyze the folder again to continue on the GPU.';
+            gpuMsg.textContent = T('The GPU stopped responding, so analysis was stopped. Your progress is saved. Restart Kestrel, then analyze the folder again to continue on the GPU.');
             gpuBanner.classList.remove('hidden');
           } else {
             gpuBanner.classList.add('hidden');
@@ -195,24 +194,24 @@
       const pendingItems = items.filter(i => i.status === 'pending');
       const doneItems = items.filter(i => i.status === 'done');
       if (paused) {
-        badge.textContent = 'Paused'; badge.className = 'queue-panel-badge paused';
+        badge.textContent = T('Paused'); badge.className = 'queue-panel-badge paused';
       } else if (running) {
         const cur = runningItems[0];
         if (cur && cur.total > 0) {
           badge.textContent = `${cur.processed} / ${cur.total}`; badge.className = 'queue-panel-badge';
         } else {
-          badge.textContent = `${pendingItems.length + runningItems.length} pending`; badge.className = 'queue-panel-badge';
+          badge.textContent = T.n(pendingItems.length + runningItems.length, '{n} pending', '{n} pending'); badge.className = 'queue-panel-badge';
         }
       } else if (runningUpgrades.length) {
         const u = runningUpgrades.find(x => x.status === 'running') || runningUpgrades[0];
         const waiting = runningUpgrades.filter(x => x.status === 'pending').length;
         badge.textContent = u.status === 'running' && u.total > 0 ? `${u.current} / ${u.total}`
-          : u.status === 'running' ? 'Upgrading' : `${waiting} queued`;
+          : u.status === 'running' ? T('Upgrading') : T.n(waiting, '{n} queued', '{n} queued');
         badge.className = 'queue-panel-badge';
       } else if (pendingItems.length === 0 && doneItems.length === items.length) {
-        badge.textContent = 'Done'; badge.className = 'queue-panel-badge done';
+        badge.textContent = T('Done'); badge.className = 'queue-panel-badge done';
       } else {
-        badge.textContent = `${pendingItems.length} pending`; badge.className = 'queue-panel-badge';
+        badge.textContent = T.n(pendingItems.length, '{n} pending', '{n} pending'); badge.className = 'queue-panel-badge';
       }
 
       // Pause/resume is one toggle that changes state (icon, label, tooltip, aria).
@@ -263,7 +262,7 @@
         const overallEl = overallEtaEl;
         const loadingMsg = (cur.current_status_msg || '').toLowerCase().includes('load');
         if (loadingMsg || (cur.processed === 0 && cur.current_status_msg)) {
-          if (overallEl) { overallEl.textContent = `${cur.current_status_msg || 'Loading analyzer... please wait'}`; overallEl.classList.remove('hidden'); }
+          if (overallEl) { overallEl.textContent = `${cur.current_status_msg || T('Loading analyzer... please wait')}`; overallEl.classList.remove('hidden'); }
           try { showLoadingAnalyzer(); } catch (e) { }
         } else {
           try { hideLoadingAnalyzer(); } catch (e) { }
@@ -274,7 +273,7 @@
       if (overallEtaEl && running && cur) {
         if (!inspectionReady) {
           // Inspection data still in flight — show placeholder so user isn't misled
-          overallEtaEl.textContent = 'Calculating ETA…';
+          overallEtaEl.textContent = T('Calculating ETA…');
           overallEtaEl.classList.remove('hidden');
         } else if (secsPerImage !== null) {
           let totalRemaining = 0;
@@ -289,7 +288,7 @@
             }
           }
           if (totalRemaining > 5) {
-            overallEtaEl.textContent = `about ${KestrelUtil.formatDuration(totalRemaining)} left`;
+            overallEtaEl.textContent = T('about {time} left', { time: KestrelUtil.formatDuration(totalRemaining) });
             overallEtaEl.classList.remove('hidden');
           } else {
             overallEtaEl.classList.add('hidden');
@@ -437,18 +436,18 @@
       const ico = btn.querySelector('.qctl-ico');
       const lbl = btn.querySelector('.qctl-lbl');
       KestrelIcon.set(ico, paused ? 'play' : 'pause');
-      if (lbl) lbl.textContent = paused ? 'Resume' : 'Pause';
-      btn.title = paused ? 'Resume analysis' : 'Pause analysis';
+      if (lbl) lbl.textContent = paused ? T('Resume') : T('Pause');
+      btn.title = paused ? T('Resume analysis') : T('Pause analysis');
       btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
       btn.classList.toggle('is-paused', !!paused);
     }
 
     const _ANALYSIS_STATUS_LABELS = {
-      pending: 'In Queue',
-      running: 'Analyzing',
-      done: '✓ Done',
-      error: '✗ Error',
-      cancelled: '— Cancelled',
+      pending: T('In Queue'),
+      running: T('Analyzing'),
+      done: T('✓ Done'),
+      error: T('✗ Error'),
+      cancelled: T('— Cancelled'),
     };
 
     /** Sync the analysis rows in `box` with status.items (keyed by folder path, updated in place). */
@@ -478,14 +477,14 @@
       div.dataset.path = path;
       div.innerHTML = '<div class="queue-item-header"><span class="queue-item-name"></span>'
         + '<span class="queue-item-status"></span>'
-        + '<button type="button" class="queue-item-load-btn" hidden>' + KestrelIcon('folder-open') + ' Load</button></div>'
+        + '<button type="button" class="queue-item-load-btn" hidden>' + KestrelIcon('folder-open') + ' ' + escapeHtml(T('Load')) + '</button></div>'
         + '<div class="queue-item-warning" role="alert" hidden></div>'
         + '<div class="queue-item-error" hidden></div>'
         + '<div class="queue-item-progress" hidden><div class="queue-item-progress-fill"></div></div>'
         + '<div class="queue-item-eta" hidden></div>'
         + '<div class="queue-live-preview" hidden><img class="queue-live-thumb" alt="" /></div>';
       const loadBtn = div.querySelector('.queue-item-load-btn');
-      loadBtn.title = 'Open this folder to browse results';
+      loadBtn.title = T('Open this folder to browse results');
       loadBtn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         if (typeof loadFolderIntoBrowser === 'function') loadFolderIntoBrowser(div.dataset.path);
@@ -510,7 +509,7 @@
 
       const statusEl = div.querySelector('.queue-item-status');
       const labels = Object.assign({}, _ANALYSIS_STATUS_LABELS,
-        { done: isAlreadyAnalyzed ? '✓ Already analyzed' : '✓ Done' });
+        { done: isAlreadyAnalyzed ? T('✓ Already analyzed') : T('✓ Done') });
       statusEl.className = `queue-item-status ${item.status}`;
       statusEl.textContent = labels[item.status] || item.status;
       statusEl.title = (item.status === 'error' && item.error) ? item.error : '';
@@ -551,8 +550,8 @@
       if (showRunning) {
         // One muted line: count, paused state, current file. The ETA lives in the
         // panel header (queueOverallEta).
-        let line = `${item.processed} of ${item.total}`;
-        if (item.is_paused) line += ' · Paused';
+        let line = T('{processed} of {total}', { processed: item.processed, total: item.total });
+        if (item.is_paused) line = T('{progress} · Paused', { progress: line });
         if (item.current_filename) line += ` · ${item.current_filename}`;
         etaEl.textContent = line;
         if (item.current_export_path) {
@@ -565,12 +564,12 @@
     }
 
     const _UPGRADE_LABELS = {
-      pending: 'Queued for analysis version 3',
-      running: 'Upgrading to analysis version 3',
-      done: '✓ Upgraded to analysis version 3',
-      cancelled: '— Upgrade stopped',
-      stopped: 'Upgrade paused',
-      error: '✗ Upgrade failed',
+      pending: T('Queued for analysis version 3'),
+      running: T('Upgrading to analysis version 3'),
+      done: T('✓ Upgraded to analysis version 3'),
+      cancelled: T('— Upgrade stopped'),
+      stopped: T('Upgrade paused'),
+      error: T('✗ Upgrade failed'),
     };
 
     /** Sync the upgrade rows in `box` with status.upgrades (keyed by job id, updated in place). */
@@ -598,16 +597,16 @@
       div.dataset.jobId = jobId;
       div.innerHTML = '<div class="queue-item-header"><span class="queue-item-name"></span>'
         + '<span class="queue-item-status upgrade"></span>'
-        + '<button type="button" class="queue-item-cancel-btn hidden">✕ Cancel</button></div>'
+        + '<button type="button" class="queue-item-cancel-btn hidden">' + escapeHtml(T('✕ Cancel')) + '</button></div>'
         + '<div class="queue-item-progress"><div class="queue-item-progress-fill"></div></div>'
         + '<div class="queue-item-eta"></div>';
       const cancelBtn = div.querySelector('.queue-item-cancel-btn');
-      cancelBtn.title = 'Stop the upgrade. Progress so far is kept; running it again resumes where it stopped.';
+      cancelBtn.title = T('Stop the upgrade. Progress so far is kept; running it again resumes where it stopped.');
       cancelBtn.addEventListener('click', async (ev) => {
         ev.stopPropagation();
         if (!jobId || _upgradeCancelRequested.has(jobId)) return;
         _upgradeCancelRequested.add(jobId);
-        cancelBtn.textContent = 'Stopping…';
+        cancelBtn.textContent = T('Stopping…');
         cancelBtn.disabled = true;
         try { await window.pywebview?.api?.cancel_smart_search_index(jobId); } catch (_) { }
       });
@@ -621,7 +620,7 @@
       div.classList.toggle('done-item', !isRunning && !isPending);
 
       const nameEl = div.querySelector('.queue-item-name');
-      nameEl.textContent = u.name || u.path || 'Folder';
+      nameEl.textContent = u.name || u.path || T('Folder');
       nameEl.title = u.path || '';
 
       const statusEl = div.querySelector('.queue-item-status');
@@ -629,20 +628,20 @@
       statusEl.className = `queue-item-status upgrade ${statusCls}`;
       statusEl.textContent = _UPGRADE_LABELS[u.status] || u.status;
       statusEl.title = u.status === 'error' ? (u.error || '')
-        : u.status === 'stopped' ? 'Analysis of this folder started, so the upgrade paused. Run it again once analysis finishes.'
-          : u.status === 'cancelled' ? 'Progress so far is kept; running the upgrade again resumes where it stopped.'
+        : u.status === 'stopped' ? T('Analysis of this folder started, so the upgrade paused. Run it again once analysis finishes.')
+          : u.status === 'cancelled' ? T('Progress so far is kept; running the upgrade again resumes where it stopped.')
             : '';
 
       const cancelBtn = div.querySelector('.queue-item-cancel-btn');
       cancelBtn.classList.toggle('hidden', !isRunning && !isPending);
       if (isRunning || isPending) {
         const stopping = _upgradeCancelRequested.has(u.job_id);
-        cancelBtn.textContent = stopping ? 'Stopping…' : '✕ Cancel';
+        cancelBtn.textContent = stopping ? T('Stopping…') : T('✕ Cancel');
         cancelBtn.disabled = stopping;
-        cancelBtn.setAttribute('aria-label', `Cancel the analysis version 3 upgrade of ${u.name || 'this folder'}`);
+        cancelBtn.setAttribute('aria-label', (u.name ? T('Cancel the analysis version 3 upgrade of {name}', { name: u.name }) : T('Cancel the analysis version 3 upgrade of this folder')));
         cancelBtn.title = isPending
-          ? 'Take this folder out of the upgrade queue.'
-          : 'Stop the upgrade. Progress so far is kept; running it again resumes where it stopped.';
+          ? T('Take this folder out of the upgrade queue.')
+          : T('Stop the upgrade. Progress so far is kept; running it again resumes where it stopped.');
       }
 
       const total = Number(u.total) || 0;
@@ -662,16 +661,16 @@
 
       const info = div.querySelector('.queue-item-eta');
       if (isPending) {
-        info.textContent = 'Waiting for the upgrade ahead of it to finish';
+        info.textContent = T('Waiting for the upgrade ahead of it to finish');
       } else if (isRunning) {
-        if (total > 0) info.textContent = `${current} / ${total} photos`;
-        else info.textContent = u.phase === 'loading_model' ? 'Loading models…' : 'Starting…';
+        if (total > 0) info.textContent = T.n(total, '{current} / {n} photos', '{current} / {n} photos', { current });
+        else info.textContent = u.phase === 'loading_model' ? T('Loading models…') : T('Starting…');
       } else if (u.status === 'done') {
-        info.textContent = total > 0 ? `${total} photo${total === 1 ? '' : 's'} upgraded` : 'Up to date';
+        info.textContent = total > 0 ? T.n(total, '{n} photo upgraded', '{n} photos upgraded') : T('Up to date');
       } else if (u.status === 'error') {
-        info.textContent = u.error ? `Failed: ${u.error}` : 'Failed';
+        info.textContent = u.error ? T('Failed: {error}', { error: u.error }) : T('Failed');
       } else {
-        info.textContent = total > 0 ? `Stopped at ${current} / ${total} — run it again to resume` : 'Run it again to resume';
+        info.textContent = total > 0 ? T('Stopped at {current} / {total} — run it again to resume', { current, total }) : T('Run it again to resume');
       }
     }
 
@@ -997,7 +996,7 @@
       if (statusEl) {
         const msg = item ? (item.current_status_msg || '') : '';
         const paused = item && item.is_paused;
-        statusEl.textContent = paused ? 'Paused — ' + msg : msg;
+        statusEl.textContent = paused ? T('Paused — {message}', { message: msg }) : msg;
       }
       // Subtle "working" indicator: pulses while the item is analyzing, still when paused.
       const working = !!item && item.status === 'running';
@@ -1043,7 +1042,7 @@
       }
       // Empty stages show a calm placeholder (spinner only while actually working);
       // once a frame exists the placeholder is gone and nothing is dimmed.
-      const waitLabel = !working ? 'No frame yet' : (item.is_paused ? 'Paused' : 'Waiting for first frame…');
+      const waitLabel = !working ? T('No frame yet') : (item.is_paused ? T('Paused') : T('Waiting for first frame…'));
       for (const [stageId, imgId] of [['liveDlgThumbStage', 'liveDlgThumb'], ['liveDlgOverlayStage', 'liveDlgOverlay']]) {
         const stage = document.getElementById(stageId);
         const img = document.getElementById(imgId);
@@ -1093,7 +1092,7 @@
       const emptyEl = document.getElementById('liveDlgCropsEmpty');
       if (emptyEl) {
         emptyEl.hidden = cardCount > 0;
-        emptyEl.textContent = item.current_overlay_rel ? 'No birds in this frame' : 'No birds detected yet';
+        emptyEl.textContent = item.current_overlay_rel ? T('No birds in this frame') : T('No birds detected yet');
       }
 
       // Keep card count in sync with current live detections.
@@ -1109,7 +1108,7 @@
         card.innerHTML = `
         <img class="live-dlg-crop-img" alt="" />
         <div class="ldc-conf">–</div>
-        <div class="ldc-quality">Quality —</div>
+        <div class="ldc-quality" data-i18n>Quality —</div>
         <div class="ldc-stars">☆☆☆☆☆</div>
         <div class="ldc-species">–</div>
         <div class="ldc-family">–</div>`;
@@ -1145,7 +1144,7 @@
           imgEl._swapSeq = (imgEl._swapSeq || 0) + 1; // drop any load still in flight
           _liveLastCropKeys[i] = '';
           confEl.textContent = '–';
-          qualityEl.textContent = 'Quality —';
+          qualityEl.textContent = T('Quality —');
           starsEl.textContent = '☆☆☆☆☆';
           spEl.textContent = '–'; spEl.className = 'ldc-species';
           fmEl.textContent = '–'; fmEl.className = 'ldc-family';
@@ -1154,14 +1153,14 @@
 
         // Detection confidence
         confEl.textContent = i < dets.length
-          ? `Conf: ${dets[i].confidence.toFixed(2)}`
+          ? T('Conf: {value}', { value: dets[i].confidence.toFixed(2) })
           : '–';
 
         const qVal = i < quality.length ? Number(quality[i].quality) : NaN;
         if (Number.isFinite(qVal) && qVal >= 0) {
-          qualityEl.textContent = `Quality ${qVal.toFixed(3)}`;
+          qualityEl.textContent = T('Quality {qVal}', { qVal: qVal.toFixed(3) });
         } else {
-          qualityEl.textContent = i < crops.length ? 'Quality …' : 'Quality —';
+          qualityEl.textContent = i < crops.length ? T('Quality …') : T('Quality —');
         }
 
         // Live dialog intentionally uses raw quality thresholds (not normalized ratings).
@@ -1175,12 +1174,12 @@
           const sp = species[i];
           const spConf = sp.species_confidence ?? 0;
           const fmConf = sp.family_confidence ?? 0;
-          spEl.textContent = `${sp.species || '–'} (${spConf.toFixed(2)})`;
+          spEl.textContent = `${sp.species ? T.species(sp.species) : '–'} (${spConf.toFixed(2)})`;
           spEl.className = 'ldc-species ' + (spConf >= CONF_HIGH ? 'high-conf' : spConf < CONF_LOW ? 'low-conf' : '');
           fmEl.textContent = sp.family ? `${sp.family} (${fmConf.toFixed(2)})` : '–';
           fmEl.className = 'ldc-family ' + (fmConf >= CONF_HIGH ? 'high-conf' : fmConf < CONF_LOW ? 'low-conf' : '');
         } else {
-          spEl.textContent = i < crops.length ? 'Classifying…' : '–';
+          spEl.textContent = i < crops.length ? T('Classifying…') : '–';
           spEl.className = i < crops.length ? 'ldc-species low-conf' : 'ldc-species';
           fmEl.textContent = '–'; fmEl.className = 'ldc-family';
         }
@@ -1402,7 +1401,7 @@
             await selectFilmstripImage(safeIdx, _currentScene);
           }
           if (hasNewRows) {
-            setStatus(`Auto-refreshed: new images added from analysis`);
+            setStatus(T('Auto-refreshed: new images added from analysis'));
           }
         }
       } finally {
@@ -1476,13 +1475,13 @@
               else if (anchorEl) anchorEl.parentNode.appendChild(hg);
             }
             const hgEl = row.querySelector('.tree-in-progress-hourglass');
-            if (hgEl) hgEl.title = isUpgrading ? 'Upgrading to analysis version 3' : 'Analysis in progress';
+            if (hgEl) hgEl.title = isUpgrading ? T('Upgrading to analysis version 3') : T('Analysis in progress');
 
             if (!row.querySelector('.tree-cb')) {
               const cb = document.createElement('input');
               cb.type = 'checkbox';
               cb.className = 'tree-cb';
-              cb.title = 'Include in multi-folder view (analyzing now)';
+              cb.title = T('Include in multi-folder view (analyzing now)');
               cb.checked = _isPathChecked(row.dataset.path);
               cb.addEventListener('change', (e) => {
                 e.stopPropagation();
@@ -1513,12 +1512,12 @@
             || (window._ccInProgressFolderPaths && window._ccInProgressFolderPaths.has(bp));
           if (analyzing) {
             btn.disabled = true;
-            btn.title = 'Wait for analysis to finish before uploading to Perch.';
+            btn.title = T('Wait for analysis to finish before uploading to Perch.');
           } else if (btn.disabled) {
             btn.disabled = false;
             btn.title = btn.classList.contains('is-linked')
-              ? 'This folder is published to Perch (click to manage)'
-              : 'Share this folder to Perch (or manage existing perch)';
+              ? T('This folder is published to Perch (click to manage)')
+              : T('Share this folder to Perch (or manage existing perch)');
           }
         }
       } catch (e) { console.warn('[tree] updateInProgressFoldersInTree error:', e); }

@@ -36,7 +36,7 @@ const vm = require('vm');
 const [src, payload] = process.argv.slice(1);
 const { selected, finalized } = JSON.parse(payload);
 const finalizedCalls = [], status = [];
-const ctx = vm.createContext({
+const ctx = vm.createContext({ T: globalThis.T, 
   selectedSceneIds: new Set(selected),
   _getSceneScenedataEntry: (id) => ({ user_tags: { finalized: finalized.includes(id) } }),
   _finalizeSceneReview: (id) => { finalizedCalls.push(id); return true; },

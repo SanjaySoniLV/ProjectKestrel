@@ -100,6 +100,14 @@ def test_session_round_trip_is_sanitized(api, folder):
     assert s["current"] == 2 and s["passes"][0]["on_disk"] is True
 
 
+def test_pass_influence_is_kept_and_clamped(api, folder):
+    """Starting picks' head and occlusion sliders are saved with the pass rules."""
+    rules = {"threshold": 0.5, "head_influence": 0.85, "occlusion_influence": 9}
+    assert api.save_cull_session(str(folder), {"rules": rules})["success"]
+    s = api.get_cull_session(str(folder))["session"]
+    assert s["rules"]["head_influence"] == 0.85 and s["rules"]["occlusion_influence"] == 2.0
+
+
 def test_revert_to_pass_one_moves_pass_two_back_and_restores_decisions(api, folder):
     s = _finish_pass(api, folder, accepts=NAMES[:4])
     assert s["passes"][0]["on_disk"] is True

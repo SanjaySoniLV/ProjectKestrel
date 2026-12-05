@@ -15,7 +15,7 @@
         // Re-render so scene-grid.js can flip the welcome panel back on.
         try { if (typeof renderScenes === 'function') renderScenes(); } catch (_) { }
         try { hideRawWarnBanner(); } catch (_) { }
-        setStatus('No folders selected — check folders in the tree to load scenes');
+        setStatus(T('No folders selected — check folders in the tree to load scenes'));
       }
     }, 400);
 
@@ -90,12 +90,12 @@
       // paths so both sides agree on the key without relying on a fallback.
       const loadedRoots = [];
       const total = paths.length;
-      showProgress(`Loading 0 / ${total} folders…`, 0);
+      showProgress(T('Loading 0 / {total} folders…', { total: total }), 0);
       for (let i = 0; i < paths.length; i++) {
         if (myVer !== _loadFoldersVersion) { hideProgress(); return; }
         const p = paths[i];
         const folderName = p.replace(/.*[/\\]/, '');
-        showProgress(`Loading ${i + 1} / ${total}: ${folderName}`, (i / total) * 90);
+        showProgress(T('Loading {value} / {total}: {folderName}', { value: i + 1, total: total, folderName: folderName }), (i / total) * 90);
         try {
           const result = await window.pywebview.api.read_kestrel_csv(p);
           if (myVer !== _loadFoldersVersion) { hideProgress(); return; }
@@ -135,8 +135,8 @@
         }
       }
       if (myVer !== _loadFoldersVersion) { hideProgress(); return; }
-      if (loadedCount === 0) { hideProgress(); setStatus('No folders could be loaded'); return; }
-      showProgress(`Building scenes from ${loadedCount} folder${loadedCount === 1 ? '' : 's'}…`, 95);
+      if (loadedCount === 0) { hideProgress(); setStatus(T('No folders could be loaded')); return; }
+      showProgress(T.n(loadedCount, 'Building scenes from {n} folder…', 'Building scenes from {n} folders…'), 95);
       // For single-folder image-loading compat: set rootPath to first loaded root.
       // Per-row __rootPath handles multi-folder image loading in getBlobUrlForPath.
       const firstRow = rows.find(r => r.__rootPath);
@@ -155,11 +155,11 @@
       // Drift check runs AFTER the view is up: the CSV has already rendered, so
       // a slow directory read never delays browsing. Deliberately not awaited.
       try { refreshRepairState(loadedRoots); } catch (_) { }
-      showProgress('Done', 100);
+      showProgress(T('Done'), 100);
       await sleep(400);
       hideProgress();
-      const label = loadedCount === 1 ? paths[0].replace(/.*[/\\]/, '') : `${loadedCount} folders`;
-      setStatus(`Loaded ${label} — ${rows.length} images`);
+      const label = loadedCount === 1 ? paths[0].replace(/.*[/\\]/, '') : T('{loadedCount} folders', { loadedCount: loadedCount });
+      setStatus(T('Loaded {label} — {count} images', { label: label, count: rows.length }));
     }
 
     async function loadFolderFromPath(folderPath) {
@@ -170,7 +170,7 @@
         const result = await window.pywebview.api.read_kestrel_csv(folderPath);
 
         if (!result.success) {
-          throw new Error(result.error || 'Failed to read CSV');
+          throw new Error(result.error || T('Failed to read CSV'));
         }
 
         // Parse the CSV data
@@ -222,7 +222,7 @@
         settings.rootHint = rootPath;
         saveSettings(settings);
 
-        setStatus(`Loaded from: ${result.path}`);
+        setStatus(T('Loaded from: {path}', { path: result.path }));
         const mergeBtn = document.getElementById('openMerge');
         if (mergeBtn) mergeBtn.disabled = true; // Can't save in pywebview mode
 
@@ -240,10 +240,10 @@
         // If the folder tree is already visible the user may have clicked a parent folder
         // intentionally (no .kestrel there). Show a soft status message instead of an alert.
         if (_hasAnyRoots()) {
-          setStatus(`No Kestrel database in this folder — select an analyzed folder (open folder icon) in the tree`);
+          setStatus(T('No Kestrel database in this folder — select an analyzed folder (open folder icon) in the tree'));
         } else {
           await KestrelDialog.notice('loadDatabaseFailed', { error: errorMsg });
-          setStatus('Failed to load database');
+          setStatus(T('Failed to load database'));
         }
       }
     }
@@ -267,10 +267,10 @@
           if (typeof renderFolderTree === 'function') renderFolderTree();
         }
         if (typeof debouncedAutoLoad === 'function') debouncedAutoLoad();
-        if (typeof setStatus === 'function') setStatus(`Loading ${norm.split('/').pop() || norm}…`);
+        if (typeof setStatus === 'function') setStatus(T('Loading {value}…', { value: norm.split('/').pop() || norm }));
       } catch (e) {
         console.warn('[load] loadFolderIntoBrowser failed:', path, e);
-        if (typeof setStatus === 'function') setStatus('Could not load that folder');
+        if (typeof setStatus === 'function') setStatus(T('Could not load that folder'));
       }
     }
     // Expose for cross-module callers (cloud-compute.js, queue.js).
@@ -296,10 +296,10 @@
       // the multi method isn't exposed by the bridge.
       try {
         if (!hasPywebviewApi) {
-          setStatus('Folder picker unavailable: Desktop API missing.');
+          setStatus(T('Folder picker unavailable: Desktop API missing.'));
           return;
         }
-        setStatus('Opening folder picker…');
+        setStatus(T('Opening folder picker…'));
         let pickedPaths = [];
         try {
           if (window.pywebview?.api?.choose_directories) {
@@ -313,11 +313,11 @@
         } catch (e) {
           console.error('Folder picker failed:', e);
           await KestrelDialog.notice('folderPickerFailed', { error: e.message || e });
-          setStatus('Folder picker failed');
+          setStatus(T('Folder picker failed'));
           return;
         }
         if (pickedPaths.length === 0) {
-          setStatus('Folder selection cancelled');
+          setStatus(T('Folder selection cancelled'));
           return;
         }
         // Add each picked path as a root, sequentially (avoid hammering disk).
@@ -355,13 +355,13 @@
         // Trigger a single load after all roots are in (avoids per-root thrash).
         if (anyAdded) debouncedAutoLoad();
         if (!anyAdded && anyAlready) {
-          setStatus('Folder already loaded');
+          setStatus(T('Folder already loaded'));
         } else {
-          setStatus(`Loaded ${pickedPaths.length} folder${pickedPaths.length === 1 ? '' : 's'}`);
+          setStatus(T.n(pickedPaths.length, 'Loaded {n} folder', 'Loaded {n} folders'));
         }
       } catch (e) {
         console.error('Unexpected error in pickFolder:', e);
-        setStatus('An unexpected error occurred');
+        setStatus(T('An unexpected error occurred'));
       }
     });
 

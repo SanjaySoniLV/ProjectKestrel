@@ -34,6 +34,9 @@ from settings_bridge import (
     SettingsBridgeMixin,
 )
 from bird_catalog_bridge import BirdCatalogBridgeMixin
+from editor_bridge import EditorBridgeMixin
+from video_bridge import VideoBridgeMixin
+from stats_bridge import StatsBridgeMixin
 
 try:
     from kestrel_analyzer.exposure_compensation import preserve_highlights_for_stops as _preserve_highlights_for_stops
@@ -49,14 +52,6 @@ except ImportError:
             if stops > 0.0:
                 return 0.85
             return 0.0
-
-try:
-    from editor_launch import launch as _launch_editor
-except ImportError:
-    try:
-        from analyzer.editor_launch import launch as _launch_editor
-    except ImportError:
-        _launch_editor = None
 
 # macOS App Sandbox helpers. Import-safe everywhere (no-ops off-mac / off-sandbox);
 # used only by the Mac App Store build to route folder access through powerbox +
@@ -348,12 +343,6 @@ _ALLOWED_ROOT = os.environ.get('KESTREL_ALLOWED_ROOT')
 if _ALLOWED_ROOT:
     _ALLOWED_ROOT = os.path.abspath(os.path.expanduser(_ALLOWED_ROOT))
 
-_ALLOWED_EDITORS = {
-    'system', 'darktable', 'lightroom', 'photoshop', 'capture_one',
-    'affinity', 'gimp', 'rawtherapee', 'luminar', 'dxo', 'on1',
-    'acdsee', 'paintshop', 'faststone', 'xnview', 'irfanview', 'custom',
-}
-
 # Editor-launch allowlist tracks the analyzer's supported formats so any
 # file Kestrel can analyze can also be opened in the configured editor.
 _DEFAULT_EDITOR_EXTENSIONS = list(_RAW_EXTENSIONS) + list(_JPEG_EXTENSIONS)
@@ -586,7 +575,7 @@ def _move_no_overwrite(src: str, dst: str) -> None:
     _unlink_src_or_rollback(src, dst)
 
 
-class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
+class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, EditorBridgeMixin, VideoBridgeMixin, StatsBridgeMixin):
     """JavaScript API exposed to webview for native file/folder operations."""
 
     # Extension → MIME type map used by read_image_file (avoids mimetypes.guess_type overhead)
@@ -1331,7 +1320,6 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
         Returns:
             dict with 'success': bool, 'data': str (CSV content), 'error': str, 'path': str, 'root': str
         """
-        
         try:
             parent_folder, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
                 folder_path,
@@ -1348,7 +1336,6 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
 
             csv_path = os.path.join(kestrel_dir, 'kestrel_database.csv')
             if not os.path.exists(csv_path):
-                
                 return {
                     'success': False,
                     'error': f'Could not find kestrel_database.csv at: {csv_path}',
@@ -1356,11 +1343,11 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
                     'data': ''
                 }
             
-            # Pipeline 3.0.0: make ``quality`` reflect the quality_model setting
-            # (rewritten from the stored per-scorer scores; never while the
-            # folder is being analysed or upgraded -- that writer applies the
-            # setting itself). See kestrel_analyzer/quality_model.py.
-            self._maybe_apply_quality_model(parent_folder, kestrel_dir)
+            # Make ``quality`` reflect the influence settings (rewritten from the
+            # stored v5 scores; never while the folder is being analysed or
+            # upgraded -- that writer applies them itself). See
+            # kestrel_analyzer/quality_model.py.
+            self._maybe_apply_quality_influence(parent_folder, kestrel_dir)
 
             # The analysis pipeline saves this CSV after every processed image
             # while this auto-refresh read runs, and on Windows the two collide
@@ -1379,8 +1366,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
 
             self._track_cache_root(parent_folder)
             self._refresh_bird_links_async(kestrel_dir)
-            
-            
+            self._queue_stats_backfill(parent_folder, kestrel_dir)
             return {
                 'success': True,
                 'data': data,
@@ -1397,20 +1383,20 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
                 'data': ''
             }
 
-    def _maybe_apply_quality_model(self, root_real: str, kestrel_dir: str) -> None:
+    def _maybe_apply_quality_influence(self, root_real: str, kestrel_dir: str) -> None:
         try:
             try:
-                from kestrel_analyzer import quality_model as _qm
+                from kestrel_analyzer import quality_model as _qm, quality_adjust as _qa
             except ImportError:
-                from analyzer.kestrel_analyzer import quality_model as _qm  # type: ignore[no-redef]
-            model = _qm.resolve((load_persisted_settings() or {}).get('quality_model'))
-            if not _qm.needs_apply(kestrel_dir, model):
+                from analyzer.kestrel_analyzer import quality_model as _qm, quality_adjust as _qa  # type: ignore[no-redef]
+            levels = _qa.levels_from_settings(load_persisted_settings() or {})
+            if not _qm.needs_apply(kestrel_dir, levels):
                 return
             if _queue_manager.has_running_writer(root_real) or self._running_upgrade_job(kestrel_dir):
                 return
-            _qm.apply_quality_model(kestrel_dir, model)
+            _qm.apply_influence(kestrel_dir, levels=levels)
         except Exception as e:
-            warn(f'[API] quality_model apply skipped for {kestrel_dir!r}: {e}')
+            warn(f'[API] quality influence apply skipped for {kestrel_dir!r}: {e}')
 
     def read_kestrel_metadata(self, folder_path: str):
         """Read kestrel_metadata.json from a folder's .kestrel directory."""
@@ -1673,8 +1659,8 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
         Same consent gate as ``record_donate_event``: sent only when
         ``analytics_opted_in`` is True; otherwise nothing leaves the machine.
         JS passes aggregate counts only (``scene_images``, ``scene_crops``,
-        ``has_siglip``); the active scorer is derived here from the
-        ``quality_model`` setting the same way the feedback dialog does.
+        ``has_v5``); the scorer is ``v5`` when the scene has v5 scores, else
+        unknown (a folder not yet upgraded to pipeline 4).
         Fire-and-forget: returns ``{'success': True, 'sent': bool}`` and
         never raises.
         """
@@ -1684,11 +1670,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
             settings = load_persisted_settings() or {}
             if settings.get('analytics_opted_in', False) is not True:
                 return {'success': True, 'sent': False}
-            scorer = str(settings.get('quality_model') or 'legacy').lower()
-            if scorer not in ('siglip', 'legacy'):
-                scorer = 'legacy'
-            if data.get('has_siglip') is not True:
-                scorer = 'legacy'  # scene has no SigLIP scores; legacy is what ranked it
+            scorer = 'v5' if data.get('has_v5') is True else ''
             sent = _telemetry.send_quality_thumbs_up(
                 scene_images=data.get('scene_images') or 0,
                 scene_crops=data.get('scene_crops') or 0,
@@ -2496,9 +2478,9 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
     @staticmethod
     def _upgrade_module():
         try:
-            from kestrel_analyzer import upgrade_v3 as _up
+            from kestrel_analyzer import upgrade as _up
         except ImportError:  # package-style import path
-            from analyzer.kestrel_analyzer import upgrade_v3 as _up  # type: ignore[no-redef]
+            from analyzer.kestrel_analyzer import upgrade as _up  # type: ignore[no-redef]
         return _up
 
     def _smart_jobs(self):
@@ -2756,8 +2738,8 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
             error(f'[API] smart_search({folder_path!r}) error: {e}')
             return {'success': False, 'error': str(e)}
 
-    def upgrade_folder_v3(self, folder_path: str) -> dict:
-        """Queue an analysed folder's upgrade to pipeline 3 (local only).
+    def upgrade_folder(self, folder_path: str) -> dict:
+        """Queue an analysed folder's fast upgrade to the current pipeline (local only).
 
         Returns ``{success, job_id, queued}``; poll
         ``get_smart_search_index_progress``. Upgrades run one at a time in
@@ -2769,7 +2751,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
         """
         try:
             root_real, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
-                folder_path, context='upgrade_folder_v3', require_root_exists=True,
+                folder_path, context='upgrade_folder', require_root_exists=True,
             )
             if err:
                 return {'success': False, 'error': err}
@@ -2831,31 +2813,32 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
                     _set(phase='stopped', done=True, finished_at=time.time())
                     return
                 try:
-                    _set(phase='loading_model')
-                    # GPU follows the queue's current choice (the Analyze dialog's
-                    # "Use GPU", default on); CPU-only builds fall back to CPU.
-                    use_gpu = bool(getattr(_queue_manager, '_use_gpu', True))
-                    # Borrow the queue's pipeline: one ORT session per model per
-                    # process, on the shared ProviderCoordinator (GPU when on).
-                    pipeline = _queue_manager.shared_pipeline(use_gpu)
-                    pipeline.load_models(max_bird_crops=getattr(_queue_manager, '_max_bird_crops', 10))
-                    _set(phase='upgrading')
-                    try:
-                        from kestrel_analyzer.logging_utils import get_log_path
-                    except ImportError:
-                        from analyzer.kestrel_analyzer.logging_utils import get_log_path  # type: ignore
-                    stats = _up.upgrade_folder(
-                        kestrel_dir,
-                        pipeline,
-                        progress_cb=lambda done, total, fn: _set(current=int(done), total=int(total)),
-                        cancel_event=cancel,
-                        should_stop=lambda: _queue_manager.has_running_writer(root_real),
-                        log_path=get_log_path(root_real),
-                    )
+                    # Borrow the queue's pipeline once no analysis run holds it (phase stays 'queued').
+                    with _queue_manager.pipeline_turn(cancel) as ours:
+                        if not ours:
+                            _set(phase='canceled')
+                            return
+                        _set(phase='loading_model')
+                        # GPU follows the Analyze dialog's "Use GPU"; CPU-only builds fall back to CPU.
+                        use_gpu = bool(getattr(_queue_manager, '_use_gpu', True))
+                        pipeline = _queue_manager.shared_pipeline(use_gpu)
+                        pipeline.load_models(max_bird_crops=getattr(_queue_manager, '_max_bird_crops', 10))
+                        _set(phase='upgrading')
+                        try:
+                            from kestrel_analyzer.logging_utils import get_log_path
+                        except ImportError:
+                            from analyzer.kestrel_analyzer.logging_utils import get_log_path  # type: ignore
+                        stats = _up.upgrade_folder(
+                            kestrel_dir,
+                            pipeline,
+                            progress_cb=lambda done, total, fn: _set(current=int(done), total=int(total)),
+                            cancel_event=cancel,
+                            log_path=get_log_path(root_real),
+                        )
                     _set(phase='stopped' if stats.get('stopped') else 'canceled' if stats.get('canceled') else 'complete',
                          stats=stats)
                 except Exception as e:
-                    error(f'[API] upgrade_folder_v3({folder_path!r}) failed: {e}')
+                    error(f'[API] upgrade_folder({folder_path!r}) failed: {e}')
                     _set(phase='error', error=str(e))
                 finally:
                     _set(done=True, finished_at=time.time())
@@ -2863,14 +2846,13 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
             self._enqueue_upgrade(job_id, _runner)
             return {'success': True, 'job_id': job_id, 'queued': queued_behind}
         except Exception as e:
-            error(f'[API] upgrade_folder_v3({folder_path!r}) error: {e}')
+            error(f'[API] upgrade_folder({folder_path!r}) error: {e}')
             return {'success': False, 'error': str(e)}
 
     def _enqueue_upgrade(self, job_id: str, runner) -> None:
         """Run ``runner`` on the single upgrade worker, after earlier jobs.
 
-        Upgrades share the analysis queue's pipeline (one ORT session per
-        model per process), so they must not run concurrently.
+        Upgrades share the analysis queue's pipeline, so they must not run concurrently.
         """
         import collections as _c
         import threading as _t
@@ -2898,7 +2880,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
             self._upgrade_worker = _t.Thread(target=_drain, name='UpgradeV3-worker', daemon=True)
             self._upgrade_worker.start()
 
-    def upgrade_folders_v3(self, folder_paths) -> dict:
+    def upgrade_folders(self, folder_paths) -> dict:
         """Queue pipeline-3 upgrades for several folders (run one at a time).
 
         Returns ``{success, results: [{path, success, job_id?, error?,
@@ -2914,7 +2896,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
                 continue
             try:
                 _, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
-                    fp, context='upgrade_folders_v3', require_root_exists=True,
+                    fp, context='upgrade_folders', require_root_exists=True,
                 )
                 if not err and os.path.isdir(kestrel_dir):
                     st = self._upgrade_module().eligibility(kestrel_dir).get('status')
@@ -2922,8 +2904,8 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
                         results.append({'path': fp, 'success': False, 'error': st})
                         continue
             except Exception:
-                pass  # upgrade_folder_v3 re-validates and reports the error
-            res = self.upgrade_folder_v3(fp)
+                pass  # upgrade_folder re-validates and reports the error
+            res = self.upgrade_folder(fp)
             results.append({'path': fp, **res})
         return {'success': True, 'results': results}
 
@@ -2974,8 +2956,8 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
             return {'success': False, 'error': str(e)}
 
     def smart_search_index_folder(self, folder_path: str) -> dict:
-        """Pre-3.0 name of :meth:`upgrade_folder_v3` (indexing IS the upgrade now)."""
-        return self.upgrade_folder_v3(folder_path)
+        """Older name of :meth:`upgrade_folder` (indexing is part of the upgrade)."""
+        return self.upgrade_folder(folder_path)
 
     def get_smart_search_index_progress(self, job_id: str) -> dict:
         lock, jobs = self._smart_jobs()
@@ -3074,44 +3056,6 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
             return {'success': True}
         except Exception as e:
             error(f'[API] open_folder({path!r}) error: {e}')
-            return {'success': False, 'error': str(e)}
-
-    def open_in_editor(self, root: str, relative: str, editor: str = 'system'):
-        """Open a photo in the configured editor via pywebview (desktop-only path)."""
-        try:
-            if _launch_editor is None:
-                return {'success': False, 'error': 'Editor launcher unavailable'}
-
-            target, resolved_root = self._resolve_editor_target(root, relative)
-            if not target:
-                return {'success': False, 'error': 'Invalid path'}
-            if not self._is_within_root(target, resolved_root):
-                return {'success': False, 'error': 'Path escapes allowed root'}
-            if not os.path.exists(target):
-                return {'success': False, 'error': 'File not found', 'path': target}
-            if not self._editor_extension_allowed(target):
-                return {
-                    'success': False,
-                    'error': 'Extension not allowed',
-                    'path': target,
-                    'allowed': sorted(_ALLOWED_EDITOR_EXTENSIONS),
-                }
-
-            editor_name = str(editor or 'system').strip().lower()
-            if editor_name not in _ALLOWED_EDITORS:
-                editor_name = 'system'
-
-            # Under the App Sandbox, hold security-scoped access to the folder
-            # while LaunchServices hands the file to the editor (no-op off
-            # sandbox; editor_launch itself routes through NSWorkspace there).
-            if _mac_sandbox is not None and _mac_sandbox.is_sandboxed():
-                with _mac_sandbox.access_for(resolved_root):
-                    _launch_editor(target, editor_name)
-            else:
-                _launch_editor(target, editor_name)
-            return {'success': True, 'path': target}
-        except Exception as e:
-            error(f'[API] open_in_editor error: {e}')
             return {'success': False, 'error': str(e)}
 
     def open_url(self, url: str):
@@ -3395,21 +3339,16 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin):
                     continue
                 abs_paths[str(r.get('filename'))] = target
                 usable.append(r)
-            # Rows written before pipeline 3 (or not upgraded yet) have no
-            # per-scorer columns: their ``quality`` IS the legacy CNN score.
-            for r in usable:
-                if not str(r.get('quality_siglip') or '').strip() and not str(r.get('quality_legacy') or '').strip():
-                    r['quality_legacy'] = r.get('quality')
-            active = str(settings.get('quality_model') or 'legacy').lower()
-            active = active if active in qf.SCORERS else 'legacy'
-            if not any(str(r.get('quality_siglip') or '').strip() for r in usable):
-                active = 'legacy'
+            # Only v5 scores are worth a label: a folder not yet upgraded to pipeline 4
+            # was ranked by an older scorer this build does not ship.
+            usable = [r for r in usable if qf.has_v5_score(r)]
+            active = qf.SCORERS[0]
             try:
                 with open(os.path.join(kestrel_dir, 'kestrel_metadata.json'), 'r', encoding='utf-8') as _mf:
                     folder_major = folder_pipeline_major(json.load(_mf) or {})
             except Exception:
                 folder_major = 2
-            sel = qf.select_feedback_frames(usable, k=qf.MAX_FRAMES, active_scorer=active)
+            sel = qf.select_feedback_frames(usable, k=qf.MAX_FRAMES)
             frames = sel['frames']
             if len(frames) < qf.MIN_FRAMES:
                 return {'success': False, 'error': 'not_enough_frames'}

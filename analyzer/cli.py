@@ -155,22 +155,13 @@ def parse_args(argv: Sequence[str] | None = None):
         ),
     )
     parser.add_argument(
-        "--quality-model",
-        choices=("siglip", "legacy"),
-        default=None,
-        help=(
-            "Which stored quality score becomes the effective `quality` column: "
-            "'legacy' (quality CNN, default) or 'siglip' (SigLIP 2 sharpness). "
-            "Both are always computed. Default: the quality_model setting."
-        ),
-    )
-    parser.add_argument(
-        "--upgrade-v3",
+        "--upgrade",
         action="store_true",
         help=(
-            "Upgrade an already-analysed folder to pipeline 3.0 from its stored crops and "
-            "export JPEGs (no RAW decode): species re-ID, SigLIP quality, smart-search "
-            "index. Never changes culling decisions, ratings or edited tags."
+            "Fast-upgrade a folder analysed by pipeline 2 or 3 to the current pipeline from "
+            "its stored crops and export JPEGs (no RAW decode): quality v5 from the saved "
+            "crops, plus species re-ID and the smart-search index for pipeline 2 folders. "
+            "Never changes culling decisions, ratings or edited tags."
         ),
     )
     parser.add_argument(
@@ -521,20 +512,19 @@ def main(argv: Sequence[str] | None = None):
             detector_name=detector_name,
         )
 
-        if args.upgrade_v3:
-            from kestrel_analyzer import upgrade_v3
+        if args.upgrade:
+            from kestrel_analyzer import upgrade
             kestrel_dir = os.path.join(args.folder, ".kestrel")
-            elig = upgrade_v3.eligibility(kestrel_dir)
-            print(f"Pipeline-3 upgrade: {elig['status']} -- {elig['reason']}", flush=True)
+            elig = upgrade.eligibility(kestrel_dir)
+            print(f"Fast upgrade: {elig['status']} -- {elig['reason']}", flush=True)
             if elig["status"] in ("current", "not_analyzed", "reanalyze"):
                 sys.exit(0 if elig["status"] == "current" else 3)
             pipeline.load_models(max_bird_crops=max_bird_crops)
-            stats = upgrade_v3.upgrade_folder(
+            stats = upgrade.upgrade_folder(
                 kestrel_dir,
                 pipeline,
                 progress_cb=lambda done, total, fn: print(f"\rUpgraded {done}/{total}", end="", flush=True),
                 log_path=log_path,
-                quality_model=args.quality_model,
             )
             print()
             print(f"Upgrade result: {stats}", flush=True)
@@ -600,7 +590,6 @@ def main(argv: Sequence[str] | None = None):
                 if args.species_regions else None
             ),
             smart_search_enabled=args.smart_search_enabled,
-            quality_model=args.quality_model,
             raw_use_embedded_preview=args.raw_use_embedded_preview,
             stop_on_gpu_loss=stop_on_gpu_loss,
             restart_on_cpu_fallback=stop_on_gpu_loss,

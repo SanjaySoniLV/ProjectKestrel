@@ -144,14 +144,15 @@ Kestrel runs a four-stage pipeline that builds objective data about every frame.
 
 ### 3. Quality Assessment
 - Quality is an **objective focus/sharpness score** of the bird crop — not a judgement of whether the photo is "good".
-- The default scorer (analysis pipeline 3.0) is a zero-shot [SigLIP 2](https://huggingface.co/timm/ViT-B-16-SigLIP2) sharpness test ("sharp, in-focus" vs "blurry, out-of-focus"), calibrated onto Kestrel's familiar 0–1 scale. The previous custom quality model still runs alongside it for this major version; both scores are stored and you can switch in *Settings → Quality scorer* instantly, without re-analysing.
+- The scorer (analysis pipeline 4.0) is Kestrel's own quality v5 model. It looks at the bird crop together with the bird's outline, and was trained on hand-ranked bird photos, including birds partly hidden behind leaves and branches.
+- Whether the head is visible and whether something covers the bird can nudge the score up or down. How much is up to you in *Settings → Ratings*.
 - Only evaluates image regions corresponding to the bird, NOT any branches, backgrounds, or other regions.
 - Quality scores are used to rank images within a scene by sharpness.
 
 ### Smart search
 - One search box does both jobs. A species or family name on its own ("Roseate Spoonbill", "spoonbills") filters the timeline as before; anything more — "spoonbill wading", "bird in flight at sunset" — is a smart search. Results show a "NN% match" score (how far above a typical photo in the folder the match is; a relative strength, not a probability), and right-clicking a result, or its hover button, jumps to that scene in the full timeline.
 - Describe the moment — "bird in flight", "perched on a wire", "two birds", "blurry" — or name a bird with it — "heron in a marsh", "dove pair". Bird species, families and wildlife in the query are detected (typos and plurals are fine) and become filter chips; the rest is matched against SigLIP 2 embeddings of every bird crop *and* every whole frame.
-- Folders analysed with an older version can be upgraded in place (*Folder Actions → Upgrade to Analysis Pipeline 3.0*) from the crops Kestrel already saved — no re-analysis, and your ratings, culls and tags are never touched.
+- Folders analysed with an older version (2.x or 3.x) can be upgraded in place from the crops Kestrel already saved, without analyzing again. Your ratings, culls and tags are never touched. Upgraded quality scores are close to, but not identical with, a fresh analysis.
 
 ### 4. Scene Grouping
 - A custom image similarity algorithm was developed to identify images that belong to the same scene.
@@ -270,6 +271,8 @@ The canonical Terms of Service and Privacy Policy live on the marketing site and
 - **Privacy Policy**: https://projectkestrel.org/privacy-policy
 
 ## 🙏 Acknowledgments
+
+The app thanks these projects, with their licences, under Settings > About.
 
 - **rawpy** library for robust RAW image file format handling
 - **pyinstaller project** for robust python packaging and distribution solutions.

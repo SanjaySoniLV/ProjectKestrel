@@ -31,7 +31,7 @@ class El {
 }
 const state = {};
 const document = { createElement: t => new El(t), body: new El('body') };
-const ctx = vm.createContext({ window: {}, document });
+const ctx = vm.createContext({ T: globalThis.T,  window: {}, document });
 vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
 const D = ctx.window.KestrelDialog;
 const buttons = () => state.open.children[1].children;
@@ -85,7 +85,7 @@ def test_confirm_and_notice():
 
 def test_every_message_has_a_title_and_body():
     res = subprocess.run([NODE, "-e", (
-        "const vm=require('vm'),fs=require('fs');const ctx=vm.createContext({window:{}});"
+        "const vm=require('vm'),fs=require('fs');const ctx=vm.createContext({ T: globalThis.T, window:{}});"
         "vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),ctx);"
         "process.stdout.write(JSON.stringify(ctx.window.KestrelDialog.MESSAGES));"), K_DIALOG_JS],
         capture_output=True, text=True, check=True, encoding="utf-8")

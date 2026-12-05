@@ -4,12 +4,12 @@
 into ``.kestrel/`` data. A folder stores it as ``pipeline_version`` in
 ``kestrel_metadata.json``; that is the only version used to decide whether the
 folder's content is current. Its major number is the compatibility boundary
-(see ``config.PIPELINE_MAJOR`` and ``upgrade_v3``); minor and patch numbers never
+(see ``config.PIPELINE_MAJOR`` and ``upgrade.py``); minor and patch numbers never
 make a folder "outdated".
 
 Folders written before ``pipeline_version`` existed carry the app-style stamps
 ``version`` (the build that created the folder) and ``kestrel_version`` (the
-build of the last run or of the in-place v3 upgrade). They are read here as
+build of the last run or of an in-place upgrade). They are read here as
 fallbacks and never written again.
 
 The app release (``VERSION.txt`` codename, ``VERSION_NUMBER.txt`` number) is a
@@ -120,11 +120,14 @@ def scan_summary(meta) -> dict:
 
     ``{pipeline_major, pipeline_version, upgraded}``; both version values are
     None when the metadata is not a readable object (unknown: never flagged).
+    ``upgraded`` is True when the folder's current pipeline came from a fast
+    upgrade of saved crops rather than a full analysis.
     """
     if not isinstance(meta, dict):
         return {"pipeline_major": None, "pipeline_version": None, "upgraded": False}
     return {
         "pipeline_major": folder_pipeline_major(meta),
         "pipeline_version": folder_pipeline_version(meta),
-        "upgraded": bool(meta.get("upgraded_to_v3_utc")),
+        "upgraded": bool(meta.get("fast_upgrade")) if folder_pipeline_major(meta) >= PIPELINE_MAJOR
+        else bool(meta.get("upgraded_to_v3_utc")),
     }
