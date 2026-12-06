@@ -14,18 +14,14 @@
     build: T('Add folders'),
     buildHint: T('Photo stats are new in this version, so Kestrel counts a folder once you open it. Your Rewind includes every folder you have opened since the update. To add many at once, choose a folder that holds them.'),
     counting: T('Counting folders…'),
-    prev: T('Previous'),
-    next: T('Next'),
+    prev: T('Previous card'),
+    next: T('Next card'),
     save: T('Save image'),
     saveAll: T('Save all'),
     close: T('Close'),
-    privacy: T('The cards show numbers and species only, never where your photos are.'),
     empty: T('No bird photos from this year yet. Open the folders you took this year and Kestrel adds them to your Rewind.'),
-    missing: T('Missing an outing? Open its folder once and it is added.'),
-    promptTitle: T('Build your Kestrel Rewind'),
-    promptBody: T('Your year in birds is ready to share: your top species, your busiest month and more. Photo stats are new in this version, so Kestrel only knows the folders you have opened since the update. Before you share, open each folder of this year’s photos once, or choose a folder that holds them.'),
-    promptPick: T('Choose folder'),
-    promptLater: T('Not now'),
+    noticeBody: T('See statistics for this year: which birds you photographed the most, how you culled, and more.'),
+    noticeOpen: T('Open Kestrel Rewind'),
     saveFailed: T('The images could not be saved.'),
     birdPhotos: T('Bird photos'),
     photosTaken: T('Photos taken'),
@@ -37,13 +33,15 @@
     rejected: T('Rejected'),
     favorites: T('Favorites'),
   };
-  const PROMPT_KEY = 'rewind_prompt_year';
+  const DISMISSED_KEY = 'rewind_prompt_dismissed_year';
+  const OPENED_KEY = 'rewind_opened_year';
 
   let data = null;        // the get_rewind result
   let index = 0;
   let dlg = null;
   let preview = null;
   let crops = [];
+  let sceneCrops = [];
 
   const h = (tag, cls, text) => {
     const e = document.createElement(tag);
@@ -79,6 +77,7 @@
     if (!r || !(r.bird_photos > 0)) return [];
     const out = ['intro'];
     if (r.species_count > 0 && (r.top_by_photos || []).length) out.push('species');
+    if ((r.top_by_scenes || []).length) out.push('scenes');
     if (r.top_month > 0) out.push('months');
     if (r.days_out > 0) out.push('days');
     if (r.accepted > 0 || r.rejected > 0 || r.favorites > 0) out.push('culling');
@@ -88,18 +87,26 @@
 
   // ── Cards ────────────────────────────────────────────────────────────────
 
+  function _tile(K, ctx, c, font, t, x, y, w, hgt) {
+    ctx.fillStyle = c('--card');
+    ctx.beginPath(); ctx.roundRect(x, y, w, hgt, 22); ctx.fill();
+    ctx.fillStyle = c('--brand');
+    K.fitText(ctx, t.value, x + 26, y + hgt / 2 + 6, w - 48, 58, 700, font);
+    ctx.fillStyle = c('--muted');
+    K.fitText(ctx, t.label, x + 26, y + hgt / 2 + 50, w - 48, 28, 500, font);
+  }
+
   function _tiles(K, ctx, c, font, list, y, hgt) {
     const pad = 72, gap = 20;
     const tw = (K.W - 2 * pad - gap * (list.length - 1)) / list.length;
-    list.forEach((t, i) => {
-      const x = pad + i * (tw + gap);
-      ctx.fillStyle = c('--card');
-      ctx.beginPath(); ctx.roundRect(x, y, tw, hgt, 22); ctx.fill();
-      ctx.fillStyle = c('--brand');
-      K.fitText(ctx, t.value, x + 26, y + hgt / 2 + 6, tw - 48, 58, 700, font);
-      ctx.fillStyle = c('--muted');
-      K.fitText(ctx, t.label, x + 26, y + hgt / 2 + 50, tw - 48, 28, 500, font);
-    });
+    list.forEach((t, i) => _tile(K, ctx, c, font, t, pad + i * (tw + gap), y, tw, hgt));
+  }
+
+  /** Tiles stacked in one column of the given box. */
+  function _tileColumn(K, ctx, c, font, list, x, y, w, hgt) {
+    const gap = 20;
+    const th = (hgt - gap * (list.length - 1)) / list.length;
+    list.forEach((t, i) => _tile(K, ctx, c, font, t, x, y + i * (th + gap), w, th));
   }
 
   function _bigNumber(K, ctx, c, font, value, unit, y) {
@@ -114,22 +121,37 @@
   }
 
   function _intro(K, ctx, c, font, r) {
-    const pad = 72;
+    const pad = 72, side = 700, gap = 24;
+    const tiles = [
+      { value: fmt(r.photos), label: TEXT.photosTaken },
+      // Species are counted from the model's IDs, so the count is approximate.
+      { value: T('~{n}', { n: fmt(r.species_count) }), label: TEXT.species },
+      { value: fmt(r.days_out), label: TEXT.daysOut },
+    ];
     let y = pad;
-    if (crops[0]) { K.cover(ctx, crops[0], pad, y, K.W - 2 * pad, 600, 32); y += 600 + 70; } else y += 200;
+    // crops[0] is the stored thumbnail of the year's most-photographed species.
+    // A square frame keeps the whole bird; the tiles stand beside it.
+    if (crops[0]) {
+      K.cover(ctx, crops[0], pad, y, side, side, 32);
+      _tileColumn(K, ctx, c, font, tiles, pad + side + gap, y, K.W - 2 * pad - side - gap, side);
+      y += side + 92;
+    } else {
+      y += 48;
+    }
     ctx.fillStyle = c('--muted');
     K.fitText(ctx, T('My {year} in birds', { year: r.year }), pad, y, K.W - 2 * pad, 52, 600, font);
-    _bigNumber(K, ctx, c, font, fmt(r.bird_photos), T.n(r.bird_photos, 'bird photo', 'bird photos'), y + 160);
-    _tiles(K, ctx, c, font, [
-      { value: fmt(r.photos), label: TEXT.photosTaken },
-      { value: fmt(r.species_count), label: TEXT.species },
-      { value: fmt(r.days_out), label: TEXT.daysOut },
-    ], y + 220, 160);
+    _bigNumber(K, ctx, c, font, fmt(r.bird_photos), T.n(r.bird_photos, 'bird photo', 'bird photos'), y + 165);
+    if (!crops[0]) _tiles(K, ctx, c, font, tiles, y + 225, 160);
   }
 
   function _species(K, ctx, c, font, r) {
     K.speciesGrid(ctx, c, font, T('My top species of {year}', { year: r.year }),
       T.n(r.species_count, 'About {n} species in all', 'About {n} species in all'), r.top_by_photos || [], crops);
+  }
+
+  function _scenes(K, ctx, c, font, r) {
+    K.speciesGrid(ctx, c, font, T('The species I saw most often in {year}', { year: r.year }),
+      '', r.top_by_scenes || [], sceneCrops, (n) => T.n(n, '{n} scene', '{n} scenes'));
   }
 
   function _months(K, ctx, c, font, r) {
@@ -244,30 +266,47 @@
     ], pad + 330, 190);
     const first = (r.top_by_photos || [])[0];
     if (!first) return;
-    const y = pad + 580;
+    const y = pad + 580, side = 440;
     ctx.fillStyle = c('--muted');
     K.fitText(ctx, TEXT.mostPhotographed, pad, y, K.W - 2 * pad, 34, 600, font);
-    if (crops[0]) K.cover(ctx, crops[0], pad, y + 30, K.W - 2 * pad, 360, 28);
+    if (crops[0]) K.cover(ctx, crops[0], pad, y + 30, side, side, 28);
+    const tx = crops[0] ? pad + side + 40 : pad;
     ctx.fillStyle = c('--text');
-    K.fitText(ctx, T.species(first.name), pad, y + 460, K.W - 2 * pad, 52, 700, font);
+    ctx.font = `700 56px ${font}`;
+    const lines = K.wrapName(ctx, T.species(first.name), K.W - pad - tx);
+    let ty = y + 30 + side / 2 - (lines.length - 1) * 33;
+    for (const line of lines) {
+      ctx.fillText(line, tx, ty);
+      ty += 66;
+    }
+    ctx.fillStyle = c('--muted');
+    ctx.font = `500 34px ${font}`;
+    ctx.fillText(T.n(first.count, '{n} photo', '{n} photos'), tx, ty - 8);
   }
 
-  const DRAW = { intro: _intro, species: _species, months: _months, days: _days, culling: _culling, summary: _summary };
+  const DRAW = { intro: _intro, species: _species, scenes: _scenes, months: _months, days: _days, culling: _culling, summary: _summary };
 
   /** Each card gets its own colours (tokens in css/base.css); the shared
    *  drawing helpers read them through the same names they always use. */
+  function _palette(kind) {
+    // Card colours are the tokens in base.css. The scene card shares the species pair.
+    return kind === 'scenes' ? 'species' : kind;
+  }
+
   function _theme(base, kind) {
+    const tone = _palette(kind);
     const map = {
-      '--brand': `--rewind-${kind}-accent`, '--card': '--rewind-tile', '--text': '--rewind-text',
+      '--brand': `--rewind-${tone}-accent`, '--card': '--rewind-tile', '--text': '--rewind-text',
       '--text-2': '--rewind-text-2', '--muted': '--rewind-muted',
     };
     return (name) => base(map[name] || name);
   }
 
   function _backdrop(K, ctx, c, kind) {
+    const tone = _palette(kind);
     const g = ctx.createLinearGradient(0, 0, K.W, K.H);
-    g.addColorStop(0, c(`--rewind-${kind}-a`));
-    g.addColorStop(1, c(`--rewind-${kind}-b`));
+    g.addColorStop(0, c(`--rewind-${tone}-a`));
+    g.addColorStop(1, c(`--rewind-${tone}-b`));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, K.W, K.H);
     // A few soft rings, placed the same way each time so a card always looks alike.
@@ -275,7 +314,7 @@
     ctx.globalAlpha = 0.10;
     ctx.strokeStyle = c('--rewind-text');
     ctx.lineWidth = 46;
-    const seed = kind.length * 97;
+    const seed = tone.length * 97;
     for (let i = 0; i < 3; i++) {
       const x = ((seed * (i + 3) * 131) % K.W);
       const y = ((seed * (i + 5) * 71) % K.H);
@@ -312,13 +351,16 @@
       data = null;
     }
     const r = data && data.rewind;
-    crops = await Promise.all(((r && r.top_by_photos) || []).slice(0, 5).map(sp => window.KestrelStats.card.img(sp.crop)));
+    const img = (sp) => window.KestrelStats.card.img(sp.crop);
+    crops = await Promise.all(((r && r.top_by_photos) || []).slice(0, 5).map(img));
+    sceneCrops = await Promise.all(((r && r.top_by_scenes) || []).slice(0, 5).map(img));
     return data;
   }
 
   function _ensureDialog() {
     if (dlg) return dlg;
-    dlg = h('dialog', 'kdlg kdlg--lg kdlg--flex rewind-dlg');
+    dlg = h('dialog', 'kdlg kdlg--flex rewind-dlg');
+    dlg.tabIndex = -1;
     dlg.setAttribute('aria-label', TEXT.title);
     dlg.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
@@ -359,27 +401,36 @@
       return;
     }
     index = Math.min(index, list.length - 1);
-    preview = h('canvas', 'rewind-card');
-    const side = h('div', 'rewind-side');
-    const nav = h('div', 'rewind-nav');
-    const prev = h('button', 'k-btn--sm', TEXT.prev);
-    const next = h('button', 'k-btn--sm', TEXT.next);
+    const count = h('p', 'rewind-count', T('{i} of {n}', { i: index + 1, n: list.length }));
+    const coverage = h('p', 'k-row-hint rewind-coverage', T.n(
+      Number(r.folders) || 0,
+      'This Rewind reflects data from {n} folder with images taken in {year}.',
+      'This Rewind reflects data from {n} folders with images taken in {year}.',
+      { year: r.year }));
+    const stage = h('div', 'rewind-stage');
+    const prev = h('button', 'rewind-arrow', '<');
+    const next = h('button', 'rewind-arrow', '>');
     prev.type = next.type = 'button';
+    prev.setAttribute('aria-label', TEXT.prev);
+    next.setAttribute('aria-label', TEXT.next);
     prev.disabled = index === 0;
     next.disabled = index === list.length - 1;
     prev.addEventListener('click', () => step(-1));
     next.addEventListener('click', () => step(1));
-    nav.append(prev, h('span', 'rewind-count', T('{i} of {n}', { i: index + 1, n: list.length })), next);
+    preview = h('canvas', 'rewind-card');
+    stage.append(prev, preview, next);
+    const actions = h('div', 'rewind-actions');
     const save = h('button', 'primary', TEXT.save);
     save.type = 'button';
     save.addEventListener('click', () => window.KestrelStats.card.save(preview, `kestrel-rewind-${r.year}-${index + 1}.png`));
-    const all = h('button', 'k-btn--quiet', TEXT.saveAll);
+    const all = h('button', '', TEXT.saveAll);
     all.type = 'button';
     all.addEventListener('click', () => { void saveAll(r, list); });
-    side.append(nav, save, all, h('p', 'k-row-hint', TEXT.missing), h('p', 'k-row-hint', TEXT.privacy));
-    body.append(preview, side);
+    actions.append(save, all);
+    body.append(count, coverage, stage, actions);
     dlg.replaceChildren(head, body);
     void draw(preview, r, list[index]);
+    if (dlg.open) dlg.focus();
   }
 
   function step(d) {
@@ -410,6 +461,9 @@
   }
 
   async function open(year) {
+    const prompted = promptYear(new Date());
+    if (prompted) _remember(OPENED_KEY, prompted);
+    _hideNotice();
     await load(year);
     index = 0;
     _ensureDialog();
@@ -478,36 +532,90 @@
     return '';
   }
 
+  /** True while this year's notice should still appear. Showing it does not count. */
+  function noticeDue(year, dismissed, opened) {
+    return !!(year && dismissed !== year && opened !== year);
+  }
+
+  function _remember(key, year) {
+    const s = loadSettings();
+    s[key] = year;
+    saveSettings(s);
+    const a = api();
+    if (!a || !a.save_settings_data) return;
+    Promise.resolve(a.save_settings_data(s)).catch((e) => console.warn('[rewind] could not save the notice:', e));
+  }
+
+  let noticeEl = null;
+  let noticeTimer = 0;
+
+  function _hideNotice() {
+    if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = 0; }
+    if (noticeEl) {
+      if (noticeEl._toastObs) noticeEl._toastObs.disconnect();
+      noticeEl.remove();
+      noticeEl = null;
+    }
+  }
+
+  /** Bottom-right, just above #toastContainer, so a toast does not cover it.
+   *  Dialogs stay above this (z-index 9000 vs 11000). */
+  function _liftNotice(el) {
+    const place = () => {
+      const stack = document.getElementById('toastContainer');
+      let bottom = 18;
+      if (stack && stack.children.length) {
+        const top = stack.getBoundingClientRect().top;
+        if (top < window.innerHeight) bottom = Math.max(18, Math.round(window.innerHeight - top) + 8);
+      }
+      el.style.bottom = bottom + 'px';
+    };
+    place();
+    const stack = document.getElementById('toastContainer');
+    if (!stack || typeof MutationObserver === 'undefined') return;
+    const obs = new MutationObserver(place);
+    obs.observe(stack, { childList: true });
+    el._toastObs = obs;
+  }
+
+  function showNotice(year) {
+    _hideNotice();
+    const el = h('div', 'rewind-notice');
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    const top = h('div', 'rewind-notice-top');
+    top.append(h('strong', '', T('View your {year} Kestrel Rewind!', { year })));
+    const close = h('button', 'k-btn--icon');
+    close.type = 'button';
+    close.setAttribute('aria-label', TEXT.close);
+    close.append(Object.assign(h('i', 'k-icon k-icon--x'), { ariaHidden: 'true' }));
+    close.addEventListener('click', () => { _hideNotice(); _remember(DISMISSED_KEY, year); });
+    top.append(close);
+    const openBtn = h('button', 'primary', TEXT.noticeOpen);
+    openBtn.type = 'button';
+    openBtn.addEventListener('click', () => {
+      _hideNotice();
+      _remember(OPENED_KEY, year);
+      if (typeof showSettings === 'function') showSettings('stats');
+    });
+    el.append(top, h('p', '', TEXT.noticeBody), openBtn);
+    document.body.append(el);
+    _liftNotice(el);
+    noticeEl = el;
+    noticeTimer = setTimeout(() => _hideNotice(), 5000);
+  }
+
   async function maybePrompt() {
     const year = promptYear(new Date());
-    if (!year || getSetting(PROMPT_KEY, '') === year || document.querySelector('dialog[open]')) return;
+    if (!noticeDue(year, getSetting(DISMISSED_KEY, ''), getSetting(OPENED_KEY, ''))) return;
+    if (document.querySelector('dialog[open]')) return;
     const stats = window.KestrelStats ? await window.KestrelStats.load() : null;
     if (!stats || !(stats.bird_photos > 0)) return;
-    const s = loadSettings();
-    s[PROMPT_KEY] = year;
-    saveSettings(s);
-    try { await api().save_settings_data(s); } catch (e) { console.warn('[rewind] could not save the prompt flag:', e); }
-    const p = h('dialog', 'kdlg kdlg--sm kdlg--flex rewind-prompt');
-    const box = h('div', 'rewind-prompt-body');
-    box.append(h('h3', '', TEXT.promptTitle), h('p', '', TEXT.promptBody));
-    const status = h('p', 'k-row-hint rewind-status');
-    const btns = h('div', 'rewind-prompt-btns');
-    const pick = h('button', 'primary', TEXT.promptPick);
-    const view = h('button', '', TEXT.open);
-    const later = h('button', 'k-btn--quiet', TEXT.promptLater);
-    [pick, view, later].forEach(b => { b.type = 'button'; });
-    pick.addEventListener('click', () => { p.close(); void build(null); });
-    view.addEventListener('click', () => { p.close(); void open(year); });
-    later.addEventListener('click', () => p.close());
-    btns.append(pick, view, later);
-    box.append(status, btns);
-    p.append(box);
-    p.addEventListener('close', () => p.remove());
-    document.body.append(p);
-    p.showModal();
+    if (!noticeDue(year, getSetting(DISMISSED_KEY, ''), getSetting(OPENED_KEY, ''))) return;
+    showNotice(year);
   }
 
   setTimeout(() => { void maybePrompt(); }, 5000);
 
-  window.KestrelRewind = { open, build, entry, panels, monthName, promptYear, draw, maybePrompt };
+  window.KestrelRewind = { open, build, entry, panels, monthName, promptYear, draw, maybePrompt, noticeDue };
 })();

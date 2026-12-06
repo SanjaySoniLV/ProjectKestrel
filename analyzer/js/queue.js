@@ -15,7 +15,7 @@
     
     // In-progress folder tracking and auto-refresh for live updates
     let _inProgressFolderPaths = new Set(); // folders with pending/running status
-    // Pipeline-3 upgrades (status.upgrades from get_queue_status) share the panel.
+    // In-place upgrades (status.upgrades from get_queue_status) share the panel.
     let _upgradeInProgressPaths = new Set(); // normalized paths of running upgrades (tree hourglass)
     const _upgradeSeenRunning = new Set();   // job ids seen (or started) running → finish handling
     const _upgradeCancelRequested = new Set(); // job ids whose Cancel was clicked
@@ -564,9 +564,9 @@
     }
 
     const _UPGRADE_LABELS = {
-      pending: T('Queued for analysis version 3'),
-      running: T('Upgrading to analysis version 3'),
-      done: T('✓ Upgraded to analysis version 3'),
+      pending: T('Queued for analysis version {version}', { version: `${CURRENT_PIPELINE_MAJOR}.0` }),
+      running: T('Upgrading to analysis version {version}', { version: `${CURRENT_PIPELINE_MAJOR}.0` }),
+      done: T('✓ Upgraded to analysis version {version}', { version: `${CURRENT_PIPELINE_MAJOR}.0` }),
       cancelled: T('— Upgrade stopped'),
       stopped: T('Upgrade paused'),
       error: T('✗ Upgrade failed'),
@@ -638,7 +638,7 @@
         const stopping = _upgradeCancelRequested.has(u.job_id);
         cancelBtn.textContent = stopping ? T('Stopping…') : T('✕ Cancel');
         cancelBtn.disabled = stopping;
-        cancelBtn.setAttribute('aria-label', (u.name ? T('Cancel the analysis version 3 upgrade of {name}', { name: u.name }) : T('Cancel the analysis version 3 upgrade of this folder')));
+        cancelBtn.setAttribute('aria-label', (u.name ? T('Cancel the analysis version {version} upgrade of {name}', { name: u.name, version: `${CURRENT_PIPELINE_MAJOR}.0` }) : T('Cancel the analysis version {version} upgrade of this folder', { version: `${CURRENT_PIPELINE_MAJOR}.0` })));
         cancelBtn.title = isPending
           ? T('Take this folder out of the upgrade queue.')
           : T('Stop the upgrade. Progress so far is kept; running it again resumes where it stopped.');
@@ -1475,7 +1475,7 @@
               else if (anchorEl) anchorEl.parentNode.appendChild(hg);
             }
             const hgEl = row.querySelector('.tree-in-progress-hourglass');
-            if (hgEl) hgEl.title = isUpgrading ? T('Upgrading to analysis version 3') : T('Analysis in progress');
+            if (hgEl) hgEl.title = isUpgrading ? T('Upgrading to analysis version {version}', { version: `${CURRENT_PIPELINE_MAJOR}.0` }) : T('Analysis in progress');
 
             if (!row.querySelector('.tree-cb')) {
               const cb = document.createElement('input');

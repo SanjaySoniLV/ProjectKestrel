@@ -373,7 +373,7 @@ class QueueManager:
         """The manager-lifetime ``AnalysisPipeline`` (created on demand).
 
         Local jobs that need the analysis models outside the queue -- the
-        pipeline-3 folder upgrade -- borrow it so the process keeps exactly
+        in-place folder upgrade -- borrow it so the process keeps exactly
         one ONNX session per model (and one ProviderCoordinator) instead of
         loading a second BioCLIP / SigLIP next to the queue's.
         """
@@ -383,13 +383,17 @@ class QueueManager:
                 if cls is None:
                     raise RuntimeError(f"Analysis could not start: {_pipeline_import_error}")
                 self._pipeline = cls(use_gpu=bool(use_gpu), detector_name=self._detector_name)
+            else:
+                # load_models rebuilds sessions only when this flag changes, so a
+                # later borrow (the folder upgrade) must record the requested device.
+                self._pipeline.use_gpu = bool(use_gpu)
             return self._pipeline
 
     @contextlib.contextmanager
     def pipeline_turn(self, cancel_event=None, on_wait=None):
         """Exclusive use of the shared pipeline's models, waiting for the current user to finish.
 
-        Yields True once held, or False if ``cancel_event`` is set while waiting. ``on_wait`` is
+        Yields True once held, or False if ``cancel_event`` is set by the time it is. ``on_wait`` is
         called once if the models are busy when this starts.
         """
         got = self._pipeline_use.acquire(blocking=False)
@@ -400,6 +404,11 @@ class QueueManager:
                 yield False
                 return
             got = self._pipeline_use.acquire(timeout=_PIPELINE_WAIT_POLL_S)
+        # A cancel can land between the last check and acquire() succeeding.
+        if cancel_event is not None and cancel_event.is_set():
+            self._pipeline_use.release()
+            yield False
+            return
         try:
             yield True
         finally:

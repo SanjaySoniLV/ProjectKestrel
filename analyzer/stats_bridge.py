@@ -8,11 +8,12 @@ from __future__ import annotations
 import base64
 import os
 import re
+import uuid
 
 import photo_stats
 import rewind
 import stats_sync
-from settings_utils import error, info, load_persisted_settings
+from settings_utils import error, info, load_persisted_settings, save_persisted_settings
 
 _PNG_PREFIX = 'data:image/png;base64,'
 _MAX_CARD_BYTES = 12 * 1024 * 1024
@@ -40,6 +41,22 @@ def _attach_crops(store: dict, species: list[dict]) -> None:
             data = photo_stats.crop_bytes(store, sp['name'])
             crops[sp['name']] = ('data:image/jpeg;base64,' + base64.b64encode(data).decode('ascii')) if data else ''
         sp['crop'] = crops[sp['name']]
+
+
+def _stats_device_id() -> str:
+    """The random ID that keys this computer's synced counters.
+
+    Never the telemetry machine ID: synced stats belong to an account, and the
+    telemetry ID must stay unlinked from any account.
+    """
+    settings = load_persisted_settings()
+    device_id = settings.get('stats_device_id')
+    if isinstance(device_id, str) and re.fullmatch(r'[0-9a-f-]{36}', device_id):
+        return device_id
+    device_id = str(uuid.uuid4())
+    settings['stats_device_id'] = device_id
+    save_persisted_settings(settings)
+    return device_id
 
 
 class StatsBridgeMixin:
@@ -94,11 +111,8 @@ class StatsBridgeMixin:
             if not stats_sync.sync_state(store)['enabled']:
                 return
             from kestrel_analyzer.pipeline_version import read_app_version
-            # The telemetry machine ID keys this computer's counters; without one
-            # only folders are sent.
-            machine_id = str(load_persisted_settings().get('machine_id') or '')
             stats_sync.run_async(lambda: self._auth_make_client()[0], load_persisted_settings,
-                                 machine_id, (read_app_version() or '')[:32])
+                                 _stats_device_id(), (read_app_version() or '')[:32])
         except Exception as e:  # sync is optional: never break the stats pane
             error(f'[API] stats sync error: {e}')
 
@@ -140,7 +154,10 @@ class StatsBridgeMixin:
             def _after(n: int) -> None:
                 if n:
                     self._stats_sync_soon()
-            photo_stats.refresh_stale_async(skip=_queue_manager.has_running_writer, done=_after)
+            def _busy(root: str) -> bool:
+                return bool(_queue_manager.has_running_writer(root)
+                            or self._running_upgrade_job(os.path.join(root, '.kestrel')))
+            photo_stats.refresh_stale_async(skip=_busy, done=_after)
         except Exception as e:  # stats must never break the pane
             error(f'[API] stats refresh error: {e}')
 
@@ -180,12 +197,12 @@ class StatsBridgeMixin:
     def _queue_stats_backfill(self, root_real: str, kestrel_dir: str) -> None:
         """Summarise a just-opened folder if its stats entry is missing or stale.
 
-        Skipped while the folder is being analyzed: the CSV changes after every
-        photo then, and the finished run summarises it anyway.
+        Skipped while the folder is being analyzed or upgraded: the CSV is being
+        rewritten then, and the next stats refresh picks up the finished file.
         """
         try:
             from queue_manager import _queue_manager
-            if _queue_manager.has_running_writer(root_real):
+            if _queue_manager.has_running_writer(root_real) or self._running_upgrade_job(kestrel_dir):
                 return
             photo_stats.collect_folder_async(root_real, kestrel_dir)
         except Exception as e:  # stats must never break opening a folder

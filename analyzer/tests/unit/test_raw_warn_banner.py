@@ -17,6 +17,11 @@ from __future__ import annotations
 import os
 import re
 import unittest
+from html.parser import HTMLParser
+
+import pytest
+
+pytestmark = pytest.mark.unit
 
 _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 _ANALYZER_DIR = os.path.dirname(os.path.dirname(_THIS_DIR))
@@ -38,6 +43,22 @@ ELEMENT_IDS = (
 def _read(*parts: str) -> str:
     with open(os.path.join(_ANALYZER_DIR, *parts), "r", encoding="utf-8") as f:
         return f.read()
+
+
+def _element_attrs(html: str, tag_name: str, element_id: str):
+    """Attributes of the start tag with this id. Attribute order is not significant."""
+    found = []
+
+    class _Parser(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            if tag != tag_name:
+                return
+            parsed = dict(attrs)
+            if parsed.get("id") == element_id:
+                found.append(parsed)
+
+    _Parser().feed(html)
+    return found[0] if found else None
 
 
 class TestRawWarnBannerWiring(unittest.TestCase):
@@ -96,9 +117,9 @@ class TestRawWarnBannerWiring(unittest.TestCase):
         self.assertIn("save_settings_data", self.js)
 
     def test_close_button_is_labelled_for_screen_readers(self) -> None:
-        close = re.search(r'<button id="rawWarnCloseBtn"[^>]*>', self.html, re.S)
+        close = _element_attrs(self.html, "button", "rawWarnCloseBtn")
         self.assertIsNotNone(close)
-        self.assertIn("aria-label", close.group(0))
+        self.assertIn("aria-label", close)
 
     def test_css_defines_the_classes_the_markup_uses(self) -> None:
         for cls in (

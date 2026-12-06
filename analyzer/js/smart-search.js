@@ -315,7 +315,7 @@
       return names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];
     }
 
-    /** True while any pipeline-3 upgrade runs (reported by the queue panel's poll). */
+    /** True while any in-place upgrade runs (reported by the queue panel's poll). */
     function _smartUpgradeRunning() {
       if (_smart.indexing) return true;
       try { return (window.queueUpgradeRunningPaths?.().size || 0) > 0; } catch (_) { return false; }
@@ -392,7 +392,7 @@
       if (_smart.needsIndex.length) {
         const missing = _smart.needsIndex.reduce((a, n) => a + Math.max(0, (n.total || 0) - (n.indexed || 0)), 0);
         if (missing > 0) {
-          const long = T.n(missing, '{n} photo needs the analysis version 3 upgrade before smart search can see it', '{n} photos need the analysis version 3 upgrade before smart search can see them')
+          const long = T.n(missing, '{n} photo needs the analysis version {version} upgrade before smart search can see it', '{n} photos need the analysis version {version} upgrade before smart search can see them', { version: `${CURRENT_PIPELINE_MAJOR}.0` })
             + (upgrading ? ' ' + T('(upgrading — see the analysis queue).') : '.');
           add(upgrading ? ' ' + T('· {missing} upgrading', { missing: missing }) : ' ' + T('· {missing} not indexed', { missing: missing }), 'smart-search-muted', long);
         }
@@ -570,12 +570,13 @@
       return String(res?.error || 'unknown error');
     }
 
-    /** Queue pipeline-3 upgrades for `roots`. The worker runs them one at a
+    /** Queue in-place upgrades for `roots`. The worker runs them one at a
      *  time in this order; progress, Cancel, the folder-tree hourglass and the
      *  end-of-job toast + reload are the analysis-queue panel's job (queue.js
      *  renders get_queue_status().upgrades and calls
-     *  smartSearchOnUpgradeFinished). Returns the number of folders queued. */
-    async function smartSearchQueueUpgrades(roots, { quietSkips = false } = {}) {
+     *  smartSearchOnUpgradeFinished). ``skippedReanalysis`` counts folders left
+     *  out because they need a full re-analysis. Returns how many were queued. */
+    async function smartSearchQueueUpgrades(roots, { quietSkips = false, skippedReanalysis = 0 } = {}) {
       const api = window.pywebview?.api;
       const list = [...new Set((roots || []).filter(Boolean))];
       if (!api || !list.length) return 0;
@@ -602,6 +603,13 @@
           const why = r?.error === 'current' ? T('already on analysis version {version}.', { version: `${CURRENT_PIPELINE_MAJOR}.0` }) : _smartUpgradeRefusal(r);
           showToast(T('Couldn’t upgrade {smartFolderName}: {why}', { smartFolderName: _smartFolderName(r?.path || ''), why: why }), 6000);
         }
+      }
+      if (queued > 0) {
+        showToast(T.n(queued, 'Added {n} folder to the analysis queue', 'Added {n} folders to the analysis queue'));
+      }
+      const skipped = Number(skippedReanalysis) || 0;
+      if (skipped > 0) {
+        showToast(T.n(skipped, '{n} folder needs a full re-analysis instead.', '{n} folders need a full re-analysis instead.'), 6000);
       }
       return queued;
     }
@@ -648,7 +656,7 @@
       try { window.syncFolderUpgradeButtons?.(); } catch (_) { }
     };
 
-    /** Folder action (sidebar / menus): queue one folder's pipeline-3 upgrade.
+    /** Folder action (sidebar / menus): queue one folder's in-place upgrade.
      *  Safe while other upgrades run: it waits its turn in the queue panel. */
     async function smartSearchUpgradeFolder(rp) {
       if (!rp) return;

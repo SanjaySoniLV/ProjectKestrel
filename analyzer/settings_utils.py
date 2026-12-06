@@ -724,6 +724,11 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     if 'perf_samples_cpu' in data:
         out['perf_samples_cpu'] = _sanitize_perf_samples(data.get('perf_samples_cpu'), max_items=50)
 
+    # Rewind's corner notice writes a year only when it is closed or Rewind is
+    # opened. Showing the notice does not, so it comes back on the next launch.
+    _set_str('rewind_prompt_dismissed_year', max_len=4)
+    _set_str('rewind_opened_year', max_len=4)
+
     _set_bool('main_tutorial_seen', default=False)
     if 'kestrel_donate_thresholds_shown' in data:
         out['kestrel_donate_thresholds_shown'] = _sanitize_int_list(
@@ -737,6 +742,7 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     _set_float('kestrel_impact_total_seconds', default=0.0, min_value=0.0, max_value=31_536_000_000.0, digits=1)
 
     _set_str('machine_id', max_len=128)
+    _set_str('stats_device_id', max_len=64)
     _set_str('version', max_len=64)
     _set_str('legal_agreed_version', max_len=64)
     _set_str('legal_agreed_date', max_len=32)

@@ -228,6 +228,7 @@ from settings_utils import info, warn, error
 # Settings and the atomic-write helper are stdlib-only, so this module never
 # pulls in pandas.
 from kestrel_analyzer.atomic_io import write_json_atomic, write_text_atomic
+from kestrel_analyzer.path_jail import regular_file_in_root
 
 
 def _default_file_mode():
@@ -277,8 +278,20 @@ def _apply_sidecar_mode(tmp_path: str, dest_path: str) -> None:
         pass
 
 
+# XML 1.0 allows tab, LF and CR. The other C0 controls, U+FFFE, U+FFFF and
+# surrogate code units are not legal in a document; a label can still hold them.
+_XML_ILLEGAL_CHARS = re.compile(
+    '[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff\ud800-\udfff]'
+)
+
+
 def _xml_escape(text: str) -> str:
-    """Escape special characters for XML attribute and text values."""
+    """Escape special characters for XML attribute and text values.
+
+    Illegal XML 1.0 characters are removed first. Escaping them would still
+    leave a sidecar that no parser accepts.
+    """
+    text = _XML_ILLEGAL_CHARS.sub('', text)
     return (
         text.replace('&', '&amp;')
         .replace('<', '&lt;')
@@ -928,7 +941,11 @@ def write_xmp_metadata(
                 # batch is actually cleared to write. Running it first meant a
                 # file whose sidecar was withheld pending confirmation had
                 # already been modified.
-                if embed_jpeg and _is_jpeg(filename) and os.path.isfile(resolved_image):
+                if embed_jpeg and _is_jpeg(filename) and os.path.lexists(resolved_image) \
+                        and not regular_file_in_root(resolved_image, root_real):
+                    embed_errors.append(f'{filename}: rejected (symlink or outside the folder)')
+                    warn(f'[metadata][security] embed_jpeg refused a symlink or out-of-root file: {filename!r}')
+                elif embed_jpeg and _is_jpeg(filename) and os.path.isfile(resolved_image):
                     try:
                         _embed_xmp_in_jpeg(
                             resolved_image,

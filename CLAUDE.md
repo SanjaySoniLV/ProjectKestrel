@@ -41,7 +41,7 @@ The rest of this file adds detail for working on the code.
        ▼
   kestrel_analyzer/pipeline.py (AnalysisPipeline.process_folder)
        │   decode → detect (MegaDetector) → animal gate + species ID (BioCLIP 2)
-       │   → segment (SAM-HQ) → quality score (quality v5: crop + mask ConvNeXt)
+       │   → segment (SAM-HQ) → quality score (quality model: crop + mask ConvNeXt)
        │   → exposure solve → scene-cluster → crop/export → write .kestrel/
        │   (pipeline 4.0; `upgrade.py` fast-upgrades 2.x and 3.x folders in place)
        ▼

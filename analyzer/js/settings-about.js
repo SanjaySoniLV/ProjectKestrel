@@ -36,8 +36,9 @@
       { name: 'SAM-HQ (Light HQ-SAM)', by: 'SysCV, ETH Zürich', licence: 'Apache-2.0', url: 'https://github.com/SysCV/sam-hq', what: T('Outlines each bird so its sharpness can be judged on the bird, not the background.') },
       { name: 'MobileSAM (TinyViT encoder)', by: 'Chaoning Zhang et al.', licence: 'Apache-2.0', url: 'https://github.com/ChaoningZhang/MobileSAM', what: T('The small, fast image encoder inside Light HQ-SAM.') },
       { name: 'BioCLIP 2', by: 'Imageomics Institute', licence: 'MIT', url: 'https://huggingface.co/imageomics/bioclip-2', what: T('Identifies the species of each bird.') },
-      { name: 'SigLIP 2', by: 'Google Research', licence: 'Apache-2.0', url: 'https://github.com/google-research/big_vision', what: T('Scores how sharp each photo is, and powers search.') },
-      { name: 'Kestrel quality model', by: 'Project Kestrel LLC', licence: 'AGPLv3', url: REPO, what: T('The sharpness model (quality v5), trained for Kestrel.') },
+      { name: 'SigLIP 2', by: 'Google Research', licence: 'Apache-2.0', url: 'https://github.com/google-research/big_vision', what: T('Powers smart search and the head-visibility and occlusion signals.') },
+      { name: 'ConvNeXt-Atto', by: 'Ross Wightman; timm (PyTorch Image Models)', licence: 'Apache-2.0', url: 'https://github.com/huggingface/pytorch-image-models', what: T('The pretrained backbone of the quality model.') },
+      { name: 'Kestrel quality model', by: 'Project Kestrel LLC', licence: 'AGPLv3', url: REPO, what: T('The sharpness model, trained for Kestrel.') },
     ],
     data: [
       { name: 'IOC World Bird List', by: 'Frank Gill, David Donsker, Pamela Rasmussen', licence: 'CC BY 3.0', url: 'https://www.worldbirdnames.org/', what: T('The names, families and ranges of the world\'s birds, and their names in other languages.') },

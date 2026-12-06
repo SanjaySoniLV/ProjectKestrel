@@ -172,19 +172,19 @@ def _check_model_loading(ctx: _Ctx) -> tuple[bool, str]:
     try:
         from kestrel_analyzer.ml.speciesnet_sam_hq import SpeciesNetSAMHQWrapper
         from kestrel_analyzer.ml.bioclip_species import BioClipSpeciesClassifier
-        from kestrel_analyzer.ml.quality_v5 import QualityV5Classifier
+        from kestrel_analyzer.ml.quality import QualityClassifier
         from kestrel_analyzer.config import BIOCLIP_MODELS_DIR
     except ImportError:
         from analyzer.kestrel_analyzer.ml.speciesnet_sam_hq import SpeciesNetSAMHQWrapper  # type: ignore
         from analyzer.kestrel_analyzer.ml.bioclip_species import BioClipSpeciesClassifier  # type: ignore
-        from analyzer.kestrel_analyzer.ml.quality_v5 import QualityV5Classifier  # type: ignore
+        from analyzer.kestrel_analyzer.ml.quality import QualityClassifier  # type: ignore
         from analyzer.kestrel_analyzer.config import BIOCLIP_MODELS_DIR  # type: ignore
     wrapper = SpeciesNetSAMHQWrapper(use_gpu=False)
     wrapper.ensure_loaded()
     # Reuse the same provider coordinator so we don't double-register sessions.
     coord = wrapper.coord
     BioClipSpeciesClassifier(str(BIOCLIP_MODELS_DIR), coord)
-    QualityV5Classifier(coord=coord)
+    QualityClassifier(coord=coord)
     return True, "SpeciesNet+SAM-HQ+bird+quality loaded"
 
 

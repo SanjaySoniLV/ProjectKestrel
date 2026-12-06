@@ -41,7 +41,7 @@ UPLOAD_JPEG_QUALITY = 90
 
 INSTALL_ID_RE = re.compile(r"^qfi_[0-9a-f]{32}$")
 THUMBS = ("up", "down")
-# The server also accepts the pre-4.0 scorer names; this build only ever has quality v5.
+# The server also accepts the pre-4.0 scorer names; this build sends "v5" for the current quality model.
 SCORERS = ("v5",)
 PLATFORMS = ("windows", "macos", "linux")
 
@@ -58,7 +58,7 @@ def _num(v) -> Optional[float]:
 
 
 def has_v5_score(row: dict) -> bool:
-    """True when the row was scored by quality v5 (pipeline 4, or upgraded to it)."""
+    """True when the row has a stored quality score (pipeline 4, or upgraded to it)."""
     return _num(row.get("quality_v5")) is not None
 
 

@@ -24,6 +24,7 @@
     found: T('Birds and wildlife'),
     birdPhotos: T('Bird photos'),
     birdsDetected: T('Birds detected'),
+    daysOut: T('Days out'),
     animalPhotos: T('Wildlife photos'),
     animalsDetected: T('Animals detected'),
     species: T('Species'),
@@ -50,7 +51,7 @@
     cardMost: T('Most photographed'),
     syncTitle: T('Your account'),
     syncLabel: T('Sync my stats to my account'),
-    syncHint: T('Only numbers and species names are synced, so your stats follow you to other computers. Bird thumbnails and folder locations stay on this computer.'),
+    syncHint: T('Only counts, capture dates and species names are synced, so your stats follow you to other computers. Bird thumbnails, file names and folder locations stay on this computer.'),
     syncSignIn: T('Sign in to keep your stats with your Kestrel account.'),
     syncDelete: T('Delete synced stats'),
     syncDeleted: T('Your synced stats were deleted.'),
@@ -123,15 +124,12 @@
 
   /** The four tiles on the overview card: species, then the most telling culling number. */
   function overviewTiles(s) {
-    const out = [{ label: TEXT.species, value: fmt(s.species_count) }];
-    const cull = culling(s).filter(t => t.key !== 'editor');
-    const rej = cull.find(t => t.key === 'rejected');
-    if (rej) out.push({ label: TEXT.rejected, value: T('{pct}%', { pct: pct(s.rejected, s.photos) }) });
-    const fav = cull.find(t => t.key === 'favorites');
-    if (fav) out.push({ label: TEXT.favorites, value: fav.value });
+    // Species are counted from the model's IDs, so the count is approximate.
+    const out = [{ label: TEXT.species, value: T('~{n}', { n: fmt(s.species_count) }) }];
+    if (s.birds_detected > 0) out.push({ label: TEXT.birdsDetected, value: fmt(s.birds_detected) });
+    if (s.days_out > 0) out.push({ label: TEXT.daysOut, value: fmt(s.days_out) });
     out.push({ label: TEXT.burst, value: T.number(Number(s.avg_burst || 0)) });
-    if (out.length < 4 && s.birds_detected > 0) out.splice(1, 0, { label: TEXT.birdsDetected, value: fmt(s.birds_detected) });
-    return out.slice(0, 4);
+    return out;
   }
 
   /** Culling numbers for the milestone prompt: kept and rejected as a share of
@@ -340,9 +338,25 @@
     return share;
   }
 
+  function countedFolders(s) {
+    if (s && typeof s.folders === 'number') return s.folders;
+    return folders.filter((f) => !f.excluded).length;
+  }
+
+  function statsNote(s) {
+    const box = h('div', 'stats-since');
+    const n = countedFolders(s);
+    box.append(
+      h('p', '', T('Statistics are new in Kestrel v{version}! Kestrel collects stats every time a folder is loaded. To get accurate statistics for this year, load every folder you have analyzed at least once into Kestrel.', { version: SINCE_VERSION })),
+      h('p', 'stats-since-count', T.n(n, 'So far, Kestrel has collected statistics from {n} folder.', 'So far, Kestrel has collected statistics from {n} folders.')),
+    );
+    return box;
+  }
+
   function renderPane(pane, s) {
     pane.replaceChildren(h('h4', 'settings-pane-title', TEXT.title), h('p', 'settings-pane-intro', TEXT.intro));
     if (!s || !(s.photos > 0 || s.processed > 0)) {
+      pane.append(statsNote(s));
       pane.append(h('p', 'stats-empty', TEXT.empty));
       if (folders.length) pane.append(folderList());
       return;
@@ -354,6 +368,7 @@
       hero.append(h('span', 'stats-hero-sub', T('{hours} hours of analysis on your computer', { hours: T.number(Number(s.compute_hours)) })));
     }
     pane.append(hero);
+    pane.append(statsNote(s));
     if (window.KestrelRewind && s.bird_photos > 0) pane.append(window.KestrelRewind.entry());
     // Species lead: they say more about the photographer than the counts below.
     if ((s.top_by_photos || []).length) {
@@ -451,22 +466,20 @@
   }
 
   function _drawOverview(ctx, c, font, s, crops) {
-    const pad = 72;
+    const pad = 72, side = 440;
     const top = s.top_by_photos || [];
     let y = pad;
-    if (crops[0]) { _cover(ctx, crops[0], pad, y, CARD_W - 2 * pad, 340, 28); y += 340 + 44; } else y += 120;
+    // A square frame keeps the whole bird; the headline stacks beside it.
+    const textW = crops[0] ? CARD_W - 2 * pad - side - 40 : CARD_W - 2 * pad;
+    if (crops[0]) _cover(ctx, crops[0], CARD_W - pad - side, y, side, side, 28);
+    const lead = crops[0] ? y + side / 2 - 85 : y + 30;
     ctx.fillStyle = c('--muted');
-    ctx.font = `500 38px ${font}`;
-    ctx.fillText(TEXT.cardLead, pad, y + 30);
+    _fitText(ctx, TEXT.cardLead, pad, lead, textW, 38, 500, font);
     ctx.fillStyle = c('--text');
-    ctx.font = `700 120px ${font}`;
-    const num = fmt(s.bird_photos);
-    ctx.fillText(num, pad - 4, y + 150);
-    const numW = ctx.measureText(num).width;
-    ctx.font = `500 44px ${font}`;
+    _fitText(ctx, fmt(s.bird_photos), pad - 4, lead + 135, textW, 120, 700, font);
     ctx.fillStyle = c('--text-2');
-    ctx.fillText(_fit(ctx, T.n(s.bird_photos, 'bird photo', 'bird photos'), CARD_W - 2 * pad - numW - 24), pad + numW + 20, y + 150);
-    y += 190;
+    _fitText(ctx, T.n(s.bird_photos, 'bird photo', 'bird photos'), pad, lead + 201, textW, 44, 500, font);
+    y = crops[0] ? y + side + 44 : lead + 250;
     const list = overviewTiles(s);
     const gap = 20;
     const tw = (CARD_W - 2 * pad - gap * (list.length - 1)) / list.length;
@@ -499,29 +512,111 @@
     });
   }
 
-  /** Split a name into at most two lines that fit `maxW` at the current font. */
-  function _wrap2(ctx, text, maxW) {
-    if (ctx.measureText(text).width <= maxW) return [text];
-    const words = text.split(' ');
-    let best = null;
-    for (let i = 1; i < words.length; i++) {
-      const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
-      const wid = Math.max(ctx.measureText(a).width, ctx.measureText(b).width);
-      if (!best || wid < best.wid) best = { lines: [a, b], wid };
+  function _readPx(ctx) {
+    const m = /(\d+(?:\.\d+)?)px/.exec(ctx.font || '');
+    return m ? Number(m[1]) : 34;
+  }
+
+  function _setPx(ctx, px) {
+    ctx.font = String(ctx.font || '').replace(/(\d+(?:\.\d+)?)px/, px + 'px');
+  }
+
+  /** Pieces that can end a line: the space or hyphen stays on the left piece. */
+  function _chunks(text) {
+    const out = [];
+    let buf = '';
+    for (const ch of String(text)) {
+      buf += ch;
+      if (ch === ' ' || ch === '-') {
+        out.push(buf);
+        buf = '';
+      }
     }
-    return best ? best.lines.map(l => _fit(ctx, l, maxW)) : [_fit(ctx, text, maxW)];
+    if (buf) out.push(buf);
+    return out;
+  }
+
+  /** One line, or two that both fit. A space break wins over a hyphen break. */
+  function _splitTwo(ctx, text, maxW) {
+    if (ctx.measureText(text).width <= maxW) return [text];
+    let best = null;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch !== ' ' && ch !== '-') continue;
+      const left = text.slice(0, i + 1).replace(/\s+$/, '');
+      const right = text.slice(i + 1).replace(/^\s+/, '');
+      if (!left || !right) continue;
+      const lw = ctx.measureText(left).width;
+      const rw = ctx.measureText(right).width;
+      if (lw > maxW || rw > maxW) continue;
+      const score = (ch === ' ' ? 0 : 1e9) + Math.abs(lw - rw);
+      if (!best || score < best.score) best = { lines: [left, right], score };
+    }
+    return best ? best.lines : null;
+  }
+
+  /** Two lines, then an ellipsis for whatever still does not fit.
+   *  The packed line keeps its trailing space until the overflow is joined,
+   *  so a break between words does not disappear into the ellipsis. */
+  function _ellipsisTwo(ctx, text, maxW) {
+    const chunks = _chunks(text);
+    const lines = [];
+    const raw = [];
+    let i = 0;
+    while (lines.length < 2 && i < chunks.length) {
+      let cur = '';
+      while (i < chunks.length) {
+        const piece = chunks[i].replace(/\s+$/, '');
+        const shown = (cur + chunks[i]).replace(/\s+$/, '');
+        if (!cur && ctx.measureText(piece).width > maxW) {
+          cur = _fit(ctx, piece, maxW);
+          i += 1;
+          break;
+        }
+        if (cur && ctx.measureText(shown).width > maxW) break;
+        cur += chunks[i];
+        i += 1;
+      }
+      if (cur) {
+        raw.push(cur);
+        lines.push(cur.replace(/\s+$/, ''));
+      }
+    }
+    if (i < chunks.length && raw.length) {
+      const rest = raw[raw.length - 1] + chunks.slice(i).join('');
+      lines[lines.length - 1] = _fit(ctx, rest.replace(/\s+$/g, ''), maxW);
+    }
+    return lines.length ? lines : [_fit(ctx, text, maxW)];
+  }
+
+  /** At most two lines, breaking after a space or a hyphen. A piece that is
+   *  still wider than maxW is drawn a little smaller (down to 85% of the
+   *  current size). Only text that still needs a third line is ellipsized.
+   *  Leaves ctx.font at the size the returned lines were measured with. */
+  function _wrap2(ctx, text, maxW) {
+    const start = _readPx(ctx);
+    const floor = Math.max(1, Math.round(start * 0.85));
+    let px = start;
+    for (;;) {
+      _setPx(ctx, px);
+      const lines = _splitTwo(ctx, text, maxW);
+      if (lines) return lines;
+      if (px <= floor) break;
+      px = Math.max(floor, px - 2);
+    }
+    return _ellipsisTwo(ctx, text, maxW);
   }
 
   /** Top 5 card: three photos on the first row, two centred below, each with
    *  its name and photo count underneath, so the birds get most of the card.
-   *  Long names wrap onto a second line rather than shrinking. */
+   *  Names wrap to two lines; a single too-wide word shrinks slightly. */
   function _drawTop(ctx, c, font, s, crops) {
     _speciesGrid(ctx, c, font, TEXT.cardTopTitle, '', s.top_by_photos || [], crops);
   }
 
   /** Up to five species: three on the first row, two centred below. A subtitle
    *  under the title makes the photos a little shorter so the grid still fits. */
-  function _speciesGrid(ctx, c, font, title, subtitle, list, crops) {
+  function _speciesGrid(ctx, c, font, title, subtitle, list, crops, countLabel) {
     const pad = 72, gap = 28;
     ctx.fillStyle = c('--text');
     _fitText(ctx, title, pad, pad + 56, CARD_W - 2 * pad, 56, 700, font);
@@ -557,7 +652,8 @@
       }
       ctx.fillStyle = c('--muted');
       ctx.font = `500 28px ${font}`;
-      ctx.fillText(T.n(sp.count, '{n} photo', '{n} photos'), x + w / 2, ty + 2);
+      const countText = countLabel ? countLabel(sp.count) : T.n(sp.count, '{n} photo', '{n} photos');
+      ctx.fillText(countText, x + w / 2, ty + 2);
       ctx.textAlign = 'left';
     });
   }
@@ -601,6 +697,6 @@
   window.KestrelStats = { load, open, culling, found, habits, overviewTiles, drawCard, milestoneCull, milestoneBlock, openAtShare, syncStatus, current: () => cached,
     // Drawing helpers shared with the Kestrel Rewind cards (js/rewind.js).
     card: { W: CARD_W, H: CARD_H, begin: _begin, img: _img, cover: _cover, fit: _fit, fitText: _fitText,
-      footer: _footer, speciesGrid: _speciesGrid, save: saveCard },
+      footer: _footer, speciesGrid: _speciesGrid, wrapName: _wrap2, save: saveCard },
   };
 })();

@@ -44,7 +44,7 @@
         { icon: 'gear', label: T('Folder settings…'),
           run: () => openFolderSettingsDialog(folderPath) },
         ...(_isUpgradable(pipelineStatus) ? [
-          { icon: 'sparkle', label: T('Upgrade to Analysis Version {version}…', { version: `${CURRENT_PIPELINE_MAJOR}.0` }),
+          { icon: 'sparkle', label: T('Upgrade to analysis version {version}', { version: `${CURRENT_PIPELINE_MAJOR}.0` }),
             run: () => upgradeFolderToCurrent(folderPath) },
         ] : []),
         { divider: true },
@@ -76,7 +76,7 @@
     }
 
     /** Folder action: upgrade an analysed folder to the current pipeline from its
-     *  stored crops (quality v5 rescoring, plus species re-ID and the smart-search
+     *  stored crops (quality-model rescoring, plus species re-ID and the smart-search
      *  index for 2.x folders). Local only. */
     async function upgradeFolderToCurrent(folderPath) {
       const api = window.pywebview?.api;
@@ -93,8 +93,6 @@
         showToast(`${name}: ${up.reason || T('analyze this folder again to use analysis version {version}.', { version: `${CURRENT_PIPELINE_MAJOR}.0` })}`, 7000);
         return;
       }
-      const ok = await KestrelDialog.confirm('upgradeFolder', { name, skipped: '', version: `${CURRENT_PIPELINE_MAJOR}.0` });
-      if (!ok) return;
       if (typeof smartSearchUpgradeFolder === 'function') await smartSearchUpgradeFolder(folderPath);
     }
 
@@ -168,13 +166,8 @@
           : T('All loaded folders are already on analysis version {version}.', { version: `${CURRENT_PIPELINE_MAJOR}.0` }), 6000);
         return;
       }
-      const skipped = needReanalysis ? KestrelDialog.text('upgradeFoldersSkipped', { count: needReanalysis }) : '';
-      const ok = targets.length === 1
-        ? await KestrelDialog.confirm('upgradeFolder', { name: folderBaseName(targets[0]), skipped })
-        : await KestrelDialog.confirm('upgradeFolders', { count: targets.length, skipped });
-      if (!ok) return;
       if (typeof smartSearchQueueUpgrades === 'function') {
-        await smartSearchQueueUpgrades(targets, { quietSkips: true });
+        await smartSearchQueueUpgrades(targets, { quietSkips: true, skippedReanalysis: needReanalysis });
       }
       syncFolderUpgradeButtons();
     }

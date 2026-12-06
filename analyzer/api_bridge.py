@@ -127,6 +127,7 @@ from kestrel_analyzer.database import copy_file_atomic
 from kestrel_analyzer.atomic_io import move_no_overwrite as _move_no_overwrite
 import cull_session
 from kestrel_analyzer.pipeline_version import folder_pipeline_major, read_app_version, scan_summary
+from kestrel_analyzer.path_jail import UNJAILED_REASON, regular_file_in_root
 
 # Telemetry — failsafe import (never blocks startup)
 try:
@@ -1346,8 +1347,8 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
     def clear_kestrel_data(self, folder_path: str):
         """Delete the .kestrel folder in ``folder_path``.
 
-        Refuses while a queue item for that root is ``running`` so analysis
-        cannot write into a directory that is being deleted.
+        Refuses while analysis or an upgrade is writing this folder, so that
+        job cannot write into a directory that is being deleted.
         """
         try:
             root_real, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
@@ -1358,9 +1359,9 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
             if err:
                 return {'success': False, 'error': err}
 
-            if _queue_manager.has_running_writer(root_real):
+            if _queue_manager.has_running_writer(root_real) or self._running_upgrade_job(kestrel_dir):
                 warn(
-                    f'[API] clear_kestrel_data refused: analysis running for {root_real}'
+                    f'[API] clear_kestrel_data refused: analysis or upgrade running for {root_real}'
                 )
                 return {
                     'success': False,
@@ -2841,11 +2842,11 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                     except Exception as e:  # runner reports its own errors
                         error(f'[API] upgrade worker: job {_jid[:8]} raised {e}')
 
-            self._upgrade_worker = _t.Thread(target=_drain, name='UpgradeV3-worker', daemon=True)
+            self._upgrade_worker = _t.Thread(target=_drain, name='Upgrade-worker', daemon=True)
             self._upgrade_worker.start()
 
     def upgrade_folders(self, folder_paths) -> dict:
-        """Queue pipeline-3 upgrades for several folders (run one at a time).
+        """Queue fast upgrades for several folders (run one at a time).
 
         Returns ``{success, results: [{path, success, job_id?, error?,
         reason?, queued?}]}`` in the order given. Folders that are already
@@ -7693,17 +7694,11 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
 
     def _move_file_with_sidecars(self, root_path: str, filename: str, reject_dir: str,
                                  dir_index: dict | None = None):
-        """Move a file and its configured companion files to reject directory.
+        """Move a file and its companions. Returns (success, moved_files, skipped).
 
-        ``dir_index`` is an optional pre-built listing of ``root_path`` shared
-        across a batch. It can go stale as files move out during the batch, but
-        every move below is already guarded by ``os.path.exists``, so a stale
-        entry degrades to a logged warning rather than an error.
-
-        Returns (success: bool, moved_files: list[str], skipped: list[dict]).
-        ``skipped`` holds ``{'filename': str, 'reason': str}`` entries for the
-        main file and/or companions that were NOT moved (conflict, missing, or
-        error), so the caller can report exactly which files stayed behind.
+        A symlink, or any path that resolves outside ``root_path``, is left in
+        place: the move opens the source and would follow the link. A stale
+        ``dir_index`` only misses a file; each move still checks the path.
         """
         moved_files = []
         skipped: list[dict] = []
@@ -7712,12 +7707,14 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
         if not real_name:
             return False, moved_files, [{'filename': filename, 'reason': 'source not found'}]
 
-        # Move main file under its real on-disk spelling.
         src = os.path.join(root_path, real_name)
         dst = os.path.join(reject_dir, real_name)
         try:
             if not os.path.exists(src):
                 return False, moved_files, [{'filename': filename, 'reason': 'source not found'}]
+            if not regular_file_in_root(src, root_path):
+                warn(f'[reject] skipped symlink or out-of-folder file: {real_name}')
+                return False, moved_files, [{'filename': filename, 'reason': UNJAILED_REASON}]
             if os.path.exists(dst):
                 # Never overwrite a file already in the reject folder.
                 # shutil.move() falls through to os.rename(), which on POSIX
@@ -7747,9 +7744,11 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                         warn(f'[reject] companion detected but not found at: {companion_src}')
                         skipped.append({'filename': companion, 'reason': 'companion not found on disk'})
                         continue
+                    if not regular_file_in_root(companion_src, root_path):
+                        warn(f'[reject] skipped symlink or out-of-folder companion: {companion}')
+                        skipped.append({'filename': companion, 'reason': UNJAILED_REASON})
+                        continue
                     if os.path.exists(companion_dst):
-                        # Same no-overwrite rule for companions (e.g. IMG_0001.JPG):
-                        # surface the conflict instead of silently leaving it behind.
                         warn(f'[reject] companion destination already exists, not overwriting: {companion_dst}')
                         skipped.append({'filename': companion, 'reason': _REJECT_DEST_EXISTS_REASON})
                         continue

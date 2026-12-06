@@ -1,7 +1,7 @@
 """Fast upgrade of an existing folder to the current pipeline (2.x -> 4 and 3.x -> 4).
 
 Built from the real legacy fixtures in fixtures/legacy_databases (plus tiny crop
-/ export JPEGs) with stubbed BioCLIP / SigLIP / quality v5 models and a stubbed
+/ export JPEGs) with stubbed BioCLIP / SigLIP / quality models and a stubbed
 crop mask, so it runs in the fast lane. The key property: the upgrade never
 touches the user's decisions -- culling marks, manual star ratings, scene names /
 tags, the primary-crop choice -- and never deletes a detection.
@@ -238,3 +238,18 @@ def test_influence_is_a_noop_for_folders_without_v5(tmp_path):
     assert not qm.needs_apply(str(kdir))
     assert not qm.apply_influence(str(kdir))
     assert (kdir / "kestrel_database.csv").read_bytes() == before
+
+
+def test_upgrade_log_records_gpu_mode(tmp_path, monkeypatch):
+    _, kdir = _build(tmp_path)
+    models = _Models()
+    models.use_gpu = True
+    sentinel = {"ep": "OpenVINOExecutionProvider", "models": ["detector"]}
+    monkeypatch.setattr("kestrel_analyzer.ml.enhanced_gpu.mode_summary", lambda: sentinel)
+    log_path = tmp_path / "upgrade.jsonl"
+    upgrade.upgrade_folder(str(kdir), models, log_path=str(log_path))
+    events = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    ups = [e for e in events if e.get("event") == "upgrade"]
+    assert len(ups) == 1
+    assert ups[0]["use_gpu"] is True
+    assert ups[0]["enhanced_gpu"] == sentinel

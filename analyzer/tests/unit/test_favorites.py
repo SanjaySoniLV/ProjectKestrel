@@ -71,6 +71,7 @@ _STRIP_HARNESS = textwrap.dedent(
     const fs = require('fs');
     global.window = global;
     global.KestrelIcon = { el: (name) => ({ icon: name }) };
+    global.document = { createElement: () => ({ className: '', dataset: {} }) };
     global.parseCaptureTimeMs = (s) => (s ? Date.parse(s) : NaN);
     global.editorRootForRow = (r) => r.__rootPath || '';
     eval(fs.readFileSync(process.argv[1], 'utf8'));
@@ -102,8 +103,104 @@ def test_strip_lists_favorites_in_capture_order_and_groups_them_by_folder():
     assert out["sceneOfB"] == 2
     # One editor launch per folder, with relative filenames.
     assert out["groups"] == [["/q", ["b.NEF"]], ["/p", ["a.NEF", "d.NEF"]]]
-    # A folder with no favorites gets no strip.
-    assert out["none"] is None
+    # A folder with no favorites still gets a strip, hidden until the first one.
+    assert out["none"]["className"] == "fav-strip hidden"
+    assert out["none"]["dataset"]["folderPath"] == ""
+
+
+_LIVE_HARNESS = textwrap.dedent(
+    """
+    const fs = require('fs');
+    function makeEl(tag) {
+      const el = {
+        tagName: String(tag || 'div').toUpperCase(),
+        className: '', textContent: '', title: '', dataset: {}, children: [],
+        appendChild(c) { if (c) { c.parentNode = this; this.children.push(c); } return c; },
+        append(...xs) { xs.forEach(x => this.appendChild(x)); },
+        replaceChildren(...xs) { this.children = []; xs.forEach(x => this.appendChild(x)); },
+        addEventListener() {},
+        setAttribute() {},
+        replaceWith(next) {
+          const i = document.strips.indexOf(this);
+          if (i >= 0) document.strips[i] = next;
+        },
+        querySelector(sel) {
+          const cls = sel.slice(1);
+          const walk = (n) => {
+            for (const c of n.children || []) {
+              if (String(c.className || '').split(/\\s+/).includes(cls)) return c;
+              const hit = walk(c);
+              if (hit) return hit;
+            }
+            return null;
+          };
+          return walk(this);
+        },
+      };
+      el.classList = {
+        toggle(c, on) {
+          const parts = String(el.className || '').split(/\\s+/).filter(Boolean);
+          const has = parts.includes(c);
+          const want = on === undefined ? !has : !!on;
+          el.className = parts.filter(x => x !== c).concat(want ? [c] : []).join(' ');
+        },
+        contains(c) { return String(el.className || '').split(/\\s+/).includes(c); },
+      };
+      return el;
+    }
+    const document = {
+      strips: [],
+      createElement: makeEl,
+      querySelectorAll(sel) {
+        return sel === '.fav-strip'
+          ? this.strips.filter(s => String(s.className).split(/\\s+/).includes('fav-strip'))
+          : [];
+      },
+    };
+    global.window = global;
+    global.document = document;
+    global.T = Object.assign((s) => s, { n: (n, a) => a });
+    global.header = ['filename'];
+    global.KestrelIcon = { el: () => makeEl('i') };
+    global.getSetting = (k, d) => d;
+    global._editorDisplayName = () => 'Photos';
+    global.applyThumbnailExposureToImg = () => {};
+    global.lazyLoadImg = () => {};
+    global.getBlobUrlForPath = () => '';
+    global.parseCaptureTimeMs = (s) => (s ? Date.parse(s) : NaN);
+    const row = { filename: 'a.NEF', favorite: '', capture_time: '2026-04-12T07:30:00', __rootPath: '/p' };
+    global.scenes = [{ id: 1, representative: { __rootPath: '/p' }, images: [row] }];
+    eval(fs.readFileSync(process.argv[1], 'utf8'));
+    const F = window.KestrelFavorites;
+    (async () => {
+      const empty = F.buildStrip(global.scenes, '/p', []);
+      document.strips.push(empty);
+      F.set(row, true);
+      await new Promise(r => setTimeout(r, 120));
+      const shown = document.strips[0];
+      const countEl = shown.querySelector('.fav-strip-count');
+      F.set(row, false);
+      await new Promise(r => setTimeout(r, 120));
+      console.log(JSON.stringify({
+        beforeHidden: empty.className.split(/\\s+/).includes('hidden'),
+        afterHidden: shown.className.split(/\\s+/).includes('hidden'),
+        count: countEl ? countEl.textContent : '',
+        clearedHidden: document.strips[0].className.split(/\\s+/).includes('hidden'),
+      }));
+    })();
+    """
+)
+
+
+@pytest.mark.skipif(_NODE is None, reason="no node runtime available")
+def test_setting_a_favorite_shows_and_hides_the_strip_in_place():
+    res = subprocess.run([_NODE, "-e", _LIVE_HARNESS, _FAVORITES], capture_output=True, text=True, timeout=30)
+    assert res.returncode == 0, res.stderr
+    out = json.loads(res.stdout)
+    assert out["beforeHidden"] is True
+    assert out["afterHidden"] is False
+    assert out["count"] == "1"
+    assert out["clearedHidden"] is True
 
 
 _REP_HARNESS = textwrap.dedent(

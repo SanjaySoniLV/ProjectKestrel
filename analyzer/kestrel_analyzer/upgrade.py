@@ -4,7 +4,7 @@ No RAW decode and no re-detection on the full frame: everything comes from ``.ke
 
 * **Pipeline 3 -> 4.** Each subject crop JPEG (``crop/<base>_crop_<i>.jpg``, the 1024 px square
   crop the quality model sees) gets a fresh mask -- MegaDetector on the crop, then SAM-HQ with
-  that box -- and is scored by quality v5 (``quality_v5``). The influence settings are then
+  that box -- and is scored by the quality model (stored as ``quality_v5``). The influence settings are then
   applied as for a new analysis. The original mask came from the full-resolution frame and the
   crop is a re-compressed JPEG, so these scores are close to, not identical with, a fresh
   analysis; the folder's metadata records the upgrade (``fast_upgrade``) and the app says so.
@@ -27,7 +27,7 @@ folders (1.x: Mask R-CNN-era or no ``crops_json``) need a re-analysis.
 Crash safety / idempotency: the CSV is backed up once (``OLD_kestrel_database_pre-v4_<ts>.csv``),
 rows are rewritten in memory and saved atomically every ``SAVE_EVERY`` images and at the end;
 embeddings are append-only sidecar writes. A cancelled or crashed run leaves a consistent
-partial upgrade that the next run completes (rows with v5 scores and both embeddings are
+partial upgrade that the next run completes (rows with a quality score and both embeddings are
 skipped).
 """
 
@@ -48,7 +48,7 @@ from .config import (
     PIPELINE_MAJOR,
 )
 from . import quality_model as quality_model_mod
-from .ml.quality_v5 import COLUMN as V5_COLUMN, MODEL_ID as V5_MODEL_ID
+from .ml.quality import COLUMN as V5_COLUMN, MODEL_ID as V5_MODEL_ID
 from .pipeline_version import folder_pipeline_major, folder_pipeline_version
 
 SAVE_EVERY = 25
@@ -174,8 +174,8 @@ def fast_mask(models, crop_rgb: np.ndarray) -> np.ndarray:
     return np.asarray(mask, dtype=np.uint8)
 
 
-def _crop_v5(models, run, crop_rgb: np.ndarray) -> float:
-    """Quality v5 for a saved crop (0-1, or -1 when it can't be scored)."""
+def _score_crop(models, run, crop_rgb: np.ndarray) -> float:
+    """Quality score for a saved crop (0-1, or -1 when it can't be scored)."""
     def _score():
         return float(models.quality_clf.classify(crop_rgb, fast_mask(models, crop_rgb)))
     q = run(_score)
@@ -327,7 +327,7 @@ def upgrade_folder(
     from .logging_utils import log_event, log_warning
 
     if models.species_clf is None or models.siglip_img is None or models.quality_clf is None or models.sn_sam is None:
-        raise RuntimeError("upgrade needs the detector, SAM-HQ, BioCLIP, SigLIP and quality v5 models")
+        raise RuntimeError("upgrade needs the detector, SAM-HQ, BioCLIP, SigLIP and the quality model")
 
     def _warn(msg: str) -> None:
         if log_path:  # headless callers (tests, scripts) may pass no log
@@ -400,7 +400,7 @@ def upgrade_folder(
                 img = smart_search.load_rgb(path)
                 if needs_v3:
                     bio_vecs[ci], sig_vecs[ci] = v3.crop(fn, c, img)
-                q = _crop_v5(models, run, img)
+                q = _score_crop(models, run, img)
                 c[V5_COLUMN] = q
                 c["quality"] = q
                 c["rating"] = int(quality_to_rating(q, thresholds)) if q >= 0 else 0
@@ -441,8 +441,19 @@ def upgrade_folder(
         except Exception as e:  # optional extra; the upgrade itself succeeded
             _warn(f"[upgrade] primary-subject links skipped: {e}")
     if log_path:
+        use_gpu = bool(getattr(models, "use_gpu", False))
+        enhanced = None
+        if use_gpu:
+            try:
+                from .ml import enhanced_gpu
+                enhanced = enhanced_gpu.mode_summary()
+            except Exception as e:  # the upgrade already finished; the summary is diagnostic
+                _warn(f"[upgrade] enhanced GPU summary skipped: {type(e).__name__}: {e}")
         try:
-            log_event(log_path, {"level": "info", "event": "upgrade", "to_pipeline_major": PIPELINE_MAJOR, **stats})
+            log_event(log_path, {
+                "level": "info", "event": "upgrade", "to_pipeline_major": PIPELINE_MAJOR,
+                "use_gpu": use_gpu, "enhanced_gpu": enhanced, **stats,
+            })
         except OSError as e:  # logging must never fail the upgrade
             _warn(f"[upgrade] log_event failed: {e}")
     return stats

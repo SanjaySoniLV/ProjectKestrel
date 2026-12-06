@@ -551,11 +551,30 @@
 .scene-info-filename[title]:hover {
   color: var(--brand);
 }
+/* Favorite is inserted after this readout, so flex order keeps that button
+   left of the decision toggle and this slot to the toggle's right. */
+.scene-info-bar > .scene-info-fav-btn { order: 3; }
+.scene-info-bar > .scene-cull-toggle { order: 4; }
 .scene-info-quality {
+  order: 5;
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--space-2);
+  flex: 0 1 280px;
+  width: 280px;
+  max-width: 280px;
+  min-width: 0;
+  min-height: 0;
+  /* Toggle height: the shared 36px control plus the toggle's 2px padding.
+     A cap keeps factor chips from making this bar taller than the toggle. */
+  max-height: calc(36px + 2 * 2px);
+  overflow: hidden;
+  white-space: nowrap;
   color: #a9c9ee;
   font-size: var(--fs-sm);
-  flex-shrink: 0;
 }
+.scene-info-bar > .scene-info-meta { order: 6; }
 .scene-cull-toggle {
   display: flex;
   background: #1a1e26;
@@ -1098,19 +1117,55 @@
 #sceneDlg.is-custom-scene #sceneTopbarTags { visibility: hidden; }
 #sceneDlg.is-custom-scene #sceneOrderToggle { opacity: .45; }
 .scene-view-in-scene-btn { margin-left: var(--space-2); }
-/* Quality factors beside the scene viewer's quality score (js/quality-influence.js):
-   (+) green, (−) red, (~) grey when Kestrel is unsure. Hover reveals the exact
-   change and that the row opens Settings. */
-.qf-list { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 3px; }
-.qf-base { visibility: hidden; color: var(--muted); }
-.scene-info-quality:hover .qf-base, .scene-info-quality:focus-within .qf-base { visibility: visible; }
-.qf { display: inline-flex; align-items: center; gap: 6px; height: auto; margin-left: -3px; padding: 1px 8px 1px 2px; border: 1px solid transparent; border-radius: var(--radius-pill); background: none; color: var(--text-2); font: inherit; cursor: pointer; }
-.qf-sign { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-weight: 700; line-height: 1; color: var(--white); }
-.qf.is-plus .qf-sign { background: var(--accept); }
-.qf.is-minus .qf-sign { background: var(--reject); }
-.qf.is-unsure { color: var(--muted); }
-.qf.is-unsure .qf-sign { background: var(--undecided); color: var(--text-2); }
-.qf-delta { display: none; color: var(--muted); font-variant-numeric: tabular-nums; }
-.qf:hover, .qf:focus-visible { border-color: var(--border); background: var(--hover); color: var(--text); }
-.qf:hover .qf-text, .qf:focus-visible .qf-text { text-decoration: underline dotted; }
-.qf:hover .qf-delta, .qf:focus-visible .qf-delta { display: inline; }
+/* Quality chips (js/quality-influence.js): (+) green, (−) red, (~) grey when
+   Kestrel is unsure. The tooltip holds the exact change, so hover only
+   recolours the chip and cannot change its size. */
+.qi-score { flex: 0 0 auto; }
+.qi-factors {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+}
+.scene-info-quality .qi-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 0 var(--space-2) 0 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-xs);
+  line-height: 1;
+  cursor: pointer;
+}
+.qi-sign {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--white);
+}
+.qi-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.qi-chip.is-plus .qi-sign { background: var(--accept); }
+.qi-chip.is-minus .qi-sign { background: var(--reject); }
+.qi-chip.is-unsure { color: var(--muted); }
+.qi-chip.is-unsure .qi-sign { background: var(--undecided); color: var(--text-2); }
+.scene-info-quality .qi-chip:hover,
+.scene-info-quality .qi-chip:focus-visible {
+  border-color: var(--border);
+  background: var(--hover);
+  color: var(--text);
+}

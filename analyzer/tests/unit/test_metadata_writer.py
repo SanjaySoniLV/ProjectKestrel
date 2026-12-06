@@ -517,3 +517,31 @@ class TestSpeciesHierarchy:
         assert 'A &amp; B' in xmp
         assert '<Fam>' not in xmp
         assert '<Root>' not in xmp
+
+
+def test_xml_escape_strips_characters_xml_1_0_forbids(tmp_path):
+    """XML 1.0 forbids most C0 controls, U+FFFE, U+FFFF and lone surrogates."""
+    from metadata_writer import _xml_escape
+
+    dirty = "Owl\x00\x08\x0b\x0c\x0e\x1f\ufffe\uffff\ud800 & <hawk>"
+    assert _xml_escape(dirty) == "Owl &amp; &lt;hawk&gt;"
+    # Tab, LF and CR are legal in XML 1.0 and must survive.
+    assert _xml_escape("a\tb\nc\rd") == "a\tb\nc\rd"
+
+    (tmp_path / "IMG_001.CR3").touch()
+    result = write_xmp_metadata(
+        str(tmp_path),
+        [{
+            "filename": "IMG_001.CR3",
+            "rating": 3,
+            "culled": "accept",
+            "culled_origin": "manual",
+            "species": dirty,
+        }],
+    )
+    assert result["success"] is True
+    content = (tmp_path / "IMG_001.xmp").read_text(encoding="utf-8")
+    assert "\x00" not in content
+    assert "\ufffe" not in content
+    assert "\ud800" not in content
+    assert "Owl &amp; &lt;hawk&gt;" in content

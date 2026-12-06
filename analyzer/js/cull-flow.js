@@ -433,7 +433,8 @@
     return list.map(r => {
       const t = window.KestrelReviewedTags.resolveRowTags(tags, r);
       return { filename: r.filename, rating: getRating(r), culled: r.culled || '', culled_origin: normalizeCullOrigin(r),
-        species: t.species, family: t.family, quality: r.quality != null ? r.quality : null };
+        species: t.species, family: t.family, quality: r.quality != null ? r.quality : null,
+        favorite: KestrelFavorites.isFavorite(r) };
     });
   }
 

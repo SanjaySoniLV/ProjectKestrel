@@ -199,6 +199,28 @@ const FN = ctx.window.KestrelFolderNotes;
   const toggleBtn = panel.querySelector('.folder-matches-toggle');
   toggleBtn.dispatch('click');
 
+  // Blur awaits the save. A click into the tag field during that await must
+  // still be there once the description half rebuilds.
+  let releaseSave;
+  ctx.window.pywebview.api.set_folder_notes = (fp, d, t) => new Promise((resolve) => {
+    releaseSave = () => resolve({
+      success: true,
+      notes: { description: d != null ? d : '', tags: Array.isArray(t) ? t : ['Ocean'] },
+    });
+  });
+  FN.setCachedNotes('C:/photos/marsh', { description: 'Foggy cliffs', tags: ['Ocean'] });
+  const bar2 = FN.buildBar('C:/photos/marsh');
+  bar2.querySelector('.folder-notes-desc-btn').dispatch('click');
+  const descInput2 = bar2.querySelector('.folder-notes-desc-input');
+  descInput2.value = 'Windy cliffs';
+  descInput2.dispatch('blur');
+  bar2.querySelector('.folder-notes-add-tag-btn').dispatch('click');
+  const tagInput2 = bar2.querySelector('.folder-notes-tag-input');
+  tagInput2.value = 'kept';
+  releaseSave();
+  await new Promise(r => setTimeout(r, 0));
+  const survived = bar2.querySelector('.folder-notes-tag-input');
+
   process.stdout.write(JSON.stringify({
     m1Count: m1.length,
     m1First: m1[0],
@@ -208,6 +230,9 @@ const FN = ctx.window.KestrelFolderNotes;
     loadedOnly,
     collapsedAfterToggle: panel.classList.contains('collapsed'),
     thumbSrc: panel.querySelector('img')?.src || '',
+    tagEditorSurvived: survived === tagInput2,
+    tagEditorValue: survived ? survived.value : '',
+    descAfterBlur: bar2.querySelector('.folder-notes-desc-btn')?.textContent || '',
   }));
 })();
 """
@@ -226,3 +251,6 @@ const FN = ctx.window.KestrelFolderNotes;
         assert res["loadedOnly"] == ["C:/photos/bosque"]
         assert res["collapsedAfterToggle"] is True
         assert res["thumbSrc"] == "blob://C:/photos/bosque/e/A.jpg"
+        assert res["tagEditorSurvived"] is True
+        assert res["tagEditorValue"] == "kept"
+        assert res["descAfterBlur"] == "Windy cliffs"

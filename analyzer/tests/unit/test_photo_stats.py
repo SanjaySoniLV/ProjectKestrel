@@ -91,6 +91,62 @@ def test_finalized_scene_tags_override_the_classifier():
     assert s['species_photos']["Lincoln's Sparrow"] == 1
 
 
+def _widow_scene(species):
+    return {'scenes': {'1': {'user_tags': {'finalized': True, 'species': species}}}}
+
+
+def test_finalized_tag_crop_ignores_the_model_species():
+    t = '2025-06-01T21:00:00'
+    rows = [_row(f'w{i}.CR3', 'Eastern Whip-poor-will', 0.97, 1, t, quality=0.5) for i in range(3)]
+    rows.append(_row('fav.CR3', 'Eastern Whip-poor-will', 0.1, 1, t, quality=0.55, fav='1'))
+    rows.append(_row('rej.CR3', 'Eastern Whip-poor-will', 0.99, 1, t, quality=0.99, culled='reject'))
+    name = "Chuck-will's-widow"
+    s = photo_stats.summarize_rows(rows, _widow_scene([name]))
+    assert s['species_scenes'][name] == 1
+    crop = s['_crops'][name]
+    assert 'fav.CR3' in crop['crop']
+    assert not crop.get('fallback')
+
+
+def test_multi_species_finalized_scene_matches_a_row_or_skips():
+    t = '2025-06-01T21:00:00'
+    whip = _row('whip.CR3', 'Eastern Whip-poor-will', 0.95, 1, t, quality=0.8)
+    chuck = _row('chuck.CR3', 'Eastern Whip-poor-will', 0.95, 1, t, quality=0.6)
+    chuck['crops_json'] = json.dumps([_crop("Chuck-will's-widow", 0.2)])
+    both = ["Chuck-will's-widow", 'Eastern Whip-poor-will']
+    s = photo_stats.summarize_rows([whip, chuck], _widow_scene(both))
+    assert 'chuck.CR3' in s['_crops']["Chuck-will's-widow"]['crop']
+    assert 'whip.CR3' in s['_crops']['Eastern Whip-poor-will']['crop']
+    only = _row('only.CR3', 'Eastern Whip-poor-will', 0.95, 1, t, quality=0.9)
+    missed = photo_stats.summarize_rows([only], _widow_scene(["Chuck-will's-widow", 'Common Poorwill']))
+    assert "Chuck-will's-widow" not in missed['_crops']
+    assert 'Common Poorwill' not in missed['_crops']
+    assert missed['species_scenes']["Chuck-will's-widow"] == 1
+
+
+def test_soft_user_tagged_scene_keeps_a_fallback_a_sharp_crop_replaces():
+    name = "Chuck-will's-widow"
+    soft = _row('soft.CR3', 'Eastern Whip-poor-will', 0.99, 1, '2025-06-01T21:00:00', quality=0.1, fav='1')
+    s = photo_stats.summarize_rows([soft], _widow_scene([name]))
+    assert s['_crops'][name]['fallback'] is True
+    assert 'soft.CR3' in s['_crops'][name]['crop']
+    sharp = _row('sharp.CR3', name, 0.96, 2, '2025-07-01T21:00:00', quality=0.7)
+    replaced = photo_stats.summarize_rows([soft, sharp], _widow_scene([name]))
+    assert 'sharp.CR3' in replaced['_crops'][name]['crop']
+    assert not replaced['_crops'][name].get('fallback')
+    kept = photo_stats.summarize_rows([sharp, soft], _widow_scene([name]))
+    assert 'sharp.CR3' in kept['_crops'][name]['crop']
+    assert not kept['_crops'][name].get('fallback')
+
+
+def test_rejected_photos_are_not_a_user_tag_thumbnail():
+    name = "Chuck-will's-widow"
+    row = _row('rej.CR3', 'Eastern Whip-poor-will', 0.99, 1, '2025-06-01T21:00:00', quality=0.9, culled='reject')
+    s = photo_stats.summarize_rows([row], _widow_scene([name]))
+    assert name not in s['_crops']
+    assert s['species_scenes'][name] == 1
+
+
 def test_low_quality_crops_are_not_kept_as_thumbnails():
     rows = [_row('a.CR3', 'Song Sparrow', 0.95, 1, '2025-05-01T07:00:00', quality=0.2)]
     assert photo_stats.summarize_rows(rows, {})['_crops'] == {}
@@ -212,7 +268,7 @@ def _js(expr: str):
         "eval(fs.readFileSync(process.argv[1], 'utf8')); const S = window.KestrelStats;"
         f"console.log(JSON.stringify({expr}));"
     )
-    res = subprocess.run([node, '-e', script, str(_JS)], capture_output=True, text=True, timeout=30)
+    res = subprocess.run([node, '-e', script, str(_JS)], capture_output=True, text=True, encoding='utf-8', timeout=30)
     assert res.returncode == 0, res.stderr
     return json.loads(res.stdout)
 
@@ -243,10 +299,20 @@ def test_wildlife_tiles_appear_once_there_is_wildlife():
 
 def test_habits_and_overview_card_tiles():
     assert _js(f"S.habits({BASE}}}).map(t => t.value)") == ['5', '310', '12.5', '2019']
-    tiles = _js(f"S.overviewTiles({BASE}, rejected: 6500, favorites: 0, accepted: 0}})")
-    # Three tiles leave room for birds detected.
-    assert [t['label'] for t in tiles] == ['Species', 'Birds detected', 'Rejected', 'Photos per burst']
-    assert tiles[2]['value'] == '65%'
+    tiles = _js(f"S.overviewTiles({BASE}, rejected: 6500, favorites: 120, accepted: 0, days_out: 70}})")
+    assert [t['label'] for t in tiles] == ['Species', 'Birds detected', 'Days out', 'Photos per burst']
+    assert [t['value'] for t in tiles[:3]] == ['~40', '9,100', '70']
+    no_days = _js(f"S.overviewTiles({BASE}, days_out: 0}})")
+    assert [t['label'] for t in no_days] == ['Species', 'Birds detected', 'Photos per burst']
+
+
+def test_lifetime_days_out_counts_each_day_once_across_folders():
+    store = {'folders': {
+        'a': {'years': {'2025': {'days': {'2025-06-01': 4, '2025-06-02': 9}}}},
+        'b': {'years': {'2025': {'days': {'2025-06-02': 3}}, '2026': {'days': {'2026-01-05': 1}}}},
+        'c': {'excluded': True, 'years': {'2025': {'days': {'2025-07-01': 2}}}},
+    }}
+    assert photo_stats.aggregate(store)['days_out'] == 3
 
 
 def test_milestone_shows_kept_and_rejected_as_shares_and_favorites_as_a_count():
@@ -350,6 +416,39 @@ def test_sync_status_line():
     assert _js("S.syncStatus({enabled: false, synced: 3, pending: 0})") == ''
 
 
+def test_species_grid_names_wrap_at_hyphens_and_spaces():
+    # Width is a fixed fraction of the font size, so the choice is stable
+    # without a canvas. 285 is the name column on the species share card.
+    out = _js(r"""(() => {
+      const pxOf = (font) => Number(/(\d+(?:\.\d+)?)px/.exec(font)[1]);
+      const ctx = () => ({
+        font: '700 34px sans-serif',
+        measureText(t) { return { width: String(t).length * pxOf(this.font) * 0.55 }; },
+      });
+      const wrap = (name, maxW) => {
+        const c = ctx();
+        return { lines: S.card.wrapName(c, name, maxW), px: pxOf(c.font) };
+      };
+      return {
+        widow: wrap("Chuck-will's-widow", 285),
+        warbler: wrap('Black-throated Green Warbler', 285),
+        spaced: wrap('Eastern Whip-poor-will', 285),
+        wide: wrap('abcdefghijklmnop', 285),
+        overflow: wrap('Abcdefghij Klmnopqrst Uvwxyzabcd', 285),
+      };
+    })()""")
+    assert out['widow']['lines'] == ['Chuck-', "will's-widow"]
+    assert out['widow']['px'] == 34
+    assert out['warbler']['lines'] == ['Black-throated', 'Green Warbler']
+    assert out['spaced']['lines'] == ['Eastern', 'Whip-poor-will']
+    assert out['wide']['px'] == 32
+    assert out['wide']['lines'] == ['abcdefghijklmnop']
+    assert out['overflow']['lines'][0] == 'Abcdefghij'
+    assert ' ' in out['overflow']['lines'][1]
+    assert out['overflow']['lines'][1].endswith('…')
+    assert len(out['overflow']['lines']) == 2
+
+
 def test_bridge_reports_sync_state_and_only_syncs_when_signed_in(tmp_path, monkeypatch):
     import stats_bridge
     import stats_sync
@@ -423,6 +522,50 @@ def test_refresh_leaves_folders_being_written_and_removed_or_offline_ones(tmp_pa
     assert _refresh(skip=lambda root: True) == 0
 
 
+def test_bridge_skips_stats_for_a_folder_being_upgraded(tmp_path, monkeypatch):
+    import queue_manager
+    import stats_bridge
+    root, k = _folder(tmp_path / 'outing', ROWS, crops=False)
+    upgrading = {os.path.join(os.path.realpath(root), '.kestrel')}
+    monkeypatch.setattr(queue_manager._queue_manager, 'has_running_writer', lambda _root: False)
+    started, skips = [], []
+    monkeypatch.setattr(photo_stats, 'collect_folder_async', lambda *a, **kw: started.append(a) or True)
+    monkeypatch.setattr(photo_stats, 'refresh_stale_async', lambda skip=None, done=None: skips.append(skip) or True)
+
+    class Bridge(stats_bridge.StatsBridgeMixin):
+        def _running_upgrade_job(self, kestrel_dir):
+            return 'job' if kestrel_dir in upgrading else None
+
+    br = Bridge()
+    br._queue_stats_backfill(os.path.realpath(root), os.path.join(os.path.realpath(root), '.kestrel'))
+    assert started == []
+    br._stats_refresh_stale()
+    assert skips[0](os.path.realpath(root)) is True
+    upgrading.clear()
+    assert skips[0](os.path.realpath(root)) is False
+    br._queue_stats_backfill(os.path.realpath(root), os.path.join(os.path.realpath(root), '.kestrel'))
+    assert len(started) == 1
+
+
+def test_stats_sync_keys_counters_by_its_own_id_never_the_telemetry_id(monkeypatch):
+    import stats_bridge
+    import stats_sync
+    saved = {'machine_id': 'telemetry-0000-1111-2222', 'kestrel_impact_total_files': 5}
+    monkeypatch.setattr(stats_bridge, 'load_persisted_settings', lambda: dict(saved))
+    monkeypatch.setattr(stats_bridge, 'save_persisted_settings', saved.update)
+    monkeypatch.setattr(photo_stats, 'load_store', lambda: {'sync': {'enabled': True}, 'folders': {}})
+    sent = []
+    monkeypatch.setattr(stats_bridge.stats_sync, 'run_async',
+                        lambda make_client, load, machine_id, version: sent.append(machine_id))
+
+    stats_bridge.StatsBridgeMixin()._stats_sync_soon()
+    stats_bridge.StatsBridgeMixin()._stats_sync_soon()
+
+    assert sent[0] == sent[1] == saved['stats_device_id']
+    assert sent[0] != saved['machine_id']
+    assert stats_sync.counters_payload({}, saved, sent[0])['machine_id'] == sent[0]
+
+
 # ── Several birds in one photo, per-year data and Kestrel Rewind ─────────────
 
 def _crop(species, conf, subject='bird'):
@@ -472,11 +615,60 @@ def test_rewind_summary_for_one_year(tmp_path):
     store = photo_stats.load_store()
     assert rewind.years_available(store) == ['2025', '2024']
     r = rewind.summary(store, '2025')
-    assert r['bird_photos'] == 6 and r['species_count'] == 2
+    assert r['bird_photos'] == 6 and r['species_count'] == 2 and r['folders'] == 1
     assert r['top_by_photos'][0] == {'name': 'Song Sparrow', 'count': 4}
+    assert r['top_by_scenes'][0] == {'name': 'Song Sparrow', 'count': 2}
     assert r['top_month'] == 5 and r['months'][4] == 4 and r['months'][5] == 2
     assert r['days_out'] == 4 and r['longest_streak'] == 2
     assert r['biggest_day'] == {'date': '2025-05-01', 'bird_photos': 3}
+
+
+def test_rewind_folder_count_is_folders_with_images_that_year(tmp_path):
+    import rewind
+    photo_stats.collect_folder(*_folder(tmp_path / 'a', [_row('a.CR3', 'Song Sparrow', 0.9, 1, '2025-05-01T07:00:00')], crops=False))
+    photo_stats.collect_folder(*_folder(tmp_path / 'b', [_row('b.CR3', 'Song Sparrow', 0.9, 1, '2024-05-01T07:00:00')], crops=False))
+    photo_stats.collect_folder(*_folder(tmp_path / 'c', [_row('c.CR3', 'Song Sparrow', 0.9, 1, '2025-06-01T07:00:00')], crops=False))
+    photo_stats.collect_folder(*_folder(
+        tmp_path / 'd', [_row('d.CR3', 'White-tailed Deer', 0.9, 1, '2025-09-01T07:00:00', family='N/A')], crops=False))
+    photo_stats.collect_folder(*_folder(tmp_path / 'e', [_row('e.CR3', 'Song Sparrow', 0.9, 1, '')], crops=False))
+    store = photo_stats.load_store()
+    excluded = next(fid for fid, e in store['folders'].items() if e.get('name') == 'c')
+    photo_stats.set_folder_excluded(excluded, True)
+    r = rewind.summary(photo_stats.load_store(), '2025')
+    # a and d have a 2025 timestamp; c is excluded; b is 2024; e has no capture time.
+    assert r['folders'] == 2
+    assert r['top_by_scenes'][0] == {'name': 'Song Sparrow', 'count': 1}
+
+
+def test_fallback_crop_does_not_block_a_later_sharp_one(tmp_path):
+    name = "Chuck-will's-widow"
+    soft = [_row('soft.CR3', 'Eastern Whip-poor-will', 0.99, 1, '2025-06-01T21:00:00', quality=0.2)]
+    photo_stats.collect_folder(*_folder(tmp_path / 'soft', soft, _widow_scene([name])))
+    assert photo_stats.load_store()['crops'][name]['fallback'] is True
+    sharp = [_row('sharp.CR3', name, 0.96, 1, '2025-07-01T21:00:00', quality=0.8)]
+    photo_stats.collect_folder(*_folder(tmp_path / 'sharp', sharp))
+    kept = photo_stats.load_store()['crops'][name]
+    assert kept.get('fallback') is not True
+    assert kept['quality'] == 0.8
+
+
+def test_stats_version_bump_refreshes_every_folder(tmp_path):
+    assert photo_stats.STATS_VERSION == 4
+    name = "Chuck-will's-widow"
+    rows = [_row('a.CR3', 'Eastern Whip-poor-will', 0.97, 1, '2025-06-01T21:00:00', quality=0.6)]
+    root, _k = _folder(tmp_path / 'outing', rows, _widow_scene([name]))
+    photo_stats.collect_folder(root, _k)
+    store = photo_stats.load_store()
+    fid = next(iter(store['folders']))
+    store['folders'][fid]['version'] = 3
+    store['crops'].pop(name, None)
+    photo_stats._save_store(store)
+    assert photo_stats.needs_refresh(root, _k)
+    assert _refresh() == 1
+    store = photo_stats.load_store()
+    assert store['folders'][fid]['version'] == 4
+    assert photo_stats.crop_bytes(store, name).startswith(b'\xff\xd8')
+    assert photo_stats.stale_folders(store) == []
 
 
 def test_build_your_rewind_counts_every_analysed_folder_under_a_root(tmp_path):
@@ -522,6 +714,28 @@ def test_rewind_leaves_out_cards_with_nothing_to_say():
     bare = "{bird_photos: 3, species_count: 0, top_by_photos: [], top_month: 0, days_out: 0, accepted: 0, rejected: 0, favorites: 0}"
     assert _rjs(f"R.panels({bare})") == ['intro', 'summary']
     assert _rjs("R.panels({bird_photos: 0})") == []
+    scenes = ("{bird_photos: 10, species_count: 3, top_by_photos: [{name: 'A', count: 4}],"
+              " top_by_scenes: [{name: 'B', count: 2}], top_month: 0, days_out: 0,"
+              " accepted: 0, rejected: 0, favorites: 0}")
+    assert _rjs(f"R.panels({scenes})") == ['intro', 'species', 'scenes', 'summary']
+
+
+def test_rewind_notice_returns_until_dismissed_or_opened():
+    assert _rjs("R.noticeDue('2026', '', '')") is True
+    assert _rjs("R.noticeDue('2026', '2026', '')") is False
+    assert _rjs("R.noticeDue('2026', '', '2026')") is False
+    assert _rjs("R.noticeDue('', '', '')") is False
+    assert _rjs("R.noticeDue('2026', '2025', '2025')") is True
+
+
+def test_rewind_notice_years_are_sanitized():
+    import settings_utils
+    out = settings_utils._sanitize_settings_payload({
+        'rewind_prompt_dismissed_year': ' 2026 ',
+        'rewind_opened_year': '2025-extra',
+    })
+    assert out['rewind_prompt_dismissed_year'] == '2026'
+    assert out['rewind_opened_year'] == '2025'
 
 
 def test_rewind_prompt_only_in_december_and_early_january():
