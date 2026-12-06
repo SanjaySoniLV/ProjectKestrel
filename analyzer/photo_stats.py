@@ -38,7 +38,7 @@ from kestrel_analyzer.atomic_io import write_bytes_atomic, write_json_atomic
 from settings_utils import _get_user_data_dir, info, warn
 
 #: Bump when an entry's meaning or shape changes; older entries are backfilled.
-STATS_VERSION = 3
+STATS_VERSION = 4
 #: The scene grid's default species-confidence threshold, so stats match what
 #: the user sees with default settings.
 SPECIES_CONFIDENCE = 0.75
@@ -174,6 +174,14 @@ def _confident_species(row: dict) -> set[str]:
     return names
 
 
+def _tagged_species(scene: dict | None) -> set[str]:
+    """The species the user finalized for a scene, or an empty set."""
+    tags = (scene or {}).get('user_tags') or {}
+    if not tags.get('finalized') or not isinstance(tags.get('species'), list):
+        return set()
+    return {s for s in tags['species'] if isinstance(s, str) and _is_species(s)}
+
+
 def _scene_species(rows: list[dict], scene: dict | None) -> set[str]:
     """Species of one scene: the user's finalized tags, else the species seen in
     the most photos, plus up to two more that appear in at least half of them.
@@ -182,11 +190,9 @@ def _scene_species(rows: list[dict], scene: dict | None) -> set[str]:
     frame or two; counting it would invent species. A second bird that stays in
     the frame through the burst is real and counts. Mixed flocks undercount a
     little, which is the safer error for a species total."""
-    tags = (scene or {}).get('user_tags') or {}
-    if tags.get('finalized') and isinstance(tags.get('species'), list):
-        named = {s for s in tags['species'] if isinstance(s, str) and _is_species(s)}
-        if named:
-            return named
+    named = _tagged_species(scene)
+    if named:
+        return named
     votes: Counter = Counter()
     main: Counter = Counter()   # each photo's own ID breaks ties, as the scene list shows it
     for r in rows:
@@ -207,16 +213,56 @@ def _photo_species(row: dict, scene_names: set[str]) -> set[str]:
     return own & scene_names if scene_names else own
 
 
-def _crop_candidate(rows: list[dict], name: str) -> dict | None:
-    good = [r for r in rows if (r.get('species') or '') == name
-            and _num(r.get('species_confidence')) >= CROP_MIN_CONFIDENCE
-            and _num(r.get('quality'), -1.0) >= CROP_MIN_QUALITY
-            and (r.get('culled') or '').strip() != 'reject']
-    if not good:
-        return None
-    best = max(good, key=lambda r: (_pick(r), _num(r.get('quality'), -1.0)))
-    return {'crop': (best.get('crop_path') or '').strip(), 'quality': round(_num(best.get('quality')), 3),
-            'pick': _pick(best)}
+def _species_labels(row: dict) -> set[str]:
+    """Species names on a row or its crops, with no confidence bar."""
+    names = set()
+    own = str(row.get('species') or '').strip()
+    if _is_species(own):
+        names.add(own)
+    for crop in _crops(row):
+        label = str(crop.get('species') or '').strip()
+        if _is_species(label):
+            names.add(label)
+    return names
+
+
+def _row_rank(row: dict) -> tuple:
+    return (_pick(row), _num(row.get('quality'), -1.0))
+
+
+def _crop_from(row: dict, fallback: bool) -> dict:
+    out = {'crop': (row.get('crop_path') or '').strip(), 'quality': round(_num(row.get('quality')), 3),
+           'pick': _pick(row)}
+    if fallback:
+        out['fallback'] = True
+    return out
+
+
+def _crop_candidate(rows: list[dict], name: str, tagged: set[str] | None = None) -> dict | None:
+    """Best thumbnail for one species in one scene.
+
+    A model species still needs a confident ID that clears the quality bar.
+    A species the user finalized does not: the model may have named a different
+    bird. One finalized species can use any non-rejected photo in the scene.
+    Several finalized species only use a photo whose own ID or a crop ID is
+    this species, so two birds don't share one thumbnail. A photo under the
+    quality bar is a fallback, and ranks below any crop that cleared the bar.
+    """
+    tagged = tagged or set()
+    pool = [r for r in rows if (r.get('culled') or '').strip() != 'reject']
+    if name in tagged and len(tagged) > 1:
+        pool = [r for r in pool if name in _species_labels(r)]
+        if not pool:
+            return None
+    elif name not in tagged:
+        pool = [r for r in pool if (r.get('species') or '') == name
+                and _num(r.get('species_confidence')) >= CROP_MIN_CONFIDENCE
+                and _num(r.get('quality'), -1.0) >= CROP_MIN_QUALITY]
+        return _crop_from(max(pool, key=_row_rank), False) if pool else None
+    good = [r for r in pool if _num(r.get('quality'), -1.0) >= CROP_MIN_QUALITY]
+    if good:
+        return _crop_from(max(good, key=_row_rank), False)
+    return _crop_from(max(pool, key=_row_rank), True) if pool else None
 
 
 def _pick(row: dict) -> int:
@@ -228,7 +274,9 @@ def _pick(row: dict) -> int:
 
 
 def _crop_rank(c: dict) -> tuple:
-    return (int(c.get('pick') or 0), _num(c.get('quality'), -1.0))
+    # A below-bar fallback ranks under every crop that cleared the bar, so a
+    # soft stand-in never blocks a later sharp photo of the same species.
+    return (0 if c.get('fallback') else 1, int(c.get('pick') or 0), _num(c.get('quality'), -1.0))
 
 
 def _month_add(months: dict, row: dict, species: set[str]) -> None:
@@ -247,11 +295,13 @@ def _tally_scenes(birds: list[dict], scenes_meta: dict) -> dict:
     out = {'scenes': len(by_scene), 'species_scenes': Counter(), 'species_photos': Counter(),
            'months': {}, 'crops': {}, 'row_species': {}, 'year_scenes': {}}
     for sid, rows in by_scene.items():
-        names = _scene_species(rows, scenes_meta.get(sid))
+        scene = scenes_meta.get(sid)
+        names = _scene_species(rows, scene)
+        tagged = _tagged_species(scene)
         taken = max((r.get('capture_time') or '' for r in rows), default='')
         for name in names:
             out['species_scenes'][name] += 1
-            cand = _crop_candidate(rows, name)
+            cand = _crop_candidate(rows, name, tagged)
             if cand and (name not in out['crops'] or _crop_rank(cand) > _crop_rank(out['crops'][name])):
                 out['crops'][name] = {'taken': taken, **cand}
         scene_year = _year(min((r.get('capture_time') or '' for r in rows), default=''))
@@ -461,8 +511,11 @@ def _update_crops(store: dict, kestrel_dir: str, candidates: dict) -> None:
             continue
         fname = species_slug(name) + '.jpg'
         write_bytes_atomic(os.path.join(_crops_dir(), fname), data)
-        store['crops'][name] = {'taken': cand['taken'], 'file': fname, 'quality': cand['quality'],
-                                'pick': cand.get('pick', 0)}
+        saved = {'taken': cand['taken'], 'file': fname, 'quality': cand['quality'],
+                 'pick': cand.get('pick', 0)}
+        if cand.get('fallback'):
+            saved['fallback'] = True
+        store['crops'][name] = saved
 
 
 def collect_folder(root: str, kestrel_dir: str) -> dict | None:
@@ -637,7 +690,11 @@ def aggregate(store: dict) -> dict:
     by_photo: Counter = Counter()
     families: dict[str, str] = {}
     months: dict = {}
+    days: set = set()
     for e in entries:
+        for y in (e.get('years') or {}).values():
+            if isinstance(y, dict):
+                days.update(y.get('days') or {})
         families.update(e.get('families') or {})
         by_scene.update({k: int(_num(v)) for k, v in (e.get('species_scenes') or {}).items()})
         by_photo.update({k: int(_num(v)) for k, v in (e.get('species_photos') or {}).items()})
@@ -651,6 +708,7 @@ def aggregate(store: dict) -> dict:
         'avg_burst': round(totals['bird_photos'] / totals['scenes'], 1) if totals['scenes'] else 0,
         'avg_shoot': round(totals['timed_photos'] / totals['shoots']) if totals['shoots'] else 0,
         'species_count': len(set(by_scene) | set(by_photo)),
+        'days_out': len(days),
         'top_by_scenes': [{'name': n, 'count': c} for n, c in by_scene.most_common(TOP_SPECIES)],
         'top_by_photos': [{'name': n, 'count': c} for n, c in by_photo.most_common(TOP_SPECIES)],
         **family_fields(by_scene, by_photo, families),

@@ -77,7 +77,7 @@ from .ml import providers as provider_diag
 from .bird_catalog import resolve_species_regions
 from . import embedding_store
 from . import quality_model as quality_model_mod, quality_adjust
-from .ml import quality_v5
+from .ml import quality
 
 
 def _write_jpeg(path: str, bgr: np.ndarray, params) -> bool:
@@ -144,7 +144,7 @@ class AnalysisPipeline:
         self.detector_name = str(detector_name)
         self.sn_sam: Optional[DetectorSAMHQWrapper] = None
         self.species_clf: Optional[BioClipSpeciesClassifier] = None
-        self.quality_clf: Optional[quality_v5.QualityV5Classifier] = None
+        self.quality_clf: Optional[quality.QualityClassifier] = None
         # SigLIP 2 image tower (search embeddings, head/occlusion probes) and the BioCLIP
         # false-positive gate. Both best-effort: a missing asset logs a warning and analysis
         # carries on (no search or influence, every MegaDetector box is kept).
@@ -933,7 +933,7 @@ class AnalysisPipeline:
         if not self.species_clf:
             self.species_clf = BioClipSpeciesClassifier(str(BIOCLIP_MODELS_DIR), coord)
         if not self.quality_clf:
-            self.quality_clf = quality_v5.QualityV5Classifier(coord=coord)
+            self.quality_clf = quality.QualityClassifier(coord=coord)
         self._load_v3_extras(coord)
         if not getattr(coord, "_pipeline_fallback_listener", False):
             coord.add_fallback_listener(self._on_cpu_fallback)
@@ -1509,7 +1509,7 @@ class AnalysisPipeline:
                     "family": "Unknown",
                     "family_confidence": 0.0,
                     "quality": -1.0,
-                    quality_v5.COLUMN: -1.0,
+                    quality.COLUMN: -1.0,
                     "export_path": "N/A",
                     "crop_path": "N/A",
                     "crops_json": "[]",
@@ -2076,9 +2076,9 @@ class AnalysisPipeline:
                             stage_ctx["stage"] = "quality_score"
                             _t = time.perf_counter()
                             q_v5 = float(self.quality_clf.classify(item["quality_crop"], item["quality_mask"]))
-                            self._timing_add("quality_v5", _t)
-                            item[quality_v5.COLUMN] = round(q_v5, 6) if q_v5 >= 0 else -1.0
-                            quality_score = quality_adjust.apply_to_item(item, item[quality_v5.COLUMN], adjust_levels)
+                            self._timing_add("quality", _t)
+                            item[quality.COLUMN] = round(q_v5, 6) if q_v5 >= 0 else -1.0
+                            quality_score = quality_adjust.apply_to_item(item, item[quality.COLUMN], adjust_levels)
                             item["quality"] = quality_score
                             item["rating"] = quality_to_rating(quality_score, rating_thresholds)
                         if quality_cb:
@@ -2131,7 +2131,7 @@ class AnalysisPipeline:
                                 "crop_bbox": i.get("crop_bbox"),
                                 "embedding": i.get("embedding"),
                                 "siglip_embedding": i.get("siglip_embedding"),
-                                quality_v5.COLUMN: i.get(quality_v5.COLUMN, -1.0),
+                                quality.COLUMN: i.get(quality.COLUMN, -1.0),
                                 **quality_adjust.fields(i),
                                 "animal_score": i.get("animal_score"),
                                 "route": i.get("route"),
@@ -2251,7 +2251,7 @@ class AnalysisPipeline:
                                 "family": str(crop_item.get("family", "Unknown") or "Unknown"),
                                 "family_confidence": float(crop_item.get("family_confidence", 0.0)),
                                 "quality": float(crop_item.get("quality", -1.0)),
-                                quality_v5.COLUMN: float(crop_item.get(quality_v5.COLUMN, -1.0)),
+                                quality.COLUMN: float(crop_item.get(quality.COLUMN, -1.0)),
                                 **quality_adjust.fields(crop_item),
                                 "rating": int(crop_item.get("rating", 0)),
                                 "exposure_correction": float(crop_item.get("exposure_correction", 0.0)),
@@ -2304,7 +2304,7 @@ class AnalysisPipeline:
                             "crop_path": primary_crop["crop_path"],
                             "crops_json": json.dumps(serialized_crops),
                             "primary_crop_index": primary_crop_index,
-                            quality_v5.COLUMN: primary_crop.get(quality_v5.COLUMN, -1.0),
+                            quality.COLUMN: primary_crop.get(quality.COLUMN, -1.0),
                         }
                     )
 
@@ -2556,7 +2556,7 @@ class AnalysisPipeline:
                             "detector": str(getattr(self, "detector_name", "") or ""),
                             "species": SPECIES_MODEL_ID,
                             "siglip": siglip.MODEL_ID if self.siglip_img is not None else None,
-                            "quality": quality_v5.MODEL_ID,
+                            "quality": quality.MODEL_ID,
                             "animal_gate": GATE_METHOD if self.animal_gate is not None else None,
                         }
                         _adj = quality_model_mod.adjust_metadata(adjust_levels)

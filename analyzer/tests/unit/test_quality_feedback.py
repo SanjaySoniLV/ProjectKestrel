@@ -470,7 +470,7 @@ class TestBridge:
         assert str(root) not in Path(log).read_text()
 
     def test_folder_without_v5_scores_is_not_offered(self, bridge, tmp_path):
-        # Scores from the retired scorers would mislabel the feedback as quality v5.
+        # Scores from the retired scorers would mislabel the feedback as the current quality model.
         api, *_ = bridge
         root = _make_folder(tmp_path)
         df = pd.read_csv(root / ".kestrel" / "kestrel_database.csv")

@@ -20,6 +20,7 @@ import contextlib
 import os
 
 from kestrel_analyzer.atomic_io import copy_no_overwrite, move_no_overwrite
+from kestrel_analyzer.path_jail import UNJAILED_REASON, regular_file_in_root
 from settings_utils import error, info, warn
 
 try:
@@ -71,6 +72,23 @@ def plan_destination_names(src_dir: str, names: list[str], dest_dir: str) -> lis
         if not any(os.path.lexists(os.path.join(dest_dir, d)) for _, d in mapped):
             return mapped
     return []
+
+
+def _drop_unjailed(src_dir: str, names: list[str], root_real: str) -> tuple[list[str], list[dict]]:
+    """Keep only regular files whose real path stays under ``root_real``.
+
+    Copy and move open the source, which follows a symlink, so a name that
+    only appears to live in the folder can still read a file outside it.
+    """
+    kept: list[str] = []
+    skipped: list[dict] = []
+    for name in names:
+        if regular_file_in_root(os.path.join(src_dir, name), root_real):
+            kept.append(name)
+            continue
+        warn(f'[favorites] skipped symlink or out-of-folder file: {name}')
+        skipped.append({'filename': name, 'reason': UNJAILED_REASON})
+    return kept, skipped
 
 
 class FavoritesBridgeMixin:
@@ -193,7 +211,14 @@ class FavoritesBridgeMixin:
                 skipped.append({'filename': name, 'reason': IN_REJECTS_NOT_MOVED})
                 continue
             names = [real, *self._find_companion_files(src_dir, real, dir_index=index)]
-            done, renamed_to, there, file_skipped = self._transfer_favorite(src_dir, names, dest_real, move)
+            kept, blocked = _drop_unjailed(src_dir, names, root_real)
+            skipped.extend(blocked)
+            # The main file is names[0]. If it is a link or outside the folder,
+            # leave its companions too: transferring them would treat a sidecar
+            # as the photo.
+            if not kept or kept[0] != real:
+                continue
+            done, renamed_to, there, file_skipped = self._transfer_favorite(src_dir, kept, dest_real, move)
             files += len(done)
             skipped.extend(file_skipped)
             if done and done[0] == real:

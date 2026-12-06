@@ -64,7 +64,7 @@ MODELS = {
     # kind: (relative path, int8-dynamic tower?)
     "detector_mdv5a": ("analyzer/models/speciesnet/mdv5a.onnx", False),
     "sam_encoder": ("analyzer/models/speciesnet/sam_hq_vit_tiny_encoder.onnx", False),
-    "quality_legacy": ("analyzer/models/quality.onnx", False),
+    "quality": ("analyzer/models/quality/model.onnx", False),
     "siglip_image": ("analyzer/models/siglip/siglip2_b16_image_int8.onnx", True),
     "bioclip_image": ("analyzer/models/bioclip/bioclip2_image_int8.onnx", True),
     "siglip_text": ("analyzer/models/siglip/siglip2_b16_text_fp16w.onnx", False),

@@ -3,7 +3,6 @@
 //
 //   if (!(await KestrelDialog.confirm('cloudCancelJob'))) return;
 //   await KestrelDialog.notice('mergeDifferentFolders');
-//   await KestrelDialog.confirm('upgradeFolder', { name });
 //
 // All of the wording lives in MESSAGES below, keyed by id and translated with
 // T() (js/i18n.js). {placeholders} are filled from the params object after
@@ -112,17 +111,6 @@
       title: T('Report not sent'),
       body: T('The crash report could not be sent.\n\n{error}'),
     },
-    upgradeFolder: {
-      title: T('Upgrade “{name}” to analysis version {version}?'),
-      body: T('Kestrel re-reads the bird crops and previews it already saved (no RAW decoding) to rescore sharpness with the new quality model, update species and build the smart search index. Sharpness scored from saved crops can differ a little from a full analysis. Decisions, star ratings and edited tags are not changed, and the database is backed up first. Runs on this computer (uses the GPU when enabled).{skipped}'),
-      confirm: T('Upgrade'),
-    },
-    upgradeFolders: {
-      title: T('Upgrade {count} folders to analysis version {version}?'),
-      body: T('They are upgraded one after another; follow progress in the analysis queue panel. Kestrel re-reads the bird crops and previews it already saved (no RAW decoding). Sharpness scored from saved crops can differ a little from a full analysis. Decisions, star ratings and edited tags are not changed, and each database is backed up first.{skipped}'),
-      confirm: T('Upgrade'),
-    },
-    upgradeFoldersSkipped: T('\n\n{count} other folder(s) need a full re-analysis instead and are skipped.'),
     mergeDifferentFolders: {
       title: T('Can’t merge these scenes'),
       body: T('The selected scenes come from different folders. Select scenes from one folder only.'),

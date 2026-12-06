@@ -42,7 +42,7 @@ ProjectKestrel/
 │   │   │                            #   species_text_emb.npy + species_index.json
 │   │   ├── birds/birds_global.csv   # IOC world bird catalog (species label space + regions)
 │   │   ├── NOTICES.md               # Licence notice for the files directly in models/
-│   │   ├── quality_v5/              # Quality v5 sharpness model + its percentile curve
+│   │   ├── quality/                 # Quality model + its percentile curve
 │   │   ├── siglip/                  # SigLIP 2 ViT-B/16: smart search + head/occlusion probes
 │   │   └── speciesnet/              # MegaDetector ONNX + SAM-HQ encoder/decoder (folder name is historical)
 │   ├── kestrel_analyzer/            # Core analysis pipeline (no UI dependencies)
@@ -51,7 +51,7 @@ ProjectKestrel/
 │   │   ├── database.py              # kestrel_database.csv I/O + scenedata migration
 │   │   ├── atomic_io.py             # The one atomic file writer (temp file + os.replace)
 │   │   ├── image_utils.py, raw_exif.py, similarity.py, ratings.py, ...
-│   │   └── ml/                      # detector+SAM-HQ wrapper, BioCLIP head, gate, SigLIP, quality v5
+│   │   └── ml/                      # detector+SAM-HQ wrapper, BioCLIP head, gate, SigLIP, quality model
 │   └── tests/                       # pytest + unittest
 ├── packaging/                       # MSIX manifest + installer build scripts
 │   ├── ProjectKestrel.appxmanifest
@@ -102,7 +102,7 @@ All under `analyzer/models/`:
 - `siglip/` (SigLIP 2 image tower as CPU + DirectML graphs over one `siglip2_b16_image.data`, text tower, pruned token table, tokenizer, quality calibration,
   precomputed quality-prompt embeddings)
 - `birds/birds_global.csv`
-- `quality_v5/` (quality v5 sharpness model and its percentile curve)
+- `quality/` (quality model and its percentile curve)
 - `speciesnet/` (MegaDetector ONNX variants, SAM-HQ ViT-Tiny encoder/decoder ONNX)
 
 All weights are bundled in the repo via Git LFS. No first-run downloads are needed.
@@ -247,7 +247,7 @@ macOS 26 / Intel with Python 3.12:
    ```
 
    Without this, the ONNX files under `analyzer/models/` are tiny pointer
-   stubs (e.g. `quality_v5/model.onnx` at ~130 bytes instead of ~15 MB) and the
+   stubs (e.g. `quality/model.onnx` at ~130 bytes instead of ~15 MB) and the
    build "succeeds" but the app fails at model load.
 
 2. Create the venv the build script expects, using an **x86_64** Python 3.12:
@@ -300,7 +300,7 @@ caller. All ML model loading is lazy and triggered by
 - `pipeline.py` — `AnalysisPipeline.process_folder()` is the main entry. Drives
   decode → MegaDetector + SAM-HQ → square subject crop → one BioCLIP 2
   embedding per crop (false-positive gate, bird/wildlife routing, bird
-  species) → SigLIP 2 crop embedding (search, head/occlusion probes) + quality v5
+  species) → SigLIP 2 crop embedding (search, head/occlusion probes) + the quality model
   on the crop and its mask → SigLIP 2 whole-frame embedding → scene grouping →
   CSV write (pipeline 4.0).
 - `database.py` — `kestrel_database.csv` I/O. Includes a one-time migration that
@@ -312,12 +312,12 @@ caller. All ML model loading is lazy and triggered by
 - `ml/animal_gate.py` — zero-shot false-positive gate on the BioCLIP crop
   embedding (method + threshold mapping are one-line knobs).
 - `ml/siglip.py` — SigLIP 2 image/text encoders. `quality_model.py` turns each
-  crop's stored v5 score into the effective `quality` with the head/occlusion
+  crop's stored quality score into the effective `quality` with the head/occlusion
   influence settings (`quality_adjust.py`).
 - `smart_search.py` + `query_parser.py` — smart search (species chips +
   SigLIP crop/frame scoring, `match_percent` display score); `query_parser.classify_query`
   routes the single search box between the species/family filter and smart search; `upgrade.py` — fast-upgrade a folder analysed
-  by pipeline 2 or 3 to pipeline 4 from its stored crops (quality v5 on a mask made from
+  by pipeline 2 or 3 to pipeline 4 from its stored crops (the quality model on a mask made from
   the saved crop; recorded as `fast_upgrade` in the folder's metadata).
 - `ml/providers.py` — per-session provider / node-placement diagnostics and
   the BioCLIP/SigLIP tower device policy.
@@ -327,7 +327,7 @@ caller. All ML model loading is lazy and triggered by
 - `embedding_store.py` — per-folder sidecar (`.kestrel/embeddings/`): BioCLIP
   crop embeddings (primary slot) plus `siglip2-b16` (crops) and
   `siglip2-b16-frame` (whole frames) slots for smart search.
-- `ml/quality_v5.py` — the quality v5 model (RGB crop + mask, 1024 px) with
+- `ml/quality.py` — the quality model (RGB crop + mask, 1024 px) with
   percentile normalization; the only quality scorer since pipeline 4.0.
 - `ratings.py` — Quality score → 1–5 star mapping using hardcoded
   per-profile thresholds (`very_strict`, `strict`, `balanced`, `lenient`,

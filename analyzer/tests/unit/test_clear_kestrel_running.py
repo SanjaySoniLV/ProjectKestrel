@@ -177,3 +177,36 @@ class TestClearKestrelWhileRunning:
         with qm._lock:
             assert qm._items[0].status == "error"
             assert "busy" in qm._items[0].error
+
+    def test_clear_refuses_while_an_upgrade_is_running(self, tmp_path, monkeypatch, api):
+        folder, csv_path = _folder_with_csv(tmp_path)
+        original = csv_path.read_bytes()
+        monkeypatch.setattr(api_bridge, "_queue_manager", QueueManager())
+        _root, kestrel_dir, _, err = api._resolve_folder_root_and_kestrel(
+            str(folder), context="clear_kestrel_data", require_root_exists=True,
+        )
+        assert err == ""
+        _lock, jobs = api._smart_jobs()
+        jobs["upgrade-1"] = {"kestrel_dir": kestrel_dir, "progress": {"done": False}}
+
+        result = api.clear_kestrel_data(str(folder))
+
+        assert result["success"] is False
+        assert "running" in str(result.get("error", "")).lower()
+        assert csv_path.read_bytes() == original
+        assert csv_path.is_file()
+
+    def test_clear_succeeds_when_the_upgrade_job_is_finished(self, tmp_path, monkeypatch, api):
+        folder, csv_path = _folder_with_csv(tmp_path)
+        monkeypatch.setattr(api_bridge, "_queue_manager", QueueManager())
+        _root, kestrel_dir, _, err = api._resolve_folder_root_and_kestrel(
+            str(folder), context="clear_kestrel_data", require_root_exists=True,
+        )
+        assert err == ""
+        _lock, jobs = api._smart_jobs()
+        jobs["upgrade-1"] = {"kestrel_dir": kestrel_dir, "progress": {"done": True}}
+
+        result = api.clear_kestrel_data(str(folder))
+
+        assert result["success"] is True
+        assert not csv_path.exists()

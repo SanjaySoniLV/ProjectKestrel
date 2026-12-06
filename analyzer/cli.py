@@ -172,7 +172,7 @@ def parse_args(argv: Sequence[str] | None = None):
         action="store_true",
         help=(
             "Fast-upgrade a folder analysed by pipeline 2 or 3 to the current pipeline from "
-            "its stored crops and export JPEGs (no RAW decode): quality v5 from the saved "
+            "its stored crops and export JPEGs (no RAW decode): the quality model on the saved "
             "crops, plus species re-ID and the smart-search index for pipeline 2 folders. "
             "Never changes culling decisions, ratings or edited tags."
         ),

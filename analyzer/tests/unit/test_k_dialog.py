@@ -39,7 +39,7 @@ const find = (n, cls) => n.children.find(c => c.className === cls);
 (async () => {
   const out = {};
   out.filled = D.text('resetAllDecisions', { name: '<b>Marsh</b>' });
-  out.plain = D.text('upgradeFoldersSkipped', { count: 2 });
+  out.plain = D.text('cancel');
   try { D.text('nope'); } catch (e) { out.unknown = e.message; }
 
   let p = D.confirm('resetAllDecisions', { name: 'Marsh' });
@@ -70,7 +70,7 @@ def test_confirm_and_notice():
     # Values are filled as plain text; the dialog sets them with textContent.
     assert "“<b>Marsh</b>”" in out["filled"]["body"]
     assert out["filled"]["danger"] is True
-    assert out["plain"].strip().startswith("2 other folder")
+    assert out["plain"] == "Cancel"
     assert "unknown message" in out["unknown"]
 
     assert out["labels"] == [["Cancel", "k-btn--quiet"], ["Reset all", "k-btn--danger-solid"]]

@@ -1,7 +1,7 @@
 // Head visibility and occlusion influence on the quality score
 // (kestrel_analyzer/quality_adjust.py does the scoring; this file is the UI):
 //   * two Settings rows under "Quality scorer" (settings.js reads and saves them)
-//   * the scene viewer's (+)/(−)/(~) rows beside the quality score
+//   * the scene viewer's (+)/(−)/(~) chips in one slot beside the decision toggle
 //   * the scoring helpers Cull mode's influence sliders use.
 // Each crop carries `quality_base` (the sharpness score before the influence),
 // `head_visible` and `occluded` (0-1 probabilities) once its folder has been
@@ -127,10 +127,18 @@
     hint: T('Click to change how much this counts'),
     noEffect: T('No change to the score'),
   };
+  // Short chip labels, keyed by the same variant as the sentence above.
+  // Occlusion only ever lowers the score, so it has no clear-view label.
+  const FACTOR_LABEL = {
+    headShown: T('Head visible'),
+    headHidden: T('Head hidden'),
+    covered: T('Leaves in front'),
+  };
 
   /**
    * The rows to show for a breakdown: [{ key, sign: '+' | '-' | '~', text,
-   * delta }]. ``sign`` is '~' when Kestrel is unsure.
+   * label, delta }]. ``sign`` is '~' when Kestrel is unsure. ``label`` is the
+   * short chip text; ``text`` is the full sentence.
    */
   function factors(b) {
     const out = [];
@@ -138,10 +146,11 @@
     if (b.head) {
       const p = b.head.p;
       const sign = p >= HEAD_SURE ? '+' : p <= HEAD_HIDDEN ? '-' : '~';
-      out.push({ key: 'head', sign, text: p >= 0.5 ? FACTOR_TEXT.headShown : FACTOR_TEXT.headHidden, delta: b.head.delta });
+      const variant = p >= 0.5 ? 'headShown' : 'headHidden';
+      out.push({ key: 'head', sign, text: FACTOR_TEXT[variant], label: FACTOR_LABEL[variant], delta: b.head.delta });
     }
     if (b.occ && b.occ.p > OCC_SHOWN) {
-      out.push({ key: 'occ', sign: b.occ.p > OCC_SURE ? '-' : '~', text: FACTOR_TEXT.covered, delta: b.occ.delta });
+      out.push({ key: 'occ', sign: b.occ.p > OCC_SURE ? '-' : '~', text: FACTOR_TEXT.covered, label: FACTOR_LABEL.covered, delta: b.occ.delta });
     }
     return out;
   }
@@ -151,46 +160,50 @@
   const SIGN_CLASS = { '+': 'is-plus', '-': 'is-minus', '~': 'is-unsure' };
 
   /**
-   * Write "Quality 0.620" into `el` and, when the influence settings apply,
-   * one row per factor Kestrel noticed: (+) green, (−) red, (~) grey when it
-   * is unsure. Hovering a row shows the exact change to the score; clicking
-   * it opens the Settings section with the influence rows.
+   * Write "Quality 0.620" and one chip per factor into `el`. The chips stay
+   * on one line in the fixed slot beside the decision toggle, so 0–2 factors
+   * cannot change that row's height. The factor sentence, the sharpness score
+   * and each factor's exact change are in the tooltip; clicking a chip opens
+   * the Settings section with the influence rows.
    */
   function renderSceneQuality(el, crop, quality) {
-    el.textContent = T('Quality {score}', { score: fmt3(quality) });
+    const score = document.createElement('span');
+    score.className = 'qi-score';
+    score.textContent = T('Quality {score}', { score: fmt3(quality) });
     const b = breakdown(crop);
-    const rows = factors(b);
-    if (!rows.length) return;
-    // Shown on hover only, beside the score, so revealing it moves no row.
-    const base = document.createElement('span');
-    base.className = 'qf-base';
-    base.textContent = ` (${T('Sharpness {score}', { score: fmt3(b.base) })})`;
-    el.append(base);
-    const box = document.createElement('div');
-    box.className = 'qf-list';
-    for (const f of rows) {
+    if (b) score.title = T('Sharpness {score}', { score: fmt3(b.base) });
+    const box = document.createElement('span');
+    box.className = 'qi-factors';
+    for (const f of factors(b)) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `qf ${SIGN_CLASS[f.sign]}`;
+      btn.className = `qi-chip ${SIGN_CLASS[f.sign]}`;
       btn.dataset.factor = f.key;
       const sign = document.createElement('span');
-      sign.className = 'qf-sign';
+      sign.className = 'qi-sign';
+      sign.setAttribute('aria-hidden', 'true');
       sign.textContent = SIGN_GLYPH[f.sign];
-      const text = document.createElement('span');
-      text.className = 'qf-text';
-      text.textContent = f.text;
-      const delta = document.createElement('span');
-      delta.className = 'qf-delta';
-      delta.textContent = Math.abs(f.delta) < 5e-4 ? FACTOR_TEXT.noEffect : _signed(f.delta);
-      btn.append(sign, text, delta);
-      btn.title = FACTOR_TEXT.hint;
+      const label = document.createElement('span');
+      label.className = 'qi-label';
+      label.textContent = f.label;
+      const change = Math.abs(f.delta) < 5e-4 ? FACTOR_TEXT.noEffect : _signed(f.delta);
+      const tip = T('{factor}: {change}. {sharpness}. {hint}', {
+        factor: f.text,
+        change,
+        sharpness: T('Sharpness {score}', { score: fmt3(b.base) }),
+        hint: FACTOR_TEXT.hint,
+      });
+      btn.title = tip;
+      btn.setAttribute('aria-label', tip);
+      btn.append(sign, label);
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         if (typeof showSettings === 'function') showSettings('ratings');
       });
       box.append(btn);
     }
-    el.append(box);
+    // Always the same two children, so a photo with no factors still occupies the slot.
+    el.replaceChildren(score, box);
   }
 
   addSettingsRows();

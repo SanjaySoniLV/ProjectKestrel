@@ -1,7 +1,7 @@
-"""The effective ``quality`` of a folder's crops: the v5 score plus the influence settings.
+"""The effective ``quality`` of a folder's crops: the stored score plus the influence settings.
 
-Every crop analysed by pipeline 4 stores its raw quality v5 score (``quality_v5``, 0-1, see
-``ml/quality_v5.py``). ``quality`` (in the CSV and in each ``crops_json`` entry) is that score
+Every crop analysed by pipeline 4 stores its raw quality score (``quality_v5``, 0-1, see
+``ml/quality.py``). ``quality`` (in the CSV and in each ``crops_json`` entry) is that score
 after the head-visibility and occlusion influence (``quality_adjust.py``), so every existing
 reader -- ratings, Cull mode, the scene grid, XMP export, the Perch uploader -- works unchanged.
 
@@ -20,7 +20,7 @@ import os
 from typing import Optional, Tuple
 
 from . import quality_adjust
-from .ml.quality_v5 import COLUMN
+from .ml.quality import COLUMN
 
 
 def _num(v) -> Optional[float]:

@@ -152,6 +152,20 @@ def test_use_gpu_change_between_runs_reaches_cached_pipeline(tmp_path):
     assert stub.use_gpu is False, "use_gpu toggle was not propagated to the cached pipeline"
 
 
+def test_shared_pipeline_applies_use_gpu_when_pipeline_exists():
+    mgr = queue_manager.QueueManager()
+
+    class _Stub:
+        use_gpu = True
+
+    stub = _Stub()
+    mgr._pipeline = stub
+    assert mgr.shared_pipeline(False) is stub
+    assert stub.use_gpu is False
+    assert mgr.shared_pipeline(True) is stub
+    assert stub.use_gpu is True
+
+
 def test_analysis_run_waits_while_another_job_holds_the_pipeline(tmp_path):
     # A folder upgrade borrows the queue's pipeline. An analysis run must not
     # start (and reload models under it) until the upgrade is done with it.
@@ -198,3 +212,36 @@ def test_pipeline_turn_gives_up_when_cancelled_while_waiting():
     assert result == {"ours": False} and waited == [1]
     with mgr.pipeline_turn() as ours:  # the turn was not left held
         assert ours
+
+
+def test_pipeline_turn_refuses_when_cancel_is_already_set():
+    mgr = queue_manager.QueueManager()
+    cancel = threading.Event()
+    cancel.set()
+    with mgr.pipeline_turn(cancel) as ours:
+        assert ours is False
+    assert mgr._pipeline_use.acquire(blocking=False)
+    mgr._pipeline_use.release()
+
+
+def test_pipeline_turn_refuses_when_cancelled_as_the_turn_frees(monkeypatch):
+    # The waiter is inside acquire() when the cancel lands and the lock frees.
+    monkeypatch.setattr(queue_manager, "_PIPELINE_WAIT_POLL_S", 5.0)
+    mgr = queue_manager.QueueManager()
+    cancel = threading.Event()
+    result = {}
+
+    def other():
+        with mgr.pipeline_turn(cancel) as ours:
+            result["ours"] = ours
+
+    mgr._pipeline_use.acquire()
+    t = threading.Thread(target=other)
+    t.start()
+    time.sleep(0.3)
+    cancel.set()
+    mgr._pipeline_use.release()
+    t.join(5)
+    assert result == {"ours": False}
+    assert mgr._pipeline_use.acquire(blocking=False)
+    mgr._pipeline_use.release()

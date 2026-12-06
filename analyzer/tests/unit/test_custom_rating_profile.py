@@ -13,7 +13,10 @@ import os
 import re
 import sys
 import unittest
+from html.parser import HTMLParser
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
@@ -31,9 +34,34 @@ _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 _ANALYZER_DIR = os.path.dirname(os.path.dirname(_THIS_DIR))
 
 
+pytestmark = pytest.mark.unit
+
+
 def _read(*parts: str) -> str:
     with open(os.path.join(_ANALYZER_DIR, *parts), "r", encoding="utf-8") as f:
         return f.read()
+
+
+def _options_by_select(html: str) -> dict:
+    """Option attributes keyed by select id. Attribute order is not significant."""
+    found: dict = {}
+    open_id = {"id": None}
+
+    class _Parser(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            parsed = dict(attrs)
+            if tag == "select":
+                open_id["id"] = parsed.get("id")
+                found.setdefault(open_id["id"], [])
+            elif tag == "option" and open_id["id"] is not None:
+                found[open_id["id"]].append(parsed)
+
+        def handle_endtag(self, tag):
+            if tag == "select":
+                open_id["id"] = None
+
+    _Parser().feed(html)
+    return found
 
 
 def _descending(t: dict) -> bool:
@@ -190,7 +218,8 @@ class TestCustomEditorMarkup(unittest.TestCase):
         self.css = _read("css", "dialogs", "settings.css")
 
     def test_custom_option_is_offered(self):
-        self.assertRegex(self.html, r'<option value="custom">')
+        opts = _options_by_select(self.html).get("ratingProfile", [])
+        self.assertTrue(any(o.get("value") == "custom" for o in opts))
 
     def test_editor_elements_exist(self):
         for eid in (

@@ -144,7 +144,7 @@ Kestrel runs a four-stage pipeline that builds objective data about every frame.
 
 ### 3. Quality Assessment
 - Quality is an **objective focus/sharpness score** of the bird crop — not a judgement of whether the photo is "good".
-- The scorer (analysis pipeline 4.0) is Kestrel's own quality v5 model. It looks at the bird crop together with the bird's outline, and was trained on hand-ranked bird photos, including birds partly hidden behind leaves and branches.
+- The scorer (analysis pipeline 4.0) is Kestrel's own quality model. It looks at the bird crop together with the bird's outline, and was trained on hand-ranked bird photos, including birds partly hidden behind leaves and branches.
 - Whether the head is visible and whether something covers the bird can nudge the score up or down. How much is up to you in *Settings → Ratings*.
 - Only evaluates image regions corresponding to the bird, NOT any branches, backgrounds, or other regions.
 - Quality scores are used to rank images within a scene by sharpness.

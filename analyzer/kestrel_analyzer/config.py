@@ -14,7 +14,7 @@ VERSION = PIPELINE_VERSION
 
 # Analysis pipeline generation. 4 = MegaDetector + SAM-HQ + BioCLIP 2 (species,
 # false-positive gate, bird/wildlife routing) + SigLIP 2 (search embeddings and
-# head/occlusion probes) + quality v5 (``quality_v5``, the only quality score). Recorded in
+# head/occlusion probes) + the quality model (``quality_v5``, the only quality score). Recorded in
 # kestrel_metadata.json as ``pipeline_major`` once every row of a folder was
 # produced (or upgraded) by this generation; absent = older rows present.
 PIPELINE_MAJOR = int(PIPELINE_VERSION.split(".")[0])

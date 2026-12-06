@@ -41,6 +41,7 @@
     if ((row[COL] || '') === next) return false;
     row[COL] = next;
     if (typeof markDirty === 'function') markDirty(row.__rootPath || null);
+    _scheduleStripRefresh();
     return true;
   }
 
@@ -213,18 +214,52 @@
     return card;
   }
 
+  let _stripTimer = 0;
+
+  // The strip is already in the page (hidden while empty). A heart from the
+  // scene viewer or a card updates that node in place. Debounced so a burst
+  // of hearts rebuilds it once, after the column has changed.
+  function _scheduleStripRefresh() {
+    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+    clearTimeout(_stripTimer);
+    _stripTimer = setTimeout(_refreshStrips, 50);
+  }
+
+  function _scenesForStrip(folderKey) {
+    if (typeof scenes === 'undefined' || !Array.isArray(scenes)) return [];
+    if (!folderKey) return scenes;
+    return scenes.filter(s => ((s.representative && s.representative.__rootPath) || '') === folderKey);
+  }
+
+  function _refreshStrips() {
+    document.querySelectorAll('.fav-strip').forEach((old) => {
+      const folderKey = old.dataset.folderPath || '';
+      const list = _scenesForStrip(folderKey);
+      const videos = (typeof KestrelVideos !== 'undefined' && KestrelVideos.favoritesFor)
+        ? KestrelVideos.favoritesFor({ folderPath: folderKey, scenes: list })
+        : [];
+      old.replaceWith(buildStrip(list, folderKey, videos));
+    });
+  }
+
   /**
-   * The Favorites strip for one folder group, or null when it has none.
-   * ``sceneList`` is every scene of the folder, not just the filtered ones,
-   * so the strip still shows picks while "To review" hides their scenes.
+   * The Favorites strip for one folder group. Always a section: with no
+   * favorites it stays in the page with .hidden, so the first one can show
+   * it without rebuilding the grid. ``sceneList`` is every scene of the
+   * folder, not just the filtered ones, so the strip still shows picks
+   * while "To review" hides their scenes.
    */
   function buildStrip(sceneList, folderKey = '', videoFavs = []) {
     const favs = collectFavorites(sceneList);
-    if (!favs.length && !videoFavs.length) return null;
+    const videos = videoFavs || [];
+    const el = document.createElement('section');
+    el.dataset.folderPath = folderKey;
+    if (!favs.length && !videos.length) {
+      el.className = 'fav-strip hidden';
+      return el;
+    }
     const collapsed = !!getSetting(STRIP_COLLAPSED_KEY, false);
     const editorName = _editorDisplayName(getSetting('editor', 'system'));
-
-    const el = document.createElement('section');
     el.className = 'fav-strip' + (collapsed ? ' collapsed' : '');
 
     const head = document.createElement('div');
@@ -241,7 +276,7 @@
     label.textContent = TEXT.strip;
     const n = document.createElement('span');
     n.className = 'fav-strip-count';
-    n.textContent = String(favs.length + videoFavs.length);
+    n.textContent = String(favs.length + videos.length);
     toggle.append(caret, KestrelIcon.el('heart-fill'), label, n);
     toggle.addEventListener('click', () => {
       const now = !el.classList.contains('collapsed');
@@ -267,7 +302,7 @@
     // Favorite videos (js/videos.js) sit among the photos by capture time;
     // they open in the video viewer, and Open all leaves them out.
     const cards = favs.map((f, i) => ({ t: _timeOf(f.row), build: () => buildStripCard(favs, i, `favorites:${folderKey}`) }));
-    for (const v of videoFavs) {
+    for (const v of videos) {
       cards.push({ t: Number.isFinite(v.captureTimeMs) ? v.captureTimeMs : Number.POSITIVE_INFINITY, build: () => KestrelVideos.buildStripCard(v) });
     }
     cards.sort((a, b) => a.t - b.t);

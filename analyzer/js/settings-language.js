@@ -20,7 +20,7 @@
     if (!ui || !birds) return;
     ui.replaceChildren(_option('auto', T('Same as my computer')));
     for (const l of T.languages()) {
-      ui.appendChild(_option(l.code, l.reviewed ? l.name : T('{name} (not yet reviewed)', { name: l.name })));
+      ui.appendChild(_option(l.code, l.name));
     }
     ui.value = getSetting('language', 'auto');
     if (!ui.value) ui.value = 'auto';

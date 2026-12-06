@@ -7,8 +7,8 @@
     // dismissed per-version via the `last_seen_whats_new_version` setting. It
     // is never fetched from the network.
     const WHATS_NEW = {
-      version: 'arctic-tern-fp-3',
-      eyebrow: T('v(Arctic Tern (FP 3))'),
+      version: 'arctic-tern-fp-4',
+      eyebrow: T('v(Arctic Tern (FP 4))'),
       // The release's namesake bird. `whatsnew-bird.jpg` is a STABLE filename
       // whose contents are replaced each release, so the three PyInstaller
       // specs list it once and never need touching again. Update `heroAlt`
@@ -22,13 +22,14 @@
           // Desktop app logo — bundled at the static-server root (see .spec datas).
           iconImg: 'logo.png',
           name: T('Project Kestrel'),
-          tag: T('New in v(Arctic Tern (FP 3))'),
+          tag: T('New in v(Arctic Tern (FP 4))'),
           bullets: [
-            T('<b>Cull mode</b> takes you through every scene full screen. Kestrel’s starting picks show dotted until you confirm them: press Enter to confirm and move on, or Tab to skip.'),
-            T('Cull a folder as many times as you like. <b>Finish</b> moves the rejects aside and offers a stricter next pass, and <b>Culling history</b> can undo a move or revert to any earlier pass.'),
-            T('Press <b>F</b> to favorite a photo. When a photo has several birds, click one to see its close-up, and press <b>S</b> to focus the whole scene on it.'),
-            T('<b>Custom keyboard shortcuts</b>: change your keys in Settings, or pick a right-hand or left-hand layout so you can cull with one hand on the keyboard.'),
-            T('A <b>fresh new look</b>: a cleaner main window and new icons, plus simpler Settings, a three-step Analyze dialog and clearer Folder settings and Feedback dialogs.'),
+            T('<b>Analysis version 4.0</b> brings a new sharpness model trained for Kestrel, optional head-visibility and foliage-cover influence in Settings and Cull mode, and fast folder upgrades from saved crops.'),
+            T('<b>15 interface languages and translated bird names</b>: switch the interface language and bird names in <b>Settings → General</b>.'),
+            T('<b>More ways to use Favorites</b>: browse favorites in the new <b>Favorites</b> strip above each folder, copy or move them (with RAWs and sidecars) to another folder, and export favorites into photo metadata.'),
+            T('<b>Video scenes on the timeline</b>: camera videos appear beside your photos at their capture time and play in a built-in full-screen viewer.'),
+            T('<b>Your stats and Kestrel Rewind</b>: see your lifetime photography stats in <b>Settings → Stats</b>, and turn your year in birds into shareable <b>Kestrel Rewind</b> cards.'),
+            T('<b>And more</b>: export family-grouped species keywords for Lightroom, add folder descriptions and tags, and try the new <b>Compact</b> layout.'),
           ],
         },
         {
@@ -48,7 +49,7 @@
           name: T('Cloud Compute'),
           tag: T('What’s new'),
           bullets: [
-            T('Cloud Compute has been updated to <b>analysis version 3.0</b>.'),
+            T('Cloud Compute has been updated to <b>analysis version 4.0</b>, with the new quality model.'),
             // The Mac App Store build hides in-app prices, so it doesn't get this bullet.
             { html: T('Cloud Compute <b>timing and pricing</b> options are now available in the app.'), hideOnChannel: 'appstore' },
           ],
@@ -57,7 +58,7 @@
       ],
       note: T('Thank you for supporting the solo dev of Project Kestrel.'),
       sign: T('— Sanjay'),
-      blogLink: { label: T('Read the full v(Arctic Tern (FP 3)) release notes →'), href: 'https://projectkestrel.org/notes/arctic-tern-fp-3/' },
+      blogLink: { label: T('Read the full v(Arctic Tern (FP 4)) release notes →'), href: 'https://projectkestrel.org/notes/arctic-tern-fp-4/' },
     };
 
     const WELCOME_TIPS = [

@@ -37,6 +37,9 @@ analyzer/models/quality_set6_ep1.keras
 analyzer/models/current.md
 analyzer/models/sam_hq_vit_b.pth
 analyzer/models/sam_hq_vit_tiny.pth
+# Experiment checkpoints. The PyInstaller specs bundle models/ wholesale, so an
+# un-ignored folder here would ship to every user.
+analyzer/models/quality_candidates/
 tmp_onefile_probe.py
 tmp_compare_legacy_vs_proposed_demosets_detailed_summary.json
 tmp_compare_legacy_vs_proposed_demosets_detailed.py
