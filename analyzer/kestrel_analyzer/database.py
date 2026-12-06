@@ -1,12 +1,23 @@
 import json
 import os
-import shutil
-import tempfile
-import time
 
 import pandas as pd
 
-from .config import DATABASE_NAME, METADATA_FILENAME, SCENEDATA_FILENAME, VERSION
+from .config import (
+    DATABASE_NAME,
+    METADATA_FILENAME,
+    PIPELINE_MAJOR,
+    PIPELINE_VERSION,
+    SCENEDATA_FILENAME,
+)
+from .atomic_io import (  # noqa: F401  (re-exported: the shared atomic-write helpers)
+    copy_file_atomic,
+    retry_on_file_lock,
+    write_atomic,
+    write_bytes_atomic,
+    write_json_atomic,
+    write_text_atomic,
+)
 from .logging_utils import log_warning, utc_now_naive
 
 # Leveled console logging — kestrel_analyzer is sometimes imported standalone
@@ -30,9 +41,9 @@ BASE_COLUMNS = [
     "species_confidence",
     "family",
     "family_confidence",
-    # The EFFECTIVE quality (0-1, -1 = unrated): whichever of the two stored
-    # scorer outputs below the ``quality_model`` setting selects (see
-    # quality_model.py). Every existing reader keeps using this column.
+    # The EFFECTIVE quality (0-1, -1 = unrated): ``quality_v5`` below after the
+    # head/occlusion influence settings (see quality_model.py). Every reader uses
+    # this column.
     "quality",
     "export_path",
     "crop_path",
@@ -63,12 +74,10 @@ BASE_COLUMNS = [
     # ``ensure_columns`` — and every consumer must fall back to filename-only
     # matching when it is blank rather than treating blank as a mismatch.
     "file_size",
-    # Schema 3 (pipeline 3.0.0): the raw 0-1 output of each quality scorer for
-    # the primary crop (per-crop copies live in ``crops_json``). -1 = not
-    # scored. ``quality_siglip`` is the SigLIP 2 zero-shot sharpness score
-    # (default), ``quality_legacy`` the pre-3.0 quality CNN.
-    "quality_siglip",
-    "quality_legacy",
+    # Schema 4 (pipeline 4.0.0): the raw 0-1 quality score of the primary
+    # crop (per-crop copies live in ``crops_json``). -1 = not scored (a folder
+    # analysed before pipeline 4 and not upgraded yet).
+    "quality_v5",
 ]
 
 # Legacy user-editable columns previously stored in kestrel_database.csv.
@@ -91,12 +100,14 @@ SCENEDATA_VERSION = "2.0"
 #   2  adds ``file_size`` (see BASE_COLUMNS)
 #   3  pipeline 3.0.0: adds ``quality_siglip`` + ``quality_legacy``; ``quality``
 #      becomes the effective score selected by the ``quality_model`` setting
+#   4  pipeline 4.0.0: adds ``quality_v5``, the only scorer; ``quality`` is it
+#      after the influence settings. Schema-3 scorer columns are left as they are
 #
 # Bump this when BASE_COLUMNS changes meaning or shape, and add a fixture under
 # tests/fixtures/legacy_databases/ (see that directory's SCHEMA_NOTES.md).
 # Absent from a folder's metadata means "1 or older" — it is not an error, and
 # most folders in the wild will never carry it.
-DATABASE_SCHEMA_VERSION = 3
+DATABASE_SCHEMA_VERSION = 4
 
 REQUIRED_COLUMNS = [
     "family",
@@ -120,7 +131,8 @@ def load_database(kestrel_dir: str, analyzer_name: str, log_path: str = None):
         try:
             if not os.path.exists(metadata_path):
                 metadata = {
-                    "version": VERSION,
+                    "pipeline_version": PIPELINE_VERSION,
+                    "pipeline_major": PIPELINE_MAJOR,
                     "schema_version": DATABASE_SCHEMA_VERSION,
                     "analyzer": analyzer_name,
                     "created_utc": utc_now_naive().isoformat() + "Z",
@@ -525,21 +537,14 @@ def ensure_columns(database: pd.DataFrame) -> pd.DataFrame:
         # (if degenerate) size that would make every legacy row look like a
         # mismatch against the file on disk.
         database["file_size"] = ""
-    if "quality_legacy" not in database.columns:
-        # Before schema 3 the only quality scorer WAS the legacy CNN, so a
-        # pre-3.0 row's ``quality`` is its legacy score.
-        if "quality" in database.columns:
-            database["quality_legacy"] = database["quality"]
-        else:
-            database["quality_legacy"] = -1.0
-    if "quality_siglip" not in database.columns:
-        database["quality_siglip"] = -1.0
+    if "quality_v5" not in database.columns:
+        database["quality_v5"] = -1.0
     return database
 
 
 # Columns the UI writes to the CSV that the pipeline should preserve.
 # These are NOT in BASE_COLUMNS but may be added by the UI's saveCsv().
-_UI_PRESERVE_COLUMNS = ["culled", "culled_origin"]
+_UI_PRESERVE_COLUMNS = ["culled", "culled_origin", "favorite"]
 
 # Retry ceiling for the preserve-read inside ``save_database``.
 #
@@ -548,7 +553,7 @@ _UI_PRESERVE_COLUMNS = ["culled", "culled_origin"]
 # 3.8s. The pipeline saves after every image while the UI's auto-refresh timer
 # reads the same file, and on Windows those collide by design -- see
 # ``retry_on_file_lock``, which describes the window as "wide open in practice".
-# Losing that race used to abort the run, so the writer is given a longer ceiling
+# Losing that race would abort the run, so the writer is given a longer ceiling
 # than the shared default. It stays local to the writer: the UI's readers must
 # stay responsive and are better off failing fast and retrying on the next tick.
 _SAVE_PRESERVE_READ_ATTEMPTS = 20
@@ -558,42 +563,6 @@ _SAVE_PRESERVE_READ_ATTEMPTS = 20
 # collides with the ``OLD_kestrel_database_*.csv`` upgrade backups.
 _TMP_FILE_PREFIX = ".kestrel_database_"
 _TMP_FILE_SUFFIX = ".csv.tmp"
-
-
-def retry_on_file_lock(op, attempts: int = 12, delay: float = 0.02):
-    """Run ``op()``, retrying briefly on Windows' transient file-sharing errors.
-
-    ``os.replace`` is atomic on both POSIX and Windows, but Windows adds a
-    constraint POSIX does not have: CPython opens files without
-    ``FILE_SHARE_DELETE``, so while *any* handle is open on the destination the
-    underlying ``MoveFileEx`` fails with ``ERROR_ACCESS_DENIED`` (5) or
-    ``ERROR_SHARING_VIOLATION`` (32). Symmetrically, a reader that calls
-    ``open()`` during the rename can catch the destination in a delete-pending
-    state and get ``ERROR_ACCESS_DENIED``. Both surface as ``PermissionError``.
-
-    So on Windows the atomic write guarantees all-or-nothing *content* but not a
-    collision-free ``open()``: the pipeline saving after every image and the UI's
-    auto-refresh reader will occasionally step on each other in both directions.
-    Both sides retry through here rather than failing — the writer to avoid
-    silently dropping a save, the reader to avoid a spurious load error.
-
-    Escalating backoff caps the total wait at roughly 1.3s; if the file is still
-    locked after that the error propagates to the caller. POSIX never raises
-    here and always succeeds on the first attempt.
-
-    This is a mitigation, not a guarantee. A reader that reopens the file in a
-    zero-gap loop can starve the writer past the retry window — genuinely fixing
-    that would mean opening the destination with ``FILE_SHARE_DELETE``, which
-    CPython's ``open()`` cannot do. The app's readers poll on a UI timer, so the
-    window is wide open in practice.
-    """
-    for attempt in range(attempts):
-        try:
-            return op()
-        except PermissionError:
-            if attempt == attempts - 1:
-                raise
-            time.sleep(delay * (attempt + 1))
 
 
 def read_database_csv(
@@ -647,168 +616,15 @@ def _to_csv_atomic(database: pd.DataFrame, db_path: str) -> None:
     concurrent reader observes either the complete previous file or the complete
     new one. This mirrors the atomic-save pattern in ``settings_utils.save_settings``.
     """
-    directory = os.path.dirname(db_path) or "."
-    os.makedirs(directory, exist_ok=True)
-
-    # mkstemp creates with O_EXCL, so concurrent saves can never share a path.
-    tmp_fd, tmp = tempfile.mkstemp(
-        prefix=_TMP_FILE_PREFIX,
-        suffix=_TMP_FILE_SUFFIX,
-        dir=directory,
-    )
-    try:
-        with os.fdopen(tmp_fd, "w", encoding="utf-8", newline="") as f:
-            database.to_csv(f, index=False)
-            # flush() errors (ENOSPC, EIO) must propagate: a partial temp
-            # file must not be os.replace'd over a good destination.
-            f.flush()
-            try:
-                os.fsync(f.fileno())
-            except OSError:
-                # fsync can legitimately fail on some network filesystems
-                # (SMB/NFS shares are a common target); the replace below
-                # still gives readers an all-or-nothing view.
-                pass
-        retry_on_file_lock(lambda: os.replace(tmp, db_path))
-    except BaseException:
-        # Do NOT fall back to a direct write — that is the partial-read path
-        # this function exists to close. Leave the previous file intact.
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
-        raise
-
-
-def copy_file_atomic(src_path: str, dst_path: str) -> None:
-    """Copy ``src_path`` onto ``dst_path`` atomically (temp file + os.replace).
-
-    Used by the backup-restore path: ``shutil.copy2`` writes the destination in
-    place, so an interrupted restore (this runs right after a risky operation
-    like reject-and-move, exactly when a crash is plausible) could leave the
-    live database/scenedata half-overwritten and corrupt. Copying raw bytes to a
-    temp file in the same directory and ``os.replace``-ing it in gives readers /
-    a crash an all-or-nothing view, and preserves the file's exact encoding/BOM.
-    Content is flushed+fsync'd before the replace (matching ``_to_csv_atomic``'s
-    durability), and file metadata (mode/mtime) is preserved like the previous
-    ``shutil.copy2``.
-    """
-    directory = os.path.dirname(dst_path) or "."
-    os.makedirs(directory, exist_ok=True)
-
-    tmp_fd, tmp = tempfile.mkstemp(prefix=".kestrel_atomic_", suffix=".tmp", dir=directory)
-    try:
-        # If fdopen raises it hasn't taken ownership of the descriptor; close it
-        # explicitly so it can't leak.
-        try:
-            dst_f = os.fdopen(tmp_fd, "wb")
-        except BaseException:
-            os.close(tmp_fd)
-            raise
-        # Close dst_f in a finally rather than relying on the with-statement's
-        # ordering: if opening the source (or the copy) raises, the destination
-        # handle must still be released. A leaked handle on Windows can block
-        # the os.replace below and strand the .tmp file. close() on an
-        # already-closed handle is a harmless no-op.
-        try:
-            with open(src_path, "rb") as src_f:
-                shutil.copyfileobj(src_f, dst_f)
-                dst_f.flush()
-                try:
-                    os.fsync(dst_f.fileno())
-                except OSError:
-                    # fsync can legitimately fail on some network filesystems;
-                    # the replace below still gives readers an all-or-nothing
-                    # view.
-                    pass
-        finally:
-            dst_f.close()
-        # Preserve mode/mtime as the previous shutil.copy2 did (best-effort).
-        try:
-            shutil.copystat(src_path, tmp)
-        except OSError:
-            pass
-        retry_on_file_lock(lambda: os.replace(tmp, dst_path))
-    except BaseException:
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
-        raise
-
-
-def _write_file_atomic(path: str, write_fn, encoding: str = "utf-8") -> None:
-    """Atomically write by calling ``write_fn(file)`` on a temp file, then replace.
-
-    ``write_fn`` receives an open text file (encoding/newline already set) and
-    must write the full payload into it. Shared by ``write_text_atomic`` and
-    ``write_json_atomic``. Mirrors ``_to_csv_atomic`` / ``settings_utils.save_settings``.
-    """
-    directory = os.path.dirname(path) or "."
-    os.makedirs(directory, exist_ok=True)
-
-    tmp_fd, tmp = tempfile.mkstemp(prefix=".kestrel_atomic_", suffix=".tmp", dir=directory)
-    try:
-        # If os.fdopen raises, it has NOT taken ownership of tmp_fd, so the
-        # descriptor would leak (and on Windows keep the temp file locked). Close
-        # it explicitly in that case; on success the with-block owns and closes it.
-        try:
-            f = os.fdopen(tmp_fd, "w", encoding=encoding, newline="")
-        except BaseException:
-            os.close(tmp_fd)
-            raise
-        with f:
-            write_fn(f)
-            # flush() errors (ENOSPC, EIO) must propagate: a partial temp
-            # file must not be os.replace'd over a good destination.
-            f.flush()
-            try:
-                os.fsync(f.fileno())
-            except OSError:
-                # fsync can legitimately fail on some network filesystems; the
-                # replace below still gives readers an all-or-nothing view.
-                pass
-        retry_on_file_lock(lambda: os.replace(tmp, path))
-    except BaseException:
-        # Do NOT fall back to a direct write -- that is the partial-write path
-        # this helper exists to close. Leave the previous file intact.
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
-        raise
-
-
-def write_text_atomic(path: str, text: str, encoding: str = "utf-8") -> None:
-    """Write ``text`` to ``path`` atomically (temp file + ``os.replace``).
-
-    Plain ``open(path, "w")`` truncates the destination and streams into it, so
-    a crash/power loss mid-write leaves a partial file behind. For the UI's
-    raw-text CSV save that means a truncated database. Writing to a unique temp
-    file in the same directory and ``os.replace``-ing it into place gives
-    readers/crashes an all-or-nothing view.
-    """
-    _write_file_atomic(path, lambda f: f.write(text), encoding=encoding)
-
-
-def write_json_atomic(path: str, obj, indent: int = 2) -> None:
-    """Serialize ``obj`` to JSON at ``path`` atomically via streaming ``json.dump``.
-
-    Unlike ``write_text_atomic(json.dumps(obj))``, this never materializes the
-    full serialized string in memory -- important for large scenedata payloads
-    (ratings, tags, cull decisions).
-    """
-    def _dump(f):
-        json.dump(obj, f, indent=indent)
-
-    _write_file_atomic(path, _dump)
+    write_atomic(db_path, lambda f: database.to_csv(f, index=False),
+                 prefix=_TMP_FILE_PREFIX, suffix=_TMP_FILE_SUFFIX)
 
 
 def save_database(database: pd.DataFrame, db_path: str) -> None:
     """Save database to CSV, preserving UI-written columns from disk.
 
     The analysis pipeline only writes BASE_COLUMNS. The UI may have saved
-    user-editable columns (culled, culled_origin) to the same CSV between
+    user-editable columns (culled, culled_origin, favorite) to the same CSV between
     pipeline saves. This function reads those columns from the existing CSV
     and merges them back into the pipeline's DataFrame before writing, so
     user decisions made during analysis are not lost.

@@ -9,10 +9,11 @@ import os
 import re
 import shutil
 import sys
-import tempfile
 import threading
 import time
 from typing import Any
+
+from kestrel_analyzer.atomic_io import write_json_atomic
 
 # Serializes ``save_persisted_settings`` so the read-existing / monotonic-guard
 # / refresh-.bak / os.replace sequence is atomic with respect to other saves
@@ -24,24 +25,7 @@ from typing import Any
 _SAVE_LOCK = threading.RLock()
 
 
-def _retry_on_file_lock(op, attempts: int = 12, delay: float = 0.02):
-    """Run ``op()``, retrying briefly on Windows' transient file-sharing errors.
-
-    Canonical implementation: ``kestrel_analyzer.database.retry_on_file_lock``.
-    This copy exists so settings I/O does not import pandas via ``database``.
-    ``os.replace`` of ``settings.json`` fails with ``PermissionError`` while
-    Explorer, Defender, or a previous Kestrel instance holds the file.
-    """
-    for attempt in range(attempts):
-        try:
-            return op()
-        except PermissionError:
-            if attempt == attempts - 1:
-                raise
-            time.sleep(delay * (attempt + 1))
-
-
-# Prefix/suffix for ``tempfile.mkstemp`` tmp files we emit. The glob
+# Prefix/suffix for the temp files our atomic saves emit. The glob
 # ``settings.json.*.tmp`` uniquely identifies orphans left by a crashed save.
 _TMP_FILE_PREFIX = 'settings.json.'
 _TMP_FILE_SUFFIX = '.tmp'
@@ -81,15 +65,32 @@ _ALLOWED_RATING_PROFILES = {
 }
 _ALLOWED_EXPOSURE_QUALITY = {'lenient', 'balanced', 'aggressive'}
 _ALLOWED_WILDLIFE_MODEL_MODES = {'fast', 'accurate'}
-# Pipeline 3.0.0: which stored quality score is "the" quality (see
-# kestrel_analyzer/quality_model.py), and where the int8 BioCLIP / SigLIP
-# image towers run (kestrel_analyzer/ml/providers.py).
-_ALLOWED_QUALITY_MODELS = {'siglip', 'legacy'}
+# Where the int8 BioCLIP / SigLIP image towers run (kestrel_analyzer/ml/providers.py).
+# How much head visibility and occlusion move the effective quality score.
+# Keep in sync with kestrel_analyzer/quality_adjust.py (INFLUENCE_LEVELS, DEFAULT_INFLUENCE).
+_ALLOWED_QUALITY_INFLUENCE = {'none', 'slight', 'moderate', 'strong'}
+DEFAULT_QUALITY_INFLUENCE = 'slight'
 _ALLOWED_TOWER_DEVICES = {'auto', 'cpu', 'gpu'}
 # Quality feedback (scene viewer "sort these by sharpness" prompt): whether to
 # ask before sharing, always share, or never show the prompt. Default "ask";
 # nothing is ever sent without the user's say-so.
 _ALLOWED_QUALITY_FEEDBACK_MODES = {'ask', 'always', 'never'}
+_ALLOWED_SCENE_FILMSTRIP_ORDERS = {'quality', 'time'}
+# Main scene grid spacing (View menu → Layout); js/grid-density.js applies it.
+_ALLOWED_GRID_DENSITIES = {'relaxed', 'compact'}
+# Action ids the user can bind keys to; must match ACTIONS in js/keybindings.js.
+_ALLOWED_KEYBINDING_ACTIONS = {
+    'prevPhoto', 'nextPhoto', 'firstPhoto', 'lastPhoto', 'nextScene', 'prevScene', 'prevBird', 'nextBird',
+    'close', 'accept', 'reject', 'favorite', 'focusBird', 'flip', 'confirmNext', 'acceptAll', 'rejectAll',
+    'cullMainBird', 'clear', 'rate1', 'rate2', 'rate3', 'rate4', 'rate5', 'openEditor', 'mainBird',
+    'birdNumbers', 'confirmSpecies', 'speciesTag', 'familyTag', 'clearTags', 'resetTags',
+}
+_MAX_KEYS_PER_ACTION = 2
+_KEY_ID_RE = re.compile(r'^[^\x00-\x1f]{1,16}$')
+_ALLOWED_ANALYZE_SETTINGS_VIEWS = {'essentials', 'all'}
+_ALLOWED_XMP_SPECIES_HIERARCHIES = {'separate', 'family'}
+_MAX_XMP_TOP_LEVEL_CHARS = 64
+_XMP_FIELD_KEYS = ('rating', 'label', 'species', 'family', 'quality', 'favorite')
 _QUALITY_FEEDBACK_INSTALL_ID_RE = re.compile(r'^qfi_[0-9a-f]{32}$')
 _ALLOWED_QUEUE_DETECTOR_NAMES = {'mdv5a', 'mdv1000-cedar'}
 # Biogeographic region codes for the species combobox. Sourced from the
@@ -104,6 +105,12 @@ except ImportError:  # pragma: no cover - import only fails in odd test sandboxe
         _BIRD_REGION_CODES = ('NA',)
 _ALLOWED_BIRD_REGIONS = set(_BIRD_REGION_CODES)
 _DEFAULT_BIRD_REGIONS: list[str] = ['NA']
+
+# Display languages. 'auto' follows the system language; a bird-name language
+# of 'same' follows the interface language. Codes have the shape the shipped
+# files use ('de', 'pt-pt'); the UI falls back to English for any code it lacks.
+_LANGUAGE_CODE_RE = re.compile(r'[a-z]{2}(-[a-z]{2})?')
+_LANGUAGE_DEFAULTS = {'language': 'auto', 'bird_name_language': 'same'}
 # Legacy detector names → current names. Applied silently at load to migrate
 # stored settings from older builds. UI semantics ("Fast"/"Accurate") are
 # preserved, so users never see a change.
@@ -294,6 +301,22 @@ def _sanitize_perf_samples(value: Any, max_items: int = 50) -> list[dict]:
     return out[-max_items:]
 
 
+def _sanitize_keybindings(value: Any) -> dict[str, list[str]]:
+    """Keep known action ids, each with at most two short key ids."""
+    if not isinstance(value, dict):
+        return {}
+    out: dict[str, list[str]] = {}
+    for action, keys in value.items():
+        if action not in _ALLOWED_KEYBINDING_ACTIONS or not isinstance(keys, list):
+            continue
+        cleaned: list[str] = []
+        for key in keys:
+            if isinstance(key, str) and _KEY_ID_RE.match(key) and key not in cleaned:
+                cleaned.append(key)
+        out[action] = cleaned[:_MAX_KEYS_PER_ACTION]
+    return out
+
+
 def _sanitize_int_list(value: Any, max_items: int = 128, min_value: int = 0, max_value: int = 1_000_000_000) -> list[int]:
     if not isinstance(value, list):
         return []
@@ -357,13 +380,6 @@ def _sanitize_pending_analytics(value: Any) -> dict | None:
 
     return payload
 
-
-# Phase 3: _sanitize_queue_recovery_state removed — queue-restore feature
-# replaced by the analyze dialog's analyze_recents chip row. Existing user
-# settings files may still contain a 'queue_recovery_state' key; it falls
-# through to the passthrough handler at the end of _sanitize_settings_payload
-# and is silently dropped on next save since the explicit allowlist no
-# longer mentions it.
 
 
 def _passthrough_setting_value(value: Any, depth: int = 0) -> Any | None:
@@ -463,6 +479,27 @@ def _merge_forward_compatible_keys(out: dict[str, Any], data: dict, emit_log: bo
         warn(f'[settings] Could not preserve {len(skipped)} key(s) (unsupported type): {sample}{suffix}')
 
 
+def _sanitize_xmp_top_level(value: Any) -> str:
+    """Normalize an XMP hierarchy top-level prefix (empty string means none)."""
+    if value is None:
+        return ''
+    cleaned = re.sub(r'[\x00-\x1f\x7f]+', '', str(value))
+    parts = [seg.strip() for seg in cleaned.split('|') if seg.strip()]
+    joined = '|'.join(parts)
+    if len(joined) > _MAX_XMP_TOP_LEVEL_CHARS:
+        joined = joined[:_MAX_XMP_TOP_LEVEL_CHARS].rstrip('|').strip()
+    return joined
+
+
+def _sanitize_xmp_fields(value: Any) -> dict[str, bool]:
+    out = {k: True for k in _XMP_FIELD_KEYS}
+    if isinstance(value, dict):
+        for k in _XMP_FIELD_KEYS:
+            if k in value:
+                out[k] = _coerce_bool(value.get(k), default=True)
+    return out
+
+
 def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     if not isinstance(data, dict):
         return {}
@@ -519,7 +556,7 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
         out['rating_thresholds_custom'] = normalize_custom_thresholds(
             data.get('rating_thresholds_custom')
         )
-    _set_float('detection_threshold', default=0.25, min_value=0.1, max_value=0.99, digits=4)
+    _set_float('detection_threshold', default=0.15, min_value=0.1, max_value=0.99, digits=4)
     _set_float('scene_time_threshold', default=1.0, min_value=0.0, max_value=60.0, digits=4)
     # Long-gap scene break, in seconds. 0 = disabled (the historical behaviour:
     # scene boundaries come from AKAZE visual similarity alone, which chains
@@ -542,14 +579,19 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     # Analysis-mode feature toggles persisted so cloud-compute settings snapshot
     # (_cc_analysis_settings_snapshot) can read them without needing the UI to
     # pass them as runtime parameters.
-    _set_bool('wildlife_enabled', default=False)
+    _set_bool('wildlife_enabled', default=True)
     _set_bool('species_detection_enabled', default=True)
     # Smart search: also embed each image's downscaled whole frame with SigLIP
     # at analysis time (one extra tower run per photo) for context queries.
-    # The per-crop SigLIP embedding always runs (it is the default quality).
+    # The per-crop SigLIP embedding always runs (smart search and the optional siglip scorer).
     _set_bool('smart_search_enabled', default=True)
-    if 'quality_model' in data:
-        out['quality_model'] = _coerce_enum(data.get('quality_model'), _ALLOWED_QUALITY_MODELS, default='siglip')
+    # Analyse each RAW's embedded JPEG preview instead of decoding the sensor
+    # data (much cheaper; no highlight recovery). Desktop queue only: the CLI
+    # (and so Cloud Compute) stays on RAW decode unless asked explicitly.
+    _set_bool('raw_use_embedded_preview', default=False)
+    for key in ('quality_head_influence', 'quality_occlusion_influence'):
+        if key in data:
+            out[key] = _coerce_enum(data.get(key), _ALLOWED_QUALITY_INFLUENCE, default=DEFAULT_QUALITY_INFLUENCE)
     if 'tower_device' in data:
         out['tower_device'] = _coerce_enum(data.get('tower_device'), _ALLOWED_TOWER_DEVICES, default='auto')
     if 'quality_feedback_mode' in data:
@@ -568,6 +610,9 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     # pre-resilience behavior (single GPU session, no recovery).
     _set_bool('gpu_resilience_enabled', default=True)
     _set_bool('gpu_aggressive_recreate', default=False)
+    # Opt-in enhanced GPU mode (vendor execution providers via Windows ML; Windows only,
+    # ml/enhanced_gpu.py). Off until the user runs the setup action in Settings.
+    _set_bool('enhanced_gpu_enabled', default=False)
     if 'wildlife_model_mode' in data:
         out['wildlife_model_mode'] = _coerce_enum(
             data.get('wildlife_model_mode'),
@@ -619,13 +664,38 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
         else:
             out['bird_regions'] = list(_DEFAULT_BIRD_REGIONS)
     _set_bool('show_scientific_names', default=False)
+    for key, default in _LANGUAGE_DEFAULTS.items():
+        if key in data:
+            value = _coerce_string(data.get(key), default=default, max_len=16).strip().lower()
+            out[key] = value if value == default or _LANGUAGE_CODE_RE.fullmatch(value) else default
 
     _set_bool('includeSecondarySpecies', default=False)
     _set_bool('groupByFolder', default=True)
     _set_bool('groupByTime', default=True)
     _set_bool('showBirdThumbs', default=False)
+    if 'gridDensity' in data:
+        out['gridDensity'] = _coerce_enum(data.get('gridDensity'), _ALLOWED_GRID_DENSITIES, default='relaxed')
+    _set_bool('onlyFavoriteScenes', default=False)
     _set_bool('onlyManualRatedScenes', default=False)
     _set_float('scene_preview_split_ratio', default=0.68, min_value=0.25, max_value=0.85, digits=4)
+    if 'scene_filmstrip_order' in data:
+        out['scene_filmstrip_order'] = _coerce_enum(
+            data.get('scene_filmstrip_order'), _ALLOWED_SCENE_FILMSTRIP_ORDERS, default='quality',
+        )
+    if 'keybindings' in data:
+        out['keybindings'] = _sanitize_keybindings(data.get('keybindings'))
+    if 'analyze_settings_view' in data:
+        out['analyze_settings_view'] = _coerce_enum(
+            data.get('analyze_settings_view'), _ALLOWED_ANALYZE_SETTINGS_VIEWS, default='essentials',
+        )
+    if 'xmp_species_hierarchy' in data:
+        out['xmp_species_hierarchy'] = _coerce_enum(
+            data.get('xmp_species_hierarchy'), _ALLOWED_XMP_SPECIES_HIERARCHIES, default='separate',
+        )
+    if 'xmp_species_top_level' in data:
+        out['xmp_species_top_level'] = _sanitize_xmp_top_level(data.get('xmp_species_top_level'))
+    if 'xmp_fields' in data:
+        out['xmp_fields'] = _sanitize_xmp_fields(data.get('xmp_fields'))
 
     if 'sortBy' in data:
         sort_by = _coerce_string(data.get('sortBy'), default='captureTime', max_len=64)
@@ -634,16 +704,12 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
         out['sortBy'] = sort_by
 
     _set_path('rootHint')
-    # Phase 3: lastQueueState removed — was used by the dialog's "Restore Queue?"
-    # button to persist the user's most-recent selection. Replaced by the
-    # analyze_recents settings key (separate timestamp-based history per the
-    # Phase 3 dialog redesign). Existing values fall through to passthrough.
     if 'folder_recents' in data:
         # Persistent most-recently-loaded root folders. Cap matches the visible
         # chip count in the sidebar so backend and frontend stay aligned.
         out['folder_recents'] = _sanitize_path_list(data.get('folder_recents'), max_items=8)
     if 'analyze_recents' in data:
-        # Phase 3: Analyze Folders dialog's own recents (list of {path, timestamp}).
+        # Analyze Folders dialog's own recents (list of {path, timestamp}).
         # Separate from folder_recents — the dialog's mental model is "recently
         # queued but not yet fully analyzed", independent of the main tree.
         out['analyze_recents'] = _sanitize_analyze_recents(data.get('analyze_recents'), max_items=8)
@@ -658,6 +724,11 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     if 'perf_samples_cpu' in data:
         out['perf_samples_cpu'] = _sanitize_perf_samples(data.get('perf_samples_cpu'), max_items=50)
 
+    # Rewind's corner notice writes a year only when it is closed or Rewind is
+    # opened. Showing the notice does not, so it comes back on the next launch.
+    _set_str('rewind_prompt_dismissed_year', max_len=4)
+    _set_str('rewind_opened_year', max_len=4)
+
     _set_bool('main_tutorial_seen', default=False)
     if 'kestrel_donate_thresholds_shown' in data:
         out['kestrel_donate_thresholds_shown'] = _sanitize_int_list(
@@ -671,6 +742,7 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     _set_float('kestrel_impact_total_seconds', default=0.0, min_value=0.0, max_value=31_536_000_000.0, digits=1)
 
     _set_str('machine_id', max_len=128)
+    _set_str('stats_device_id', max_len=64)
     _set_str('version', max_len=64)
     _set_str('legal_agreed_version', max_len=64)
     _set_str('legal_agreed_date', max_len=32)
@@ -696,10 +768,6 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     _set_int('app_session_pid', default=0, min_value=0, max_value=2_147_483_647)
     _set_str('last_session_closed_utc', max_len=64)
     _set_str('last_unclean_shutdown_utc', max_len=64)
-
-    # Phase 3: queue_recovery_state allowlist entry removed. Any pre-existing
-    # value in user settings files falls through to passthrough and is dropped
-    # on the next save (the analyze_recents mechanism replaces this feature).
 
     if 'pending_analytics' in data:
         pending = _sanitize_pending_analytics(data.get('pending_analytics'))
@@ -855,15 +923,29 @@ def load_persisted_settings() -> dict:
     return {}
 
 
+# A temp file younger than this may belong to a save that is still in flight
+# in ANOTHER process (``_SAVE_LOCK`` only serializes saves within one
+# process). Two app instances launched together (e.g. a double-click) share
+# one settings directory; reaping every ``*.tmp`` after a successful save
+# deleted the other instance's temp file between its write and its
+# ``os.replace``, which then failed with ``WinError 2`` and dropped that save.
+_ORPHAN_TMP_MIN_AGE_SEC = 300.0
+
+
 def _reap_orphan_tmp_files(directory: str) -> None:
     """Best-effort cleanup of ``settings.json.*.tmp`` orphans from crashed
-    or racing saves. Silent on any error — these files are harmless; they
-    just waste a few bytes until next startup.
+    saves. Only files older than ``_ORPHAN_TMP_MIN_AGE_SEC`` are removed, so a
+    save still in flight in another process keeps its temp file. Silent on any
+    error — these files are harmless; they just waste a few bytes until a later
+    save reaps them.
     """
     try:
         pattern = os.path.join(directory, _TMP_FILE_PREFIX + '*' + _TMP_FILE_SUFFIX)
+        cutoff = time.time() - _ORPHAN_TMP_MIN_AGE_SEC
         for orphan in glob.glob(pattern):
             try:
+                if os.path.getmtime(orphan) > cutoff:
+                    continue
                 os.remove(orphan)
             except OSError:
                 pass
@@ -877,10 +959,9 @@ def save_persisted_settings(data: dict) -> None:
     Behaviour:
       * Serialized in-process by ``_SAVE_LOCK`` so concurrent callers (JS
         bridge, queue worker, startup) cannot race on the temp file.
-      * Each save writes to a **unique** temp file via ``tempfile.mkstemp``
-        so two racing saves never overwrite or delete each other's tmp —
-        this is the fix for the ``WinError 2`` we hit when the old code
-        hardcoded ``settings.json.tmp``.
+      * Each save writes to a **unique** temp file (``write_json_atomic``)
+        so two racing saves never overwrite each other's tmp, and the orphan
+        reaper skips recent tmp files, so another process's save keeps its own.
       * If the on-disk file is corrupt and a valid ``.bak`` exists, the corrupt
         file is quarantined to ``<path>.corrupt-<ts>`` and the save proceeds,
         using ``.bak`` for the monotonic-counter guard so impact totals etc.
@@ -890,9 +971,8 @@ def save_persisted_settings(data: dict) -> None:
         can examine or restore it manually. Running app state stays in memory.
       * On success, the previous good ``settings.json`` is promoted to
         ``settings.json.bak`` before the atomic ``os.replace`` of the new file.
-      * The previous non-atomic fallback (a direct write on ``os.replace``
-        failure) has been removed — it was the root cause of partial writes
-        that in turn caused the data-loss symptom being guarded against here.
+      * There is no non-atomic fallback on failure: a direct write is how
+        partial writes corrupt the file this guards.
     """
     if not isinstance(data, dict):
         raise ValueError('Settings payload must be an object')
@@ -940,61 +1020,29 @@ def save_persisted_settings(data: dict) -> None:
 
         os.makedirs(directory, exist_ok=True)
 
-        # Unique temp file per save. ``mkstemp`` atomically creates and opens
-        # the file with O_EXCL so no two calls can ever produce the same path.
-        try:
-            tmp_fd, tmp = tempfile.mkstemp(
-                prefix=_TMP_FILE_PREFIX,
-                suffix=_TMP_FILE_SUFFIX,
-                dir=directory,
-            )
-        except OSError as exc:
-            error(
-                f'[settings] FAILED to create temp file for atomic save ({exc}); '
-                f'existing file left unchanged. Check disk space and permissions '
-                f'on {directory}.'
-            )
-            return
-
-        try:
-            try:
-                with os.fdopen(tmp_fd, 'w', encoding='utf-8') as f:
-                    json.dump(data, f, indent=2, sort_keys=True)
-                    try:
-                        f.flush()
-                        os.fsync(f.fileno())
-                    except OSError:
-                        # fsync can legitimately fail on some network filesystems;
-                        # proceed with the atomic replace anyway.
-                        pass
-            except Exception:
-                # fdopen took ownership of the fd; if the with-block raised,
-                # the fd is already closed. Just make sure we clean up the
-                # orphan temp file in the outer except.
-                raise
-
-            # Promote the previous good file to .bak before replacement so that
-            # a future corrupt-main scenario can auto-recover.
+        def _promote_bak(_tmp):
+            # The new file is fully on disk; promote the previous good file to
+            # .bak before replacing it so a later corrupt main file can recover.
             if status == 'ok':
                 try:
                     shutil.copy2(path, path + '.bak')
                 except OSError as exc:
                     warn(f'[settings] could not refresh .bak: {exc}')
 
-            _retry_on_file_lock(lambda: os.replace(tmp, path))
+        try:
+            # A unique temp file per save (named so the orphan reaper finds it),
+            # so two racing saves never touch each other's temp file.
+            write_json_atomic(path, data, indent=2, sort_keys=True, newline=None,
+                              prefix=_TMP_FILE_PREFIX, suffix=_TMP_FILE_SUFFIX,
+                              before_replace=_promote_bak)
         except OSError as exc:
-            # Do NOT fall back to a non-atomic direct write — that path is how
-            # partial writes corrupt settings.json in the first place. Leave the
-            # existing (possibly older) file in place and log loudly.
+            # No fallback to a direct write: that is how partial writes corrupt
+            # settings.json. Leave the existing (possibly older) file in place.
             error(
                 f'[settings] FAILED to atomically save settings ({exc}); '
                 f'existing file left unchanged. Check disk space, permissions, '
                 f'and antivirus locks on {path}.'
             )
-            try:
-                os.remove(tmp)
-            except OSError:
-                pass
         else:
             # Successful save — reap any orphans left by prior crashed saves.
             _reap_orphan_tmp_files(directory)

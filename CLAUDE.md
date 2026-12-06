@@ -12,11 +12,6 @@ The project overview, repository structure, setup commands, contribution rules a
 
 The rest of this file adds detail for working on the code.
 
-> `README.md` and `DEVELOPMENT.md` still describe an older layout (a separate PyQt `analyzer/` GUI, a
-> standalone `visualizer/` web server, and a single ~10k-line `analyzer/visualizer.js`). **That is out of
-> date**: there is no PyQt GUI and no standalone server, and the frontend is ~25 modules under
-> `analyzer/js/`. Don't rely on those two files for structure questions.
-
 ## Architecture: the bridge is the trust boundary
 
 ```
@@ -24,6 +19,8 @@ The rest of this file adds detail for working on the code.
        │            local-only HTTP server (127.0.0.1) that serves ONLY static
        │            files via GET (visualizer.html, analyzer/js/*.js, assets)
        │            under a strict CSP. The handler implements do_GET only.
+       │            /media/<token> streams one timeline video read-only; the
+       │            bridge issues tokens (video_bridge.py, media_server.py).
        │            The old HTTP control API (/settings, /queue/*, /open) was
        │            removed — do not add control routes back.
        ▼
@@ -44,9 +41,9 @@ The rest of this file adds detail for working on the code.
        ▼
   kestrel_analyzer/pipeline.py (AnalysisPipeline.process_folder)
        │   decode → detect (MegaDetector) → animal gate + species ID (BioCLIP 2)
-       │   → segment (SAM-HQ) → quality score (SigLIP 2, legacy CNN fallback)
+       │   → segment (SAM-HQ) → quality score (quality model: crop + mask ConvNeXt)
        │   → exposure solve → scene-cluster → crop/export → write .kestrel/
-       │   (pipeline 3.0; `upgrade_v3.py` backfills older folders in place)
+       │   (pipeline 4.0; `upgrade.py` fast-upgrades 2.x and 3.x folders in place)
        ▼
   kestrel_analyzer/ml/   ── ONNX Runtime sessions (DirectML on Windows, CoreML on
        │                     macOS, CPU everywhere). Lazy-loaded on first analysis.
@@ -65,7 +62,7 @@ schema:
 - `cloud_compute_client.py` (+ `cloud_jobs_store.py`, `cloud_folder_state.py`) — GPU offload: create job →
   upload images directly to object storage via presigned URLs → poll → download result packs → merge into
   `.kestrel/`. Frontend: `js/cloud-compute.js`.
-- `perch_uploader.py` (+ `perch_manifest.py`) — publish an outing: build a local manifest → presign →
+- `perch_uploader.py` — publish an outing: build a local manifest → presign →
   direct upload → commit. Frontend: `js/perch.js`.
 - `oauth_client.py` (+ `auth_client.py`) — sign-in with Clerk. The resulting Clerk JWT authorizes both
   Cloud Compute and Perch calls and is stored in the OS keyring. Frontend: `js/auth.js`.
@@ -105,6 +102,11 @@ python analyzer/cli.py --validate --validate-images test_imgs --validate-output 
 
 # Build the Windows installer (PyInstaller → Inno Setup)
 packaging\build_installer_headless.bat
+
+# Lint (CI runs both on every PR; both block a merge)
+ruff check analyzer tools            # Python: pyflakes + bugbear rules, config in pyproject.toml
+npm ci && npm run lint:js            # JS: ESLint, warnings capped in package.json; lower the cap as counts drop
+python tools/quality_ratchet.py      # fails if a counted problem grew; --update locks in a drop
 ```
 
 - The full lane (`pytest analyzer/tests -m "not ui"`) needs the Git LFS model files downloaded, not LFS
@@ -131,6 +133,13 @@ packaging\build_installer_headless.bat
 - **opencv duplicate install:** if pip ends up with both `opencv-python` and `opencv-python-headless`
   (an old environment that still has `speciesnet` installed pulls in the headless one), `cv2.imwrite` rejects the JPEG-quality argument. Fix:
   `pip uninstall -y opencv-python-headless` then `pip install --force-reinstall opencv-python==4.11.0.86`.
+- **A folder records one pipeline version.** `config.PIPELINE_VERSION` (e.g. `3.0.0`) is stored per folder as
+  `pipeline_version` in `kestrel_metadata.json`; its major (`PIPELINE_MAJOR`) is the compatibility boundary
+  (upgrade path vs. re-analyze), and minor/patch never make a folder outdated. Read it only through
+  `kestrel_analyzer/pipeline_version.py`, which also falls back to the legacy `version` / `kestrel_version`
+  stamps (app-style numbers older builds wrote; never written now). The app release is separate
+  (`VERSION.txt`, `VERSION_NUMBER.txt`), logged as `app_version`, and never used to decide anything. Bump
+  `PIPELINE_VERSION` only when the data a folder holds changes. `config.VERSION` is a deprecated alias.
 - **The `.kestrel/` schema is shared** by the browse UI, the Cloud Compute result-pack merge and the Perch
   upload. Changing columns in `kestrel_analyzer/database.py` affects all three. The Cloud Compute GPU
   service runs a copy of this repo's `analyzer/`, so pipeline-output or model-loading changes also need to

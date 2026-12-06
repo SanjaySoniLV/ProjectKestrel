@@ -64,7 +64,7 @@ MODELS = {
     # kind: (relative path, int8-dynamic tower?)
     "detector_mdv5a": ("analyzer/models/speciesnet/mdv5a.onnx", False),
     "sam_encoder": ("analyzer/models/speciesnet/sam_hq_vit_tiny_encoder.onnx", False),
-    "quality_legacy": ("analyzer/models/quality.onnx", False),
+    "quality": ("analyzer/models/quality/model.onnx", False),
     "siglip_image": ("analyzer/models/siglip/siglip2_b16_image_int8.onnx", True),
     "bioclip_image": ("analyzer/models/bioclip/bioclip2_image_int8.onnx", True),
     "siglip_text": ("analyzer/models/siglip/siglip2_b16_text_fp16w.onnx", False),
@@ -251,8 +251,7 @@ def _fuse_matmul_add(m) -> int:
     ORT 1.23.2 and 1.31). Doing it here with unique names sidesteps the bug, and Gemm with a
     constant B/C is what the CoreML EP wants anyway.
     """
-    import onnx
-    from onnx import TensorProto as TP, helper, numpy_helper
+    from onnx import helper, numpy_helper
     g = m.graph
     light = _light_infer(m)
     shp = {}

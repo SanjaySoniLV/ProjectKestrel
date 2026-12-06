@@ -8,7 +8,7 @@ so the source photos are never touched and every run starts fresh. ``--repo``
 points at any ProjectKestrel checkout (default: this one), so the SAME tool
 measures an old build and pipeline 3.0 on the same photos: it times the model
 calls by wrapping whatever classes that checkout has (SpeciesNet classifier,
-legacy species CNN, BioCLIP, CLIP, SigLIP, gate/routing, quality CNN), so no
+legacy species CNN, BioCLIP, CLIP, SigLIP, gate/routing, quality model), so no
 instrumentation has to exist in the measured code.
 
 Stages (seconds per analysed image; ``model load`` reported separately):
@@ -22,7 +22,7 @@ Stages (seconds per analysed image; ``model load`` reported separately):
   siglip_crop     SigLIP 2 on subject crops (3.0)
   siglip_frame    SigLIP 2 on the downscaled whole frame (3.0)
   clip            OpenAI CLIP crop embeddings (exp/semantic-search prototype)
-  legacy_quality  quality CNN
+  quality         ConvNeXt quality model on the crop + SAM-HQ mask
   writes          export/crop JPEG writes + CSV saves
   other           everything else (similarity/AKAZE, exposure solve, crops, bookkeeping)
 Peak RSS is the process high-water mark (``ru_maxrss``), so run one build per process
@@ -48,7 +48,7 @@ import time
 from collections import defaultdict
 
 STAGE_ORDER = ["decode", "detector", "sam", "speciesnet", "bird_cnn", "bioclip", "gate_route",
-               "siglip_crop", "siglip_frame", "clip", "legacy_quality", "writes", "other"]
+               "siglip_crop", "siglip_frame", "clip", "quality", "writes", "other"]
 
 _lock = threading.Lock()
 _times = defaultdict(float)
@@ -182,8 +182,8 @@ def _instrument(analyzer_dir: str) -> list:
         hooked.append("clip")
     q = mod("kestrel_analyzer.ml.quality")
     if q is not None:
-        _wrap(q.QualityClassifier, "classify", "legacy_quality")
-        hooked.append("legacy_quality")
+        _wrap(q.QualityClassifier, "classify", "quality")
+        hooked.append("quality")
     return hooked
 
 
@@ -195,7 +195,7 @@ def run(args) -> dict:
     hooked = _instrument(analyzer_dir)
     from kestrel_analyzer import pipeline as pl
     try:
-        from kestrel_analyzer.config import VERSION
+        from kestrel_analyzer.config import PIPELINE_VERSION as VERSION
     except Exception:
         VERSION = "?"
 

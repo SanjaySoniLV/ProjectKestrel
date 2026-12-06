@@ -3,7 +3,7 @@
     // queue-manager integration in v1 (per the unified-auth refactor plan,
     // C3 of the commercialization roadmap will flesh out the UX).
     // ───────────────────────────────────────────────────────────────────
-    // Cloud Compute UX (Stage 1)
+    // Cloud Compute UX
     //
     // Design:
     //   - Entry point is the unified #analyzeQueueDlg destination toggle.
@@ -12,8 +12,8 @@
     //   - Live state lives in #cloudQueuePanel, a sibling of #queuePanel.
     //     We mirror the local queue's polling shape but at 10s cadence
     //     (Worker rate limits + packs arrive in batches of 10).
-    //   - Cancel = terminal (stops Modal, deletes staging). (Client-side pause
-    //     was removed — cancel is the only per-job control.)
+    //   - Cancel = terminal (stops the job, deletes staging). Cancel is the
+    //     only per-job control.
     //   - Pack-merged events drain into rescanFolderTree + scheduleAutoRefresh
     //     so folder gallery updates as packs arrive — mirrors local live update.
     //   - Startup: list pending jobs (read-only); surface unmerged packs via
@@ -49,7 +49,7 @@
     // is deferred) but distinct from 'failed' for the badge.
     const _CC_TERMINAL_STATUSES = new Set(['done', 'failed', 'cancelled', 'incomplete']);
     const _CC_FOLDER_UNAVAILABLE_MSG =
-      'Cloud Compute results are available for download, but Kestrel cannot locate the folder that you analyzed.';
+      T('Cloud Compute results are available for download, but Kestrel cannot locate the folder that you analyzed.');
     // Cosmetic-only: hides finished rows from the cloud pill; never touches the ledger.
     const _ccPanelHiddenJobIds = new Set();
     // Preserve <details> open state across panel/history re-renders.
@@ -60,10 +60,9 @@
     window._ccInProgressFolderPaths = new Set();
 
     function _ccPickFirstSelectedFolder() {
-      // Pull the first checked folder from the Phase 3 dialog state (the
-      // legacy _dlgSelected was renamed to analyzeDlgCheckedPaths in the
-      // dialog redesign). Returns the first selected path (alphabetical) or
-      // null when nothing is checked.
+      // Pull the first checked folder from the Analyze dialog state
+      // (analyzeDlgCheckedPaths). Returns the first selected path
+      // (alphabetical) or null when nothing is checked.
       try {
         if (typeof analyzeDlgCheckedPaths === 'object' && analyzeDlgCheckedPaths && analyzeDlgCheckedPaths.size > 0) {
           const arr = Array.from(analyzeDlgCheckedPaths).sort();
@@ -76,11 +75,12 @@
     function _ccUpdateAddButtonLabel() {
       const btn = document.getElementById('analyzeDlgAdd');
       if (!btn) return;
-      const label = _analyzeDestination === 'cloud'
-        ? '☁ Add to Cloud Analysis Queue'
-        : '➕ Add to Local Analysis Queue';
-      // Preserve disabled state; just rename.
-      btn.textContent = label;
+      // Signed-out users can pick Cloud, but Start is blocked behind sign-in.
+      btn.textContent = window.KestrelAnalyzeSteps.startLabel({
+        cloud: _analyzeDestination === 'cloud',
+        needsSignIn: _analyzeDestination === 'cloud' && _ccAuthKnown && !_ccSignedIn,
+        folders: (typeof analyzeDlgCheckedPaths === 'object' && analyzeDlgCheckedPaths) ? analyzeDlgCheckedPaths.size : 0,
+      });
     }
 
     function _ccSetDestination(dest) {
@@ -97,8 +97,9 @@
       if (_analyzeDestination === 'cloud') {
         _ccRefreshUsage();
       }
+      _ccRenderPricing();   // prices show only while Cloud is selected
       // Re-render the summary so the est. time stat + cloud panel match the
-      // new destination immediately (button label, beta notice, "?" badge).
+      // new destination immediately (button label, estimate panel, "?" badge).
       if (typeof refreshAnalyzeDlgSummary === 'function') {
         try { refreshAnalyzeDlgSummary(); } catch (e) { /* failsafe */ }
       }
@@ -115,54 +116,286 @@
       } catch { return false; }
     }
 
-    async function _ccApplySignInGate() {
-      // Show/hide the sign-in overlay based on auth state, but DO NOT mark the
-      // card as .disabled — selection should always be possible so the user
-      // sees the "?" est. time and beta affordances even before signing in.
-      // The actual sign-in requirement is enforced at speed-test + submit time.
-      const overlay = document.getElementById('cloudDestSignInOverlay');
-      if (!overlay) return;
-      try {
-        const signedIn = await _ccCheckSignedIn();
-        overlay.classList.toggle('hidden', signedIn);
-      } catch {
-        // If the bridge call hangs/fails, default to showing the overlay
-        // (safer: prompts sign-in rather than letting submit fail later).
-        overlay.classList.remove('hidden');
+    // Cloud card state used to decide what the price block shows.
+    let _ccSignedIn = false;
+    let _ccAuthKnown = false;       // false until this dialog open's sign-in check finishes
+    let _ccRemaining = null;        // effectiveRemaining from the Auth Worker, or null
+    let _ccPricing = null;          // cloud_compute_get_pricing result, or null
+    let _ccPricingLoaded = false;   // false until this dialog open's pricing call finishes
+    let _ccQueuedImages = 0;        // images in the current Analyze queue
+
+    let _ccUsageMsg = '';           // shown when the remaining count could not be read
+
+    // Fill `el` with a clickable "Sign in" followed by `tail`. The link opens the
+    // sign-in window.
+    // sentence is translated text with the link wrapped in <a></a>.
+    function _ccFillSignInPrompt(el, sentence) {
+      el.textContent = '';
+      const parts = /^(.*)<a>(.*)<\/a>(.*)$/s.exec(sentence) || ['', '', sentence, ''];
+      const a = document.createElement('a');
+      a.href = '#';
+      a.className = 'adlg-signin-link';
+      a.textContent = parts[2];
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (typeof openPerchSignInWindow === 'function') {
+          try { openPerchSignInWindow(); } catch {}
+        }
+      });
+      el.append(parts[1], a, parts[3]);
+    }
+
+    // "N images free for new accounts." comes from the service's catalog (a value
+    // the service sets), never from a number in the app. If the catalog is
+    // unavailable the offer is omitted rather than guessed. It is also absent on
+    // the Mac App Store build (the bridge returns no pricing data there).
+    function _ccFreeOfferText() {
+      const n = _ccPricing?.catalog?.signupBonusImages;
+      if (_ccPricing?.ok && typeof n === 'number' && n > 0) {
+        return T('{n} images free for new accounts.', { n: n.toLocaleString() });
+      }
+      return '';
+    }
+
+    // The Cloud card: the "as fast as" estimate and the line under it (images
+    // left when signed in, the free-image offer when signed out).
+    function _ccRenderCard() {
+      const fastEl = document.getElementById('cloudDestFast');
+      if (fastEl) {
+        fastEl.textContent = '';
+        const show = _ccQueuedImages >= window.KestrelAnalyzeEstimate.MIN_IMAGES_TO_ESTIMATE;
+        if (show) {
+          const est = _getCloudEstSeconds(_ccQueuedImages);
+          const big = document.createElement('b');
+          const time = KestrelUtil.formatDuration(est.secs ?? est.analysisSecs);
+          big.textContent = est.secs != null ? T('about {time}', { time }) : T('as fast as {time}', { time });
+          fastEl.append(big, ' ', est.secs != null ? T('at your measured upload speed') : T('depending on your upload speed'));
+        }
+        fastEl.classList.toggle('hidden', !show);
+      }
+      const usageEl = document.getElementById('cloudDestUsage');
+      if (usageEl) {
+        let text = '';
+        if (_ccAuthKnown && !_ccSignedIn) text = _ccFreeOfferText();
+        else if (_ccAuthKnown && _ccRemaining != null) text = T('Images left: {count}', { count: _ccRemaining.toLocaleString() });
+        else if (_ccAuthKnown) text = _ccUsageMsg;
+        usageEl.textContent = text;
+        usageEl.classList.toggle('hidden', !text);
       }
     }
 
-    async function _ccRefreshUsage() {
-      // Race the bridge call against a 3s timeout so the "Loading usage…"
-      // line never gets stuck when the API hangs (e.g. user not signed in,
-      // network down, or worker slow to respond).
-      const el = document.getElementById('cloudDestUsage');
-      if (!el) return;
-      if (!window.pywebview?.api?.cloud_compute_get_usage) {
-        el.textContent = 'Usage unavailable.';
-        return;
-      }
-      const timeoutPromise = new Promise((resolve) => setTimeout(() => resolve({ __timedOut: true }), 3000));
-      let r;
+    async function _ccApplySignInGate() {
+      // Records whether a usable sign-in exists. The card stays selectable when
+      // signed out; Start is what is blocked (see _ccBlockCloudStart).
       try {
-        r = await Promise.race([window.pywebview.api.cloud_compute_get_usage(), timeoutPromise]);
+        _ccSignedIn = await _ccCheckSignedIn();
       } catch {
-        r = null;
+        _ccSignedIn = false;
       }
-      if (r && r.__timedOut) {
-        el.textContent = 'Usage unavailable (timed out).';
-        return;
-      }
-      if (r && r.ok && r.usage) {
-        const u = r.usage;
-        if (u.remainingImages == null) {
-          el.textContent = 'Usage metering not configured yet.';
+      _ccAuthKnown = true;
+      _ccRenderCard();
+      _ccUpdateAddButtonLabel();
+    }
+
+    async function _ccRefreshUsage() {
+      // Remaining images = the Auth Worker's pre-computed effectiveRemaining
+      // (credits plus remaining monthly allowance), the same figure as the
+      // Account panel. The app does no cap or credit math. Raced against a 3 s
+      // timeout so the line never gets stuck when the API hangs.
+      _ccRemaining = null;
+      _ccUsageMsg = '';
+      // Re-check on every refresh: the page's idea of "signed in" must never
+      // outlive the keychain (e.g. after Sign out).
+      await _ccApplySignInGate();
+      if (_ccSignedIn) {
+        if (!window.pywebview?.api?.cloud_compute_get_entitlements) {
+          _ccUsageMsg = T('Usage unavailable.');
         } else {
-          el.textContent = `Remaining cloud images: ${u.remainingImages}`;
+          const timeoutPromise = new Promise((resolve) => setTimeout(() => resolve({ __timedOut: true }), 3000));
+          let r;
+          try {
+            r = await Promise.race([window.pywebview.api.cloud_compute_get_entitlements(), timeoutPromise]);
+          } catch {
+            r = null;
+          }
+          if (r && r.__timedOut) {
+            _ccUsageMsg = T('Usage unavailable (timed out).');
+          } else if (r && r.ok && typeof r.effectiveRemaining === 'number') {
+            _ccRemaining = r.effectiveRemaining;
+          } else {
+            _ccUsageMsg = T('Usage unavailable.');
+          }
         }
-      } else {
-        el.textContent = 'Usage unavailable.';
       }
+      _ccRenderCard();
+      _ccRenderPricing();
+    }
+
+    // Called by auth.js when the user signs out: drop everything the card knew
+    // about the account so no stale balance or price block stays on screen.
+    function _ccOnSignedOut() {
+      _ccSignedIn = false;
+      _ccAuthKnown = true;
+      _ccRemaining = null;
+      _ccUsageMsg = '';
+      _ccRenderCard();
+      _ccUpdateAddButtonLabel();
+      _ccRenderPricing();
+    }
+
+    // Start is blocked for a signed-out user with Cloud selected: open the
+    // sign-in window instead. Re-checks first so a user who just finished
+    // signing in is not blocked by stale page state. Returns true when blocked.
+    async function _ccBlockCloudStart() {
+      if (_analyzeDestination !== 'cloud') return false;
+      if (await _ccCheckSignedIn()) {
+        if (!_ccSignedIn) _ccRefreshUsage();   // just signed in: refresh the card
+        return false;
+      }
+      _ccSignedIn = false;
+      _ccAuthKnown = true;
+      _ccRenderCard();
+      _ccUpdateAddButtonLabel();
+      if (typeof openPerchSignInWindow === 'function') {
+        try { openPerchSignInWindow(); } catch {}
+      }
+      return true;
+    }
+
+    async function _ccLoadPricing() {
+      // Best effort and off the UI thread (pywebview runs bridge calls on a
+      // worker thread). Any failure leaves _ccPricing null and the card shows
+      // no price-related content. Never delays opening the dialog.
+      _ccPricing = null;
+      _ccPricingLoaded = false;
+      if (window.pywebview?.api?.cloud_compute_get_pricing) {
+        try {
+          const r = await window.pywebview.api.cloud_compute_get_pricing();
+          _ccPricing = (r && r.ok) ? r : null;
+        } catch {
+          _ccPricing = null;
+        }
+      }
+      _ccPricingLoaded = true;
+      _ccRenderCard();
+      _ccRenderLearnMore();
+      _ccRenderPricing();
+    }
+
+    function _ccOpenExternal(url) {
+      if (url && window.pywebview?.api?.open_url) {
+        try { window.pywebview.api.open_url(url); } catch {}
+      }
+    }
+
+    function _ccRenderLearnMore() {
+      // Hidden unless the bridge said links are available (not the App Store build).
+      const link = document.getElementById('analyzeDlgCloudLearnMore');
+      if (!link) return;
+      link.classList.toggle('hidden', !_ccPricing?.learnMoreUrl);
+      if (!link._ccWired) {
+        link._ccWired = true;
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          _ccOpenExternal(_ccPricing?.learnMoreUrl);
+        });
+      }
+    }
+
+    const _ccUsd = (n) => new Intl.NumberFormat('en-US', {
+      style: 'currency', currency: 'USD',
+      minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+    }).format(n);
+
+    function _ccPriceRow(name, price, detail, per1000) {
+      const row = document.createElement('div');
+      row.className = 'adlg-cloud-price-row';
+      const a = document.createElement('span');
+      a.className = 'adlg-cloud-price-name';
+      a.textContent = name;
+      const b = document.createElement('span');
+      b.textContent = `${price} · ${detail}`;
+      const c = document.createElement('span');
+      c.className = 'adlg-cloud-price-rate';
+      c.textContent = T('{price} per 1,000 images', { price: _ccUsd(per1000) });
+      row.append(a, b, c);
+      return row;
+    }
+
+    function _ccRenderPricing() {
+      // Shown while Cloud is selected, to a signed-in user whose queue is larger
+      // than the images they have left (a comparison of two numbers; remaining = 0
+      // counts). The explanation always shows then; prices and "See plans" only
+      // when the bridge supplied them (not on the Mac App Store build). Everything
+      // shown is supplied by the service; labels go in via textContent. If the
+      // catalog fetch failed, only the explanation and "See plans" show. With no
+      // "See plans" link (the Mac App Store build), "Manage my account" is the next
+      // step, matching the same button in the account panel.
+      const box = document.getElementById('analyzeDlgCloudPricing');
+      if (!box) return;
+      const short = _analyzeDestination === 'cloud' && _ccAuthKnown && _ccSignedIn
+        && _ccRemaining != null && _ccQueuedImages > _ccRemaining;
+      const panel = document.getElementById('analyzeDlgCloudEstPanel');
+      box.textContent = '';
+      box.classList.toggle('hidden', !short);
+      if (panel) panel.classList.toggle('hidden', !short);
+      if (!short) return;
+
+      const head = document.createElement('div');
+      head.className = 'adlg-cloud-pricing-head';
+      head.textContent = T('Your Cloud Compute balance does not cover this queue. Folders over your balance will be skipped.');
+      box.appendChild(head);
+
+      const cat = _ccPricing?.catalog;
+      const hasPrices = !!(cat && (cat.plans.length || cat.packs.length));
+      if (hasPrices) {
+        for (const p of cat.plans) {
+          box.appendChild(_ccPriceRow(
+            p.label, `${_ccUsd(p.priceUsd)}/month`,
+            T('{count} images per month', { count: p.imagesPerMonth.toLocaleString() }), p.per1000Usd));
+        }
+        for (const p of cat.packs) {
+          box.appendChild(_ccPriceRow(
+            p.label, _ccUsd(p.priceUsd), 'one-time pack', p.per1000Usd));
+        }
+      }
+      const foot = document.createElement('div');
+      foot.className = 'adlg-cloud-pricing-foot';
+      if (hasPrices) {
+        const tax = document.createElement('span');
+        tax.textContent = T('Prices are before sales tax; applicable sales tax is added at checkout.');
+        foot.appendChild(tax);
+      }
+      if (_ccPricing?.plansUrl) {
+        const a = document.createElement('a');
+        a.href = '#';
+        a.className = 'adlg-cloud-see-plans';
+        a.textContent = T('See plans');
+        a.addEventListener('click', (e) => {
+          e.preventDefault();
+          _ccOpenExternal(_ccPricing.plansUrl);
+        });
+        foot.appendChild(a);
+      } else if (_ccPricingLoaded) {
+        const a = document.createElement('a');
+        a.href = '#';
+        a.className = 'adlg-cloud-see-plans';
+        a.textContent = T('Manage my account');
+        a.addEventListener('click', (e) => {
+          e.preventDefault();
+          _ccOpenExternal(_CC_MYACCOUNT_URL);
+        });
+        foot.appendChild(a);
+      }
+      if (foot.childNodes.length) box.appendChild(foot);
+    }
+
+    // Called by refreshAnalyzeDlgSummary() whenever the queue's image count changes.
+    function _ccUpdateCloudPricing(totalImages) {
+      const n = Number(totalImages);
+      _ccQueuedImages = Number.isFinite(n) && n > 0 ? n : 0;
+      _ccRenderCard();
+      _ccRenderPricing();
     }
 
     async function _ccRunSpeedTest() {
@@ -176,13 +409,13 @@
       if (!folder) {
         status.classList.remove('hidden', 'success');
         status.classList.add('error');
-        status.textContent = 'Pick at least one folder before running the speed test.';
+        status.textContent = T('Check at least one folder before testing your upload speed.');
         return;
       }
       if (!window.pywebview?.api?.cloud_compute_upload_test) {
         status.classList.remove('hidden', 'success');
         status.classList.add('error');
-        status.textContent = 'Speed test unavailable in this build.';
+        status.textContent = T('Speed test unavailable in this build.');
         return;
       }
       // Sign-in gate happens here, not at card-click, so the user can browse
@@ -191,7 +424,7 @@
       if (!signedIn) {
         status.classList.remove('hidden', 'success');
         status.classList.add('error');
-        status.textContent = 'Sign in to Perch to run the upload speed test.';
+        _ccFillSignInPrompt(status, T('<a>Sign in</a> to test your upload speed.'));
         if (typeof openPerchSignInWindow === 'function') {
           try { openPerchSignInWindow(); } catch {}
         }
@@ -199,11 +432,11 @@
       }
       btn.disabled = true;
       status.classList.remove('hidden', 'success', 'error');
-      status.textContent = 'Running speed test…';
+      status.textContent = T('Uploading 10 sample photos');
       let dots = 0;
       const tick = setInterval(() => {
         dots = (dots + 1) % 4;
-        status.textContent = `Running speed test${'.'.repeat(dots).padEnd(3, ' ')}`;
+        status.textContent = T('Uploading 10 sample photos') + '.'.repeat(dots).padEnd(3, ' ');
       }, 500);
       let r;
       try {
@@ -211,7 +444,7 @@
       } catch (e) {
         clearInterval(tick);
         status.classList.add('error');
-        status.textContent = 'Speed test failed: ' + (e?.message || e);
+        status.textContent = T('Speed test failed: {error}', { error: e?.message || e });
         btn.disabled = false;
         return;
       }
@@ -220,16 +453,16 @@
       if (!r || !r.ok) {
         status.classList.add('error');
         if (r && r.error && String(r.error).indexOf('file_too_large') !== -1) {
-          status.textContent = 'Some files exceed the 200 MB cap. Try a folder with smaller files.';
+          status.textContent = T('Some files exceed the 200 MB cap. Try a folder with smaller files.');
         } else {
-          status.textContent = 'Speed test failed: ' + (r?.error || 'unknown error');
+          status.textContent = T('Speed test failed: {error}', { error: r?.error || T('unknown error') });
         }
         return;
       }
       _cloudSpeedTestResult = r;
       const mbps = Number(r.mbps || 0);
       status.classList.add('success');
-      status.textContent = `Measured upload: ${mbps.toFixed(1)} MB/s`;
+      status.textContent = T('Measured upload: {speed} MB/s', { speed: mbps.toFixed(1) });
       // Recompute est. time + per-folder estimates against the new rate.
       if (typeof refreshAnalyzeDlgSummary === 'function') {
         try { refreshAnalyzeDlgSummary(); } catch (e) { /* failsafe */ }
@@ -248,6 +481,12 @@
       cloud.addEventListener('click', pickCloud);
       local.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickLocal(); } });
       cloud.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickCloud(); } });
+      const actions = document.getElementById('cloudDestActions');
+      if (actions) {
+        // Buttons and links inside the card must not also select the card.
+        actions.addEventListener('click', (e) => e.stopPropagation());
+        actions.addEventListener('keydown', (e) => e.stopPropagation());
+      }
       if (speedBtn && !speedBtn._ccWired) {
         speedBtn._ccWired = true;
         speedBtn.addEventListener('click', _ccRunSpeedTest);
@@ -264,6 +503,12 @@
         speedStatus.classList.remove('success', 'error');
         speedStatus.textContent = '';
       }
+      _ccPricing = null;
+      _ccRemaining = null;
+      _ccQueuedImages = 0;
+      _ccAuthKnown = false;
+      _ccRenderLearnMore();
+      _ccLoadPricing();   // not awaited: never delays opening the dialog
       await _ccApplySignInGate();
       _ccRefreshUsage();
       // Repaint the summary so the cloud panel reflects the freshly-reset
@@ -284,7 +529,7 @@
       // both.
       if (!Array.isArray(folderPaths) || folderPaths.length === 0) return;
       if (!window.pywebview?.api?.cloud_compute_submit_job) {
-        showToast('Cloud Compute requires desktop mode', 4000);
+        showToast(T('Cloud Compute requires desktop mode'), 4000);
         return;
       }
       // Reset orphan-warning flag per Start-Analysis click so a session that
@@ -298,7 +543,7 @@
         // clear local .kestrel itself). Queue entries only need the path.
         _ccPendingSubmits.push({ path: fp });
       }
-      showToast(`Cloud Compute: queued ${folderPaths.length} folder(s).`, 4000);
+      showToast(T.n(folderPaths.length, 'Cloud Compute: queued {n} folder.', 'Cloud Compute: queued {n} folders.'), 4000);
       _ccStartPolling();
       maybeStartNextCloudJob();
     }
@@ -348,10 +593,7 @@
                 if (orphan) {
                   _ccOrphanWarningShown = true;
                   showToast(
-                    '⚠ You have an active Cloud Compute job running ' +
-                    '(maybe from another device or a previous session). ' +
-                    'Manage it at myaccount.projectkestrel.org/cloud-compute — ' +
-                    'your queue will start once that job completes.',
+                    T('You have an active Cloud Compute job running (maybe from another device or a previous session). Manage it at myaccount.projectkestrel.org/cloud-compute — your queue will start once that job completes.'),
                     9000,
                   );
                 }
@@ -375,7 +617,7 @@
             r = await window.pywebview.api.cloud_compute_submit_job(next.path);
           } catch (e) {
             _ccPendingSubmits.unshift(next);
-            showToast(`Cloud Compute: submit error, will retry. (${e?.message || e})`, 5000);
+            showToast(T('Cloud Compute: submit error, will retry. ({error})', { error: e?.message || e }), 5000);
             break;
           }
           if (r && r.ok) {
@@ -395,7 +637,7 @@
           }
           if (r && r.nothingToDo) {
             showToast(
-              `"${next.path.split(/[\\/]/).pop()}" already fully analyzed — skipped.`,
+              T('"{name}" already fully analyzed — skipped.', { name: next.path.split(/[\\/]/).pop() }),
               4000,
             );
             continue;
@@ -404,7 +646,7 @@
           // folder from the queue but keep draining the rest. Surface the
           // reason so the user can fix it without losing other queued work.
           const name = next.path.split(/[\\/]/).pop();
-          showToast(`Cloud Compute: skipped ${name} — ${r?.error || 'unknown error'}`, 6000);
+          showToast(T('Cloud Compute: skipped {name} — {error}', { name, error: r?.error || T('unknown error') }), 6000);
           if (r?.needSignIn && typeof openPerchSignInWindow === 'function') {
             try { openPerchSignInWindow(); } catch {}
             // If sign-in is required, no further submits will succeed —
@@ -559,22 +801,22 @@
 
     function _ccUploadPhaseLabel(phase) {
       return ({
-        uploading:     'Uploading',
-        uploaded:      'Uploaded',
-        cancelled:     'Cancelled',
-        failed:        'Failed',
-        incomplete:    'Incomplete',
+        uploading:     T('Uploading'),
+        uploaded:      T('Uploaded'),
+        cancelled:     T('Cancelled'),
+        failed:        T('Failed'),
+        incomplete:    T('Incomplete'),
       })[phase] || phase;
     }
 
     function _ccAnalysisPhaseLabel(phase) {
       return ({
-        waiting_uploads: 'Waiting for uploads',
-        analyzing:       'Analyzing',
-        done:            'Done',
-        cancelled:       'Cancelled',
-        failed:          'Failed',
-        incomplete:      'Incomplete',
+        waiting_uploads: T('Waiting for uploads'),
+        analyzing:       T('Analyzing'),
+        done:            T('Done'),
+        cancelled:       T('Cancelled'),
+        failed:          T('Failed'),
+        incomplete:      T('Incomplete'),
       })[phase] || phase;
     }
 
@@ -606,21 +848,19 @@
       const backlog = Math.max(0, uploaded - analyzed);
       if (uploadPhase !== 'uploading') {
         // Bytes are all in; from here the only thing left is compute.
-        return { key: 'compute', label: 'Compute-limited',
-                 tip: 'All images are uploaded — the remaining time is analysis.' };
+        return { key: 'compute', label: T('Compute-limited'),
+                 tip: T('All images are uploaded — the remaining time is analysis.') };
       }
       if (backlog >= _CC_SCALE_THRESHOLD) {
-        return { key: 'compute', label: 'Compute-limited',
-                 tip: `${backlog} uploaded images are waiting to be analyzed — `
-                    + 'Cloud Compute is the bottleneck.' };
+        return { key: 'compute', label: T('Compute-limited'),
+                 tip: T.n(backlog, '{n} uploaded image is waiting to be analyzed — Cloud Compute is the bottleneck.', '{n} uploaded images are waiting to be analyzed — Cloud Compute is the bottleneck.') };
       }
       if (backlog < _CC_DISPATCH_THRESHOLD) {
-        return { key: 'upload', label: 'Upload-limited',
-                 tip: 'Analysis is keeping up with your upload — the job is '
-                    + 'bounded by how fast images reach the cloud.' };
+        return { key: 'upload', label: T('Upload-limited'),
+                 tip: T('Analysis is keeping up with your upload — the job is bounded by how fast images reach the cloud.') };
       }
-      return { key: 'balanced', label: 'Balanced',
-               tip: 'Upload and analysis are advancing at roughly the same rate.' };
+      return { key: 'balanced', label: T('Balanced'),
+               tip: T('Upload and analysis are advancing at roughly the same rate.') };
     }
 
     // ── §3: terminal-reason → friendly explanation ───────────────────────
@@ -639,53 +879,44 @@
       // Local failureReason (pre-dates the worker terminal_reason arriving).
       upload_interrupted: {
         severity: 'error',
-        title: 'Upload interrupted',
-        body: 'The desktop app closed mid-upload, so this job could not finish. '
-            + 'Server-side files have been cleaned up — re-submit the folder to start a new analysis.',
+        title: T('Upload interrupted'),
+        body: T('The desktop app closed mid-upload, so this job could not finish. Server-side files have been cleaned up — re-submit the folder to start a new analysis.'),
       },
       // Worker terminal_reason values.
       user_cancel: {
         severity: 'info',
-        title: 'Cancelled',
-        body: 'You cancelled this job. Uploaded images were removed from the server; '
-            + 'any results already downloaded stay on disk.',
+        title: T('Cancelled'),
+        body: T('You cancelled this job. Uploaded images were removed from the server; any results already downloaded stay on disk.'),
       },
       orphan_reaped: {
         severity: 'info',
-        title: 'Cancelled — app closed mid-upload',
-        body: 'This job was cancelled because the app closed while it was still uploading. '
-            + 'Re-submit the folder to analyze it.',
+        title: T('Cancelled — app closed mid-upload'),
+        body: T('This job was cancelled because the app closed while it was still uploading. Re-submit the folder to analyze it.'),
       },
       modal_retries_exhausted: {
         severity: 'error',
-        title: 'Analysis failed on the server',
-        body: 'Analysis kept failing on the server (the compute containers exhausted their retries). '
-            + 'Any results that completed before the failure are still available to download.',
+        title: T('Analysis failed on the server'),
+        body: T('Analysis kept failing on the server (the compute containers exhausted their retries). Any results that completed before the failure are still available to download.'),
       },
       runaway_dispatch: {
         severity: 'error',
-        title: 'Analysis stopped',
-        body: 'The server stopped this job after detecting a dispatch problem. '
-            + 'Any results that completed are still available to download — please re-submit, '
-            + 'and contact support if it happens again.',
+        title: T('Analysis stopped'),
+        body: T('The server stopped this job after detecting a dispatch problem. Any results that completed are still available to download — please re-submit, and contact support if it happens again.'),
       },
       stalled_no_container: {
         severity: 'error',
-        title: 'Analysis stalled',
-        body: 'The server could not keep a compute container running for this job, so analysis stalled. '
-            + 'Any completed results are available to download — please re-submit.',
+        title: T('Analysis stalled'),
+        body: T('The server could not keep a compute container running for this job, so analysis stalled. Any completed results are available to download — please re-submit.'),
       },
       client_disconnected: {
         severity: 'warn',
-        title: 'Job incomplete',
-        body: 'The app was closed mid-upload, so not all photos finished uploading and the job '
-            + 'couldn\u2019t complete. Results for the photos that did upload may still be available '
-            + 'to download; re-submit the folder to analyze the rest.',
+        title: T('Job incomplete'),
+        body: T('The app was closed mid-upload, so not all photos finished uploading and the job couldn’t complete. Results for the photos that did upload may still be available to download; re-submit the folder to analyze the rest.'),
       },
       account_deletion: {
         severity: 'info',
-        title: 'Cancelled',
-        body: 'This job was stopped due to an account change.',
+        title: T('Cancelled'),
+        body: T('This job was stopped due to an account change.'),
       },
     };
 
@@ -711,18 +942,17 @@
       if (status === 'cancelled') {
         return {
           severity: 'info',
-          title: 'Cancelled',
-          body: 'This job was cancelled. Any results already downloaded stay on disk.',
+          title: T('Cancelled'),
+          body: T('This job was cancelled. Any results already downloaded stay on disk.'),
         };
       }
       if (status === 'failed') {
         return {
           severity: 'error',
-          title: 'Analysis failed',
+          title: T('Analysis failed'),
           body: (state && state.error)
             ? String(state.error)
-            : 'This job failed on the server. Any results that completed are available to download — '
-              + 'please try re-submitting.',
+            : T('This job failed on the server. Any results that completed are available to download — please try re-submitting.'),
         };
       }
       return null;
@@ -745,36 +975,36 @@
       const rows = [];
       rows.push(
         `<div class="cc-info-row">`
-        + `<span class="cc-info-key">Job ID</span>`
+        + `<span class="cc-info-key" data-i18n>Job ID</span>`
         + `<span class="cc-info-val cc-info-jobid">`
         + `<code>${escapeHtml(jobId)}</code>`
         + `<button type="button" class="cc-copy-btn" data-cc-action="copy-jobid" `
-        + `data-job-id="${escapeHtml(jobId)}" title="Copy Job ID">⧉ Copy</button>`
+        + `data-job-id="${escapeHtml(jobId)}" title="${escapeHtml(T('Copy Job ID'))}">⧉ ${escapeHtml(T('Copy'))}</button>`
         + `</span></div>`,
       );
       rows.push(
         `<div class="cc-info-row">`
-        + `<span class="cc-info-key">Running containers</span>`
+        + `<span class="cc-info-key" data-i18n>Running containers</span>`
         + `<span class="cc-info-val">${containers}</span></div>`,
       );
       if (folderPath) {
         rows.push(
           `<div class="cc-info-row">`
-          + `<span class="cc-info-key">Folder</span>`
+          + `<span class="cc-info-key" data-i18n>Folder</span>`
           + `<span class="cc-info-val cc-info-path" title="${escapeHtml(folderPath)}">${escapeHtml(folderPath)}</span></div>`,
         );
       }
       if (created) {
         rows.push(
           `<div class="cc-info-row">`
-          + `<span class="cc-info-key">Created</span>`
+          + `<span class="cc-info-key" data-i18n>Created</span>`
           + `<span class="cc-info-val">${escapeHtml(created)}</span></div>`,
         );
       }
       const openAttr = _ccOpenDetailsJobIds.has(jobId) ? ' open' : '';
       return `
         <details class="cc-additional-info"${openAttr}>
-          <summary>Additional information</summary>
+          <summary data-i18n>Additional information</summary>
           <div class="cc-info-body">${rows.join('')}</div>
         </details>`;
     }
@@ -827,7 +1057,7 @@
       const analysisPct = total > 0 ? Math.min(100, Math.round((analyzed / total) * 100)) : 0;
       const retrievedPct = total > 0 ? Math.min(100, Math.round((retrieved / total) * 100)) : 0;
       const anchor = state.anchorFilename
-        ? ` <span class="muted">(+1 anchor for scene continuity)</span>`
+        ? ` <span class="muted" data-i18n>(+1 anchor for scene continuity)</span>`
         : '';
       // §3: friendly per-terminal-state explanation, sourced from the
       // centralized reason map (worker terminal_reason + local failureReason).
@@ -862,11 +1092,11 @@
       const isStale = !isTerminal && ageMs > _CC_STALE_THRESHOLD_MS;
       const failureCount = Number(state.remoteFailureCount || 0);
       const staleHint = isStale
-        ? `<span class="cloud-sync-badge" title="Last successful sync ${updatedAt > 0 ? Math.round(ageMs/1000)+'s ago' : 'never'}${failureCount > 0 ? ' — ' + failureCount + ' failed attempt(s)' : ''}">syncing…</span>`
+        ? `<span class="cloud-sync-badge" title="${escapeHtml((updatedAt > 0 ? T('Last successful sync {seconds}s ago', { seconds: Math.round(ageMs / 1000) }) : T('Last successful sync never')) + (failureCount > 0 ? ' — ' + T.n(failureCount, '{n} failed attempt', '{n} failed attempts') : ''))}" data-i18n>syncing…</span>`
         : '';
 
       // Per-row controls. Cancel is disabled exactly when the job is terminal
-      // (server `terminal` flag, robust to count skew). Pause was removed.
+      // (server `terminal` flag, robust to count skew).
       const cancelDisabled = isTerminal;
       // Load: only offer when the folder isn't already open in the browser.
       const showLoad = !!state.rootPath && !_ccIsFolderLoaded(state.rootPath);
@@ -879,33 +1109,33 @@
               ${staleHint}
             </div>
             <div class="cloud-queue-item-controls">
-              ${showLoad ? `<button class="cc-load-btn" data-cc-action="load" data-job-id="${escapeHtml(state.jobId)}" data-folder-path="${escapeHtml(state.rootPath)}" title="Open this folder to browse results">
-                + 📂 Load
+              ${showLoad ? `<button class="cc-load-btn" data-cc-action="load" data-job-id="${escapeHtml(state.jobId)}" data-folder-path="${escapeHtml(state.rootPath)}" title="${escapeHtml(T('Open this folder to browse results'))}">
+                ${KestrelIcon('folder-open')} ${escapeHtml(T('Load'))}
               </button>` : ''}
               <button data-cc-action="cancel" data-job-id="${escapeHtml(state.jobId)}" ${cancelDisabled ? 'disabled' : ''}>
-                ⏹ Cancel
+                ${KestrelIcon('stop')} ${escapeHtml(T('Cancel'))}
               </button>
             </div>
           </div>
           <div class="cloud-phase-row">
             <span class="cloud-phase-pill upload ${uploadPhase}">↑ ${_ccUploadPhaseLabel(uploadPhase)}</span>
-            <span class="cloud-phase-pill analysis ${analysisPhase}">⚙ ${_ccAnalysisPhaseLabel(analysisPhase)}</span>
+            <span class="cloud-phase-pill analysis ${analysisPhase}">${KestrelIcon('gear')} ${_ccAnalysisPhaseLabel(analysisPhase)}</span>
             ${bottleneck ? `<span class="cloud-bottleneck-pill ${bottleneck.key}" title="${escapeHtml(bottleneck.tip)}">${escapeHtml(bottleneck.label)}</span>` : ''}
           </div>
           <div class="cloud-bar-block">
-            <div class="cloud-bar-label">${uploaded} / ${total} uploaded${anchor}</div>
+            <div class="cloud-bar-label">${escapeHtml(T('{done} / {total} uploaded', { done: uploaded, total }))}${anchor}</div>
             <div class="queue-item-progress">
               <div class="queue-item-progress-fill upload${['incomplete','cancelled','failed'].includes(uploadPhase) ? ' halted' : ''}" style="width:${uploadPct}%"></div>
             </div>
           </div>
           <div class="cloud-bar-block">
-            <div class="cloud-bar-label">${analyzed} / ${total} analyzed</div>
+            <div class="cloud-bar-label">${escapeHtml(T('{done} / {total} analyzed', { done: analyzed, total }))}</div>
             <div class="queue-item-progress">
               <div class="queue-item-progress-fill analysis${['cancelled','failed'].includes(analysisPhase) ? ' halted' : ''}" style="width:${analysisPct}%"></div>
             </div>
           </div>
           <div class="cloud-bar-block">
-            <div class="cloud-bar-label">${retrieved} / ${total} results retrieved</div>
+            <div class="cloud-bar-label">${escapeHtml(T('{done} / {total} results retrieved', { done: retrieved, total }))}</div>
             <div class="queue-item-progress">
               <div class="queue-item-progress-fill retrieved${['cancelled','failed'].includes(analysisPhase) ? ' halted' : ''}" style="width:${retrievedPct}%"></div>
             </div>
@@ -930,10 +1160,10 @@
       const done = jobs.filter(j => j.status === 'done' || j.status === 'incomplete').length;
       const failed = jobs.filter(j => j.status === 'failed' || j.status === 'cancelled').length;
       const parts = [];
-      if (active > 0) parts.push(`${active} active`);
-      if (pendingCount > 0) parts.push(`${pendingCount} queued`);
-      if (parts.length === 0 && (done > 0 || failed > 0)) parts.push(`${done + failed} done`);
-      return parts.length === 0 ? 'Idle' : parts.join(' · ');
+      if (active > 0) parts.push(T.n(active, '{n} active', '{n} active'));
+      if (pendingCount > 0) parts.push(T.n(pendingCount, '{n} queued', '{n} queued'));
+      if (parts.length === 0 && (done > 0 || failed > 0)) parts.push(T.n(done + failed, '{n} done', '{n} done'));
+      return parts.length === 0 ? T('Idle') : parts.join(' · ');
     }
 
     function _ccRenderPendingItem(entry) {
@@ -942,13 +1172,13 @@
       // consistent) but no progress bars, no per-item controls, and a
       // distinct status badge so the user understands this folder is on
       // deck but not yet using a concurrency slot.
-      const name = (entry.path || '').split(/[\\/]/).pop() || entry.path || '(unknown)';
+      const name = (entry.path || '').split(/[\\/]/).pop() || entry.path || T('(unknown)');
       return `
         <div class="queue-item cloud-queue-item cc-queue-item--pending"
              title="${escapeHtml(entry.path || '')}">
           <div class="queue-item-header">
             <span class="queue-item-name">${escapeHtml(name)}</span>
-            <span class="cc-pending-badge">⏳ Queued — waiting for slot</span>
+            <span class="cc-pending-badge">${KestrelIcon('hourglass')} ${escapeHtml(T('Queued — waiting for slot'))}</span>
           </div>
         </div>
       `;
@@ -1060,11 +1290,9 @@
           if (typeof _updateAutoRefreshTimers === 'function') _updateAutoRefreshTimers();
         }
       } catch {}
-      // NOTE: pack-event draining used to live here, coupled to this render
-      // (so it only fired when the panel had jobs and was repainting). It now
-      // runs on its own steady timer — see _ccDrainPackEvents / _ccStartPackEventDrain
-      // (§5) — so a merged pack refreshes the gallery even when the user is
-      // looking at the photos rather than the cloud panel.
+      // Pack events are drained on their own timer, not here (see
+      // _ccDrainPackEvents / _ccStartPackEventDrain, §5), so a merged pack
+      // refreshes the gallery even while this panel isn't repainting.
     }
 
     // ── §5: pack-merged → gallery refresh (decoupled from panel render) ──
@@ -1192,8 +1420,8 @@
       // §2: copy Job ID to the clipboard — no bridge call, handy for support.
       if (action === 'copy-jobid') {
         _ccCopyText(jobId)
-          .then(() => showToast('Job ID copied', 1800))
-          .catch(() => showToast('Could not copy Job ID', 2500));
+          .then(() => showToast(T('Job ID copied'), 1800))
+          .catch(() => showToast(T('Could not copy Job ID'), 2500));
         return;
       }
       // Load: open the job's folder for browsing. No bridge round-trip beyond
@@ -1216,7 +1444,7 @@
       if (!fnName || !window.pywebview.api[fnName]) return;
       t.disabled = true;
       if (action === 'cancel') {
-        if (!window.confirm('Cancel this cloud analysis job?\n\nUploaded images will be deleted from the server. Any results already downloaded stay on disk.')) {
+        if (!(await KestrelDialog.confirm('cloudCancelJob'))) {
           t.disabled = false;
           return;
         }
@@ -1224,13 +1452,13 @@
       try {
         const r = await window.pywebview.api[fnName](jobId);
         if (r && r.ok) {
-          showToast(`Cloud Compute: ${action} OK`, 2500);
+          showToast(T('Cloud Compute job cancelled'), 2500);
           _ccRenderPanel();
         } else {
-          showToast(`Cloud Compute ${action} failed: ${r?.error || 'unknown'}`, 5000);
+          showToast(T('Could not cancel the Cloud Compute job: {error}', { error: r?.error || T('unknown error') }), 5000);
         }
       } catch (e) {
-        showToast(`Cloud Compute ${action} failed: ${e?.message || e}`, 5000);
+        showToast(T('Could not cancel the Cloud Compute job: {error}', { error: e?.message || e }), 5000);
       } finally {
         t.disabled = false;
       }
@@ -1251,7 +1479,7 @@
       if (accountBtn) accountBtn.classList.add('has-results');
       if (!_ccResultsReadySurfaced) {
         _ccResultsReadySurfaced = true;
-        showToast('Cloud results ready — open your account to download.', 6000);
+        showToast(T('Cloud results ready — open your account to download.'), 6000);
       }
     }
 
@@ -1282,7 +1510,7 @@
             document.getElementById('cloudQueuePanel')?.classList.add('hidden');
             _ccRenderPanel();
           } catch (e) {
-            showToast(`Close failed: ${e?.message || e}`, 5000);
+            showToast(T('Close failed: {error}', { error: e?.message || e }), 5000);
           }
         });
       }
@@ -1299,12 +1527,12 @@
         cancelBtn.addEventListener('click', async () => {
           if (!window.pywebview?.api?.cloud_compute_cancel_job) return;
           const ids = await _activeJobIds();
-          if (ids.length === 0) { showToast('No active jobs to cancel', 2500); return; }
-          if (!window.confirm(`Cancel ${ids.length} active cloud job(s)?\n\nUploaded images will be deleted from the server. Any results already downloaded stay on disk.`)) return;
+          if (ids.length === 0) { showToast(T('No active jobs to cancel'), 2500); return; }
+          if (!(await KestrelDialog.confirm(ids.length === 1 ? 'cloudCancelJob' : 'cloudCancelJobs', { count: ids.length }))) return;
           cancelBtn.disabled = true;
           try {
             await Promise.all(ids.map(id => window.pywebview.api.cloud_compute_cancel_job(id).catch(() => null)));
-            showToast(`Cancelled ${ids.length} job(s)`, 2500);
+            showToast(T.n(ids.length, 'Cancelled {n} job', 'Cancelled {n} jobs'), 2500);
             _ccRenderPanel();
           } finally {
             cancelBtn.disabled = false;
@@ -1349,16 +1577,6 @@
         return true;
       }
       return false;
-    }
-
-    function _ccFmtBytes(n) {
-      n = Number(n) || 0;
-      if (n < 1024) return n + ' B';
-      const units = ['KB', 'MB', 'GB', 'TB'];
-      let v = n / 1024;
-      let i = 0;
-      while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
-      return v.toFixed(v >= 100 ? 0 : 1) + ' ' + units[i];
     }
 
     function _ccTrackHistoryDownload(jobId, totalPacks) {
@@ -1416,22 +1634,22 @@
       // Status caption.
       let caption;
       if (j.status === 'done') {
-        caption = `Complete · ${downloadedCount} result${downloadedCount === 1 ? '' : 's'} downloaded`;
+        caption = T.n(downloadedCount, 'Complete · {n} result downloaded', 'Complete · {n} results downloaded');
       } else if (hasPending) {
-        caption = `${unmerged.length} result${unmerged.length === 1 ? '' : 's'} ready to download`;
+        caption = T.n(unmerged.length, '{n} result ready to download', '{n} results ready to download');
       } else if (folderMissing && (hasPending || packsOnServer)) {
-        caption = 'Results available — folder not found';
+        caption = T('Results available — folder not found');
       } else if (folderMissing) {
-        caption = 'Folder not found';
+        caption = T('Folder not found');
       } else if (isTerminal) {
         const st = String(j.status || '');
-        caption = escapeHtml(`${st.charAt(0).toUpperCase()}${st.slice(1)}`);
+        caption = escapeHtml({ done: T('Done'), failed: T('Failed'), cancelled: T('Cancelled'), incomplete: T('Incomplete') }[st] || `${st.charAt(0).toUpperCase()}${st.slice(1)}`);
       } else {
-        caption = `In progress${j.remoteStatus ? ' · ' + escapeHtml(j.remoteStatus) : ''}`;
+        caption = T('In progress') + (j.remoteStatus ? ' · ' + escapeHtml(j.remoteStatus) : '');
       }
 
       const progressLine = total > 0
-        ? `<div class="cloud-account-row-progress">${retrieved} / ${total} results retrieved</div>`
+        ? `<div class="cloud-account-row-progress">${escapeHtml(T('{done} / {total} results retrieved', { done: retrieved, total }))}</div>`
         : '';
 
       let downloadProgressHtml = '';
@@ -1441,7 +1659,7 @@
         const pct = Math.min(100, Math.round((done / activeDl.total) * 100));
         downloadProgressHtml = `
           <div class="cloud-account-dl-progress">
-            <div class="cloud-account-dl-progress-label">Downloading &amp; installing results… ${done} / ${activeDl.total}</div>
+            <div class="cloud-account-dl-progress-label">${escapeHtml(T('Downloading & installing results… {done} / {total}', { done, total: activeDl.total }))}</div>
             <div class="queue-item-progress">
               <div class="queue-item-progress-fill retrieved" style="width:${pct}%"></div>
             </div>
@@ -1462,12 +1680,12 @@
         + `data-cc-action="history-download" data-job-id="${escapeHtml(j.jobId)}" `
         + `data-pending-packs="${unmerged.length}" `
         + `${downloadDisabled ? 'disabled' : ''} `
-        + `title="${folderMissing ? 'Locate the folder first' : 'Download &amp; install the pending result(s)'}">`
-        + `⬇ Download</button>`;
+        + `title="${escapeHtml(folderMissing ? T('Locate the folder first') : T('Download & install the pending results'))}">`
+        + `${KestrelIcon('download')} ${escapeHtml(T('Download'))}</button>`;
       const locateBtn = folderMissing
         ? `<button type="button" class="cloud-account-locate-btn" `
           + `data-cc-action="history-locate" data-job-id="${escapeHtml(j.jobId)}" `
-          + `title="Re-point this job to the folder's new location">📁 Locate folder…</button>`
+          + `title="${escapeHtml(T('Re-point this job to the folder\'s new location'))}">${KestrelIcon('folder')} ${escapeHtml(T('Locate folder…'))}</button>`
         : '';
       // For a still-running job, the continuous "Retrieve Results" loop is the
       // right affordance (downloads packs as they finish); the one-shot
@@ -1475,8 +1693,8 @@
       const retrieveBtn = `<button type="button" class="cloud-account-dl-btn" `
         + `data-cc-action="history-retrieve" data-job-id="${escapeHtml(j.jobId)}" `
         + `${folderMissing ? 'disabled' : ''} `
-        + `title="${folderMissing ? 'Locate the folder first' : 'Auto-download results as they finish'}">`
-        + `⤓ Retrieve Results</button>`;
+        + `title="${escapeHtml(folderMissing ? T('Locate the folder first') : T('Auto-download results as they finish'))}">`
+        + `⤓ ${escapeHtml(T('Retrieve Results'))}</button>`;
       // Load: browse this folder's results in the gallery (works for completed
       // jobs too, which only ever appear here — never as a live pill). Hidden
       // once the folder is already open in the browser.
@@ -1484,7 +1702,7 @@
         ? `<button type="button" class="cloud-account-load-btn" `
           + `data-cc-action="history-load" data-job-id="${escapeHtml(j.jobId)}" `
           + `data-folder-path="${escapeHtml(j.folderPath)}" `
-          + `title="Open this folder to browse results">+ 📂 Load</button>`
+          + `title="${escapeHtml(T('Open this folder to browse results'))}">${KestrelIcon('folder-open')} ${escapeHtml(T('Load'))}</button>`
         : '';
 
       const additionalInfo = _ccRenderAdditionalInfo({
@@ -1527,16 +1745,16 @@
           if (res && res.success && res.account) {
             const acc = res.account;
             const display = acc.displayName || acc.display_name || acc.firstName
-              || acc.first_name || acc.username || 'Signed in';
+              || acc.first_name || acc.username || T('Signed in');
             const handle = acc.username ? '@' + acc.username : (acc.email || acc.userId || acc.user_id || '');
             if (nameEl) nameEl.textContent = display;
             if (metaEl) metaEl.textContent = handle;
             if (avatarEl) avatarEl.textContent = (String(display).trim()[0] || '?').toUpperCase();
           } else if (nameEl) {
-            nameEl.textContent = 'Signed in';
+            nameEl.textContent = T('Signed in');
           }
         }
-      } catch { if (nameEl) nameEl.textContent = 'Signed in'; }
+      } catch { if (nameEl) nameEl.textContent = T('Signed in'); }
 
       // Cloud Compute plan + usage. Driven entirely by /v1/me/entitlements
       // (cloud_compute_get_entitlements) — the same payload MyAccount's Cloud
@@ -1574,7 +1792,7 @@
       // Plan tier.
       const tier = ent && ent.tier ? String(ent.tier) : null;
       if (tierEl) tierEl.textContent = tier
-        ? `Plan: ${tier.charAt(0).toUpperCase()}${tier.slice(1)}`
+        ? T('Plan: {tier}', { tier: tier.charAt(0).toUpperCase() + tier.slice(1) })
         : '';
 
       // Billing period — "start – renewal" from currentUsage.periodStart.
@@ -1588,7 +1806,7 @@
         ? (limits.maxConcurrentJobs ?? limits.max_concurrent_jobs ?? null)
         : null;
       if (concEl) concEl.textContent = (maxConcurrent != null)
-        ? `Concurrent job limit: ${maxConcurrent}` : '';
+        ? T('Concurrent job limit: {limit}', { limit: maxConcurrent }) : '';
 
       // Headline stats — verbatim server fields (no client cap/credit math).
       if (analyzedEl) analyzedEl.textContent = usage ? _ccFmtN(Number(usage.imageCount) || 0) : '—';
@@ -1628,8 +1846,8 @@
         const capEl = document.getElementById(capLabelId);
         if (usedEl) {
           usedEl.textContent = reserved > 0
-            ? `${_ccFmtN(billed)} used · ${_ccFmtN(reserved)} in-progress`
-            : `${_ccFmtN(billed)} used`;
+            ? T('{used} used · {pending} in-progress', { used: _ccFmtN(billed), pending: _ccFmtN(reserved) })
+            : T('{used} used', { used: _ccFmtN(billed) });
         }
         if (capEl) capEl.textContent = capLabel;
         barEl.classList.toggle('account-storage-bar--disabled', !!disabled);
@@ -1649,7 +1867,7 @@
         _renderBar(quotaBar, 'ccQuotaFill', 'ccQuotaFillReserved',
           'ccQuotaUsed', 'ccQuotaCap',
           Number(m.billed) || 0, Number(m.reserved) || 0, mCap,
-          subActive ? `${_ccFmtN(mCap)} monthly quota` : 'No active subscription',
+          subActive ? T('{count} monthly quota', { count: _ccFmtN(mCap) }) : T('No active subscription'),
           !subActive);
 
         // Credits bar: billed + reserved is this period's draw; remaining is
@@ -1661,7 +1879,7 @@
             _renderBar(creditsBar, 'ccCreditsFill', 'ccCreditsFillReserved',
               'ccCreditsUsed', 'ccCreditsCap',
               Number(c.billed) || 0, Number(c.reserved) || 0, cBalance,
-              `${_ccFmtN(cBalance)} credits`, false);
+              T.n(cBalance, '{n} credit', '{n} credits'), false);
           } else {
             creditsBar.hidden = true;
           }
@@ -1691,7 +1909,7 @@
         const end = new Date(start);
         end.setUTCMonth(end.getUTCMonth() + 1);
         const fmt = (d) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
-        return `Billing period: ${fmt(start)} – ${fmt(end)}`;
+        return T('Billing period: {start} – {end}', { start: fmt(start), end: fmt(end) });
       } catch { return ''; }
     }
 
@@ -1710,45 +1928,45 @@
             const usage = u.usage;
             const fmtN = (x) => (Number(x) || 0).toLocaleString();
             if (perchesEl) {
-              perchesEl.textContent = `${fmtN(usage.perchCount)} perch(es)`;
+              perchesEl.textContent = T.n(usage.perchCount, '{n} perch', '{n} perches');
             }
-            if (imagesEl) imagesEl.textContent = `${fmtN(usage.totalImages)} photo(s) uploaded`;
-            if (assetsEl) assetsEl.textContent = `${fmtN(usage.totalAssets)} total asset(s)`;
-            if (bytesEl) bytesEl.textContent = `${_ccFmtBytes(usage.totalBytes)} storage used`;
+            if (imagesEl) imagesEl.textContent = T.n(usage.totalImages, '{n} photo uploaded', '{n} photos uploaded');
+            if (assetsEl) assetsEl.textContent = T.n(usage.totalAssets, '{n} total asset', '{n} total assets');
+            if (bytesEl) bytesEl.textContent = T('{size} storage used', { size: KestrelUtil.formatBytes(usage.totalBytes) });
           } else {
-            if (perchesEl) perchesEl.textContent = 'Usage unavailable';
+            if (perchesEl) perchesEl.textContent = T('Usage unavailable');
           }
         } catch {
-          if (perchesEl) perchesEl.textContent = 'Usage unavailable';
+          if (perchesEl) perchesEl.textContent = T('Usage unavailable');
         }
       }
 
       if (!window.pywebview?.api?.get_perch_list) {
-        listEl.innerHTML = '<div class="cloud-account-history-empty">Perch list unavailable in this build.</div>';
+        listEl.innerHTML = '<div class="cloud-account-history-empty" data-i18n>Perch list unavailable in this build.</div>';
         return;
       }
       try {
         const r = await window.pywebview.api.get_perch_list(200);
         const perches = (r && r.success && Array.isArray(r.perches)) ? r.perches : [];
         if (perches.length === 0) {
-          listEl.innerHTML = '<div class="cloud-account-history-empty">No perches yet.</div>';
+          listEl.innerHTML = '<div class="cloud-account-history-empty" data-i18n>No perches yet.</div>';
           return;
         }
         listEl.innerHTML = perches.map((p) => {
           const title = escapeHtml(p.title || '(untitled)');
           const state = String(p.uploadState || p.status || '—');
           const stateCls = state === 'complete' ? ' complete' : '';
-          const bytes = _ccFmtBytes(p.actualBytes);
-          const imgs = (Number(p.imageCount) || 0).toLocaleString();
+          const bytes = KestrelUtil.formatBytes(p.actualBytes);
+          const imgs = escapeHtml(T.n(Number(p.imageCount) || 0, '{n} photo', '{n} photos'));
           return `
             <div class="perch-account-row">
               <span class="perch-account-row-name" title="${title}">${title}</span>
-              <span class="perch-account-row-meta">${imgs} photos · ${bytes}</span>
+              <span class="perch-account-row-meta">${imgs} · ${bytes}</span>
               <span class="perch-account-row-state${stateCls}">${escapeHtml(state)}</span>
             </div>`;
         }).join('');
       } catch {
-        listEl.innerHTML = '<div class="cloud-account-history-empty">Could not load perches.</div>';
+        listEl.innerHTML = '<div class="cloud-account-history-empty" data-i18n>Could not load perches.</div>';
       }
     }
 
@@ -1757,7 +1975,7 @@
       const hintEl = document.getElementById('cloudAccountHistoryHint');
       if (!listEl) return;
       if (!window.pywebview?.api?.cloud_compute_list_pending_jobs) {
-        listEl.innerHTML = '<div class="cloud-account-history-empty">Job history unavailable in this build.</div>';
+        listEl.innerHTML = '<div class="cloud-account-history-empty" data-i18n>Job history unavailable in this build.</div>';
         return;
       }
       let r;
@@ -1768,12 +1986,12 @@
         // default (terminal-skipping) behavior.
         r = await window.pywebview.api.cloud_compute_list_pending_jobs(true);
       } catch {
-        listEl.innerHTML = '<div class="cloud-account-history-empty">Could not load job history.</div>';
+        listEl.innerHTML = '<div class="cloud-account-history-empty" data-i18n>Could not load job history.</div>';
         return;
       }
       const jobs = (r && r.ok && Array.isArray(r.jobs)) ? r.jobs.slice() : [];
       if (jobs.length === 0) {
-        listEl.innerHTML = '<div class="cloud-account-history-empty">No cloud analysis jobs yet.</div>';
+        listEl.innerHTML = '<div class="cloud-account-history-empty" data-i18n>No cloud analysis jobs yet.</div>';
         if (hintEl) hintEl.textContent = '';
         return;
       }
@@ -1789,7 +2007,7 @@
       const actionableCount = jobs.filter(_ccHistoryActionable).length;
       if (hintEl) {
         hintEl.textContent = actionableCount > 0
-          ? `${actionableCount} need${actionableCount === 1 ? 's' : ''} your attention`
+          ? T.n(actionableCount, '{n} needs your attention', '{n} need your attention')
           : '';
       }
       listEl.innerHTML = jobs.map(_ccRenderHistoryRow).join('');
@@ -1797,7 +2015,7 @@
 
     async function _ccLocateFolderForJob(jobId, btn) {
       if (!window.pywebview?.api?.choose_directory || !window.pywebview?.api?.cloud_compute_relocate_job) {
-        showToast('Folder relocation unavailable in this build.', 4000);
+        showToast(T('Folder relocation unavailable in this build.'), 4000);
         return;
       }
       let chosen;
@@ -1809,14 +2027,14 @@
       try {
         const r = await window.pywebview.api.cloud_compute_relocate_job(jobId, chosen);
         if (r && r.ok) {
-          showToast('Folder re-pointed. You can download results now.', 3500);
+          showToast(T('Folder re-pointed. You can download results now.'), 3500);
           await _ccRefreshAccountHistory();
         } else {
-          showToast(`Could not use that folder: ${r?.error || 'unknown error'}`, 5000);
+          showToast(T('Could not use that folder: {error}', { error: r?.error || T('unknown error') }), 5000);
           if (btn) btn.disabled = false;
         }
       } catch (e) {
-        showToast(`Locate folder failed: ${e?.message || e}`, 5000);
+        showToast(T('Locate folder failed: {error}', { error: e?.message || e }), 5000);
         if (btn) btn.disabled = false;
       }
     }
@@ -1842,21 +2060,21 @@
       document.getElementById('cloudAccountSignOutBtn')?.addEventListener('click', async (e) => {
         const btn = e.currentTarget;
         if (!window.pywebview?.api?.sign_out) {
-          showToast('Sign out unavailable in this build.', 4000);
+          showToast(T('Sign out unavailable in this build.'), 4000);
           return;
         }
         btn.disabled = true;
         try {
           const r = await window.pywebview.api.sign_out();
           if (r && r.success) {
-            showToast('Signed out.', 3000);
+            showToast(T('Signed out.'), 3000);
             closeCloudAccountPanel();
           } else {
-            showToast(`Sign out failed: ${r?.error || 'unknown error'}`, 5000);
+            showToast(T('Sign out failed: {error}', { error: r?.error || T('unknown error') }), 5000);
             btn.disabled = false;
           }
         } catch (err) {
-          showToast(`Sign out failed: ${err?.message || err}`, 5000);
+          showToast(T('Sign out failed: {error}', { error: err?.message || err }), 5000);
           btn.disabled = false;
         }
       });
@@ -1866,12 +2084,12 @@
         if (window.pywebview?.api?.open_url) {
           try {
             window.pywebview.api.open_url(_CC_ACCOUNT_DELETE_URL);
-            showToast('Opening account deletion in your browser. Follow the steps there to permanently delete your Project Kestrel account and all associated data.', 9000);
+            showToast(T('Opening account deletion in your browser. Follow the steps there to permanently delete your Project Kestrel account and all associated data.'), 9000);
           } catch {
-            showToast('Could not open the deletion page. Visit myaccount.projectkestrel.org to delete your account.', 6000);
+            showToast(T('Could not open the deletion page. Visit myaccount.projectkestrel.org to delete your account.'), 6000);
           }
         } else {
-          showToast('Account deletion is available at myaccount.projectkestrel.org.', 6000);
+          showToast(T('Account deletion is available at myaccount.projectkestrel.org.'), 6000);
         }
       });
       // Delegated per-row actions (download / locate).
@@ -1889,7 +2107,7 @@
             const r = await window.pywebview.api.cloud_compute_resume_download(jobId);
             if (r && r.ok) {
               if (pendingPacks > 0) _ccTrackHistoryDownload(jobId, pendingPacks);
-              showToast('Downloading results…', 3000);
+              showToast(T('Downloading results…'), 3000);
               _ccStartPolling();
               await _ccRefreshAccountHistory();
             } else if (r && r.reason === 'folder_unavailable') {
@@ -1897,11 +2115,11 @@
               await _ccRefreshAccountHistory();
               t.disabled = false;
             } else {
-              showToast(`Download failed: ${r?.error || 'unknown error'}`, 5000);
+              showToast(T('Download failed: {error}', { error: r?.error || T('unknown error') }), 5000);
               t.disabled = false;
             }
           } catch (err) {
-            showToast(`Download failed: ${err?.message || err}`, 5000);
+            showToast(T('Download failed: {error}', { error: err?.message || err }), 5000);
             t.disabled = false;
           }
           return;
@@ -1913,7 +2131,7 @@
           try {
             const r = await window.pywebview.api.cloud_compute_retrieve_results(jobId);
             if (r && r.ok) {
-              showToast(r.alreadyRunning ? 'Already retrieving results…' : 'Retrieving results…', 3000);
+              showToast(r.alreadyRunning ? T('Already retrieving results…') : T('Retrieving results…'), 3000);
               // Surface the job in the live cloud pill — that's where it now
               // streams results until done. Expand the pill and close the
               // account panel so the user sees it picking up.
@@ -1926,11 +2144,11 @@
               await _ccRefreshAccountHistory();
               t.disabled = false;
             } else {
-              showToast(`Retrieve failed: ${r?.error || 'unknown error'}`, 5000);
+              showToast(T('Retrieve failed: {error}', { error: r?.error || T('unknown error') }), 5000);
               t.disabled = false;
             }
           } catch (err) {
-            showToast(`Retrieve failed: ${err?.message || err}`, 5000);
+            showToast(T('Retrieve failed: {error}', { error: err?.message || err }), 5000);
             t.disabled = false;
           }
           return;
@@ -1939,7 +2157,7 @@
           const folderPath = t.getAttribute('data-folder-path');
           if (folderPath && typeof loadFolderIntoBrowser === 'function') {
             loadFolderIntoBrowser(folderPath);
-            showToast('Loading folder…', 2500);
+            showToast(T('Loading folder…'), 2500);
             closeCloudAccountPanel();
           }
           return;
@@ -2017,7 +2235,7 @@
       return String(s || '').replace(/(["\\\]\[])/g, '\\$1');
     }
     
-    // Custom dialog prompt for Culling Assistant save decision
+    // Unsaved-changes prompt (Save / Don't save / Cancel), used before a Perch upload
     function showCullingAssistantPrompt() {
       return new Promise((resolve) => {
         const dlg = document.createElement('dialog');
@@ -2028,7 +2246,7 @@
         
         const msg = document.createElement('div');
         msg.style.cssText = 'font-size:16px;font-weight:500;line-height:1.4';
-        msg.textContent = 'You have unsaved changes. What would you like to do?';
+        msg.textContent = T('You have unsaved changes. What would you like to do?');
         content.appendChild(msg);
         
         const btnContainer = document.createElement('div');
@@ -2036,19 +2254,19 @@
         
         const btnCancel = document.createElement('button');
         btnCancel.style.cssText = 'padding:8px 16px;border:1px solid #444;border-radius:4px;background:#2d3142;color:#e8f0f8;cursor:pointer;font-size:14px;transition:background 0.2s';
-        btnCancel.textContent = 'Cancel';
+        btnCancel.textContent = T('Cancel');
         btnCancel.addEventListener('click', () => { dlg.close(); document.body.removeChild(dlg); resolve('cancel'); });
         btnContainer.appendChild(btnCancel);
         
         const btnDontSave = document.createElement('button');
         btnDontSave.style.cssText = 'padding:8px 16px;border:1px solid #444;border-radius:4px;background:#2d3142;color:#e8f0f8;cursor:pointer;font-size:14px;transition:background 0.2s';
-        btnDontSave.textContent = 'Don\'t Save';
+        btnDontSave.textContent = T('Don\'t Save');
         btnDontSave.addEventListener('click', () => { dlg.close(); document.body.removeChild(dlg); resolve('dontsave'); });
         btnContainer.appendChild(btnDontSave);
         
         const btnSave = document.createElement('button');
         btnSave.style.cssText = 'padding:8px 16px;border:1px solid #5a9fd4;border-radius:4px;background:#3d5a7e;color:#e8f0f8;cursor:pointer;font-size:14px;font-weight:500;transition:background 0.2s';
-        btnSave.textContent = 'Save Changes';
+        btnSave.textContent = T('Save Changes');
         btnSave.addEventListener('click', () => { dlg.close(); document.body.removeChild(dlg); resolve('save'); });
         btnContainer.appendChild(btnSave);
         
@@ -2096,95 +2314,5 @@
         }
       }
       return changed;
-    }
-
-    function showFolderOptionsDialog(folderPath) {
-      const folderName = folderBaseName(folderPath) || folderPath || 'folder';
-      const dlg = document.createElement('dialog');
-      dlg.style.cssText = [
-        'border:1px solid #303a52',
-        'border-radius:12px',
-        'background:#141a24',
-        'color:#e8f0f8',
-        'padding:0',
-        'min-width:440px',
-        'max-width:540px',
-        'width:90vw',
-        // `fit-content` hugs the actual content; `auto` can render at the
-        // max-height on Chromium when combined with overflow-y:auto.
-        'height:fit-content',
-        'max-height:92vh',
-        'overflow-x:hidden',
-        'overflow-y:auto',
-        'box-shadow:0 8px 40px rgba(0,0,0,0.6)',
-      ].join(';');
-
-      dlg.innerHTML = `
-        <div style="padding:20px 22px 14px;border-bottom:1px solid #222e45;">
-          <div style="font-size:17px;font-weight:700;margin-bottom:4px;">Folder Options</div>
-          <div style="color:#7a90b8;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(folderPath)}">${escapeHtml(folderName)}</div>
-        </div>
-
-        <div style="padding:14px 22px;">
-          <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:#5a7099;margin-bottom:10px;">Reset Culling Decisions</div>
-
-          <div class="folder-opt-card" id="folderOptCardVerified" style="
-            display:flex;align-items:flex-start;gap:12px;padding:12px 14px;
-            border:1px solid #263045;border-radius:8px;background:#1a2235;
-            cursor:pointer;margin-bottom:8px;transition:border-color 0.15s,background 0.15s;">
-            <div style="margin-top:2px;font-size:16px;line-height:1;">↺</div>
-            <div style="flex:1;min-width:0;">
-              <div style="font-size:13px;font-weight:600;margin-bottom:3px;">Reset Confirmed Decisions</div>
-              <div style="font-size:12px;color:#7a90b8;line-height:1.45;">Clears only Accept/Reject decisions that were <em>Confirmed</em> via the Culling Assistant's finalize step. Manual (user-assigned) decisions are kept.</div>
-            </div>
-          </div>
-
-          <div class="folder-opt-card" id="folderOptCardAll" style="
-            display:flex;align-items:flex-start;gap:12px;padding:12px 14px;
-            border:1px solid #3f2020;border-radius:8px;background:#2a1a1a;
-            cursor:pointer;margin-bottom:0;transition:border-color 0.15s,background 0.15s;">
-            <div style="margin-top:2px;font-size:16px;line-height:1;color:#ff8888;">⊘</div>
-            <div style="flex:1;min-width:0;">
-              <div style="font-size:13px;font-weight:600;margin-bottom:3px;color:#ffc8c8;">Reset All Decisions</div>
-              <div style="font-size:12px;color:#b07878;line-height:1.45;">Clears <strong style="color:#ffaaaa">all</strong> manual and confirmed Accept/Reject decisions for this folder, returning every image to Undecided. Auto-categorized decisions are unaffected.</div>
-            </div>
-          </div>
-        </div>
-
-        <div style="padding:10px 22px 18px;display:flex;justify-content:flex-end;border-top:1px solid #1a2235;margin-top:4px;">
-          <button id="folderOptCancel" style="padding:8px 16px;border:1px solid #3a465f;background:#1c2433;color:#e8f0f8;border-radius:6px;cursor:pointer;font-size:13px;">Close</button>
-        </div>
-      `;
-      document.body.appendChild(dlg);
-
-      const closeAndRemove = () => {
-        dlg.close();
-        if (dlg.parentNode) dlg.parentNode.removeChild(dlg);
-      };
-
-      dlg.querySelector('#folderOptCancel').addEventListener('click', closeAndRemove);
-
-      const cardVerified = dlg.querySelector('#folderOptCardVerified');
-      cardVerified.addEventListener('mouseenter', () => { cardVerified.style.borderColor = '#4d6a9a'; cardVerified.style.background = '#1e2a40'; });
-      cardVerified.addEventListener('mouseleave', () => { cardVerified.style.borderColor = '#263045'; cardVerified.style.background = '#1a2235'; });
-      cardVerified.addEventListener('click', () => {
-        const changed = resetFolderCullState(folderPath, 'verified');
-        showToast(changed > 0 ? `Reset ${changed} confirmed decision${changed === 1 ? '' : 's'}` : 'No confirmed decisions to reset', 3000);
-        closeAndRemove();
-      });
-
-      const cardAll = dlg.querySelector('#folderOptCardAll');
-      cardAll.addEventListener('mouseenter', () => { cardAll.style.borderColor = '#7f3f3f'; cardAll.style.background = '#361818'; });
-      cardAll.addEventListener('mouseleave', () => { cardAll.style.borderColor = '#3f2020'; cardAll.style.background = '#2a1a1a'; });
-      cardAll.addEventListener('click', () => {
-        const ok = confirm(`Reset ALL manual and confirmed culling decisions for "${folderName}"?\n\nThis cannot be undone.`);
-        if (!ok) return;
-        const changed = resetFolderCullState(folderPath, 'all');
-        showToast(changed > 0 ? `Reset ${changed} manual/confirmed decision${changed === 1 ? '' : 's'}` : 'No manual or confirmed decisions to reset', 3000);
-        closeAndRemove();
-      });
-
-      dlg.addEventListener('close', () => { if (dlg.parentNode) dlg.parentNode.removeChild(dlg); });
-      dlg.showModal();
     }
 

@@ -4,107 +4,107 @@
 
     // The in-app "What's New" note shown on the welcome screen. It ships baked
     // into the build: bump `version` to re-surface it to everyone, and it is
-    // dismissed per-version via the `last_seen_whats_new_version` setting.
-    // (A previous version also fetched an editable copy from
-    // projectkestrel.org/whats-new.json; that remote-override path was removed —
-    // the note now lives entirely in the app.)
+    // dismissed per-version via the `last_seen_whats_new_version` setting. It
+    // is never fetched from the network.
     const WHATS_NEW = {
-      version: 'ruddy-turnstone',
-      eyebrow: 'v(Ruddy Turnstone)',
+      version: 'arctic-tern-fp-4',
+      eyebrow: T('v(Arctic Tern (FP 4))'),
       // The release's namesake bird. `whatsnew-bird.jpg` is a STABLE filename
       // whose contents are replaced each release, so the three PyInstaller
       // specs list it once and never need touching again. Update `heroAlt`
       // with the new bird — it is the only per-release part.
       heroImg: 'whatsnew-bird.jpg',
-      heroAlt: 'Ruddy Turnstone',
-      title: 'What’s New in Project Kestrel',
-      subtitle: 'Updates across Project Kestrel, Perch & Cloud Compute',
+      heroAlt: T('Arctic Tern'),
+      title: T('What’s New in Project Kestrel'),
+      subtitle: T('Updates across Project Kestrel, Perch & Cloud Compute'),
       cards: [
         {
           // Desktop app logo — bundled at the static-server root (see .spec datas).
           iconImg: 'logo.png',
-          name: 'Project Kestrel',
-          tag: 'New in v(Ruddy Turnstone)',
+          name: T('Project Kestrel'),
+          tag: T('New in v(Arctic Tern (FP 4))'),
           bullets: [
-            'If you moved or deleted photos from a folder, Kestrel will notice and finally offer you a path to fix the data. A new <b>Repair</b> dialog offers to reconcile the differences so you don’t need to re-analyze each time.',
-            'The scene grid now <b>shows your decisions</b>: each thumbnail is the best photo you accepted, hovering the image count breaks out accepted, undecided and rejected, and a new filter shows <b>only unreviewed scenes</b>. (this feature came from a user suggestion!)',
-            '<b>7/8/9</b> join Z/X/C for Accept/Undecided/Reject (accessibility improvement, from a user suggestion!)',
-            'Very large round of bug fixes and stability improvements: <b>culling decisions made during analysis are no longer erased</b>, sidecars you edited in Lightroom are no longer overwritten silently, and a crash now records <b>which stage it died in</b>.',
+            T('<b>Analysis version 4.0</b> brings a new sharpness model trained for Kestrel, optional head-visibility and foliage-cover influence in Settings and Cull mode, and fast folder upgrades from saved crops.'),
+            T('<b>15 interface languages and translated bird names</b>: switch the interface language and bird names in <b>Settings → General</b>.'),
+            T('<b>More ways to use Favorites</b>: browse favorites in the new <b>Favorites</b> strip above each folder, copy or move them (with RAWs and sidecars) to another folder, and export favorites into photo metadata.'),
+            T('<b>Video scenes on the timeline</b>: camera videos appear beside your photos at their capture time and play in a built-in full-screen viewer.'),
+            T('<b>Your stats and Kestrel Rewind</b>: see your lifetime photography stats in <b>Settings → Stats</b>, and turn your year in birds into shareable <b>Kestrel Rewind</b> cards.'),
+            T('<b>And more</b>: export family-grouped species keywords for Lightroom, add folder descriptions and tags, and try the new <b>Compact</b> layout.'),
           ],
         },
         {
           // Perch logo (rufous hummingbird) — bundled at the static-server root.
           iconImg: 'perch-logo.png',
-          name: 'Perch',
-          tag: 'What’s new',
+          name: T('Perch'),
+          tag: T('What’s new'),
           bullets: [
-            'You can now <b>follow other birders</b> on Perch. Follow someone from their profile page and any perch they publish publicly appears in your <b>Following</b> feed, newest first.',
+            T('Changes to Perch are coming soon. There’s a new <b>feedback button</b> in Perch, and I’d love to hear your feedback on how we can make Perch better!'),
           ],
           links: [
-            { label: 'See your Following feed →', href: 'https://perch.projectkestrel.org/following.html' },
-            { label: 'Learn about Perch →', href: 'https://perch.projectkestrel.org/' },
+            { label: T('Learn about Perch →'), href: 'https://perch.projectkestrel.org/' },
           ],
         },
         {
-          icon: '⚡',
-          name: 'Cloud Compute',
-          tag: 'What’s new',
+          icon: 'bolt',
+          name: T('Cloud Compute'),
+          tag: T('What’s new'),
           bullets: [
-            '<b>Much more accurate time estimates.</b> The estimate now simulates the real worker pipeline.',
-            'A new indicator tells you whether <b>your upload speed or the cloud</b> is the constraint — before you start, and live while a job runs.',
+            T('Cloud Compute has been updated to <b>analysis version 4.0</b>, with the new quality model.'),
+            // The Mac App Store build hides in-app prices, so it doesn't get this bullet.
+            { html: T('Cloud Compute <b>timing and pricing</b> options are now available in the app.'), hideOnChannel: 'appstore' },
           ],
-          hint: 'Find it in the Analyze Folders dialog.',
+          hint: T('Find it in the Analyze Folders dialog.'),
         },
       ],
-      note: 'Thank you for supporting the solo dev of Project Kestrel.',
-      sign: '— Sanjay',
-      blogLink: { label: 'Read the full v(Dusky Grouse) release notes →', href: 'https://projectkestrel.org/notes/dusky-grouse/' },
+      note: T('Thank you for supporting the solo dev of Project Kestrel.'),
+      sign: T('— Sanjay'),
+      blogLink: { label: T('Read the full v(Arctic Tern (FP 4)) release notes →'), href: 'https://projectkestrel.org/notes/arctic-tern-fp-4/' },
     };
 
     const WELCOME_TIPS = [
       {
-        icon: '🦋',
-        title: 'Try wildlife mode',
-        badge: 'New!',
-        body: 'Kestrel can detect squirrels, bears, and other wildlife in addition to birds. Enable it in <b>Settings &rarr; Analysis</b>.',
-        action: { label: 'Open Settings', onClick: function() { try { showSettings(); } catch (_) {} } },
+        icon: 'paw',
+        title: T('Try wildlife mode'),
+        badge: T('New!'),
+        body: T('Kestrel can detect squirrels, bears, and other wildlife as well as birds. Turn it on when you analyze a folder: the <b>Analyze</b> dialog asks what to look for.'),
+        action: { label: T('Analyze folders…'), onClick: function() { document.getElementById('analyzeQueueBtn')?.click(); } },
       },
       {
-        icon: '➕',
-        title: 'Merge scenes',
-        body: 'Hold <kbd>Ctrl</kbd> and click scene cards to select multiple, then click <b>Merge selected scenes</b> to combine them into one.',
+        icon: 'plus',
+        title: T('Merge scenes'),
+        body: T('Hold <kbd>Ctrl</kbd> and click scene cards to select multiple, then click <b>Merge into one scene</b> to combine them into one.'),
       },
       {
-        icon: '🖼️',
-        title: 'Multiple birds in one scene?',
-        body: 'Use the <b>◂ / ▸ crop buttons</b> in the scene info bar (or <kbd>↑</kbd> / <kbd>↓</kbd>) to flip through each bird, and press <kbd>Enter</kbd> to promote one as the scene’s primary.',
+        icon: 'image',
+        title: T('Multiple birds in one scene?'),
+        body: T('Use the <b>◂ / ▸ crop buttons</b> in the scene info bar (or <kbd>↑</kbd> / <kbd>↓</kbd>) to flip through each bird, and press <kbd>Enter</kbd> to promote one as the scene’s primary.'),
       },
       {
-        icon: '📂',
-        title: 'Open a parent folder once',
-        body: 'Kestrel searches across <b>every loaded folder</b>. Open a parent folder and browse your entire library by species or family without re-loading anything.',
+        icon: 'folder-open',
+        title: T('Open a parent folder once'),
+        body: T('Kestrel searches across <b>every loaded folder</b>. Open a parent folder and browse your entire library by species or family without re-loading anything.'),
       },
       {
-        icon: '⌨️',
-        title: 'Space = open in editor',
-        body: 'Press <kbd>Space</kbd> on any photo to open the original in your chosen photo editor. Set your preference in Settings.',
-        action: { label: 'Open Settings', onClick: function() { try { showSettings(); } catch (_) {} } },
+        icon: 'keyboard',
+        title: T('Space = open in editor'),
+        body: T('Press <kbd>Space</kbd> on any photo to open the original in your photo editor. Choose the editor in <b>Settings &rarr; General</b>.'),
+        action: { label: T('Open Settings'), onClick: function() { try { showSettings('general'); } catch (_) {} } },
       },
       {
-        icon: '🗑️',
-        title: 'Cull faster with the Culling Assistant',
-        body: 'Batch Accept / Reject photos by your own quality rules — and optionally move rejects into an archive folder.',
+        icon: 'trash',
+        title: T('Cull faster in Cull mode'),
+        body: T('Accept or reject every photo scene by scene, starting from picks Kestrel makes by quality, and move the rejects aside.'),
       },
       {
-        icon: '⚠️',
-        title: 'Write metadata before importing',
-        body: '<b>Write Photo Metadata</b> before importing into Lightroom or Capture One — most catalogues ignore sidecar files added <i>after</i> import.',
+        icon: 'warning',
+        title: T('Write metadata before importing'),
+        body: T('<b>Write Photo Metadata</b> before importing into Lightroom or Capture One — most catalogues ignore sidecar files added <i>after</i> import.'),
       },
       {
-        icon: '⭐',
-        title: 'Not satisfied with the star ratings?',
-        body: 'Tune the rating thresholds and profile in Settings. Your manual overrides are always saved as gold stars.',
-        action: { label: 'Open Settings', onClick: function() { try { showSettings(); } catch (_) {} } },
+        icon: 'star',
+        title: T('Not satisfied with the star ratings?'),
+        body: T('Choose a stricter or more lenient rating style in <b>Settings &rarr; Star ratings</b>. Stars you set yourself are always kept, shown in gold.'),
+        action: { label: T('Open Settings'), onClick: function() { try { showSettings('ratings'); } catch (_) {} } },
       },
     ];
 
@@ -148,14 +148,9 @@
     var sr = sanitizeRichText;
 
     // Escape a string for use inside a DOUBLE-QUOTED HTML attribute. sr()/
-    // sanitizeRichText is a *content* sanitizer (it does NOT escape quotes), so
-    // it must never be used for attribute values — that would allow a remote
-    // href like `https://x" onmouseover="..."` to inject an event handler.
-    function escapeAttr(s) {
-      return String(s == null ? '' : s)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
+    // Attribute values go through escapeHtml (it escapes quotes), never through
+    // sanitizeRichText, which is a content sanitizer and leaves quotes alone: a
+    // remote href like `https://x" onmouseover="..."` would inject a handler.
 
     // Return a normalized https:// URL, or null if it is not valid https.
     // Parsing with URL() (not a prefix regex) rejects embedded quotes,
@@ -176,8 +171,10 @@
       return /^[a-z0-9][a-z0-9._-]*\.(png|svg|webp|jpe?g)$/i.test(s) ? s : null;
     }
 
-    // Build the note's inner HTML from the baked-in WHATS_NEW shape.
-    function buildNoteHTML(note) {
+    // Build the note's inner HTML from the baked-in WHATS_NEW shape. A bullet is
+    // either an HTML string or {html, hideOnChannel}, which is left out on that
+    // distribution channel ('appstore' = the Mac App Store build).
+    function buildNoteHTML(note, channel) {
       var cards = (note.cards || []).map(function(c) {
         var cta = '';
         // A card may carry a single `link` or a `links[]` array (one or more CTAs).
@@ -185,23 +182,25 @@
         var linkHtml = linkList.map(function(lk) {
           var href = lk && lk.href ? safeHttpsUrl(lk.href) : null;
           if (!href) return '';
-          return '<a class="wln-card-link" href="' + escapeAttr(href) +
-            '" target="_blank" rel="noopener noreferrer">' + sr(lk.label || 'Learn more →') + '</a>';
+          return '<a class="wln-card-link" href="' + escapeHtml(href) +
+            '" target="_blank" rel="noopener noreferrer">' + sr(lk.label || T('Learn more →')) + '</a>';
         }).filter(Boolean).join('');
         cta = (c.hint ? '<div class="wln-card-hint">' + sr(c.hint) + '</div>' : '') +
               (linkHtml ? '<div class="wln-card-links">' + linkHtml + '</div>' : '');
         var bodyHtml = '';
         if (Array.isArray(c.bullets) && c.bullets.length) {
           bodyHtml = '<ul class="wln-card-list">' +
-            c.bullets.map(function(b) { return '<li>' + sr(b) + '</li>'; }).join('') +
+            c.bullets
+              .filter(function(b) { return !(b && typeof b === 'object' && b.hideOnChannel && b.hideOnChannel === channel); })
+              .map(function(b) { return '<li>' + sr(b && typeof b === 'object' ? b.html : b) + '</li>'; }).join('') +
             '</ul>';
         } else if (c.body) {
           bodyHtml = '<p class="wln-card-body">' + sr(c.body) + '</p>';
         }
         var iconFile = safeAssetFile(c.iconImg);
         var iconHtml = iconFile
-          ? '<span class="wln-card-icon wln-card-icon-img"><img src="' + escapeAttr(iconFile) + '" alt="" /></span>'
-          : '<span class="wln-card-icon">' + sr(c.icon || '•') + '</span>';
+          ? '<span class="wln-card-icon wln-card-icon-img"><img src="' + escapeHtml(iconFile) + '" alt="" /></span>'
+          : '<span class="wln-card-icon">' + (/^[a-z-]+$/.test(c.icon || '') ? KestrelIcon(c.icon) : sr(c.icon || '•')) + '</span>';
         return '' +
           '<div class="wln-card">' +
             '<div class="wln-card-top">' +
@@ -218,22 +217,22 @@
 
       var heroFile = safeAssetFile(note.heroImg);
       var heroHtml = heroFile
-        ? '<div class="wln-banner"><img src="' + escapeAttr(heroFile) +
-            '" alt="' + escapeAttr(note.heroAlt || '') + '" /></div>'
+        ? '<div class="wln-banner"><img src="' + escapeHtml(heroFile) +
+            '" alt="' + escapeHtml(note.heroAlt || '') + '" /></div>'
         : '';
 
       var blogBtn = '';
       var blogHref = note.blogLink && note.blogLink.href ? safeHttpsUrl(note.blogLink.href) : null;
       if (blogHref) {
-        blogBtn = '<a class="wln-blog-link" href="' + escapeAttr(blogHref) +
-          '" target="_blank" rel="noopener noreferrer">' + sr(note.blogLink.label || 'Read more →') + '</a>';
+        blogBtn = '<a class="wln-blog-link" href="' + escapeHtml(blogHref) +
+          '" target="_blank" rel="noopener noreferrer">' + sr(note.blogLink.label || T('Read more →')) + '</a>';
       }
 
       return '' +
         '<div class="wln">' +
-          '<button type="button" class="wln-dismiss" id="wwnDismiss" aria-label="Dismiss">✕</button>' +
+          '<button data-i18n-attr="aria-label" type="button" class="wln-dismiss" id="wwnDismiss" aria-label="Dismiss">✕</button>' +
           heroHtml +
-          '<span class="wln-eyebrow">🎉&nbsp; ' + sr(note.eyebrow || '') + '</span>' +
+          '<span class="wln-eyebrow">' + KestrelIcon('sparkle') + '&nbsp; ' + sr(note.eyebrow || '') + '</span>' +
           '<h2 class="wln-title">' + sr(note.title || '') + '</h2>' +
           (note.subtitle ? '<div class="wln-subtitle">' + sr(note.subtitle) + '</div>' : '') +
           '<div class="wln-cards">' + cards + '</div>' +
@@ -250,8 +249,8 @@
       var banner = document.getElementById('welcomeWhatsNew');
       if (!banner) return;
 
-      function showNote(note) {
-        banner.innerHTML = buildNoteHTML(note);
+      function showNote(note, channel) {
+        banner.innerHTML = buildNoteHTML(note, channel);
         banner.classList.remove('hidden');
         var dismiss = banner.querySelector('#wwnDismiss');
         if (dismiss) dismiss.addEventListener('click', async function() {
@@ -277,7 +276,15 @@
             lastSeen = res && res.settings && res.settings.last_seen_whats_new_version;
           } catch (_) {}
         }
-        if (WHATS_NEW.version !== lastSeen) showNote(WHATS_NEW);
+        if (WHATS_NEW.version === lastSeen) return;
+        var channel = 'direct';
+        if (hasPywebviewApi && window.pywebview?.api?.get_dist_channel) {
+          try {
+            var ch = await window.pywebview.api.get_dist_channel();
+            channel = (ch && ch.channel) || 'direct';
+          } catch (_) {}
+        }
+        showNote(WHATS_NEW, channel);
       })();
     })();
 
@@ -303,7 +310,7 @@
         var d = document.createElement('button');
         d.type = 'button';
         d.className = 'wtc-dot' + (i === 0 ? ' active' : '');
-        d.setAttribute('aria-label', 'Tip ' + (i + 1));
+        d.setAttribute('aria-label', T('Tip {n}', { n: i + 1 }));
         d.addEventListener('click', function() { goTo(i, true); });
         dotsEl.appendChild(d);
       });
@@ -311,7 +318,7 @@
       function render(i) {
         var t = WELCOME_TIPS[i];
         if (!t) return;
-        iconEl.textContent = t.icon || '💡';
+        KestrelIcon.set(iconEl, t.icon || 'lightbulb');
         titleEl.innerHTML = t.title || '';
         if (t.badge) { badgeEl.textContent = t.badge; badgeEl.classList.remove('hidden'); }
         else badgeEl.classList.add('hidden');
@@ -367,15 +374,24 @@
     // Wire donation dialog buttons — this script runs after the dialog HTML is in the DOM
     (function() {
       var dlg = document.getElementById('donateDlg');
+      // noteDonatePromptChoice() records the click before close() fires the
+      // dialog's 'close' event, which otherwise counts as a dismissal.
       document.getElementById('donateDlgGoBtn').addEventListener('click', function() {
+        noteDonatePromptChoice('support');
         dlg.close();
         openSupportLink();
       });
       document.getElementById('donateDlgFeedbackBtn').addEventListener('click', function() {
+        noteDonatePromptChoice('feedback');
         dlg.close();
         setTimeout(function() {
           document.getElementById('feedbackDlg').showModal();
         }, 150);
+      });
+      document.getElementById('donateDlgShareBtn').addEventListener('click', function() {
+        dlg.close();
+        if (window.KestrelStats) window.KestrelStats.openAtShare();
+        setTimeout(function() { void showSettings('stats'); }, 150);
       });
       document.getElementById('donateDlgClose').addEventListener('click', function() {
         dlg.close();

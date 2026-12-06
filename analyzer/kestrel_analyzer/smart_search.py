@@ -199,7 +199,15 @@ def folder_regions(kestrel_dir: str) -> List[str]:
 
 _cache_lock = threading.Lock()
 _index_cache: "OrderedDict[str, tuple]" = OrderedDict()
-_INDEX_CACHE_SIZE = 4
+# Bounded by memory, not folder count: a library of many day-folders searched
+# together (one smart_search call per folder) would cycle through a small
+# entry-count LRU and re-read every folder's embeddings, CSV and scenedata on
+# each query.
+# Matrices are cached as float16 (the on-disk precision), ~1.5 KB per vector,
+# so 80k photos with a crop + a frame vector each is roughly 0.3 GB.
+_INDEX_CACHE_BYTES = 768 * 1024 * 1024
+_INDEX_CACHE_MAX_ENTRIES = 256
+_ROW_OVERHEAD_BYTES = 512   # rough per-key Python overhead (keys, row maps)
 
 
 def _stat_sig(path: str) -> Tuple[float, int]:
@@ -211,7 +219,12 @@ def _stat_sig(path: str) -> Tuple[float, int]:
 
 
 class FolderIndex:
-    __slots__ = ("crop_keys", "crop_mat", "frame_keys", "frame_mat", "rows", "scenes", "regions")
+    __slots__ = ("crop_keys", "crop_mat", "frame_keys", "frame_mat", "rows", "scenes", "regions", "cov")
+
+
+def _index_nbytes(fi: "FolderIndex") -> int:
+    n = int(fi.crop_mat.nbytes) + int(fi.frame_mat.nbytes)
+    return n + _ROW_OVERHEAD_BYTES * (len(fi.crop_keys) + len(fi.frame_keys) + len(fi.rows.scene_of))
 
 
 def load_folder_index(kestrel_dir: str) -> FolderIndex:
@@ -232,22 +245,35 @@ def load_folder_index(kestrel_dir: str) -> FolderIndex:
             _index_cache.move_to_end(key)
             return hit[1]
     fi = FolderIndex()
-    fi.crop_keys, fi.crop_mat, _ = siglip.load_store(kestrel_dir, siglip.MODEL_ID)
-    fi.frame_keys, fi.frame_mat, _ = siglip.load_store(kestrel_dir, siglip.FRAME_SLOT)
+    fi.crop_keys, crop_mat, _ = siglip.load_store(kestrel_dir, siglip.MODEL_ID)
+    fi.frame_keys, frame_mat, _ = siglip.load_store(kestrel_dir, siglip.FRAME_SLOT)
+    # Stored as float16 on disk, so this round-trip is exact; scoring upcasts.
+    fi.crop_mat = crop_mat.astype(np.float16)
+    fi.frame_mat = frame_mat.astype(np.float16)
     fi.rows = read_folder_rows(kestrel_dir)
     fi.scenes = read_scene_tags(kestrel_dir)
     fi.regions = folder_regions(kestrel_dir)
+    # Both embedding index files are in the cache signature, so coverage is
+    # computed once per entry instead of re-parsing them on every query.
+    fi.cov = None
+    fi.cov = coverage(kestrel_dir, fi)
     with _cache_lock:
         _index_cache[key] = (sig, fi)
         _index_cache.move_to_end(key)
-        while len(_index_cache) > _INDEX_CACHE_SIZE:
-            _index_cache.popitem(last=False)
+        total = sum(_index_nbytes(v[1]) for v in _index_cache.values())
+        # Always keep the newest entry, even when it alone exceeds the budget.
+        while len(_index_cache) > 1 and (total > _INDEX_CACHE_BYTES
+                                         or len(_index_cache) > _INDEX_CACHE_MAX_ENTRIES):
+            _, (_, old) = _index_cache.popitem(last=False)
+            total -= _index_nbytes(old)
     return fi
 
 
 def coverage(kestrel_dir: str, fi: Optional[FolderIndex] = None) -> dict:
     """SigLIP coverage: crops (images with subjects) and whole frames (analysed images)."""
     from . import embedding_store
+    if fi is not None and getattr(fi, "cov", None) is not None:
+        return dict(fi.cov)
     rows = fi.rows if fi is not None else read_folder_rows(kestrel_dir)
     indexable = rows.indexable
     crop_live = embedding_store.live_filenames(kestrel_dir, slot=siglip.MODEL_ID, model=siglip.MODEL_ID)
@@ -272,6 +298,31 @@ def _zscore(values: Dict[str, float]) -> Dict[str, float]:
     mu, sd = float(arr.mean()), float(arr.std())
     sd = max(sd, 1e-6)
     return {k: (v - mu) / sd for k, v in values.items()}
+
+
+# Display mapping for the UI's "NN% match". The ranking score is a per-query z-score over the
+# folder's images (see the module docstring), not a probability and not comparable across
+# queries or folders, so we do not pretend it is one. We rescale it linearly and clamp:
+# z <= Z_FLOOR (about as similar as an average photo of the folder) -> 0%, z >= Z_CEIL
+# (a strong outlier; top hits of a real match typically land around 3-5) -> 100%. A linear
+# map keeps the percentages in the same order as the ranking and stable as results are
+# added or removed, unlike a softmax over the current results, which would change every
+# card's value whenever the result set changes. It reads as "how far above this folder's
+# typical photo", not as a calibrated chance that the photo is right.
+MATCH_Z_FLOOR = 0.0
+MATCH_Z_CEIL = 4.0
+
+
+def match_percent(z: float) -> int:
+    """Map an image z-score to a 0-100 integer for display (see ``MATCH_Z_FLOOR``)."""
+    try:
+        z = float(z)
+    except (TypeError, ValueError):
+        return 0
+    if z != z:  # NaN
+        return 0
+    frac = (z - MATCH_Z_FLOOR) / (MATCH_Z_CEIL - MATCH_Z_FLOOR)
+    return int(round(100.0 * min(1.0, max(0.0, frac))))
 
 
 def merge_image_scores(crop_best: Dict[str, float], frame: Dict[str, float]) -> Dict[str, float]:
@@ -387,7 +438,7 @@ def search_folder(kestrel_dir: str, query: str, limit: int = DEFAULT_LIMIT, enco
         t = np.asarray(enc.encode(sem), dtype=np.float32)
         crop_best: Dict[str, float] = {}
         if fi.crop_mat.shape[0]:
-            cs = fi.crop_mat @ t
+            cs = fi.crop_mat.astype(np.float32) @ t
             for (fn, ci), s in zip(fi.crop_keys, cs.tolist()):
                 if fn not in fi.rows.scene_of:
                     continue
@@ -395,7 +446,7 @@ def search_folder(kestrel_dir: str, query: str, limit: int = DEFAULT_LIMIT, enco
                     crop_best[fn], best_crop[fn] = float(s), int(ci)
         frame: Dict[str, float] = {}
         if fi.frame_mat.shape[0]:
-            fs = fi.frame_mat @ t
+            fs = fi.frame_mat.astype(np.float32) @ t
             for (fn, _ci), s in zip(fi.frame_keys, fs.tolist()):
                 if fn in fi.rows.scene_of:
                     frame[fn] = float(s)
@@ -418,12 +469,18 @@ def search_folder(kestrel_dir: str, query: str, limit: int = DEFAULT_LIMIT, enco
             best_scene[sid] = (s, fn)
     ranked = sorted(best_scene.items(), key=lambda kv: (-kv[1][0], kv[1][1]))[:limit]
     top = {sid for sid, _ in ranked}
+    # ``percent`` only for SigLIP scores (z-scores); filter-only scores are quality values.
+    def pct(s: float) -> Optional[int]:
+        return match_percent(s) if result["mode"].startswith("semantic") else None
+
     result["scenes"] = [
-        {"scene_id": sid, "score": round(s, 5), "best_filename": fn, "best_crop": best_crop.get(fn, 0)}
+        {"scene_id": sid, "score": round(s, 5), "percent": pct(s), "best_filename": fn,
+         "best_crop": best_crop.get(fn, 0)}
         for sid, (s, fn) in ranked
     ]
     result["images"] = sorted(
-        ({"filename": fn, "scene_id": scene_of[fn], "score": round(s, 5), "crop_index": best_crop.get(fn, 0)}
+        ({"filename": fn, "scene_id": scene_of[fn], "score": round(s, 5), "percent": pct(s),
+          "crop_index": best_crop.get(fn, 0)}
          for fn, s in scores.items() if scene_of[fn] in top),
         key=lambda r: (-r["score"], r["filename"]),
     )

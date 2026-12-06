@@ -6,6 +6,8 @@ for folder analysis, and the _QueueItem dataclass used internally.
 
 from __future__ import annotations
 
+import contextlib
+import csv
 import os
 import shutil
 import sys
@@ -13,7 +15,8 @@ import threading
 import time as _time_mod
 from datetime import datetime, timezone
 
-from settings_utils import load_persisted_settings, save_persisted_settings, debug, info, warn, error, log
+from settings_utils import load_persisted_settings, save_persisted_settings, debug, info, warn, error
+from kestrel_analyzer.atomic_io import write_bytes_atomic
 
 # Telemetry — failsafe import (never blocks startup)
 try:
@@ -72,6 +75,36 @@ def _wipe_kestrel_dir(folder_path: str) -> None:
     kestrel_dir = os.path.join(folder_path, ".kestrel")
     if os.path.isdir(kestrel_dir):
         shutil.rmtree(kestrel_dir)
+
+
+def _collect_photo_stats(folder_path: str) -> None:
+    """Refresh the folder's lifetime-stats entry before the run reports 'done',
+    so the milestone check that follows already counts these photos."""
+    try:
+        import photo_stats
+        photo_stats.collect_folder(folder_path, os.path.join(folder_path, '.kestrel'))
+    except Exception as e:  # worker thread: stats must never fail an analysis
+        warn(f'[queue] photo stats not updated: {e}')
+
+
+def _count_folder_scenes(folder_path: str) -> int | None:
+    """Number of distinct scenes in ``folder/.kestrel/kestrel_database.csv``.
+
+    Used only for the "Kestrel just sorted N photos into M scenes" line in the
+    donate prompt, so it is failsafe: None when the CSV is missing, has no
+    ``scene_count`` column, or can't be read.
+    """
+    try:
+        db_path = os.path.join(folder_path, ".kestrel", "kestrel_database.csv")
+        with open(db_path, "r", encoding="utf-8", newline="") as f:
+            reader = csv.DictReader(f)
+            if not reader.fieldnames or "scene_count" not in reader.fieldnames:
+                return None
+            scenes = {(row.get("scene_count") or "").strip() for row in reader}
+        scenes.discard("")
+        return len(scenes)
+    except Exception:
+        return None
 
 
 def _utc_timestamp() -> str:
@@ -139,14 +172,66 @@ def _quality_to_raw_rating(quality: float) -> int:
     return 5
 
 
+try:
+    from kestrel_analyzer.config import DEFAULT_MAX_CONSECUTIVE_ERRORS as _DEFAULT_MAX_CONSECUTIVE_ERRORS
+except Exception:  # pragma: no cover - config import must never block the queue
+    _DEFAULT_MAX_CONSECUTIVE_ERRORS = 10
+
+_PIPELINE_WAIT_POLL_S = 0.5
+_WAITING_FOR_UPGRADE_MSG = 'Waiting for a folder upgrade to finish'
+
+_GPU_LOST_MESSAGE = (
+    'The GPU stopped responding. Progress is saved. '
+    'Restart Kestrel, then analyze this folder again to continue on the GPU.'
+)
+
+# Live-preview JPEG limits. The Live Analysis dialog shows these in panes a few
+# hundred pixels wide, so full-size frames only cost encode time on the analysis
+# thread and IPC/base64 time on the UI side.
+_LIVE_OVERLAY_MAX_DIM = 720
+_LIVE_OVERLAY_QUALITY = 80
+_LIVE_CROP_MAX_DIM = 224
+_LIVE_CROP_QUALITY = 85
+
+
+def _write_live_jpeg(path: str, rgb, max_dim: int, quality: int) -> bool:
+    """Best-effort write of a small live-preview JPEG from an RGB array.
+
+    Downscales so the long edge is at most ``max_dim`` and writes to a temp file
+    then replaces it, so the UI never reads a half-written frame. Returns
+    True when the file was replaced; False (never raises) on any failure, in
+    which case the previous frame stays in place.
+    """
+    try:
+        import cv2 as _cv2
+        h, w = rgb.shape[:2]
+        longest = max(h, w)
+        if longest > max_dim > 0:
+            scale = max_dim / float(longest)
+            rgb = _cv2.resize(rgb, (max(1, round(w * scale)), max(1, round(h * scale))),
+                              interpolation=_cv2.INTER_AREA)
+        ok, buf = _cv2.imencode('.jpg', _cv2.cvtColor(rgb, _cv2.COLOR_RGB2BGR),
+                                [_cv2.IMWRITE_JPEG_QUALITY, int(quality)])
+        if not ok:
+            return False
+        # No fsync: a frame is disposable and replaced every few images.
+        write_bytes_atomic(path, buf.tobytes(), fsync=False)
+        return True
+    except Exception:
+        return False
+
+
 class _QueueItem:
     __slots__ = ('path', 'name', 'status', 'processed', 'total', 'error',
                  'start_time', 'end_time', 'paused_duration', 'pause_start_time',
                  'current_filename', 'current_export_path', 'current_status_msg',
                  'current_overlay_rel', 'current_crops_rel', 'current_detections',
                  'current_quality_results', 'current_species_results',
-                 'initial_processed', 'warning',
-                 # Phase 3 per-item options (set at enqueue time by the analyze
+                 'initial_processed', 'warning', 'scene_total',
+                 # Live-preview change counters: bumped each time the matching
+                 # preview image is rewritten, so the UI refetches only on change.
+                 'live_frame_ver', 'live_overlay_ver', 'live_crops_ver',
+                 # Per-item options (set at enqueue time by the analyze
                  # dialog; honored by the worker just-before processing).
                  'delete_kestrel_on_start', 'skip_if_already_done',
                  # Species geofence for this folder: list of bird_catalog
@@ -172,13 +257,19 @@ class _QueueItem:
         self.current_detections: list = []
         self.current_quality_results: list = []
         self.current_species_results: list = []
+        self.live_frame_ver: int = 0
+        self.live_overlay_ver: int = 0
+        self.live_crops_ver: int = 0
         self.initial_processed: int = 0  # files already done before this session
         # Persistent, user-facing problem with this folder's run (e.g. results
         # can't be saved). Unlike current_status_msg it is not overwritten per
         # image; the pipeline clears it when the problem goes away.
         self.warning: str = ''
-        # Phase 3: per-item flags set by the analyze dialog via enqueue's
-        # per_item_options. Default False so legacy callers behave unchanged.
+        # Distinct scenes in the folder after a successful run (None until then
+        # or when unknown). Feeds the donate prompt's "this run" copy.
+        self.scene_total: int | None = None
+        # Per-item flags set by the analyze dialog via enqueue's
+        # per_item_options. Default False for callers that don't pass them.
         self.delete_kestrel_on_start: bool = False
         self.skip_if_already_done: bool = False
         self.species_regions: list | None = None
@@ -209,7 +300,12 @@ class _QueueItem:
             'current_detections': list(self.current_detections),
             'current_quality_results': list(self.current_quality_results),
             'current_species_results': list(self.current_species_results),
+            'live_frame_ver': self.live_frame_ver,
+            'live_overlay_ver': self.live_overlay_ver,
+            'live_crops_ver': self.live_crops_ver,
             'warning': self.warning,
+            'files_this_run': max(0, self.processed - self.initial_processed),
+            'scene_total': self.scene_total,
             'species_regions': list(self.species_regions) if self.species_regions else None,
         }
 
@@ -229,10 +325,14 @@ class QueueManager:
         # True while a worker that has already seen an empty queue is exiting.
         self._worker_claimed = False
         self._pipeline = None
+        # Held by whoever is using the shared pipeline's models: an analysis run (for the whole run)
+        # or one pipeline-3 folder upgrade. load_models() can rebuild the wrapper and classifiers, so
+        # two users at once can leave one with a None classifier or a session torn down under it.
+        self._pipeline_use = threading.Lock()
         self._use_gpu = True
         self._wildlife_enabled = True
         self._species_detection_enabled = True
-        self._detection_threshold = 0.25
+        self._detection_threshold = 0.15
         self._scene_time_threshold = 1.0
         self._scene_break_gap_seconds = 0.0
         self._mask_threshold = 0.5
@@ -240,24 +340,10 @@ class QueueManager:
         self._parallel_prefetch = 3
         self._detector_name = _DEFAULT_DETECTOR_NAME
         self._retry_errored = False
-
-    # Phase 3: queue-restore feature deleted (replaced by analyze_recents in
-    # the dialog). _collect_restore_paths_locked, _build_recovery_state_locked,
-    # _persist_recovery_state, get_persisted_recovery_state,
-    # restore_from_persisted_state, and clear_persisted_recovery_state all
-    # removed. Their call sites in this file have been swapped for no-op
-    # `_persist_recovery_state()` placeholder (kept as a stub to minimise the
-    # diff at call sites) — see below.
-    def _persist_recovery_state(self) -> None:
-        # Intentional no-op. Kept so existing call sites compile; will be
-        # removed once those call sites are also stripped (Phase 3K).
-        return
-
-    def get_persisted_recovery_state(self) -> dict:
-        # No-op stub. Phase 3 removed the queue-restore feature; this returns
-        # an empty dict so api_bridge.get_recovery_status (which still surfaces
-        # the unclean-shutdown timestamp for telemetry) keeps working.
-        return {}
+        # Set when the GPU device is lost during a run ({'file', 'reason'}).
+        # A lost device cannot be recovered inside this process, so it stays
+        # set until the app is restarted; the UI shows a banner.
+        self._gpu_lost: dict | None = None
 
     # ---- public read-only properties ----
 
@@ -287,7 +373,7 @@ class QueueManager:
         """The manager-lifetime ``AnalysisPipeline`` (created on demand).
 
         Local jobs that need the analysis models outside the queue -- the
-        pipeline-3 folder upgrade -- borrow it so the process keeps exactly
+        in-place folder upgrade -- borrow it so the process keeps exactly
         one ONNX session per model (and one ProviderCoordinator) instead of
         loading a second BioCLIP / SigLIP next to the queue's.
         """
@@ -295,9 +381,44 @@ class QueueManager:
             if self._pipeline is None:
                 cls = _get_pipeline_class()
                 if cls is None:
-                    raise RuntimeError(f"Pipeline unavailable: {_pipeline_import_error}")
+                    raise RuntimeError(f"Analysis could not start: {_pipeline_import_error}")
                 self._pipeline = cls(use_gpu=bool(use_gpu), detector_name=self._detector_name)
+            else:
+                # load_models rebuilds sessions only when this flag changes, so a
+                # later borrow (the folder upgrade) must record the requested device.
+                self._pipeline.use_gpu = bool(use_gpu)
             return self._pipeline
+
+    @contextlib.contextmanager
+    def pipeline_turn(self, cancel_event=None, on_wait=None):
+        """Exclusive use of the shared pipeline's models, waiting for the current user to finish.
+
+        Yields True once held, or False if ``cancel_event`` is set by the time it is. ``on_wait`` is
+        called once if the models are busy when this starts.
+        """
+        got = self._pipeline_use.acquire(blocking=False)
+        if not got and on_wait is not None:
+            on_wait()
+        while not got:
+            if cancel_event is not None and cancel_event.is_set():
+                yield False
+                return
+            got = self._pipeline_use.acquire(timeout=_PIPELINE_WAIT_POLL_S)
+        # A cancel can land between the last check and acquire() succeeding.
+        if cancel_event is not None and cancel_event.is_set():
+            self._pipeline_use.release()
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            self._pipeline_use.release()
+
+    def _set_pending_msg(self, msg: str) -> None:
+        with self._lock:
+            for it in self._items:
+                if it.status == 'pending':
+                    it.current_status_msg = msg
 
     def get_status(self) -> dict:
         with self._lock:
@@ -307,7 +428,25 @@ class QueueManager:
                 'running': self.is_running,
                 'paused': self.is_paused,
                 'items': [it.to_dict() for it in self._items],
+                'gpu_lost': dict(self._gpu_lost) if self._gpu_lost else None,
+                'gpu_mode': self._gpu_mode(),
             }
+
+    def _gpu_mode(self):
+        """What analysis is running on (enhanced GPU / standard GPU / CPU fallback); None until models load."""
+        try:
+            coord = getattr(getattr(self._pipeline, 'sn_sam', None), 'coord', None)
+            from kestrel_analyzer.ml import enhanced_gpu
+            return enhanced_gpu.gpu_mode(bool(self._use_gpu), coord, bool(self._gpu_lost))
+        except Exception:
+            return None
+
+    def cpu_fallbacks(self):
+        """Components that fell back to the CPU after a GPU failure in the current pipeline."""
+        try:
+            return list(self._pipeline.sn_sam.coord.cpu_fallbacks)
+        except Exception:
+            return []
 
     # ---- control ----
 
@@ -318,14 +457,14 @@ class QueueManager:
         wildlife_enabled: bool = True,
         species_detection_enabled: bool = True,
         detector_name: str = _DEFAULT_DETECTOR_NAME,
-        detection_threshold: float = 0.25,
+        detection_threshold: float = 0.15,
         scene_time_threshold: float = 1.0,
         scene_break_gap_seconds: float = 0.0,
         mask_threshold: float = 0.5,
         max_bird_crops: int = 10,
         parallel_prefetch: int = 3,
         retry_errored: bool = False,
-        # Phase 3: per-path option map. Keys: path. Values: dict with optional
+        # Per-path option map. Keys: path. Values: dict with optional
         # 'delete_kestrel_on_start' and 'skip_if_already_done' booleans, and
         # 'species_regions' (list of region codes or ["global"]).
         # Used by the analyze dialog to defer .kestrel deletion to just-before
@@ -334,7 +473,7 @@ class QueueManager:
         per_item_options: dict | None = None,
     ) -> dict:
         if not _PIPELINE_AVAILABLE:
-            return {'success': False, 'error': f'Analyzer unavailable: {_pipeline_import_error}'}
+            return {'success': False, 'error': f'Analysis could not start: {_pipeline_import_error}'}
         per_item_options = per_item_options or {}
         with self._lock:
             path_to_item = {it.path: it for it in self._items}
@@ -361,6 +500,9 @@ class QueueManager:
                         existing_item.current_detections = []
                         existing_item.current_quality_results = []
                         existing_item.current_species_results = []
+                        existing_item.live_frame_ver = 0
+                        existing_item.live_overlay_ver = 0
+                        existing_item.live_crops_ver = 0
                         existing_item.initial_processed = 0
                         existing_item.delete_kestrel_on_start = bool(opts.get('delete_kestrel_on_start'))
                         existing_item.skip_if_already_done = bool(opts.get('skip_if_already_done'))
@@ -424,7 +566,6 @@ class QueueManager:
                     self._worker_claimed = False
                     self._thread = None
                     raise
-        self._persist_recovery_state()
         return {'success': True, 'added': added}
 
     def pause(self) -> dict:
@@ -433,7 +574,6 @@ class QueueManager:
             running = next((it for it in self._items if it.status == 'running'), None)
             if running is not None and running.pause_start_time is None:
                 running.pause_start_time = _time_mod.time()
-        self._persist_recovery_state()
         return {'success': True, 'paused': True}
 
     def resume(self) -> dict:
@@ -443,7 +583,6 @@ class QueueManager:
                 running.paused_duration += _time_mod.time() - running.pause_start_time
                 running.pause_start_time = None
         self._pause_event.set()
-        self._persist_recovery_state()
         return {'success': True, 'paused': False}
 
     def cancel(self) -> dict:
@@ -456,7 +595,6 @@ class QueueManager:
             running = next((it for it in self._items if it.status == 'running'), None)
             if running is not None:
                 running.current_status_msg = 'Cancelling\u2026'
-        self._persist_recovery_state()
         return {'success': True}
 
     def join_worker(self, timeout: float | None = 120.0) -> bool:
@@ -476,35 +614,6 @@ class QueueManager:
     def clear_done(self) -> dict:
         with self._lock:
             self._items = [it for it in self._items if it.status not in ('done', 'error', 'cancelled')]
-        self._persist_recovery_state()
-        return {'success': True}
-
-    def remove_pending_item(self, path: str) -> dict:
-        """Remove a single pending item from the queue by path."""
-        with self._lock:
-            idx = next((i for i, it in enumerate(self._items)
-                        if it.path == path and it.status == 'pending'), None)
-            if idx is None:
-                return {'success': False, 'error': 'Item not found or not pending'}
-            self._items.pop(idx)
-        self._persist_recovery_state()
-        return {'success': True}
-
-    def reorder_pending(self, ordered_paths: list) -> dict:
-        """Reorder pending items to match the given path order."""
-        with self._lock:
-            pending = [it for it in self._items if it.status == 'pending']
-            non_pending = [it for it in self._items if it.status != 'pending']
-            path_to_item = {it.path: it for it in pending}
-            reordered = []
-            for p in ordered_paths:
-                if p in path_to_item:
-                    reordered.append(path_to_item.pop(p))
-            for it in pending:
-                if it.path in path_to_item:
-                    reordered.append(it)
-            self._items = non_pending + reordered
-        self._persist_recovery_state()
         return {'success': True}
 
     # ---- internal ----
@@ -530,7 +639,11 @@ class QueueManager:
 
     def _run(self):
         try:
-            self._run_loop()
+            with self.pipeline_turn(self._cancel_event,
+                                    lambda: self._set_pending_msg(_WAITING_FOR_UPGRADE_MSG)) as ok:
+                if ok:
+                    self._set_pending_msg('')
+                    self._run_loop()
         finally:
             with self._lock:
                 if self._thread is threading.current_thread():
@@ -544,9 +657,8 @@ class QueueManager:
                     for it in self._items:
                         if it.status in ('pending', 'running'):
                             it.status = 'error'
-                            it.error = f'Pipeline unavailable: {_pipeline_import_error}'
+                            it.error = f'Analysis could not start: {_pipeline_import_error}'
                 error('[queue] Pipeline unavailable, aborting:', _pipeline_import_error)
-                self._persist_recovery_state()
                 return
             self._pipeline = cls(use_gpu=self._use_gpu, detector_name=self._detector_name)
         else:
@@ -567,7 +679,16 @@ class QueueManager:
             if item is None:
                 break
 
-            # ── Phase 3: per-item gates BEFORE marking running / pipeline ──
+            # The GPU was lost earlier in this process: it cannot come back
+            # without a restart, so don't start more work on a dead device.
+            if self._gpu_lost and self._use_gpu:
+                with self._lock:
+                    item.status = 'error'
+                    item.end_time = _time_mod.time()
+                    item.error = _GPU_LOST_MESSAGE
+                continue
+
+            # ── Per-item gates BEFORE marking running / pipeline ──
             # 1. skip_if_already_done — silently mark done without touching
             #    .kestrel if the folder is still fully analyzed with no errors.
             #    Re-inspect now (not at queue-build time) because state might
@@ -596,7 +717,6 @@ class QueueManager:
                                 item.processed = processed
                                 item.total = total
                                 item.current_status_msg = 'Already analyzed — no work to do'
-                            self._persist_recovery_state()
                             continue
                     except Exception as e:
                         warn(f'[queue] skip_if_already_done inspector failed for {item.path!r}: {e}; proceeding with analysis')
@@ -617,7 +737,6 @@ class QueueManager:
                             "running for this folder"
                         )
                     error(f"[queue] {item.error}: {item.path!r}")
-                    self._persist_recovery_state()
                     continue
                 try:
                     _wipe_kestrel_dir(item.path)
@@ -628,14 +747,12 @@ class QueueManager:
                         item.status = "error"
                         item.end_time = _time_mod.time()
                         item.error = str(e)
-                    self._persist_recovery_state()
                     continue
 
             with self._lock:
                 item.status = "running"
                 item.start_time = _time_mod.time()
                 item.initial_processed = 0
-            self._persist_recovery_state()
 
             try:
                 current_settings = load_persisted_settings()
@@ -686,49 +803,39 @@ class QueueManager:
                         _it.current_detections = []
                         _it.current_quality_results = []
                         _it.current_species_results = []
+                        _it.live_frame_ver += 1
 
                 def _on_detection(data, _it=item):
-                    import cv2 as _cv2
                     overlay_np = data.get('overlay')
                     rel = ''
                     if overlay_np is not None:
                         overlay_path = os.path.join(_it.path, '.kestrel', 'export',
                                                      '__live_overlay.jpg')
-                        try:
-                            os.makedirs(os.path.dirname(overlay_path), exist_ok=True)
-                            _cv2.imwrite(overlay_path,
-                                         _cv2.cvtColor(overlay_np, _cv2.COLOR_RGB2BGR))
+                        if _write_live_jpeg(overlay_path, overlay_np,
+                                            _LIVE_OVERLAY_MAX_DIM, _LIVE_OVERLAY_QUALITY):
                             rel = os.path.relpath(overlay_path, _it.path).replace('\\', '/')
-                        except Exception:
-                            pass
                     with self._lock:
                         _it.current_overlay_rel = rel
+                        if rel:
+                            _it.live_overlay_ver += 1
 
                 def _on_crops(data, _it=item):
-                    import cv2 as _cv2
                     crops = data.get('crops') or []
                     confidences = data.get('confidences') or []
                     saved_rels = []
                     export_dir = os.path.join(_it.path, '.kestrel', 'export')
-                    try:
-                        os.makedirs(export_dir, exist_ok=True)
-                    except Exception:
-                        pass
                     for idx, crop in enumerate(crops):
                         if crop is None:
                             continue
                         cp = os.path.join(export_dir, f'__live_crop_{idx}.jpg')
-                        try:
-                            _cv2.imwrite(cp,
-                                         _cv2.cvtColor(crop, _cv2.COLOR_RGB2BGR))
+                        if _write_live_jpeg(cp, crop, _LIVE_CROP_MAX_DIM, _LIVE_CROP_QUALITY):
                             saved_rels.append(
                                 os.path.relpath(cp, _it.path).replace('\\', '/'))
-                        except Exception:
-                            pass
                     with self._lock:
                         _it.current_crops_rel = saved_rels
                         _it.current_detections = [
                             {'confidence': float(c)} for c in confidences]
+                        _it.live_crops_ver += 1
 
                 def _on_quality(data, _it=item):
                     incoming = list(data.get('results') or [])
@@ -781,7 +888,49 @@ class QueueManager:
                     parallel_prefetch=self._parallel_prefetch,
                     retry_errored=self._retry_errored,
                     species_regions=item.species_regions,
+                    stop_on_gpu_loss=bool(self._use_gpu),
+                    max_consecutive_errors=_DEFAULT_MAX_CONSECUTIVE_ERRORS,
                 )
+                lost = getattr(self._pipeline, 'gpu_lost', None)
+                if isinstance(lost, dict) and lost and self._use_gpu:
+                    # Device lost: process_folder stopped at an image boundary
+                    # and saved everything done so far. Surface it and stop the
+                    # queue; the user restarts Kestrel and re-runs the folder,
+                    # which resumes where it left off.
+                    self._gpu_lost = dict(lost)
+                    error(f'[queue] GPU lost while processing {lost.get("file")!r} in {item.path!r}: '
+                          f'{lost.get("reason")}')
+                    with self._lock:
+                        item.status = 'error'
+                        item.end_time = _time_mod.time()
+                        item.error = _GPU_LOST_MESSAGE
+                    self._send_folder_analytics(item)
+                    continue
+                error_stop = getattr(self._pipeline, 'error_stop', None)
+                if isinstance(error_stop, dict) and error_stop:
+                    # Every frame was failing (broken session or device), not
+                    # one bad photo. Progress is saved; frames not reached yet
+                    # are picked up when the folder is analysed again.
+                    msg = (f"Analysis stopped after {error_stop.get('consecutive')} frames in a row "
+                           f"failed (last: {error_stop.get('last_file')}). Progress is saved. Restart "
+                           "Kestrel and analyze this folder again; failed frames are retried when "
+                           "'retry errored' is on.")
+                    error(f'[queue] {msg} {error_stop.get("last_error")}')
+                    with self._lock:
+                        item.status = 'error'
+                        item.end_time = _time_mod.time()
+                        item.error = msg
+                    self._send_folder_analytics(item)
+                    continue
+                # Counted before the item flips to 'done' so the first status
+                # poll that sees 'done' already carries it.
+                scene_total = None
+                if fatal_error['exc'] is None:
+                    # A cancelled run still summarises what it analysed; resuming
+                    # it later summarises the folder again.
+                    _collect_photo_stats(item.path)
+                if not self._cancel_event.is_set() and fatal_error['exc'] is None:
+                    scene_total = _count_folder_scenes(item.path)
                 with self._lock:
                     if self._cancel_event.is_set():
                         item.status = 'cancelled'
@@ -802,7 +951,7 @@ class QueueManager:
                         item.end_time = _time_mod.time()
                         if item.total > 0:
                             item.processed = item.total
-                self._persist_recovery_state()
+                        item.scene_total = scene_total
                 self._send_folder_analytics(item)
             except Exception as exc:
                 error(f'[queue] Error processing {item.path!r}:', exc)
@@ -810,11 +959,9 @@ class QueueManager:
                     item.status = 'error'
                     item.end_time = _time_mod.time()
                     item.error = str(exc) or type(exc).__name__
-                self._persist_recovery_state()
                 self._send_folder_analytics(item)
 
         info('[queue] Run thread finished.')
-        self._persist_recovery_state()
 
     def _send_folder_analytics(self, item):
         """Send per-folder analytics (if opted-in) and completion telemetry (non-optional)."""

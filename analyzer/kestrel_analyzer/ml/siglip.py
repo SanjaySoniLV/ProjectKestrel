@@ -1,18 +1,9 @@
-"""SigLIP 2 ViT-B/16 (Apache-2.0): smart-search embeddings + the v3 default quality score.
+"""SigLIP 2 ViT-B/16 (Apache-2.0): smart-search embeddings and the head/occlusion probes.
 
-Pipeline 3.0.0 runs the SigLIP image tower on every kept subject crop (the
+The pipeline runs the SigLIP image tower on every kept subject crop (the
 square, exposure-corrected crop written to ``crop/``) and once on the
-downscaled whole frame (the ``export/`` JPEG). From the crop embedding it also
-derives the zero-shot *sharpness* score that is the new default quality::
-
-    s = cos(img, T(pos)) - cos(img, T(neg))
-    quality_siglip = np.interp(s, knots_raw, knots_quality)
-
-with ``pos``/``neg`` the focus-only prompts in ``quality_calibration.json``
-(no prompt template) and the knots a fixed quantile match onto the legacy
-CNN's 0-1 distribution so the rating profiles keep their meaning. ``T(pos)``
-and ``T(neg)`` are precomputed into ``quality_prompt_emb.npy`` by
-``tools/build_v3_text_assets.py`` so analysis never loads the text tower.
+downscaled whole frame (the ``export/`` JPEG). The crop embedding also feeds
+the head-visibility and occlusion probes (``quality_adjust.py``).
 
 Assets (``models/siglip/``):
 
@@ -35,7 +26,6 @@ Search scoring needs no baseline subtraction: ``cos(img, T("a photo of {q}."))``
 
 from __future__ import annotations
 
-import json
 import threading
 import time
 from collections import OrderedDict
@@ -58,8 +48,6 @@ IMAGE_DATA_FILENAME = "siglip2_b16_image.data"
 TEXT_MODEL_FILENAME = "siglip2_b16_text_fp16w.onnx"
 TOKEN_TABLE_FILENAME = "siglip2_token_emb_int8.npz"
 TOKENIZER_FILENAME = "siglip2_tokenizer.json.gz"
-CALIBRATION_FILENAME = "quality_calibration.json"
-QUALITY_PROMPT_EMB_FILENAME = "quality_prompt_emb.npy"
 
 # Idle time after which the shared text encoder drops its ONNX session, token
 # table and tokenizer (~450 MB resident together). The next query reloads them
@@ -264,55 +252,6 @@ def shared_text_encoder() -> SiglipTextEncoder:
 
 
 # ---------------------------------------------------------------------- quality
-
-
-class SiglipQualityScorer:
-    """Calibrated zero-shot sharpness from a SigLIP crop embedding (no model run)."""
-
-    def __init__(self, assets_dir=None, text_encoder: Optional[SiglipTextEncoder] = None):
-        d = Path(assets_dir) if assets_dir else default_assets_dir()
-        with open(d / CALIBRATION_FILENAME, encoding="utf-8") as f:
-            cal = json.load(f)
-        self.knots_raw = np.asarray(cal["knots_raw"], dtype=np.float64)
-        self.knots_quality = np.asarray(cal["knots_quality"], dtype=np.float64)
-        if self.knots_raw.shape != self.knots_quality.shape or self.knots_raw.size < 2:
-            raise ValueError("quality_calibration.json: knots_raw / knots_quality mismatch")
-        self.prompts = dict(cal["prompts"])
-        emb_path = d / QUALITY_PROMPT_EMB_FILENAME
-        emb = None
-        if emb_path.is_file():
-            try:
-                meta_ok = True
-                meta_path = emb_path.with_suffix(".json")
-                if meta_path.is_file():
-                    with open(meta_path, encoding="utf-8") as f:
-                        meta = json.load(f)
-                    meta_ok = meta.get("prompts") == [self.prompts["pos"], self.prompts["neg"]]
-                if meta_ok:
-                    emb = np.load(emb_path).astype(np.float32)
-            except Exception:
-                emb = None
-        if emb is None:
-            # Fallback (asset missing / prompts changed): encode once at load.
-            enc = text_encoder or SiglipTextEncoder(d, idle_release_sec=None)
-            emb = enc.encode_texts([self.prompts["pos"], self.prompts["neg"]])
-            if text_encoder is None:
-                enc.release()
-        emb = _l2(emb)
-        self.direction = (emb[0] - emb[1]).astype(np.float32)
-
-    def raw(self, emb: np.ndarray) -> np.ndarray:
-        e = np.asarray(emb, dtype=np.float32)
-        return e @ self.direction
-
-    def score(self, emb: np.ndarray):
-        """0-1 quality for one embedding [768] (float) or many [N,768] (array)."""
-        s = self.raw(emb)
-        q = np.interp(s, self.knots_raw, self.knots_quality)
-        return float(q) if np.ndim(q) == 0 else q.astype(np.float32)
-
-
-# ---------------------------------------------------------------------- storage
 
 
 def store_dir(kestrel_dir: str, slot: str = MODEL_ID) -> str:

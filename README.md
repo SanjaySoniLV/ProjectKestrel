@@ -26,7 +26,7 @@ Project Kestrel uses machine learning to organize your bird photo collection. It
 | **macOS** | [Download the DMG](https://projectkestrel.org/download?platform=macos) — Apple Silicon only. Intel Mac users should check [projectkestrel.org/download](https://projectkestrel.org/download) to see if an official Intel build is available; otherwise see [Building on Intel (x86_64) Macs](DEVELOPMENT.md#building-on-intel-x86_64-macs) to build from source |
 | **Linux** | Run from source — see [Running from Source](#-running-from-source) |
 
-All builds are also on the [GitHub Releases page](https://github.com/SanjaySoniLV/ProjectKestrel/releases). Releases are named after birds; the current one is **v(Rock Wren)**. See the [changelog](https://projectkestrel.org/notes/?cat=changelog) for what's new, or the [guides](https://projectkestrel.org/notes/?cat=guides) if you're just getting started.
+All builds are also on the [GitHub Releases page](https://github.com/SanjaySoniLV/ProjectKestrel/releases). Releases are named after birds; the current one is **v(Rock Wren)**. See the [changelog](https://projectkestrel.org/notes/?cat=changelog) for what's new, or the [docs](https://projectkestrel.org/docs/) if you're just getting started.
 
 ## Tutorial: 6 Steps to Better Culling
 
@@ -42,10 +42,10 @@ Kestrel shows a close-up of the bird alongside the full frame. Because the scene
 ![Scene view](readme_imgs/scene-view.png)
 
 ### Step 4: Cull the bulk
-The Culling Assistant splits your photos into Accept and Reject piles from simple rules — a minimum quality bar, and how many frames to keep per scene. Adjust, review the rejects, click Done.
+Cull mode walks the folder scene by scene and asks one question of every photo: keep it or not. Kestrel starts you with suggested picks from a quality bar and a minimum to keep per scene, shown dotted until you confirm them. Press Enter to confirm a scene and move on, then Finish to move the rejects. Run a second, stricter pass on what you kept, and step back to any earlier pass from Culling history.
 
 **Kestrel moves. It never deletes.** Rejected photos go to a `Kestrel Rejects` folder. Archive them or delete them yourself, whenever you're ready, on your own terms.
-![Culling Assistant](readme_imgs/culling-assistant.png)
+![Cull mode](readme_imgs/culling-assistant.png)
 
 ### Step 5: Search by species
 Search your whole library by *what* you photographed, not *when*. Across every folder, every outing, every year of shooting.
@@ -144,13 +144,15 @@ Kestrel runs a four-stage pipeline that builds objective data about every frame.
 
 ### 3. Quality Assessment
 - Quality is an **objective focus/sharpness score** of the bird crop — not a judgement of whether the photo is "good".
-- The default scorer (analysis pipeline 3.0) is a zero-shot [SigLIP 2](https://huggingface.co/timm/ViT-B-16-SigLIP2) sharpness test ("sharp, in-focus" vs "blurry, out-of-focus"), calibrated onto Kestrel's familiar 0–1 scale. The previous custom quality model still runs alongside it for this major version; both scores are stored and you can switch in *Settings → Quality scorer* instantly, without re-analysing.
+- The scorer (analysis pipeline 4.0) is Kestrel's own quality model. It looks at the bird crop together with the bird's outline, and was trained on hand-ranked bird photos, including birds partly hidden behind leaves and branches.
+- Whether the head is visible and whether something covers the bird can nudge the score up or down. How much is up to you in *Settings → Ratings*.
 - Only evaluates image regions corresponding to the bird, NOT any branches, backgrounds, or other regions.
 - Quality scores are used to rank images within a scene by sharpness.
 
 ### Smart search
+- One search box does both jobs. A species or family name on its own ("Roseate Spoonbill", "spoonbills") filters the timeline as before; anything more — "spoonbill wading", "bird in flight at sunset" — is a smart search. Results show a "NN% match" score (how far above a typical photo in the folder the match is; a relative strength, not a probability), and right-clicking a result, or its hover button, jumps to that scene in the full timeline.
 - Describe the moment — "bird in flight", "perched on a wire", "two birds", "blurry" — or name a bird with it — "heron in a marsh", "dove pair". Bird species, families and wildlife in the query are detected (typos and plurals are fine) and become filter chips; the rest is matched against SigLIP 2 embeddings of every bird crop *and* every whole frame.
-- Folders analysed with an older version can be upgraded in place (*Folder Actions → Upgrade to Analysis Pipeline 3.0*) from the crops Kestrel already saved — no re-analysis, and your ratings, culls and tags are never touched.
+- Folders analysed with an older version (2.x or 3.x) can be upgraded in place from the crops Kestrel already saved, without analyzing again. Your ratings, culls and tags are never touched. Upgraded quality scores are close to, but not identical with, a fresh analysis.
 
 ### 4. Scene Grouping
 - A custom image similarity algorithm was developed to identify images that belong to the same scene.
@@ -167,22 +169,26 @@ ProjectKestrel/
 │   ├── settings_utils.py     # settings.json I/O with schema validation
 │   ├── cli.py                # Headless CLI entry
 │   ├── visualizer.html       # UI markup (all dialogs live here)
-│   ├── js/                   # UI logic — vanilla JS modules, no framework
-│   ├── css/                  # Split stylesheets (base, layout, grid, dialogs/…)
-│   ├── culling.html          # Culling Assistant window
+│   ├── js/                   # UI logic: ~50 vanilla JS modules, no framework
+│   ├── css/                  # Stylesheets (design tokens in base.css, dialogs/…)
+│   ├── cull_session.py       # Culling passes, undo, Cull mode Revert / Reset
 │   ├── metadata_writer.py    # XMP sidecar writer
 │   ├── editor_launch.py      # Open photos in external editors
 │   ├── cloud_compute_client.py  # Cloud Compute (optional)
 │   ├── perch_uploader.py     # Perch publishing (optional)
 │   ├── auth_client.py        # Sign-in (optional)
-│   ├── models/               # AI model files (ONNX: MegaDetector, SAM-HQ, BioCLIP 2, SigLIP 2, quality)
+│   ├── models/               # Bundled models and data (ONNX: MegaDetector, SAM-HQ, BioCLIP 2,
+│   │                         #   SigLIP 2, quality), each folder with a NOTICES.md
 │   ├── kestrel_analyzer/     # Core analysis pipeline (no UI dependencies)
-│   └── tests/                # pytest suites (~350 tests)
-├── packaging/                # PyInstaller specs + installer build scripts
-├── tools/                    # Build + asset tooling (bird catalog, screenshots)
+│   └── tests/                # pytest suites (unit, integration, compat, security)
+├── packaging/                # Installer build scripts (Inno Setup, MSIX, macOS)
+├── tools/                    # Build-time tooling, not shipped (bird catalog, icons, quality ratchet)
+├── experiments/              # Research scripts, not shipped
 ├── utils/                    # Developer utility scripts
 ├── release-notes/            # Per-release notes, named by bird
 ├── test_imgs/                # Tiny smoke-test images for CI
+├── AGENTS.md                 # How to work on the code (for people and AI agents)
+├── DEVELOPMENT.md            # Architecture, testing and packaging
 └── README.md
 ```
 
@@ -223,7 +229,7 @@ GPU acceleration is supported out of the box in the distributed builds, and ever
 
 Kestrel falls back to the CPU execution provider automatically when no compatible GPU is available, so it works on any machine. GPU is on by default; if you hit trouble, untick **Use GPU** in the Analyze Folders dialog, or pass `--no-gpu` on the CLI.
 
-If you're running from source, install the right requirements file for your platform — `requirements-windows.txt` pulls `onnxruntime-directml`, while `requirements-macos.txt` uses the stock `onnxruntime`, which ships CoreML on macOS. The generic `requirements.txt` is CPU-only.
+If you're running from source, install the right requirements file for your platform — `requirements-windows.txt` pulls `onnxruntime-windowsml` (DirectML plus the optional Windows ML mode), while `requirements-macos.txt` uses the stock `onnxruntime`, which ships CoreML on macOS. The generic `requirements.txt` is CPU-only.
 
 > Even with a GPU, a big backlog takes a while on a laptop. [Cloud Compute](#cloud-compute) runs the same pipeline on dedicated GPUs if you want it faster.
 
@@ -242,7 +248,7 @@ The `.kestrel` folder will require an additional 1MB of disk space for every ~10
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please feel free to submit pull requests, report bugs, or suggest features.
+Contributions are welcome! Please feel free to submit pull requests, report bugs, or suggest features. Read [AGENTS.md](AGENTS.md) for how the code is organised and the rules PRs are checked against, and [DEVELOPMENT.md](DEVELOPMENT.md) for setup, tests and packaging. Pull requests target the `dev` branch.
 
 Project Kestrel is a one-person project — built over years of weekends because I wanted these tools for my own bird photography. The app is free and open source, and always will be; my only sources of income are your donations and your subscriptions to Cloud Compute. There are [many ways to support it](https://projectkestrel.org/support-me), and money is only one of them — but if you'd like to, you can [donate via card](https://donate.stripe.com/aFa28kbrLeb45mFgFE1ZS00).
 
@@ -266,6 +272,8 @@ The canonical Terms of Service and Privacy Policy live on the marketing site and
 
 ## 🙏 Acknowledgments
 
+The app thanks these projects, with their licences, under Settings > About.
+
 - **rawpy** library for robust RAW image file format handling
 - **pyinstaller project** for robust python packaging and distribution solutions.
 - **[BioCLIP 2](https://huggingface.co/imageomics/bioclip-2)** (Imageomics Institute, MIT licence) —
@@ -283,8 +291,9 @@ The canonical Terms of Service and Privacy Policy live on the marketing site and
   Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense
   Features." arXiv:2502.14786. Kestrel bundles an int8 image tower, an fp16-weight text tower, a pruned
   int8 token table and the tokenizer; see [`analyzer/models/siglip/NOTICES.md`](analyzer/models/siglip/NOTICES.md).
-- **[MegaDetector](https://github.com/agentmorris/MegaDetector)** (MIT licence) — animal detection,
-  and **[SAM-HQ](https://github.com/SysCV/sam-hq)** (Apache-2.0) — segmentation masks.
+- **[MegaDetector](https://github.com/agentmorris/MegaDetector)** — animal detection, and
+  **[SAM-HQ](https://github.com/SysCV/sam-hq)** (Apache-2.0) — segmentation masks; see
+  [`analyzer/models/speciesnet/NOTICES.md`](analyzer/models/speciesnet/NOTICES.md).
 
 ### Bundled bird-catalog data
 

@@ -20,7 +20,6 @@ import ntpath
 import os
 import re
 import stat
-import tempfile
 
 # XMP namespace URIs
 _KESTREL_NS = 'http://ns.projectkestrel.app/xmp/1.0/'
@@ -42,7 +41,7 @@ def _safe_sidecar_path(root: str, filename: str) -> str | None:
     live directly inside ``root`` and return it, or ``None`` if ``filename``
     is unsafe.
 
-    Policy (FINDING-02): ``filename`` MUST already be a bare basename. Any
+    Policy: ``filename`` MUST already be a bare basename. Any
     directory component (``../``, ``..\\``, absolute path, drive letter, UNC
     prefix, leading separator, NUL byte, Windows ``altsep``) causes the
     entry to be rejected outright — we deliberately do not silently reduce
@@ -133,33 +132,103 @@ _DEFAULT_FIELDS = {
     'species': True,   # kestrel:Species + dc:subject Species keyword
     'family': True,    # kestrel:Family + dc:subject Family keyword
     'quality': True,   # kestrel:QualityScore + Quality summary in description
+    'favorite': True,  # kestrel:Favorite + Kestrel|Favorite keyword (heart / F key)
 }
 
+# A favorite is written as its own keyword under the Kestrel| hierarchy, next to
+# Kestrel|Rating|… and Kestrel|Species|…, plus a kestrel:Favorite attribute.
+# It deliberately leaves xmp:Rating and xmp:Label alone: stars are the user's
+# star rating and the colour label already carries accept / reject.
+FAVORITE_KEYWORD = 'Kestrel|Favorite'
+_ALLOWED_SPECIES_HIERARCHIES = {'separate', 'family'}
+_DEFAULT_SPECIES_TOP_LEVEL = 'Birds'
+_MAX_TOP_LEVEL_CHARS = 64
 
-from settings_utils import debug, info, warn, error
 
-# ``os.replace`` is not collision-free on Windows: while any handle is open on
-# the destination, MoveFileEx fails with ERROR_ACCESS_DENIED / SHARING_VIOLATION,
-# surfacing as PermissionError. ``kestrel_analyzer.database`` already solves this
-# for the CSV, so reuse it rather than reimplementing the backoff. It is imported
-# defensively -- it pulls in pandas, and metadata writing must not start failing
-# just because the analyzer package cannot be imported in some frozen or
-# partially-installed context. The fallback mirrors the canonical implementation;
-# keep them in step.
-try:
-    from kestrel_analyzer.database import retry_on_file_lock  # type: ignore
-except Exception:  # pragma: no cover - import environment specific
-    import time as _time
+def _normalize_species_hierarchy(value) -> str:
+    s = str(value or '').strip().lower()
+    return s if s in _ALLOWED_SPECIES_HIERARCHIES else 'separate'
 
-    def retry_on_file_lock(op, attempts: int = 12, delay: float = 0.02):
-        """Fallback copy of ``kestrel_analyzer.database.retry_on_file_lock``."""
-        for attempt in range(attempts):
-            try:
-                return op()
-            except PermissionError:
-                if attempt == attempts - 1:
-                    raise
-                _time.sleep(delay * (attempt + 1))
+
+def _normalize_top_level(value) -> str:
+    if value is None:
+        return ''
+    cleaned = re.sub(r'[\x00-\x1f\x7f]+', '', str(value))
+    parts = [seg.strip() for seg in cleaned.split('|') if seg.strip()]
+    joined = '|'.join(parts)
+    if len(joined) > _MAX_TOP_LEVEL_CHARS:
+        joined = joined[:_MAX_TOP_LEVEL_CHARS].rstrip('|').strip()
+    return joined
+
+
+def _build_keywords(
+    rating: int,
+    write_rating: bool,
+    write_favorite: bool,
+    has_species: bool,
+    species: str,
+    has_family: bool,
+    family: str,
+    species_hierarchy: str = 'separate',
+    species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
+) -> tuple[list[str], list[str]]:
+    """Build ``(dc:subject, lr:hierarchicalSubject)`` keyword lists.
+
+    ``'separate'`` preserves the default Kestrel|Species|… and Kestrel|Family|…
+    branches in ``dc:subject`` with no ``lr:hierarchicalSubject``.
+    ``'family'`` writes a single grouped tree under ``lr:hierarchicalSubject``
+    (e.g. ``Birds|<family>|<species>``) and flat leaf terms in ``dc:subject``
+    so Lightroom Classic imports the grouped tree without duplicates.
+    """
+    mode = _normalize_species_hierarchy(species_hierarchy)
+    subject: list[str] = []
+    if write_rating:
+        subject.append(f'Kestrel|Rating|{rating} Star')
+    if write_favorite:
+        subject.append(FAVORITE_KEYWORD)
+
+    if mode == 'separate':
+        if has_species:
+            subject.append(f'Kestrel|Species|{species}')
+        if has_family:
+            subject.append(f'Kestrel|Family|{family}')
+        return subject, []
+
+    if has_species:
+        subject.append(species)
+    if has_family and (not has_species or family != species):
+        subject.append(family)
+
+    hierarchical: list[str] = []
+    if write_rating:
+        hierarchical.append(f'Kestrel|Rating|{rating} Star')
+    if write_favorite:
+        hierarchical.append(FAVORITE_KEYWORD)
+    taxa_parts = []
+    if has_family:
+        taxa_parts.append(family)
+    if has_species:
+        taxa_parts.append(species)
+    if taxa_parts:
+        top = _normalize_top_level(species_top_level)
+        taxa_path = '|'.join(taxa_parts)
+        hierarchical.append(f'{top}|{taxa_path}' if top else taxa_path)
+
+    return subject, hierarchical
+
+
+def _is_truthy(value) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value or '').strip().lower() in ('1', 'true', 'yes')
+
+
+from settings_utils import info, warn, error
+
+# Settings and the atomic-write helper are stdlib-only, so this module never
+# pulls in pandas.
+from kestrel_analyzer.atomic_io import write_json_atomic, write_text_atomic
+from kestrel_analyzer.path_jail import regular_file_in_root
 
 
 def _default_file_mode():
@@ -209,8 +278,20 @@ def _apply_sidecar_mode(tmp_path: str, dest_path: str) -> None:
         pass
 
 
+# XML 1.0 allows tab, LF and CR. The other C0 controls, U+FFFE, U+FFFF and
+# surrogate code units are not legal in a document; a label can still hold them.
+_XML_ILLEGAL_CHARS = re.compile(
+    '[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff\ud800-\udfff]'
+)
+
+
 def _xml_escape(text: str) -> str:
-    """Escape special characters for XML attribute and text values."""
+    """Escape special characters for XML attribute and text values.
+
+    Illegal XML 1.0 characters are removed first. Escaping them would still
+    leave a sidecar that no parser accepts.
+    """
+    text = _XML_ILLEGAL_CHARS.sub('', text)
     return (
         text.replace('&', '&amp;')
         .replace('<', '&lt;')
@@ -249,6 +330,9 @@ def _build_xmp_packet(
     family: str = '',
     quality_score: float = -1.0,
     fields: dict | None = None,
+    favorite: bool = False,
+    species_hierarchy: str = 'separate',
+    species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
 ) -> str:
     """Build a complete XMP packet string with rating, label, and Kestrel metadata.
 
@@ -267,6 +351,7 @@ def _build_xmp_packet(
     has_family = f['family'] and _is_meaningful(family)
     has_quality = f['quality'] and quality_score >= 0.0
     write_label = f['label'] and bool(label)
+    write_favorite = f['favorite'] and favorite
 
     lines = [
         '<?xpacket begin="\xef\xbb\xbf" id="W5M0MpCehiHzreSzNTczkc9d"?>',
@@ -293,6 +378,8 @@ def _build_xmp_packet(
         lines.append(f'      kestrel:Family="{_xml_escape(family)}"')
     if has_quality:
         lines.append(f'      kestrel:QualityScore="{quality_score:.4f}"')
+    if write_favorite:
+        lines.append('      kestrel:Favorite="True"')
 
     lines.append('    >')
 
@@ -317,21 +404,33 @@ def _build_xmp_packet(
             '      </dc:description>',
         ]
 
-    # dc:subject — hierarchical keywords for Lightroom keyword panel
-    subject_lines = []
-    if write_rating:
-        subject_lines.append(f'          <rdf:li>Kestrel|Rating|{rating} Star</rdf:li>')
-    if has_species:
-        subject_lines.append(f'          <rdf:li>Kestrel|Species|{_xml_escape(species)}</rdf:li>')
-    if has_family:
-        subject_lines.append(f'          <rdf:li>Kestrel|Family|{_xml_escape(family)}</rdf:li>')
-    if subject_lines:
+    # dc:subject (and lr:hierarchicalSubject when grouped by family)
+    subject, hierarchical = _build_keywords(
+        rating=rating,
+        write_rating=write_rating,
+        write_favorite=write_favorite,
+        has_species=has_species,
+        species=species,
+        has_family=has_family,
+        family=family,
+        species_hierarchy=species_hierarchy,
+        species_top_level=species_top_level,
+    )
+    if subject:
         lines += [
             '      <dc:subject>',
             '        <rdf:Bag>',
-            *subject_lines,
+            *[f'          <rdf:li>{_xml_escape(kw)}</rdf:li>' for kw in subject],
             '        </rdf:Bag>',
             '      </dc:subject>',
+        ]
+    if hierarchical:
+        lines += [
+            '      <lr:hierarchicalSubject>',
+            '        <rdf:Bag>',
+            *[f'          <rdf:li>{_xml_escape(kw)}</rdf:li>' for kw in hierarchical],
+            '        </rdf:Bag>',
+            '      </lr:hierarchicalSubject>',
         ]
 
     lines += [
@@ -444,31 +543,10 @@ def _save_xmp_fingerprints(root: str, fingerprints: dict) -> None:
     KeyboardInterrupt/SystemExit are intentionally allowed to propagate.
     """
     try:
-        kdir = os.path.join(root, '.kestrel')
-        os.makedirs(kdir, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix='.xmp_fp_', suffix='.tmp', dir=kdir)
-        try:
-            # os.fdopen takes ownership of fd on success; if it raises, fd
-            # hasn't been wrapped yet and would leak, so close it explicitly.
-            try:
-                f = os.fdopen(fd, 'w', encoding='utf-8')
-            except BaseException:
-                os.close(fd)
-                raise
-            with f:
-                json.dump(fingerprints, f, indent=2)
-            # Same Windows sharing-violation exposure as the sidecar write. No
-            # mode fixup here: this file lives inside .kestrel and is read only
-            # by Kestrel, so mkstemp's 0600 is the right permission for it.
-            retry_on_file_lock(
-                lambda: os.replace(tmp, _xmp_fingerprint_path(root))
-            )
-        except BaseException:
-            try:
-                os.remove(tmp)
-            except OSError:
-                pass
-            raise
+        # No mode fixup here: this file lives inside .kestrel and is read only
+        # by Kestrel, so the temp file's 0600 is the right permission for it.
+        write_json_atomic(_xmp_fingerprint_path(root), fingerprints, indent=2,
+                          newline=None, prefix='.xmp_fp_')
     except Exception as e:
         warn(f'[metadata] could not save XMP fingerprints: {e}')
 
@@ -517,7 +595,7 @@ def _load_pyexiv2():
         import pyexiv2  # type: ignore
     except Exception as e:  # pragma: no cover - import environment specific
         _pyexiv2_err = e
-        raise RuntimeError(f'pyexiv2 unavailable: {e}')
+        raise RuntimeError(f'pyexiv2 unavailable: {e}') from e
     _pyexiv2_mod = pyexiv2
     # Register the Kestrel XMP namespace once so ``kestrel:*`` properties
     # serialise with our prefix. Safe to attempt once; ignore if the runtime
@@ -540,6 +618,9 @@ def _build_embed_xmp_dict(
     family: str,
     quality_score: float,
     fields: dict,
+    favorite: bool = False,
+    species_hierarchy: str = 'separate',
+    species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
 ) -> dict:
     """Build the ``{Xmp.* : value}`` dict written into a JPEG's XMP segment.
 
@@ -555,6 +636,7 @@ def _build_embed_xmp_dict(
     has_family = f['family'] and _is_meaningful(family)
     has_quality = f['quality'] and quality_score >= 0.0
     write_label = f['label'] and bool(label)
+    write_favorite = f['favorite'] and favorite
 
     xd: dict = {}
     if write_rating:
@@ -569,16 +651,25 @@ def _build_embed_xmp_dict(
         xd['Xmp.kestrel.Family'] = family
     if has_quality:
         xd['Xmp.kestrel.QualityScore'] = f'{quality_score:.4f}'
+    if f['favorite']:
+        # None deletes the property, so un-favoriting clears an earlier write.
+        xd['Xmp.kestrel.Favorite'] = 'True' if write_favorite else None
 
-    subject = []
-    if write_rating:
-        subject.append(f'Kestrel|Rating|{rating} Star')
-    if has_species:
-        subject.append(f'Kestrel|Species|{species}')
-    if has_family:
-        subject.append(f'Kestrel|Family|{family}')
+    subject, hierarchical = _build_keywords(
+        rating=rating,
+        write_rating=write_rating,
+        write_favorite=write_favorite,
+        has_species=has_species,
+        species=species,
+        has_family=has_family,
+        family=family,
+        species_hierarchy=species_hierarchy,
+        species_top_level=species_top_level,
+    )
     if subject:
         xd['Xmp.dc.subject'] = subject
+    if hierarchical:
+        xd['Xmp.lr.hierarchicalSubject'] = hierarchical
 
     desc_parts = []
     if has_species:
@@ -596,6 +687,17 @@ def _build_embed_xmp_dict(
     return xd
 
 
+def _strip_favorite_keyword(existing_xmp: dict, xd: dict, xmp_key: str) -> None:
+    """Drop FAVORITE_KEYWORD from ``xmp_key`` when no other keyword replaces it."""
+    if xmp_key in xd:
+        return
+    old = existing_xmp.get(xmp_key) or []
+    old = [old] if isinstance(old, str) else list(old)
+    if FAVORITE_KEYWORD in old:
+        kept = [k for k in old if k != FAVORITE_KEYWORD]
+        xd[xmp_key] = kept or None
+
+
 def _embed_xmp_in_jpeg(
     image_path: str,
     rating: int,
@@ -606,6 +708,9 @@ def _embed_xmp_in_jpeg(
     family: str,
     quality_score: float,
     fields: dict,
+    favorite: bool = False,
+    species_hierarchy: str = 'separate',
+    species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
 ) -> None:
     """Embed Kestrel XMP fields directly into a JPEG's APP1 XMP segment.
 
@@ -617,10 +722,21 @@ def _embed_xmp_in_jpeg(
     """
     pyexiv2 = _load_pyexiv2()
     xd = _build_embed_xmp_dict(
-        rating, label, cull_status, filename, species, family, quality_score, fields
+        rating, label, cull_status, filename, species, family, quality_score, fields,
+        favorite=favorite,
+        species_hierarchy=species_hierarchy,
+        species_top_level=species_top_level,
     )
     img = pyexiv2.Image(image_path)
     try:
+        if _normalize_fields(fields)['favorite'] and (
+            'Xmp.dc.subject' not in xd or 'Xmp.lr.hierarchicalSubject' not in xd
+        ):
+            # No other keyword is being written, so the bag is not replaced;
+            # drop a Kestrel|Favorite left by an earlier write by hand.
+            existing_xmp = img.read_xmp()
+            _strip_favorite_keyword(existing_xmp, xd, 'Xmp.dc.subject')
+            _strip_favorite_keyword(existing_xmp, xd, 'Xmp.lr.hierarchicalSubject')
         img.modify_xmp(xd)
     finally:
         img.close()
@@ -635,12 +751,11 @@ def _write_text_atomic(dest_path: str, content: str) -> None:
 
     ``open(dest, 'w')`` truncates the destination before the new bytes land.
     A crash after that truncate leaves an existing sidecar empty or half-written
-    (S0-06). Write to a unique temp file in the same directory and ``os.replace``
-    it into place instead. ``os.replace`` is atomic on POSIX and on Windows, so a
+    (S0-06). ``write_text_atomic`` writes a temp file and replaces instead, so a
     concurrent reader observes either the complete previous file or the complete
-    new one. This mirrors ``settings_utils.save_settings`` / ``_to_csv_atomic``.
+    new one.
 
-    Two details the CSV writer already handles and this one needs more, not less:
+    Two details matter more here than for the CSV:
 
     * The replace is retried. On Windows it fails while any other process holds
       the destination open, and sidecars are the files most exposed to that --
@@ -650,33 +765,9 @@ def _write_text_atomic(dest_path: str, content: str) -> None:
       creates at 0600 and the replace carries that through, which would make
       every sidecar owner-only. See ``_apply_sidecar_mode``.
     """
-    directory = os.path.dirname(dest_path) or '.'
-    os.makedirs(directory, exist_ok=True)
-    tmp_fd, tmp = tempfile.mkstemp(
-        prefix=_XMP_TMP_PREFIX,
-        suffix=_XMP_TMP_SUFFIX,
-        dir=directory,
-    )
-    try:
-        with os.fdopen(tmp_fd, 'w', encoding='utf-8') as f:
-            f.write(content)
-            try:
-                f.flush()
-                os.fsync(f.fileno())
-            except OSError:
-                # fsync can legitimately fail on some network filesystems;
-                # the replace below still gives readers an all-or-nothing view.
-                pass
-        _apply_sidecar_mode(tmp, dest_path)
-        retry_on_file_lock(lambda: os.replace(tmp, dest_path))
-    except BaseException:
-        # Do NOT fall back to a direct write — that is the truncate path this
-        # helper exists to close. Leave the previous sidecar intact.
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
-        raise
+    write_text_atomic(dest_path, content, newline=None,
+                      prefix=_XMP_TMP_PREFIX, suffix=_XMP_TMP_SUFFIX,
+                      before_replace=lambda tmp: _apply_sidecar_mode(tmp, dest_path))
 
 
 def write_xmp_metadata(
@@ -686,6 +777,8 @@ def write_xmp_metadata(
     use_auto_labels: bool = False,
     fields: dict | None = None,
     embed_jpeg: bool = False,
+    species_hierarchy: str = 'separate',
+    species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
 ):
     """Write XMP sidecar files for each image, embedding star rating, culling
     label, and analysis metadata (species, family, quality score).
@@ -698,6 +791,7 @@ def write_xmp_metadata(
         species        – detected species name (optional)
         family         – detected family name (optional)
         quality        – raw quality score float 0.0–1.0 (optional)
+        favorite       – True / "1" when the photo is a favorite (optional)
 
     XMP sidecar files are written as ``<basename>.xmp`` alongside the
     original in ``root_path``.
@@ -727,7 +821,8 @@ def write_xmp_metadata(
         use_auto_labels: If True, write Red/Green color labels for AI-generated ('auto') culls.
                          Labels are always written for user culls ('manual' and 'verified').
         fields: Optional dict selecting which fields to write. Recognised keys
-                are ``rating``, ``label``, ``species``, ``family``, ``quality``;
+                are ``rating``, ``label``, ``species``, ``family``, ``quality``,
+                ``favorite``;
                 each value is coerced to bool. Missing keys default to True so
                 callers that omit the argument keep legacy "write everything"
                 behaviour.
@@ -793,6 +888,7 @@ def write_xmp_metadata(
 
                 species = str(entry.get('species', '') or '').strip()
                 family = str(entry.get('family', '') or '').strip()
+                favorite = _is_truthy(entry.get('favorite'))
 
                 quality_raw = entry.get('quality', None)
                 try:
@@ -803,7 +899,7 @@ def write_xmp_metadata(
                 # Jail sidecar writes to ``root_path``. A crafted filename
                 # with traversal segments (``../sensitive``) or an absolute
                 # path would otherwise let the caller write .xmp files
-                # anywhere on disk. See FINDING-02.
+                # anywhere on disk.
                 resolved_image = _safe_sidecar_path(root_real, filename)
                 if resolved_image is None:
                     errors.append(f'{filename}: rejected (unsafe filename)')
@@ -845,7 +941,11 @@ def write_xmp_metadata(
                 # batch is actually cleared to write. Running it first meant a
                 # file whose sidecar was withheld pending confirmation had
                 # already been modified.
-                if embed_jpeg and _is_jpeg(filename) and os.path.isfile(resolved_image):
+                if embed_jpeg and _is_jpeg(filename) and os.path.lexists(resolved_image) \
+                        and not regular_file_in_root(resolved_image, root_real):
+                    embed_errors.append(f'{filename}: rejected (symlink or outside the folder)')
+                    warn(f'[metadata][security] embed_jpeg refused a symlink or out-of-root file: {filename!r}')
+                elif embed_jpeg and _is_jpeg(filename) and os.path.isfile(resolved_image):
                     try:
                         _embed_xmp_in_jpeg(
                             resolved_image,
@@ -857,6 +957,9 @@ def write_xmp_metadata(
                             family=family,
                             quality_score=quality_score,
                             fields=field_flags,
+                            favorite=favorite,
+                            species_hierarchy=species_hierarchy,
+                            species_top_level=species_top_level,
                         )
                         embedded += 1
                         info(f'[metadata] embed_jpeg: embedded XMP into {filename}')
@@ -873,6 +976,9 @@ def write_xmp_metadata(
                     family=family,
                     quality_score=quality_score,
                     fields=field_flags,
+                    favorite=favorite,
+                    species_hierarchy=species_hierarchy,
+                    species_top_level=species_top_level,
                 )
 
                 _write_text_atomic(xmp_path, xmp_content)

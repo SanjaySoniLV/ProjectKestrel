@@ -13,15 +13,6 @@
     let _perchActiveJobId = null;
     let _perchActivePollTimer = null;
 
-    function formatPerchBytes(n) {
-      const x = Number(n) || 0;
-      if (x <= 0) return '0 KB';
-      if (x < 1024) return x + ' B';
-      if (x < 1024 * 1024) return (x / 1024).toFixed(1) + ' KB';
-      if (x < 1024 * 1024 * 1024) return (x / (1024 * 1024)).toFixed(1) + ' MB';
-      return (x / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
-    }
-
     function _perchFormatTimestamp(ms) {
       if (!Number.isFinite(ms)) return '';
       try {
@@ -51,8 +42,8 @@
       const t = _perchSelectedTotals();
       const elSubmit = document.getElementById('perchUploadSubmitBtn');
       if (elSubmit) {
-        const label = t.photos > 0 ? `📤 Upload ${t.photos.toLocaleString()} photo${t.photos === 1 ? '' : 's'}` : '📤 Upload';
-        elSubmit.textContent = label;
+        const label = t.photos > 0 ? T.n(t.photos, 'Upload {n} photo', 'Upload {n} photos') : T('Upload');
+        elSubmit.replaceChildren(KestrelIcon.el('upload'), ' ' + label);
         elSubmit.disabled = (t.photos === 0);
       }
       // Sidebar panel updates (totals card replaces the old timeline-summary).
@@ -156,7 +147,7 @@
       if (scene.reviewed) card.classList.add('scene-approved');
       if (_perchDlgState.deselected.has(sid)) card.classList.add('is-perch-excluded');
       card.dataset.sceneId = sid;
-      card.title = 'Click to ' + (_perchDlgState.deselected.has(sid) ? 'include' : 'exclude') + ' this scene';
+      card.title = _perchDlgState.deselected.has(sid) ? T('Click to include this scene') : T('Click to exclude this scene');
 
       // Thumbnail
       const thumbWrap = document.createElement('div');
@@ -167,7 +158,7 @@
       thumbWrap.appendChild(img);
       const overlay = document.createElement('div');
       overlay.className = 'card-perch-overlay';
-      overlay.textContent = '\u{1F6AB} Excluded';
+      overlay.append(KestrelIcon.el('ban'), ' ' + T('Excluded'));
       thumbWrap.appendChild(overlay);
       card.appendChild(thumbWrap);
       if (scene.thumbnailPath && rootPath && typeof getBlobUrlForPath === 'function') {
@@ -213,7 +204,7 @@
         else _perchDlgState.deselected.add(sid);
         const excluded = _perchDlgState.deselected.has(sid);
         card.classList.toggle('is-perch-excluded', excluded);
-        card.title = 'Click to ' + (excluded ? 'include' : 'exclude') + ' this scene';
+        card.title = excluded ? T('Click to include this scene') : T('Click to exclude this scene');
         _perchUpdateDialogTotals();
       });
 
@@ -224,11 +215,11 @@
       const photos = Number(scene.imageCount || 0);
       const skipped = Number(scene.rejectedSkipped || 0);
       const parts = [
-        `${photos.toLocaleString()} photo${photos === 1 ? '' : 's'}`,
-        formatPerchBytes(scene.totalBytes),
+        T.n(photos, '{n} photo', '{n} photos'),
+        KestrelUtil.formatBytes(scene.totalBytes),
       ];
       if (skipped > 0 && _perchDlgState.skipRejected) {
-        parts.push(`${skipped.toLocaleString()} hidden`);
+        parts.push(T.n(skipped, '{n} hidden', '{n} hidden'));
       }
       metricsEl.textContent = parts.join(' · ');
     }
@@ -245,7 +236,7 @@
       if (!pre || !pre.scenes || pre.scenes.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'perch-scene-empty';
-        empty.textContent = 'No scenes found in this folder.';
+        empty.textContent = T('No scenes found in this folder.');
         container.appendChild(empty);
         return;
       }
@@ -284,7 +275,7 @@
         const dotSize = _perchDotSizePx(imgCount, maxImg);
         dot.style.width = dotSize + 'px';
         dot.style.height = dotSize + 'px';
-        dot.title = `${cluster.scenes.length} scene${cluster.scenes.length === 1 ? '' : 's'} · ${imgCount} image${imgCount === 1 ? '' : 's'}`;
+        dot.title = `${T.n(cluster.scenes.length, '{n} scene', '{n} scenes')} · ${T.n(imgCount, '{n} image', '{n} images')}`;
         const line = document.createElement('div');
         line.className = 'timeline-line' + (isLast ? ' last' : '');
         rail.appendChild(dot);
@@ -299,7 +290,7 @@
         const timeSpan = document.createElement('span');
         timeSpan.className = 'timeline-node-time';
         if (cluster.untimed) {
-          timeSpan.textContent = 'Unknown time';
+          timeSpan.textContent = T('Unknown time');
         } else {
           const spanMs = cluster.endMs - cluster.startMs;
           timeSpan.textContent = spanMs < 2 * 60 * 1000
@@ -310,7 +301,7 @@
         const countSpan = document.createElement('span');
         countSpan.className = 'timeline-node-count muted';
         countSpan.textContent =
-          `${cluster.scenes.length} scene${cluster.scenes.length === 1 ? '' : 's'} · ${imgCount} image${imgCount === 1 ? '' : 's'}`;
+          `${T.n(cluster.scenes.length, '{n} scene', '{n} scenes')} · ${T.n(imgCount, '{n} image', '{n} images')}`;
         hdr.appendChild(countSpan);
         content.appendChild(hdr);
 
@@ -349,16 +340,16 @@
           : `${t.scenes.toLocaleString()} / ${totalScenes.toLocaleString()}`;
       }
       if (elPhotos) elPhotos.textContent = `${t.photos.toLocaleString()} / ${totalPhotos.toLocaleString()}`;
-      if (elBytes) elBytes.textContent = formatPerchBytes(t.bytes);
+      if (elBytes) elBytes.textContent = KestrelUtil.formatBytes(t.bytes);
       // Compute % of plan storage if we have entitlements.
       const limitMB = Number(_perchEntitlements?.limits?.maxTotalStorageMB || 0);
       if (elPct) {
         if (limitMB > 0 && t.bytes > 0) {
           const pct = (t.bytes / (limitMB * 1024 * 1024)) * 100;
           const formatted = pct < 0.1 ? '<0.1' : pct < 10 ? pct.toFixed(1) : Math.round(pct);
-          elPct.textContent = `${formatted}% of plan`;
+          elPct.textContent = T('{pct}% of plan', { pct: formatted });
         } else {
-          elPct.textContent = 'Size';
+          elPct.textContent = T('Size');
         }
       }
       // Also push to the usage bar's pending segment so it reflects current selection.
@@ -383,8 +374,8 @@
         if (barPending) barPending.style.width = '0%';
         if (txtEl) {
           txtEl.textContent = pendingBytes > 0
-            ? `${formatPerchBytes(usedBytes)} used · +${formatPerchBytes(pendingBytes)} this perch`
-            : `${formatPerchBytes(usedBytes)} used`;
+            ? T('{used} used · +{pending} this perch', { used: KestrelUtil.formatBytes(usedBytes), pending: KestrelUtil.formatBytes(pendingBytes) })
+            : T('{used} used', { used: KestrelUtil.formatBytes(usedBytes) });
         }
         return;
       }
@@ -397,15 +388,15 @@
         barPending.style.left = usedPct + '%';
       }
       if (txtEl) {
-        const usedTxt = formatPerchBytes(usedBytes);
-        const limitTxt = formatPerchBytes(limitBytes);
+        const usedTxt = KestrelUtil.formatBytes(usedBytes);
+        const limitTxt = KestrelUtil.formatBytes(limitBytes);
         txtEl.textContent = pendingBytes > 0
-          ? `${usedTxt} used · +${formatPerchBytes(pendingBytes)} this perch · ${limitTxt} total`
-          : `${usedTxt} of ${limitTxt} used`;
+          ? T('{used} used · +{pending} this perch · {limit} total', { used: usedTxt, pending: KestrelUtil.formatBytes(pendingBytes), limit: limitTxt })
+          : T('{used} of {limit} used', { used: usedTxt, limit: limitTxt });
       }
       if (barEl) {
-        barEl.title = `${formatPerchBytes(usedBytes)} used of ${formatPerchBytes(limitBytes)} plan limit`
-          + (pendingBytes > 0 ? ` · +${formatPerchBytes(pendingBytes)} pending this upload` : '');
+        barEl.title = T('{used} used of {limit} plan limit', { used: KestrelUtil.formatBytes(usedBytes), limit: KestrelUtil.formatBytes(limitBytes) })
+          + (pendingBytes > 0 ? ' · ' + T('+{pending} pending this upload', { pending: KestrelUtil.formatBytes(pendingBytes) }) : '');
       }
     }
 
@@ -427,7 +418,7 @@
         && Number(s.captureTimeMs) > 0
       );
       if (!firstIncluded) {
-        if (timeEl) timeEl.textContent = 'an unknown time';
+        if (timeEl) timeEl.textContent = T('an unknown time');
         if (thumbEl) { thumbEl.removeAttribute('src'); thumbEl.classList.add('no-image'); }
         return;
       }
@@ -440,15 +431,15 @@
       }
     }
 
-    /** Refresh the Review Species Tags panel's inline count. */
+    /** Refresh the Confirm species tags panel's inline count. */
     function _perchUpdateReviewPanel() {
       const countEl = document.getElementById('perchReviewCount');
       if (!countEl) return;
       const pre = _perchDlgState.preflight;
-      if (!pre || !pre.scenes) { countEl.textContent = '— of — scenes reviewed.'; return; }
+      if (!pre || !pre.scenes) { countEl.textContent = T('Species confirmed on — of — scenes.'); return; }
       const included = pre.scenes.filter(s => !_perchDlgState.deselected.has(String(s.sceneId)));
       const reviewed = included.filter(s => !!s.reviewed).length;
-      countEl.textContent = `${reviewed.toLocaleString()} of ${included.length.toLocaleString()} scene${included.length === 1 ? '' : 's'} reviewed.`;
+      countEl.textContent = T.n(included.length, 'Species confirmed on {reviewed} of {n} scene.', 'Species confirmed on {reviewed} of {n} scenes.', { reviewed: reviewed.toLocaleString() });
     }
 
     async function _perchLoadAccountAndUsage() {
@@ -460,15 +451,15 @@
         const res = await window.pywebview.api.get_perch_account();
         if (res && res.success && res.account) {
           const acc = res.account;
-          const display = acc.displayName || acc.display_name || acc.first_name || acc.username || 'Signed in';
+          const display = acc.displayName || acc.display_name || acc.first_name || acc.username || T('Signed in');
           const handle = acc.username ? '@' + acc.username : (acc.email || acc.user_id || '');
           if (elName) elName.textContent = display;
           if (elMeta) elMeta.textContent = handle;
           if (elAvatar) elAvatar.textContent = (display.trim()[0] || '?').toUpperCase();
         } else if (elName) {
-          elName.textContent = 'Signed in';
+          elName.textContent = T('Signed in');
         }
-      } catch { if (elName) elName.textContent = 'Signed in'; }
+      } catch { if (elName) elName.textContent = T('Signed in'); }
       // Current Perch usage (used for the bar's "used" segment fallback when
       // entitlements don't include currentUsage).
       try {
@@ -509,8 +500,8 @@
       buttons.forEach(b => {
         b.disabled = !!disabled;
         b.title = disabled
-          ? 'A Perch upload is already running'
-          : 'Create an Unfinished Perch on the web with this folder’s Kestrel analysis (export and crop images)';
+          ? T('A Perch upload is already running')
+          : T('Create an Unfinished Perch on the web with this folder’s Kestrel analysis (export and crop images)');
       });
     }
 
@@ -569,13 +560,13 @@
     function _perchUploadCardHtml() {
       return `
         <div class="perch-upload-card-header">
-          <span class="perch-upload-card-title">Uploading to Perch</span>
-          <span class="perch-upload-card-status" data-role="status">Starting…</span>
-          <button type="button" class="perch-upload-card-cancel" data-role="cancel" title="Cancel">✕</button>
+          <span class="perch-upload-card-title" data-i18n>Uploading to Perch</span>
+          <span class="perch-upload-card-status" data-role="status" data-i18n>Starting…</span>
+          <button type="button" class="perch-upload-card-cancel" data-role="cancel" title="${escapeHtml(T('Cancel'))}">✕</button>
         </div>
         <div class="perch-upload-card-body" data-role="body">
           <div class="perch-upload-card-progress"><div class="perch-upload-card-progress-fill" data-role="fill" style="width:0%"></div></div>
-          <div class="perch-upload-card-current" data-role="current">Preparing files…</div>
+          <div class="perch-upload-card-current" data-role="current" data-i18n>Preparing files…</div>
         </div>
       `;
     }
@@ -600,7 +591,7 @@
         });
       }
       const badge = document.getElementById('perchUploadsBadge');
-      if (badge) { badge.textContent = 'Uploading'; badge.className = 'perch-uploads-badge'; }
+      if (badge) { badge.textContent = T('Uploading'); badge.className = 'perch-uploads-badge'; }
       return card;
     }
 
@@ -611,18 +602,18 @@
       const current = card.querySelector('[data-role="current"]');
       const phase = prog.phase;
       if (phase === 'creating_perch') {
-        if (status) status.textContent = 'Creating perch…';
-        if (current) current.textContent = 'Reserving a draft perch on the server.';
+        if (status) status.textContent = T('Creating perch…');
+        if (current) current.textContent = T('Reserving a draft perch on the server.');
       } else if (phase === 'presigning') {
-        if (status) status.textContent = `Presigning ${prog.current || 0}/${prog.total || 0}`;
-        if (current) current.textContent = 'Allocating upload slots…';
+        if (status) status.textContent = T('Presigning {current}/{total}', { current: prog.current || 0, total: prog.total || 0 });
+        if (current) current.textContent = T('Allocating upload slots…');
       } else if (phase === 'uploading') {
         const uploaded = Number(prog.uploaded || 0);
         const total = Number(prog.total || 0);
         const pct = total > 0 ? Math.round((uploaded / total) * 100) : 0;
         if (status) status.textContent = `${pct}% · ${uploaded}/${total}`;
         if (fill) fill.style.width = pct + '%';
-        if (current) current.textContent = prog.filename ? `Uploading ${prog.filename}` : 'Uploading…';
+        if (current) current.textContent = prog.filename ? T('Uploading {filename}', { filename: prog.filename }) : T('Uploading…');
       }
     }
 
@@ -632,12 +623,12 @@
       card.className = 'perch-upload-card is-done';
       card.innerHTML = `
         <div class="perch-upload-card-header">
-          <span class="perch-upload-card-title">✓ Uploaded to Perch</span>
-          <button type="button" class="perch-upload-card-dismiss" data-role="dismiss" title="Dismiss">✕</button>
+          <span class="perch-upload-card-title" data-i18n>✓ Uploaded to Perch</span>
+          <button type="button" class="perch-upload-card-dismiss" data-role="dismiss" title="${escapeHtml(T('Dismiss'))}">✕</button>
         </div>
         <div class="perch-upload-card-body">
-          <div class="perch-upload-card-success">Your perch is ready.</div>
-          ${url ? `<button type="button" class="perch-upload-card-cta" data-role="open">Open in browser →</button>` : ''}
+          <div class="perch-upload-card-success" data-i18n>Your perch is ready.</div>
+          ${url ? `<button type="button" class="perch-upload-card-cta" data-role="open" data-i18n>Open in browser →</button>` : ''}
         </div>
       `;
       const open = card.querySelector('[data-role="open"]');
@@ -649,7 +640,7 @@
       const dismiss = card.querySelector('[data-role="dismiss"]');
       if (dismiss) dismiss.addEventListener('click', () => _perchDismissCard(card));
       const badge = document.getElementById('perchUploadsBadge');
-      if (badge) { badge.textContent = 'Done'; badge.className = 'perch-uploads-badge done'; }
+      if (badge) { badge.textContent = T('Done'); badge.className = 'perch-uploads-badge done'; }
     }
 
     function _perchSwapToCanceledState(card, prog) {
@@ -660,12 +651,12 @@
       const total = Number(prog && prog.total || 0);
       card.innerHTML = `
         <div class="perch-upload-card-header">
-          <span class="perch-upload-card-title">Upload canceled</span>
-          <button type="button" class="perch-upload-card-dismiss" data-role="dismiss" title="Dismiss">✕</button>
+          <span class="perch-upload-card-title" data-i18n>Upload canceled</span>
+          <button type="button" class="perch-upload-card-dismiss" data-role="dismiss" title="${escapeHtml(T('Dismiss'))}">✕</button>
         </div>
         <div class="perch-upload-card-body">
-          <div class="perch-upload-card-warn">Stopped after uploading ${uploaded.toLocaleString()} of ${total.toLocaleString()} files. The partial perch is still using your storage.</div>
-          ${url ? `<button type="button" class="perch-upload-card-cta warn" data-role="open">Delete this Perch to clear your usage →</button>` : ''}
+          <div class="perch-upload-card-warn">${escapeHtml(T('Stopped after uploading {done} of {total} files. The partial perch is still using your storage.', { done: uploaded.toLocaleString(), total: total.toLocaleString() }))}</div>
+          ${url ? `<button type="button" class="perch-upload-card-cta warn" data-role="open" data-i18n>Delete this Perch to clear your usage →</button>` : ''}
         </div>
       `;
       const open = card.querySelector('[data-role="open"]');
@@ -677,7 +668,7 @@
       const dismiss = card.querySelector('[data-role="dismiss"]');
       if (dismiss) dismiss.addEventListener('click', () => _perchDismissCard(card));
       const badge = document.getElementById('perchUploadsBadge');
-      if (badge) { badge.textContent = 'Canceled'; badge.className = 'perch-uploads-badge canceled'; }
+      if (badge) { badge.textContent = T('Canceled'); badge.className = 'perch-uploads-badge canceled'; }
     }
 
     // Plain-language copy for each plan-limit error code from the Perch
@@ -690,37 +681,37 @@
       const limitMB = Number.isFinite(limit) ? Math.round(limit / (1024 * 1024)) : null;
       const filename = (prog && prog.filename) ? String(prog.filename) : null;
       const tier = (prog && prog.tier) ? String(prog.tier) : null;
-      const tierLine = tier ? ` Your current plan is ${tier}.` : '';
+      const tierLine = tier ? ' ' + T('Your current plan is {tier}.', { tier }) : '';
       switch (code) {
         case 'perch_limit_reached':
           return {
-            title: 'Perch limit reached',
-            body: `You've used ${Number.isFinite(current) ? current : '?'} of ${Number.isFinite(limit) ? limit : '?'} perches available on your plan.${tierLine}`,
+            title: T('Perch limit reached'),
+            body: T("You've used {used} of {limit} perches available on your plan.", { used: Number.isFinite(current) ? current : '?', limit: Number.isFinite(limit) ? limit : '?' }) + tierLine,
           };
         case 'perch_storage_limit_reached':
           return {
-            title: 'Perch is full',
-            body: `This perch has hit the storage limit (${limitMB != null ? limitMB + ' MB' : 'plan cap'}). Split the upload across multiple perches, or get in touch from your account portal — extra storage can often be arranged.${tierLine}`,
+            title: T('Perch is full'),
+            body: T('This perch has hit the storage limit ({limit}). Split the upload across multiple perches, or get in touch from your account portal — extra storage can often be arranged.', { limit: limitMB != null ? `${limitMB} MB` : T('plan cap') }) + tierLine,
           };
         case 'perch_image_limit_reached':
           return {
-            title: 'Perch image limit reached',
-            body: `This perch is at the maximum number of images allowed on your plan (${Number.isFinite(limit) ? limit : '?'}).${tierLine}`,
+            title: T('Perch image limit reached'),
+            body: T('This perch is at the maximum number of images allowed on your plan ({limit}).', { limit: Number.isFinite(limit) ? limit : '?' }) + tierLine,
           };
         case 'perch_asset_limit_reached':
           return {
-            title: 'Perch asset limit reached',
-            body: `This perch is at the maximum number of assets (images + crops) allowed on your plan (${Number.isFinite(limit) ? limit : '?'}).${tierLine}`,
+            title: T('Perch asset limit reached'),
+            body: T('This perch is at the maximum number of assets (images + crops) allowed on your plan ({limit}).', { limit: Number.isFinite(limit) ? limit : '?' }) + tierLine,
           };
         case 'asset_too_large':
           return {
-            title: 'File too large for your plan',
-            body: `${filename ? `"${filename}" is` : 'A file is'} larger than your plan's per-file limit (${limitMB != null ? limitMB + ' MB' : 'plan cap'}). Get in touch from your account portal if you need a higher limit.${tierLine}`,
+            title: T('File too large for your plan'),
+            body: (filename ? T("\"{name}\" is larger than your plan's per-file limit ({limit}). Get in touch from your account portal if you need a higher limit.", { name: filename, limit: limitMB != null ? `${limitMB} MB` : T('plan cap') }) : T("A file is larger than your plan's per-file limit ({limit}). Get in touch from your account portal if you need a higher limit.", { limit: limitMB != null ? `${limitMB} MB` : T('plan cap') })) + tierLine,
           };
         default:
           return {
-            title: 'Plan limit reached',
-            body: (prog && prog.friendlyMessage) ? String(prog.friendlyMessage) : 'Your upload exceeds your current plan limits.',
+            title: T('Plan limit reached'),
+            body: (prog && prog.friendlyMessage) ? String(prog.friendlyMessage) : T('Your upload exceeds your current plan limits.'),
           };
       }
     }
@@ -734,16 +725,15 @@
       // 3.1.3(f) IAP exemption, which requires no purchase calls-to-action.
       const manageUrl = (prog && (prog.manageUrl || prog.upgradeUrl))
         || 'https://myaccount.projectkestrel.org/perch';
-      const esc = (s) => String(s).replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
       card.className = 'perch-upload-card is-error';
       card.innerHTML = `
         <div class="perch-upload-card-header">
-          <span class="perch-upload-card-title">${esc(copy.title)}</span>
-          <button type="button" class="perch-upload-card-dismiss" data-role="dismiss" title="Dismiss">✕</button>
+          <span class="perch-upload-card-title">${escapeHtml(copy.title)}</span>
+          <button type="button" class="perch-upload-card-dismiss" data-role="dismiss" title="${escapeHtml(T('Dismiss'))}">✕</button>
         </div>
         <div class="perch-upload-card-body">
-          <div class="perch-upload-card-err">${esc(copy.body)}</div>
-          <button type="button" class="perch-upload-card-cta" data-role="manage">Manage my account →</button>
+          <div class="perch-upload-card-err">${escapeHtml(copy.body)}</div>
+          <button type="button" class="perch-upload-card-cta" data-role="manage" data-i18n>Manage my account →</button>
         </div>
       `;
       const manage = card.querySelector('[data-role="manage"]');
@@ -755,27 +745,27 @@
       const dismiss = card.querySelector('[data-role="dismiss"]');
       if (dismiss) dismiss.addEventListener('click', () => _perchDismissCard(card));
       const badge = document.getElementById('perchUploadsBadge');
-      if (badge) { badge.textContent = 'Plan limit'; badge.className = 'perch-uploads-badge error'; }
+      if (badge) { badge.textContent = T('Plan limit'); badge.className = 'perch-uploads-badge error'; }
     }
 
     function _perchSwapToErrorState(card, prog, rootPath) {
       if (!card) return;
-      // Stage 7: tier-cap denials get their own card with an account CTA
+      // Tier-cap denials get their own card with an account CTA
       // (no Retry — retrying against the same cap would just 403 again).
       if (prog && prog.message === 'plan_limit_exceeded') {
         _perchSwapToPlanLimitState(card, prog);
         return;
       }
-      const msg = (prog && prog.message) || 'Unknown error';
+      const msg = (prog && prog.message) || T('Unknown error');
       card.className = 'perch-upload-card is-error';
       card.innerHTML = `
         <div class="perch-upload-card-header">
-          <span class="perch-upload-card-title">Upload failed</span>
-          <button type="button" class="perch-upload-card-dismiss" data-role="dismiss" title="Dismiss">✕</button>
+          <span class="perch-upload-card-title" data-i18n>Upload failed</span>
+          <button type="button" class="perch-upload-card-dismiss" data-role="dismiss" title="${escapeHtml(T('Dismiss'))}">✕</button>
         </div>
         <div class="perch-upload-card-body">
           <div class="perch-upload-card-err">${String(msg).replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</div>
-          <button type="button" class="perch-upload-card-cta" data-role="retry">Retry</button>
+          <button type="button" class="perch-upload-card-cta" data-role="retry" data-i18n>Retry</button>
         </div>
       `;
       const retry = card.querySelector('[data-role="retry"]');
@@ -788,7 +778,7 @@
       const dismiss = card.querySelector('[data-role="dismiss"]');
       if (dismiss) dismiss.addEventListener('click', () => _perchDismissCard(card));
       const badge = document.getElementById('perchUploadsBadge');
-      if (badge) { badge.textContent = 'Error'; badge.className = 'perch-uploads-badge error'; }
+      if (badge) { badge.textContent = T('Error'); badge.className = 'perch-uploads-badge error'; }
     }
 
     function _perchDismissCard(card) {
@@ -842,16 +832,16 @@
           idempotencyKey,
         );
       } catch (e) {
-        showToast('Failed to start upload: ' + e.message, 6000);
+        showToast(T('Failed to start upload: {error}', { error: e.message }), 6000);
         return;
       }
       if (!res || !res.success) {
         if (res && res.error === 'already_running') {
-          showToast('A Perch upload is already running.', 5000);
+          showToast(T('A Perch upload is already running.'), 5000);
         } else if (res && (res.error === 'not_signed_in' || res.needSignIn)) {
-          showToast('Sign in to Perch first (use the account button).', 6000);
+          showToast(T('Sign in to Perch first (use the account button).'), 6000);
         } else {
-          showToast('Perch: ' + ((res && res.error) || 'Unknown error'), 6000);
+          showToast(T('Perch: {error}', { error: (res && res.error) || T('Unknown error') }), 6000);
         }
         return;
       }
@@ -889,12 +879,12 @@
         const n = Number(pre.rejectedSkipped || 0);
         _perchDlgState._lastSkipCount = n;
         hint.textContent = n > 0
-          ? `(${n.toLocaleString()} rejected photo${n === 1 ? '' : 's'} will be skipped)`
-          : '(none rejected)';
+          ? T.n(n, '({n} rejected photo will be skipped)', '({n} rejected photos will be skipped)')
+          : T('(none rejected)');
       } else {
         const n = Number(_perchDlgState._lastSkipCount || pre.rejectedSkipped || 0);
         hint.textContent = n > 0
-          ? `(${n.toLocaleString()} rejected photo${n === 1 ? '' : 's'} will be uploaded)`
+          ? T.n(n, '({n} rejected photo will be uploaded)', '({n} rejected photos will be uploaded)')
           : '';
       }
     }
@@ -924,7 +914,7 @@
       _perchUpdateDialogTotals();
     }
 
-    /** Phase 2: ask the bridge whether a partial upload exists for this folder.
+    /** Ask the bridge whether a partial upload exists for this folder.
      *  On "resumable" → populate the resume banner and show it. On "complete"
      *  → quietly clean up the manifest by treating it as a normal fresh open
      *  (the bridge has already converted to no-op state on the server). On any
@@ -949,7 +939,7 @@
         if (banner) {
           if (sub) {
             const r = _perchDlgState.resumable;
-            sub.textContent = `${r.committed.toLocaleString()} of ${r.total.toLocaleString()} files already uploaded — ${r.pending.toLocaleString()} remaining.`;
+            sub.textContent = T('{done} of {total} files already uploaded — {left} remaining.', { done: r.committed.toLocaleString(), total: r.total.toLocaleString(), left: r.pending.toLocaleString() });
           }
           banner.classList.remove('hidden');
         }
@@ -967,7 +957,7 @@
           title: '',
         };
         if (banner) {
-          if (sub) sub.textContent = `Previous upload appears complete (${res.committed} of ${res.total} files). Click Resume to finalize.`;
+          if (sub) sub.textContent = T('Previous upload appears complete ({committed} of {total} files). Click Resume to finalize.', { committed: res.committed, total: res.total });
           banner.classList.remove('hidden');
         }
       }
@@ -977,7 +967,7 @@
     async function _perchOpenDialog(rootPath, verifyResult) {
       const dlg = document.getElementById('perchUploadDlg');
       if (!dlg) {
-        showToast('Perch dialog not available', 4000);
+        showToast(T('Perch dialog not available'), 4000);
         return;
       }
       _perchDlgState.rootPath = rootPath;
@@ -1014,12 +1004,12 @@
       } catch (e) {
         if (loading) loading.classList.add('hidden');
         if (signedOut) signedOut.classList.remove('hidden');
-        if (ready) ready.textContent = 'Could not inspect folder: ' + (e && e.message ? e.message : String(e));
+        if (ready) ready.textContent = T('Could not inspect folder: {error}', { error: e && e.message ? e.message : String(e) });
         return;
       }
       if (loading) loading.classList.add('hidden');
       if (!preflight || !preflight.ok) {
-        showToast('Perch: ' + ((preflight && preflight.error) || 'Could not inspect folder'), 6000);
+        showToast(T('Perch: {error}', { error: (preflight && preflight.error) || T('Could not inspect folder') }), 6000);
         try { dlg.close(); } catch {}
         return;
       }
@@ -1031,7 +1021,7 @@
         _perchUpdateRejectToggleHint();
         _perchUpdateDialogTotals();
         _perchLoadAccountAndUsage();
-        // Phase 2: detect a resumable upload and surface a banner if found.
+        // Detect a resumable upload and surface a banner if found.
         // Fire-and-forget; user can interact with the dialog meanwhile.
         _perchCheckResumable(rootPath);
       } else {
@@ -1041,7 +1031,7 @@
           const photos = Number(preflight.imageCount || 0);
           const scenes = Number(preflight.sceneCount || 0);
           if (photos > 0) {
-            ready.textContent = `Ready to share: ${scenes.toLocaleString()} scene${scenes === 1 ? '' : 's'}, ${photos.toLocaleString()} photo${photos === 1 ? '' : 's'}, ${formatPerchBytes(preflight.totalBytes)}.`;
+            ready.textContent = T('Ready to share: {scenes}, {photos}, {size}.', { scenes: T.n(scenes, '{n} scene', '{n} scenes'), photos: T.n(photos, '{n} photo', '{n} photos'), size: KestrelUtil.formatBytes(preflight.totalBytes) });
           }
         }
       }
@@ -1094,22 +1084,18 @@
       if (linkedUnlink) linkedUnlink.addEventListener('click', async () => {
         const root = linkedUnlink.dataset.folderPath || _perchDlgState.rootPath;
         if (!root) return;
-        const ok = window.confirm(
-          'Unlink this folder from Perch?\n\n' +
-          'The perch on projectkestrel.org will NOT be deleted. To remove it from the web, delete it there. ' +
-          'This only removes the local connection so you can upload a fresh perch from this folder.'
-        );
+        const ok = await KestrelDialog.confirm('perchUnlink');
         if (!ok) return;
         let res = null;
         try { res = await window.pywebview.api.delete_perch_link(root); } catch (e) {
-          showToast('Could not unlink: ' + (e?.message || String(e)), 5000);
+          showToast(T('Could not unlink: {error}', { error: e?.message || String(e) }), 5000);
           return;
         }
         if (!res || !res.success) {
-          showToast('Could not unlink: ' + (res?.error || 'unknown error'), 5000);
+          showToast(T('Could not unlink: {error}', { error: res?.error || T('unknown error') }), 5000);
           return;
         }
-        showToast('Perch link removed for this folder.', 3000);
+        showToast(T('Perch link removed for this folder.'), 3000);
         _perchRefreshHeaderButton(root);
         await _perchSwapLinkedToUploadForm(root);
       });
@@ -1119,7 +1105,7 @@
         if (!url) return;
         try {
           await navigator.clipboard.writeText(url);
-          showToast('Share URL copied to clipboard.', 2500);
+          showToast(T('Share URL copied to clipboard.'), 2500);
         } catch {
           // Fallback: select the input so user can Ctrl+C
           if (input) { input.focus(); input.select(); }
@@ -1134,7 +1120,7 @@
       if (tagSyncClose) tagSyncClose.addEventListener('click', _perchCloseTagSyncDlg);
       if (tagSyncCancel) tagSyncCancel.addEventListener('click', _perchCloseTagSyncDlg);
       if (tagSyncConfirm) tagSyncConfirm.addEventListener('click', _perchDoTagSync);
-      // Phase 2 resumable-upload banner buttons.
+      // Resumable-upload banner buttons.
       const resumeBtn = document.getElementById('perchResumableResumeBtn');
       const startOverBtn = document.getElementById('perchResumableStartOverBtn');
       if (resumeBtn) resumeBtn.addEventListener('click', () => {
@@ -1153,9 +1139,7 @@
       if (startOverBtn) startOverBtn.addEventListener('click', async () => {
         const root = _perchDlgState.rootPath;
         if (!root) return;
-        const ok = window.confirm(
-          'Discard the partial upload?\n\nThis deletes the unfinished perch on Perch and removes the local progress file. The folder stays unchanged.'
-        );
+        const ok = await KestrelDialog.confirm('perchDiscardPartial');
         if (!ok) return;
         try { await window.pywebview.api.discard_resumable_upload(root); } catch {}
         _perchDlgState.resumable = null;
@@ -1167,7 +1151,7 @@
           if (window.pywebview?.api?.start_oauth_sign_in) {
             await window.pywebview.api.start_oauth_sign_in();
             if (typeof showToast === 'function') {
-              showToast('Sign-in in progress — complete sign-in in your browser, then return here.', 8000);
+              showToast(T('Sign-in in progress — complete sign-in in your browser, then return here.'), 8000);
             }
           }
         } catch {}
@@ -1176,7 +1160,7 @@
       if (cullBtn) cullBtn.addEventListener('click', () => {
         const root = _perchDlgState.rootPath;
         _perchClosePerchDialog();
-        if (root) openCullingAssistant(root);
+        if (root) openCullMode(root);
       });
       const adjBtn = document.getElementById('perchAdjustTimeBtn');
       if (adjBtn) adjBtn.addEventListener('click', () => {
@@ -1226,20 +1210,20 @@
 
     // Friendly labels for the Perch Worker's visibility enum.
     const _PERCH_VISIBILITY_LABELS = {
-      private: 'Private (only you)',
-      unlisted: 'Unlisted (anyone with link)',
-      restricted: 'Restricted (named viewers)',
-      public: 'Public',
-      draft: 'Draft (not published)',
+      private: T('Private (only you)'),
+      unlisted: T('Unlisted (anyone with link)'),
+      restricted: T('Restricted (named viewers)'),
+      public: T('Public'),
+      draft: T('Draft (not published)'),
     };
     const _PERCH_VISIBILITY_ICONS = {
-      private: '\u{1F512}', unlisted: '\u{1F517}', restricted: '\u{1F465}',
-      public: '\u{1F310}', draft: '\u{1F4DD}',
+      private: 'lock', unlisted: 'link', restricted: 'users',
+      public: 'globe', draft: 'file-text',
     };
     const _PERCH_COMMENTS_LABELS = {
-      everyone: 'Everyone',
-      invited: 'Invited only',
-      off: 'Off',
+      everyone: T('Everyone'),
+      invited: T('Invited only'),
+      off: T('Off'),
     };
 
     function _perchClearLinkedView() {
@@ -1275,9 +1259,9 @@
       document.querySelectorAll(sel).forEach(btn => {
         const lbl = btn.querySelector('.folder-perch-btn-label');
         btn.classList.add('is-linked');
-        if (lbl) lbl.textContent = 'On Perch';
+        if (lbl) lbl.textContent = T('On Perch');
         if (perchUrl) btn.dataset.perchUrl = String(perchUrl);
-        btn.title = 'This folder is published to Perch (click to manage)';
+        btn.title = T('This folder is published to Perch (click to manage)');
       });
       // Reflect the new Perch link in the sidebar folder tree immediately. The
       // 🪶 feather marker is data-driven off node.has_perch_link, which is only
@@ -1296,26 +1280,12 @@
     }
 
     // ── Re-link: associate this folder with an EXISTING perch (no re-upload) ──
-    function _perchEsc(s) {
-      return String(s == null ? '' : s)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
-    function _perchFmtBytes(n) {
-      n = Number(n) || 0;
-      if (n < 1024) return n + ' B';
-      const u = ['KB', 'MB', 'GB', 'TB'];
-      let v = n / 1024, i = 0;
-      while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
-      return v.toFixed(v >= 100 ? 0 : 1) + ' ' + u[i];
-    }
-
     /** Open the picker listing the user's existing perches to re-link to. */
     async function _perchOpenRelinkPicker() {
       const dlg = document.getElementById('perchRelinkDlg');
       const list = document.getElementById('perchRelinkList');
       if (!dlg || !list) return;
-      list.innerHTML = '<div class="perch-relink-empty">Loading your perches…</div>';
+      list.innerHTML = '<div class="perch-relink-empty" data-i18n>Loading your perches…</div>';
       try { dlg.showModal(); } catch { try { dlg.show(); } catch {} }
       let perches = [];
       try {
@@ -1323,27 +1293,27 @@
         if (r && r.success && Array.isArray(r.perches)) {
           perches = r.perches;
         } else {
-          list.innerHTML = '<div class="perch-relink-empty">Could not load your perches'
-            + (r && r.error ? ' (' + _perchEsc(r.error) + ')' : '') + '.</div>';
+          list.innerHTML = '<div class="perch-relink-empty">'
+            + escapeHtml(r && r.error ? T('Could not load your perches ({error}).', { error: r.error }) : T('Could not load your perches.')) + '</div>';
           return;
         }
       } catch {
-        list.innerHTML = '<div class="perch-relink-empty">Could not load your perches.</div>';
+        list.innerHTML = '<div class="perch-relink-empty" data-i18n>Could not load your perches.</div>';
         return;
       }
       if (!perches.length) {
-        list.innerHTML = '<div class="perch-relink-empty">You don’t have any perches yet — upload one instead.</div>';
+        list.innerHTML = '<div class="perch-relink-empty" data-i18n>You don’t have any perches yet — upload one instead.</div>';
         return;
       }
       list.innerHTML = perches.map((p) => {
-        const id = _perchEsc(p.id || '');
-        const title = _perchEsc(p.title || '(untitled)');
-        const imgs = (Number(p.imageCount) || 0).toLocaleString();
-        const bytes = _perchFmtBytes(p.actualBytes);
-        const state = _perchEsc(String(p.uploadState || p.status || ''));
+        const id = escapeHtml(p.id || '');
+        const title = escapeHtml(p.title || T('(untitled)'));
+        const imgs = T.n(Number(p.imageCount) || 0, '{n} photo', '{n} photos');
+        const bytes = KestrelUtil.formatBytes(p.actualBytes);
+        const state = escapeHtml(String(p.uploadState || p.status || ''));
         return '<button type="button" class="perch-relink-row" data-perch-id="' + id + '">'
           + '<span class="perch-relink-row-title">' + title + '</span>'
-          + '<span class="perch-relink-row-meta">' + imgs + ' photos · ' + bytes
+          + '<span class="perch-relink-row-meta">' + escapeHtml(imgs) + ' · ' + bytes
           + (state ? ' · ' + state : '') + '</span>'
           + '</button>';
       }).join('');
@@ -1357,22 +1327,22 @@
       try {
         res = await window.pywebview?.api?.relink_perch?.(root, perchId);
       } catch (e) {
-        showToast('Re-link failed: ' + (e?.message || String(e)), 5000);
+        showToast(T('Re-link failed: {error}', { error: e?.message || String(e) }), 5000);
         return;
       }
       if (!res || !res.success) {
         const map = {
-          not_found: 'That perch no longer exists on Perch.',
-          forbidden: 'That perch belongs to a different account.',
-          unauthorized: 'Please sign in to Perch again.',
-          no_auth: 'Please sign in to Perch again.',
+          not_found: T('That perch no longer exists on Perch.'),
+          forbidden: T('That perch belongs to a different account.'),
+          unauthorized: T('Please sign in to Perch again.'),
+          no_auth: T('Please sign in to Perch again.'),
         };
-        showToast('Re-link failed: ' + (map[res?.error] || res?.error || 'unknown error'), 5500);
+        showToast(T('Re-link failed: {error}', { error: map[res?.error] || res?.error || T('unknown error') }), 5500);
         return;
       }
       const dlg = document.getElementById('perchRelinkDlg');
       if (dlg && dlg.open) { try { dlg.close(); } catch {} }
-      showToast('Folder re-linked to Perch.', 3000);
+      showToast(T('Folder re-linked to Perch.'), 3000);
       _perchMarkFolderOnPerch(root, (res.link && res.link.perch_url) || '');
       // Swap the open share dialog to the linked takeover; probe live status.
       if (res.link) {
@@ -1408,14 +1378,14 @@
         const lbl = btn.querySelector('.folder-perch-btn-label');
         if (linked) {
           btn.classList.add('is-linked');
-          if (lbl) lbl.textContent = 'On Perch';
+          if (lbl) lbl.textContent = T('On Perch');
           btn.dataset.perchUrl = perchUrl;
-          btn.title = 'This folder is published to Perch (click to manage)';
+          btn.title = T('This folder is published to Perch (click to manage)');
         } else {
           btn.classList.remove('is-linked');
-          if (lbl) lbl.textContent = 'Share with Perch';
+          if (lbl) lbl.textContent = T('Share with Perch');
           delete btn.dataset.perchUrl;
-          btn.title = 'Share this folder to Perch (or manage existing perch)';
+          btn.title = T('Share this folder to Perch (or manage existing perch)');
         }
       });
     }
@@ -1438,13 +1408,13 @@
       if (submit) { submit.classList.add('hidden'); submit.disabled = true; }
       if (sigIn) sigIn.classList.add('hidden');
       // Hero: title + relative-date sub-line from local perch_link.json.
-      const title = String(link.title || 'Untitled perch');
+      const title = String(link.title || T('Untitled perch'));
       const ms = Number(link.uploaded_at_ms || 0);
       const rel = ms > 0 ? _perchRelativeDate(ms) : '';
       const titleEl = document.getElementById('perchLinkedTitle');
       const subEl = document.getElementById('perchLinkedSub');
       if (titleEl) titleEl.textContent = title;
-      if (subEl) subEl.textContent = rel ? `Published ${rel}` : 'Published to Perch';
+      if (subEl) subEl.textContent = rel ? T('Published {when}', { when: rel }) : T('Published to Perch');
       // Photos cell: fallback to local cached count until live status arrives.
       const cachedPhotos = Number(link.image_count || link.asset_count || 0);
       if (cachedPhotos > 0) {
@@ -1471,12 +1441,12 @@
         const v = String(status.visibility || status.status || '');
         const label = _PERCH_VISIBILITY_LABELS[v] || (v ? v[0].toUpperCase() + v.slice(1) : '—');
         const icon = _PERCH_VISIBILITY_ICONS[v] || '';
-        visEl.textContent = icon ? `${icon} ${label}` : label;
+        visEl.replaceChildren(...(icon ? [KestrelIcon.el(icon), ' '] : []), label);
       }
       const bytesEl = document.getElementById('perchStatusBytes');
       if (bytesEl) {
         bytesEl.textContent = (status.actualBytes != null)
-          ? formatPerchBytes(Number(status.actualBytes))
+          ? KestrelUtil.formatBytes(Number(status.actualBytes))
           : '—';
       }
       const photosEl = document.getElementById('perchStatusPhotos');
@@ -1484,9 +1454,9 @@
         const imgCount = Number(status.imageCount || 0);
         const assetCount = Number(status.assetCount || 0);
         if (imgCount > 0) {
-          let txt = `${imgCount.toLocaleString()} photo${imgCount === 1 ? '' : 's'}`;
+          let txt = T.n(imgCount, '{n} photo', '{n} photos');
           if (assetCount > imgCount) {
-            txt += ` (${assetCount.toLocaleString()} assets)`;
+            txt += ' ' + T.n(assetCount, '({n} asset)', '({n} assets)');
           }
           photosEl.textContent = txt;
         }
@@ -1513,12 +1483,12 @@
       const warn = document.getElementById('perchLinkedWarn');
       if (!warn) return;
       const msgs = {
-        unauthorized: "Couldn't verify with Perch — sign in to refresh live status.",
-        forbidden: "This perch belongs to a different Perch account.",
-        unreachable: "Couldn't reach Perch — showing cached info.",
-        no_auth: "Sign in to Perch to see live status.",
+        unauthorized: T('Couldn\'t verify with Perch — sign in to refresh live status.'),
+        forbidden: T('This perch belongs to a different Perch account.'),
+        unreachable: T('Couldn\'t reach Perch — showing cached info.'),
+        no_auth: T('Sign in to Perch to see live status.'),
       };
-      warn.textContent = msgs[errorCode] || `Couldn't refresh status (${errorCode}).`;
+      warn.textContent = msgs[errorCode] || T("Couldn't refresh status ({error}).", { error: errorCode });
       warn.classList.remove('hidden');
     }
 
@@ -1571,13 +1541,13 @@
         row.className = 'perch-tag-sync-row';
         const title = document.createElement('div');
         title.className = 'perch-tag-sync-row-title';
-        title.textContent = c.title || ('Scene ' + c.kestrelSceneId);
+        title.textContent = c.title || T('Scene {id}', { id: c.kestrelSceneId });
         row.appendChild(title);
         if (!_perchArrEq(c.species, c.remoteSpecies)) {
-          row.appendChild(_perchTagDiffLine('Species', c.remoteSpecies, c.species));
+          row.appendChild(_perchTagDiffLine(T('Species'), c.remoteSpecies, c.species));
         }
         if (!_perchArrEq(c.family, c.remoteFamily)) {
-          row.appendChild(_perchTagDiffLine('Family', c.remoteFamily, c.family));
+          row.appendChild(_perchTagDiffLine(T('Family'), c.remoteFamily, c.family));
         }
         list.appendChild(row);
       }
@@ -1601,7 +1571,7 @@
       const n = changes.length;
       const titleEl = document.getElementById('perchTagSyncTitle');
       if (titleEl) {
-        titleEl.textContent = `${n} scene${n === 1 ? '' : 's'} ${n === 1 ? 'has' : 'have'} tag changes since you published`;
+        titleEl.textContent = T.n(n, '{n} scene has tag changes since you published', '{n} scenes have tag changes since you published');
       }
       if (banner) banner.classList.remove('hidden');
     }
@@ -1615,7 +1585,7 @@
       const confirmBtn = document.getElementById('perchTagSyncConfirmBtn');
       if (confirmBtn) {
         confirmBtn.disabled = false;
-        confirmBtn.textContent = `Sync ${n} scene${n === 1 ? '' : 's'}`;
+        confirmBtn.textContent = T.n(n, 'Sync {n} scene', 'Sync {n} scenes');
       }
       const dlg = document.getElementById('perchTagSyncDlg');
       if (dlg && !dlg.open) { try { dlg.showModal(); } catch {} }
@@ -1631,7 +1601,7 @@
       const root = _perchDlgState.rootPath;
       if (!root) return;
       const confirmBtn = document.getElementById('perchTagSyncConfirmBtn');
-      if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = 'Syncing…'; }
+      if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = T('Syncing…'); }
       let res = null;
       try { res = await window.pywebview.api.sync_perch_tags(root); }
       catch (e) { res = { ok: false, error: (e && e.message) || String(e) }; }
@@ -1639,11 +1609,11 @@
         _perchCloseTagSyncDlg();
         const n = Number(res.updated || 0);
         let msg = n > 0
-          ? `Synced ${n} scene${n === 1 ? '' : 's'} to Perch.`
-          : 'Tags are already up to date on Perch.';
+          ? T.n(n, 'Synced {n} scene to Perch.', 'Synced {n} scenes to Perch.')
+          : T('Tags are already up to date on Perch.');
         if (Array.isArray(res.skipped) && res.skipped.length) {
           const s = res.skipped.length;
-          msg += ` ${s} scene${s === 1 ? '' : 's'} not on the perch ${s === 1 ? 'was' : 'were'} skipped.`;
+          msg += ' ' + T.n(s, '{n} scene not on the perch was skipped.', '{n} scenes not on the perch were skipped.');
         }
         showToast(msg, 4500);
         // Re-probe so the banner reflects the new (empty) diff.
@@ -1651,15 +1621,15 @@
       } else {
         const err = (res && res.error) || 'unknown';
         const friendly = {
-          no_auth: 'Sign in to Perch to sync tag changes.',
-          unauthorized: 'Sign in to Perch to sync tag changes.',
-          forbidden: 'This perch belongs to a different Perch account.',
-          not_found: 'This perch no longer exists on Perch.',
-          unreachable: "Couldn't reach Perch — check your connection and try again.",
-          not_linked: 'This folder is no longer linked to a perch.',
-        }[err] || ('Sync failed: ' + err);
+          no_auth: T('Sign in to Perch to sync tag changes.'),
+          unauthorized: T('Sign in to Perch to sync tag changes.'),
+          forbidden: T('This perch belongs to a different Perch account.'),
+          not_found: T('This perch no longer exists on Perch.'),
+          unreachable: T('Couldn\'t reach Perch — check your connection and try again.'),
+          not_linked: T('This folder is no longer linked to a perch.'),
+        }[err] || T('Sync failed: {error}', { error: err });
         showToast(friendly, 5500);
-        if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Retry sync'; }
+        if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = T('Retry sync'); }
       }
     }
 
@@ -1678,15 +1648,15 @@
      *  linked    -> linked-state takeover view (live status probed async)
      *  unlinked  -> upload form (existing _perchOpenDialog flow)
      *
-     *  Also handles the upload-already-running gate + dirty-CSV save prompt
-     *  that the previous shareWithPerchFolder used to handle. */
+     *  Also handles the upload-already-running gate and the dirty-CSV save
+     *  prompt. */
     async function openPerchDialog(rootPath) {
       if (!window.pywebview?.api) {
-        showToast('Share with Perch requires desktop mode', 4000);
+        showToast(T('Share with Perch requires desktop mode'), 4000);
         return;
       }
       if (_perchActiveJobId) {
-        showToast('A Perch upload is already running.', 4000);
+        showToast(T('A Perch upload is already running.'), 4000);
         return;
       }
       if (typeof dirty !== 'undefined' && dirty) {
@@ -1719,7 +1689,7 @@
             // Server says the perch is gone — clear local link + fall through.
             try { await window.pywebview.api.delete_perch_link(rootPath); } catch {}
             _perchRefreshHeaderButton(rootPath);
-            showToast('This perch was deleted on Perch — the folder has been unlinked locally.', 5500);
+            showToast(T('This perch was deleted on Perch — the folder has been unlinked locally.'), 5500);
             await _perchSwapLinkedToUploadForm(rootPath);
           } else {
             _perchShowLinkedWarning((res && res.error) || 'unreachable');

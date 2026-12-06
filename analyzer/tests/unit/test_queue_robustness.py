@@ -150,3 +150,98 @@ def test_use_gpu_change_between_runs_reaches_cached_pipeline(tmp_path):
     mgr.enqueue([str(f2)], use_gpu=False)
     assert mgr.join_worker(timeout=15) is True
     assert stub.use_gpu is False, "use_gpu toggle was not propagated to the cached pipeline"
+
+
+def test_shared_pipeline_applies_use_gpu_when_pipeline_exists():
+    mgr = queue_manager.QueueManager()
+
+    class _Stub:
+        use_gpu = True
+
+    stub = _Stub()
+    mgr._pipeline = stub
+    assert mgr.shared_pipeline(False) is stub
+    assert stub.use_gpu is False
+    assert mgr.shared_pipeline(True) is stub
+    assert stub.use_gpu is True
+
+
+def test_analysis_run_waits_while_another_job_holds_the_pipeline(tmp_path):
+    # A folder upgrade borrows the queue's pipeline. An analysis run must not
+    # start (and reload models under it) until the upgrade is done with it.
+    mgr = queue_manager.QueueManager()
+    ran = threading.Event()
+
+    class _Pipeline:
+        detector_name = None
+        use_gpu = False
+
+        def process_folder(self, path, **kwargs):
+            ran.set()
+
+    mgr._pipeline = _Pipeline()
+    folder = tmp_path / "f"
+    folder.mkdir()
+    with mgr.pipeline_turn() as ours:
+        assert ours
+        mgr.enqueue([str(folder)])
+        assert not ran.wait(0.8)
+        item = mgr.get_status()["items"][0]
+        assert item["status"] == "pending"
+    assert ran.wait(5)
+    assert mgr.join_worker(5)
+
+
+def test_pipeline_turn_gives_up_when_cancelled_while_waiting():
+    mgr = queue_manager.QueueManager()
+    cancel = threading.Event()
+    waited = []
+    result = {}
+
+    def other():
+        with mgr.pipeline_turn(cancel, on_wait=lambda: waited.append(1)) as ours:
+            result["ours"] = ours
+
+    with mgr.pipeline_turn() as ours:
+        assert ours
+        t = threading.Thread(target=other)
+        t.start()
+        time.sleep(0.2)
+        cancel.set()
+        t.join(5)
+    assert result == {"ours": False} and waited == [1]
+    with mgr.pipeline_turn() as ours:  # the turn was not left held
+        assert ours
+
+
+def test_pipeline_turn_refuses_when_cancel_is_already_set():
+    mgr = queue_manager.QueueManager()
+    cancel = threading.Event()
+    cancel.set()
+    with mgr.pipeline_turn(cancel) as ours:
+        assert ours is False
+    assert mgr._pipeline_use.acquire(blocking=False)
+    mgr._pipeline_use.release()
+
+
+def test_pipeline_turn_refuses_when_cancelled_as_the_turn_frees(monkeypatch):
+    # The waiter is inside acquire() when the cancel lands and the lock frees.
+    monkeypatch.setattr(queue_manager, "_PIPELINE_WAIT_POLL_S", 5.0)
+    mgr = queue_manager.QueueManager()
+    cancel = threading.Event()
+    result = {}
+
+    def other():
+        with mgr.pipeline_turn(cancel) as ours:
+            result["ours"] = ours
+
+    mgr._pipeline_use.acquire()
+    t = threading.Thread(target=other)
+    t.start()
+    time.sleep(0.3)
+    cancel.set()
+    mgr._pipeline_use.release()
+    t.join(5)
+    assert result == {"ours": False}
+    assert mgr._pipeline_use.acquire(blocking=False)
+    mgr._pipeline_use.release()

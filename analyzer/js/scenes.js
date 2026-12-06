@@ -5,15 +5,28 @@
       return status === 'accept' || status === 'reject';
     }
 
-    function hasReviewedSceneMetadata(scene) {
-      if (!scene) return false;
-      if (scene.isApproved) return true;
-      return String(scene.sceneName || '').trim().length > 0;
+    /**
+     * A scene is reviewed once the user has accepted or rejected a photo in it,
+     * or set a star rating themselves. Confirming the species ("Confirm
+     * species", scene.isApproved) is a separate step and does not count, and
+     * neither does a scene name.
+     */
+    /** True when any photo in the scene is a favorite. */
+    function sceneHasFavorite(scene) {
+      return Array.isArray(scene?.images) && scene.images.some(r => KestrelFavorites.isFavorite(r));
+    }
+
+    /** Whether the filter bar (review toggle, "Only scenes with favorites") shows this scene. */
+    function sceneMatchesViewFilters(scene) {
+      const review = document.getElementById('filterSceneReviewState')?.value || getSetting('sceneReviewFilter', 'all');
+      if (review === 'reviewed' && !isManuallyReviewedScene(scene)) return false;
+      if (review === 'unreviewed' && isManuallyReviewedScene(scene)) return false;
+      const favOnly = document.getElementById('onlyFavoriteScenes')?.checked ?? !!getSetting('onlyFavoriteScenes', false);
+      return !favOnly || sceneHasFavorite(scene);
     }
 
     function isManuallyReviewedScene(scene) {
       if (!scene) return false;
-      if (hasReviewedSceneMetadata(scene)) return true;
       return Array.isArray(scene.images)
         && scene.images.some(r => isManualRated(r) || isManualCullDecision(r));
     }
@@ -40,20 +53,44 @@
 
     /**
      * Pick the scene thumbnail so it reflects the user's decisions, not just
-     * raw quality. In order: the best accepted photo; else the best photo the
-     * user has not rejected; else -- every photo was rejected -- the best of
-     * those.
+     * raw quality. In order: the best favorite; else the best accepted photo;
+     * else the best photo the user has not rejected; else -- every photo was
+     * rejected -- the best of those. A favorite wins even when rejected: the
+     * heart is the stronger statement of what the user wants to see.
      *
      * Only manual decisions count. getCullStatus() already returns '' for
      * auto-culled rows, so a scene the user has not touched picks exactly the
      * representative it always did.
      */
     function _pickSceneRepresentative(arr) {
+      const favorites = arr.filter(r => KestrelFavorites.isFavorite(r));
+      if (favorites.length) return _bestByQuality(favorites);
       const accepted = arr.filter(r => getCullStatus(r) === 'accept');
       if (accepted.length) return _bestByQuality(accepted);
       const notRejected = arr.filter(r => getCullStatus(r) !== 'reject');
       if (notRejected.length) return _bestByQuality(notRejected);
       return _bestByQuality(arr) || arr[0];
+    }
+
+    // ── Scene viewer image order ──────────────────────────────────────────────
+    // 'quality' = best quality first (default). 'time' = capture order, with the
+    // filename as tie-break and as the fallback when a photo has no capture time.
+    function getSceneFilmstripOrder() {
+      return getSetting(SCENE_FILMSTRIP_ORDER_KEY, 'quality') === 'time' ? 'time' : 'quality';
+    }
+
+    function sortSceneImages(rows, order) {
+      const byName = (a, b) => String(a.filename || '').localeCompare(String(b.filename || ''), undefined, { numeric: true });
+      const out = rows.slice();
+      if (order === 'time') {
+        return out.sort((a, b) => {
+          const ta = parseCaptureTimeMs(a.capture_time);
+          const tb = parseCaptureTimeMs(b.capture_time);
+          if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) return ta - tb;
+          return byName(a, b);
+        });
+      }
+      return out.sort((a, b) => parseNumber(b.quality) - parseNumber(a.quality));
     }
 
     function aggregateScenes(minSpeciesConf, searchTerm, sortBy, includeSecondary, includeFamilies) {
@@ -67,8 +104,8 @@
 
       const list = [];
       for (const [sceneId, arr] of groups) {
-        // Representative: best accepted, else best non-rejected, else best
-        // overall. See _pickSceneRepresentative.
+        // Representative: best favorite, else best accepted, else best
+        // non-rejected, else best overall. See _pickSceneRepresentative.
         const rep = _pickSceneRepresentative(arr);
         const cullCounts = _cullCounts(arr);
 
@@ -77,6 +114,8 @@
         let families = includeFamilies ? computedTags.families.slice().sort() : [];
 
         const maxQ = Math.max(...arr.map(a => parseNumber(a.quality)));
+        // The card shows the best photo's star rating (manual or automatic).
+        const maxRating = Math.max(0, ...arr.map(a => getRating(a)));
         const captureMsList = arr.map(a => parseCaptureTimeMs(a.capture_time)).filter(Number.isFinite);
         const captureTimeMs = captureMsList.length ? Math.min(...captureMsList) : Number.POSITIVE_INFINITY;
         const rowRp = arr[0]?.__rootPath || rootPath || '';
@@ -92,13 +131,14 @@
 
         list.push({
           id: sceneId,
-          images: arr.slice().sort((a, b) => parseNumber(b.quality) - parseNumber(a.quality)),
+          images: sortSceneImages(arr, getSceneFilmstripOrder()),
           representative: rep,
           imageCount: arr.length,
           cullCounts,
           species,
           families,
           maxQuality: maxQ,
+          maxRating,
           captureTimeMs,
           sceneName,
           isApproved
@@ -111,16 +151,23 @@
       // the bird-catalog cache. The sci-name check is gated on the toggle
       // so the search experience matches the visible UI: if a user can't
       // see Latin names, typing one shouldn't covertly affect results.
-      // Experimental smart search (js/smart-search.js) replaces the text
-      // predicate AND the sort with its own score order while its toggle is
-      // on; until the first reply arrives the scene list stays unfiltered.
+      // Unified search (js/smart-search.js): a query that is not just a
+      // species/family name is a smart search, which replaces the text
+      // predicate AND the sort with its own score order; until the first reply
+      // arrives the scene list stays unfiltered.
+      if (typeof smartSearchRememberTags === 'function') smartSearchRememberTags(list);
       if (typeof smartSearchOwnsQuery === 'function' && smartSearchOwnsQuery()) {
         if (smartSearchIsActive()) return smartSearchApply(list);
         searchTerm = '';
       }
       const q = (searchTerm || '').trim().toLowerCase();
       const sciSearch = !!q && _getShowSciNames();
-      const filtered = q ? list.filter(s => _sceneMatchesQuery(s, q, sciSearch)) : list;
+      // A pure species/family query also matches the canonical tag the classifier
+      // resolved it to ("spoonbills" -> "Roseate Spoonbill", a Latin name, a typo).
+      const extraLabels = q && typeof smartSearchFilterLabels === 'function' ? smartSearchFilterLabels(q) : [];
+      const filtered = q
+        ? list.filter(s => _sceneMatchesQuery(s, q, sciSearch) || extraLabels.some(l => _sceneMatchesQuery(s, l, false)))
+        : list;
 
       // sort
       const sorted = filtered.sort((a, b) => {
@@ -205,7 +252,7 @@
         const s = document.createElement('span');
         s.className = 'star';
         s.textContent = '☆';
-        s.title = 'Click to set rating';
+        s.title = T('Click to set rating');
         // Click only — hover preview is handled by delegated listeners below
         s.addEventListener('click', (ev) => { ev.stopPropagation(); setRating(row, i, 'manual'); render(); });
         wrap.appendChild(s);
@@ -229,8 +276,11 @@
       const totalImages = sceneList.reduce((acc, s) => acc + s.imageCount, 0);
       const totalScenes = sceneList.length;
       const allScenes = new Set(rows.map(r => r.scene_count)).size;
-      const dirtyMark = dirty ? ' • unsaved changes' : '';
-      setStatus(`Showing ${totalScenes} scenes with ${totalImages} images${totalScenes < allScenes ? ` (filtered from ${allScenes})` : ''}${dirtyMark}`);
+      const counts = { scenes: T.number(totalScenes), images: T.number(totalImages), all: T.number(allScenes) };
+      const shown = totalScenes < allScenes
+        ? T('Showing {scenes} scenes with {images} images (filtered from {all})', counts)
+        : T('Showing {scenes} scenes with {images} images', counts);
+      setStatus(shown + (dirty ? ' ' + T('• unsaved changes') : ''));
     }
 
     // Render: Scenes — grouped by folder when multiple folders are loaded

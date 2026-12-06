@@ -20,10 +20,9 @@ print(f'[spec] dist_channel = {_dist_channel}')
 print(os.listdir("sample_sets"))
 # Build datas list with proper sample_sets bundling using Tree()
 # models/ includes MegaDetector + SAM-HQ ONNX (models/speciesnet/), the BioCLIP 2 species head,
-# gate and wildlife labels (models/bioclip/, ~330 MB), SigLIP 2 for smart search and the default
-# quality score (models/siglip/, ~359 MB) and the legacy quality CNN. Pipeline 3.0 dropped the
-# SpeciesNet classifier (224 MB) and the CLIP smart-search prototype (209 MB).
-datas = [('models', 'models'), ('kestrel_telemetry.py', '.'), ('build_attestation.py', '.'), ('folder_inspector.py', '.'), ('cli.py', '.'), ('VERSION.txt', '.'), ('VERSION_NUMBER.txt', '.'), ('kestrel_analyzer', 'kestrel_analyzer'), ('visualizer.html', '.'), ('css', 'css'), ('js', 'js'), ('csv_parser.js', '.'), ('culling.html', '.'), ('logo.png', '.'), ('perch-logo.png', '.'), ('whatsnew-bird.jpg', '.'), ('logo.ico', '.'), ('settings_utils.py', '.'), ('editor_launch.py', '.'), ('queue_manager.py', '.'), ('api_bridge.py', '.'), ('mac_sandbox.py', '.'), ('mac_oauth.py', '.'), ('dist_channel.py', '.'), ('dist_channel.txt', '.')]
+# gate and wildlife labels (models/bioclip/, ~330 MB), SigLIP 2 for smart search and the head /
+# occlusion probes (models/siglip/, ~359 MB) and the quality model (models/quality/).
+datas = [('models', 'models'), ('kestrel_telemetry.py', '.'), ('build_attestation.py', '.'), ('folder_inspector.py', '.'), ('cli.py', '.'), ('VERSION.txt', '.'), ('VERSION_NUMBER.txt', '.'), ('kestrel_analyzer', 'kestrel_analyzer'), ('visualizer.html', '.'), ('css', 'css'), ('js', 'js'), ('csv_parser.js', '.'), ('logo.png', '.'), ('perch-logo.png', '.'), ('whatsnew-bird.jpg', '.'), ('logo.ico', '.'), ('settings_utils.py', '.'), ('editor_launch.py', '.'), ('queue_manager.py', '.'), ('api_bridge.py', '.'), ('settings_bridge.py', '.'), ('ui_language.py', '.'), ('i18n', 'i18n'), ('bird_catalog_bridge.py', '.'), ('favorites_bridge.py', '.'), ('editor_bridge.py', '.'), ('video_bridge.py', '.'), ('video_library.py', '.'), ('media_server.py', '.'), ('cull_session.py', '.'), ('photo_stats.py', '.'), ('stats_bridge.py', '.'), ('stats_sync.py', '.'), ('rewind.py', '.'), ('local_server.py', '.'), ('mac_sandbox.py', '.'), ('mac_oauth.py', '.'), ('dist_channel.py', '.'), ('dist_channel.txt', '.')]
 
 # CI generates build_attestation.json with the HMAC attestation for official builds.
 # Source builds and dev workflows skip generation, in which case the bundle just
@@ -38,7 +37,7 @@ else:
 sample_sets_tree = Tree('sample_sets', prefix='sample_sets')
 datas += [(item[0], item[1]) for item in sample_sets_tree]  # Only use first 2 elements of each tuple
 binaries = []
-hiddenimports = ['pywebview', 'certifi','PIL','exifread','settings_utils','editor_launch','queue_manager','api_bridge','build_attestation','mac_sandbox','mac_oauth','dist_channel']
+hiddenimports = ['pywebview', 'certifi','PIL','exifread','settings_utils','editor_launch','queue_manager','api_bridge', 'settings_bridge', 'ui_language', 'bird_catalog_bridge', 'favorites_bridge', 'editor_bridge', 'video_bridge', 'video_library', 'media_server', 'cull_session', 'photo_stats', 'stats_bridge', 'stats_sync', 'rewind', 'local_server','build_attestation','mac_sandbox','mac_oauth','dist_channel']
 binaries += collect_dynamic_libs('onnxruntime')
 tmp_ret = collect_all('msvc-runtime')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
@@ -113,9 +112,29 @@ coll = COLLECT(
     icon='../assets/logo.ico',
 )
 
+# Apple Silicon builds bundle onnxruntime 1.28 (requirements-macos.txt), whose
+# wheel is built for macOS 14.0. Say so in Info.plist so older macOS refuses to
+# open the app cleanly instead of failing to load the library. The Intel build
+# keeps onnxruntime 1.23.2 and no minimum.
+import platform as _platform
+# macOS shows these strings the first time Kestrel reads a protected location.
+# Without them the prompt gives no reason, and one "Don't Allow" then silently
+# hides every photo in that location.
+_FOLDER_PROMPT = 'Project Kestrel reads the photos in folders you choose so it can analyze and show them.'
+_info_plist = {
+    'NSDesktopFolderUsageDescription': _FOLDER_PROMPT,
+    'NSDocumentsFolderUsageDescription': _FOLDER_PROMPT,
+    'NSDownloadsFolderUsageDescription': _FOLDER_PROMPT,
+    'NSRemovableVolumesUsageDescription': 'Project Kestrel reads the photos on memory cards and external drives you choose.',
+    'NSNetworkVolumesUsageDescription': 'Project Kestrel reads the photos on network drives you choose.',
+}
+if _platform.machine() == 'arm64':
+    _info_plist['LSMinimumSystemVersion'] = '14.0'
+
 app = BUNDLE(
     coll,
     name='Project Kestrel.app',
     icon='../assets/logo.ico',
     bundle_identifier='org.ProjectKestrel',
+    info_plist=_info_plist,
 )

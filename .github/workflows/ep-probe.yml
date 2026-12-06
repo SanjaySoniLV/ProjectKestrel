@@ -39,7 +39,7 @@ concurrency:
 
 env:
   PROBE_MODELS: >-
-    analyzer/models/bioclip/bioclip2_image_int8.onnx,analyzer/models/bioclip/bioclip2_image.data,analyzer/models/siglip/siglip2_b16_image_int8.onnx,analyzer/models/siglip/siglip2_b16_image.data,analyzer/models/siglip/siglip2_b16_text_fp16w.onnx,analyzer/models/quality.onnx,analyzer/models/speciesnet/sam_hq_vit_tiny_encoder.onnx
+    analyzer/models/bioclip/bioclip2_image_int8.onnx,analyzer/models/bioclip/bioclip2_image.data,analyzer/models/siglip/siglip2_b16_image_int8.onnx,analyzer/models/siglip/siglip2_b16_image.data,analyzer/models/siglip/siglip2_b16_text_fp16w.onnx,analyzer/models/quality/model.onnx,analyzer/models/speciesnet/sam_hq_vit_tiny_encoder.onnx
   DETECTOR_MODELS: analyzer/models/speciesnet/mdv5a.onnx,analyzer/models/speciesnet/mdv5a.onnx.data
 
 jobs:
@@ -48,12 +48,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-latest
             ort_pkg: onnxruntime
-            ort_ver: "1.23.2"      # the app's pin (requirements-macos.txt)
-          - os: macos-14
+            ort_ver: "1.23.2"      # the Intel pin and the pre-1.28 baseline
+          - os: macos-latest
             ort_pkg: onnxruntime
-            ort_ver: latest
+            ort_ver: "1.28.0"      # the Apple Silicon pin in requirements-macos.txt
           # Windows is deliberately absent: GitHub's hosted Windows runners have no
           # D3D12 adapter, so DirectML fails with "No devices detected that match
           # the filter criteria" (run 39778820229). Probe DirectML on real hardware:
@@ -76,7 +76,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .git/lfs
-          key: lfs-probe-${{ inputs.include_detector && 'det-' || '' }}${{ hashFiles('analyzer/models/bioclip/*.onnx', 'analyzer/models/bioclip/*.data', 'analyzer/models/siglip/*.onnx', 'analyzer/models/siglip/*.data', 'analyzer/models/quality.onnx', 'analyzer/models/speciesnet/sam_hq_vit_tiny_encoder.onnx') }}
+          key: lfs-probe-${{ inputs.include_detector && 'det-' || '' }}${{ hashFiles('analyzer/models/bioclip/*.onnx', 'analyzer/models/bioclip/*.data', 'analyzer/models/siglip/*.onnx', 'analyzer/models/siglip/*.data', 'analyzer/models/quality/model.onnx', 'analyzer/models/speciesnet/sam_hq_vit_tiny_encoder.onnx') }}
           enableCrossOsArchive: true
 
       - name: Pull only the probed models
@@ -131,7 +131,7 @@ jobs:
     # workflow_dispatch only appears once this file is on the default branch, so on
     # exp/pipeline-v3 the push trigger runs it too.
     if: github.event_name == 'push' || inputs.full_suite
-    runs-on: macos-14
+    runs-on: macos-latest
     name: pytest -m "not ui" (macOS)
     steps:
       - uses: actions/checkout@v4

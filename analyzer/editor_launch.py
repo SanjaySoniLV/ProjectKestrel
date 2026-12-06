@@ -5,11 +5,13 @@ Handles opening original photo files in various editors across Windows, macOS, a
 
 from __future__ import annotations
 
+import glob
 import os
+import re
 import subprocess
 import sys
 
-from settings_utils import load_persisted_settings, debug, info, warn, log
+from settings_utils import load_persisted_settings, debug, info, warn
 
 # macOS App Sandbox helper (import-safe no-op everywhere else). Under the
 # sandbox we cannot Popen /usr/bin/open or third-party editor binaries; opening
@@ -34,7 +36,7 @@ _DARKTABLE_EXE = None
 def _validate_custom_editor_path(raw: str) -> str | None:
     """Return a canonicalised ``customEditorPath`` or ``None`` if unsafe.
 
-    Minimum hardening for FINDING-05. The feature is intentionally retained,
+    Minimum hardening for a user-configured editor binary. The feature is intentionally retained,
     with its inherent "execute whatever the user configured" risk documented,
     but we close the most obvious foot-guns:
 
@@ -125,17 +127,73 @@ def _find_darktable_exe() -> str:
     return 'darktable.exe'
 
 
+def _find_on1_exes() -> list[str]:
+    """Candidate ON1 Photo RAW executables on Windows, newest release first.
+
+    ON1 installs each yearly release side by side with the year in both the
+    folder and the executable name, e.g.
+    ``C:\\Program Files\\ON1\\ON1 Photo RAW 2026\\ON1 Photo RAW 2026.exe``
+    (the MAX edition uses the same layout). A fixed list of paths missed every
+    install, so this globs for any year and falls back to the unversioned
+    layout.
+    """
+    found: list[str] = []
+    for env in ('ProgramFiles', 'ProgramW6432', 'ProgramFiles(x86)'):
+        base = os.environ.get(env, '')
+        if not base:
+            continue
+        pattern = os.path.join(glob.escape(base), 'ON1', 'ON1 Photo RAW*', 'ON1 Photo RAW*.exe')
+        try:
+            found.extend(
+                exe for exe in glob.glob(pattern)
+                if 'unins' not in os.path.basename(exe).lower()
+            )
+        except Exception:
+            continue
+
+    def _year(p: str) -> int:
+        m = re.search(r'(\d{4})', os.path.basename(os.path.dirname(p)))
+        return int(m.group(1)) if m else 0
+
+    # Newest year first; de-duplicate while keeping order (ProgramFiles and
+    # ProgramW6432 usually point at the same folder).
+    ordered: list[str] = []
+    seen: set[str] = set()
+    for exe in sorted(found, key=lambda p: (_year(p), p), reverse=True):
+        key = os.path.normcase(os.path.abspath(exe))
+        if key not in seen:
+            seen.add(key)
+            ordered.append(exe)
+    ordered.append(os.path.join(os.environ.get('ProgramFiles', ''), 'ON1', 'ON1 Photo RAW', 'ON1 Photo RAW.exe'))
+    return ordered
+
+
 def launch(path: str, editor: str):
-    path = os.path.abspath(path)
-    debug(f"[LAUNCH] requested path={path!r} editor={editor!r} platform={sys.platform}")
-    if not os.path.exists(path):
-        warn(f"[LAUNCH] path does not exist: {path}")
-        raise FileNotFoundError(path)
+    """Open one photo in ``editor``."""
+    launch_many([path], editor)
+
+
+def launch_many(paths: list[str], editor: str):
+    """Open several photos in ``editor`` with one launch where the editor allows it.
+
+    Editors that take file arguments get every path in a single command, so a
+    single-instance editor such as darktable imports them together instead of a
+    second copy failing on its locked library. Openers that take one file
+    (Windows' default handler, xdg-open, the macOS sandbox) are called per file.
+    """
+    paths = [os.path.abspath(p) for p in paths]
+    if not paths:
+        return
+    debug(f"[LAUNCH] requested {len(paths)} path(s) first={paths[0]!r} editor={editor!r} platform={sys.platform}")
+    for path in paths:
+        if not os.path.exists(path):
+            warn(f"[LAUNCH] path does not exist: {path}")
+            raise FileNotFoundError(path)
 
     # Custom editor: load path from settings and validate before exec.
     # We can't prove the user-chosen binary is benign, but we can refuse the
     # obviously-dangerous cases (UNC, non-existent, control chars, relative
-    # paths). See FINDING-05.
+    # paths).
     if editor == 'custom':
         settings = load_persisted_settings()
         raw_custom = settings.get('customEditorPath')
@@ -143,25 +201,23 @@ def launch(path: str, editor: str):
         if custom_exe:
             # Audit log every custom-editor launch so the trail is obvious if
             # something goes sideways.
-            info(f'[editor] launching custom editor: exe={custom_exe!r} target={path!r}')
+            info(f'[editor] launching custom editor: exe={custom_exe!r} targets={paths!r}')
             try:
                 if sys.platform == 'darwin' and _sandboxed() and custom_exe.endswith('.app'):
-                    # Sandbox: open the file with the user-chosen .app via
+                    # Sandbox: open the files with the user-chosen .app via
                     # NSWorkspace; the .app was bookmarked when picked.
-                    if _mac_sandbox.open_in_app_at_path(path, custom_exe):
-                        return
-                    if _mac_sandbox.open_default(path):
+                    if all(_mac_sandbox.open_in_app_at_path(p, custom_exe) for p in paths):
                         return
                     warn(f'[editor] sandbox NSWorkspace open failed for {custom_exe!r}; falling back')
                 elif sys.platform == 'darwin' and custom_exe.endswith('.app'):
-                    subprocess.Popen(['open', '-a', custom_exe, path]); return
+                    subprocess.Popen(['open', '-a', custom_exe, *paths]); return
                 else:
-                    subprocess.Popen([custom_exe, path]); return
+                    subprocess.Popen([custom_exe, *paths]); return
             except Exception as e:
                 warn(f'Custom editor launch failed ({custom_exe}): {e}, falling back to system default')
         else:
             if raw_custom:
-                warn(f'[security] customEditorPath failed validation; falling back to system default.')
+                warn('[security] customEditorPath failed validation; falling back to system default.')
         editor = 'system'
 
     # Editor name -> (Windows exe candidates, macOS app name, Linux commands)
@@ -249,10 +305,7 @@ def launch(path: str, editor: str):
             'linux': [],
         },
         'on1': {
-            'win_candidates': [
-                os.path.join(os.environ.get('ProgramFiles', ''), 'ON1', 'ON1 Photo RAW 2024', 'ON1 Photo RAW.exe'),
-                os.path.join(os.environ.get('ProgramFiles', ''), 'ON1', 'ON1 Photo RAW', 'ON1 Photo RAW.exe'),
-            ],
+            'win_find': _find_on1_exes,
             'mac_app': 'ON1 Photo RAW 2024',
             'mac_app_fallbacks': ['ON1 Photo RAW'],
             'linux': [],
@@ -316,11 +369,12 @@ def launch(path: str, editor: str):
             for exe in candidates:
                 if exe and os.path.exists(exe):
                     try:
-                        subprocess.Popen([exe, path]); return
+                        subprocess.Popen([exe, *paths]); return
                     except Exception:
                         continue
             warn(f'{editor} not found on Windows, falling back to system default')
-        os.startfile(path)  # type: ignore[attr-defined]
+        for path in paths:
+            os.startfile(path)  # type: ignore[attr-defined]
         return
 
     # macOS
@@ -335,7 +389,7 @@ def launch(path: str, editor: str):
             if _sandboxed():
                 for app_name in apps_to_try:
                     try:
-                        if _mac_sandbox.open_in_app_named(path, app_name):
+                        if all(_mac_sandbox.open_in_app_named(p, app_name) for p in paths):
                             debug(f"[LAUNCH] macOS sandbox: opened with {app_name!r}")
                             return
                     except Exception as e:
@@ -344,7 +398,7 @@ def launch(path: str, editor: str):
             else:
                 for app_name in apps_to_try:
                     try:
-                        cmd = ['open', '-a', app_name, path]
+                        cmd = ['open', '-a', app_name, *paths]
                         debug(f"[LAUNCH] macOS: running: {cmd}")
                         subprocess.Popen(cmd)
                         return
@@ -355,21 +409,21 @@ def launch(path: str, editor: str):
 
         # Sandbox system-default: NSWorkspace open / reveal (no subprocess).
         if _sandboxed():
-            try:
-                if _mac_sandbox.open_default(path):
-                    return
-            except Exception as e:
-                debug(f"[LAUNCH] macOS sandbox open_default raised: {e}")
-            try:
-                if _mac_sandbox.reveal_in_finder(path):
-                    return
-            except Exception as e:
-                debug(f"[LAUNCH] macOS sandbox reveal raised: {e}")
+            for path in paths:
+                try:
+                    if _mac_sandbox.open_default(path):
+                        continue
+                except Exception as e:
+                    debug(f"[LAUNCH] macOS sandbox open_default raised: {e}")
+                try:
+                    _mac_sandbox.reveal_in_finder(path)
+                except Exception as e:
+                    debug(f"[LAUNCH] macOS sandbox reveal raised: {e}")
             return
 
         # System default: try a couple of strategies and log results
         try:
-            cmd = ['open', path]
+            cmd = ['open', *paths]
             debug(f"[LAUNCH] macOS: trying system open: {cmd}")
             p = subprocess.run(cmd, check=False)
             debug(f"[LAUNCH] macOS: open returned code {p.returncode}")
@@ -378,18 +432,15 @@ def launch(path: str, editor: str):
         except Exception as e:
             debug(f"[LAUNCH] macOS: open() raised: {e}")
 
-        # NOTE: the previous ``osascript -e 'tell ... open (POSIX file "<path>")'``
-        # fallback has been removed. Interpolating ``path`` into an AppleScript
-        # string allowed a filename containing a literal double-quote to break
-        # out of the POSIX-file literal and inject arbitrary AppleScript —
-        # which in turn can ``do shell script``. See FINDING-04. ``open path``
-        # above is the canonical macOS launcher; the only remaining fallback
-        # is Finder reveal (which is argv-safe because ``path`` is passed as a
-        # distinct argv element, not interpolated into any DSL).
+        # Never fall back to ``osascript``: interpolating ``path`` into an
+        # AppleScript string lets a filename containing a double quote inject
+        # arbitrary AppleScript, which can ``do shell script``. ``open path``
+        # above is the macOS launcher; the only fallback is Finder reveal,
+        # which is argv-safe because ``path`` is a distinct argv element.
 
         # Last resort: reveal in Finder
         try:
-            cmd = ['open', '-R', path]
+            cmd = ['open', '-R', *paths]
             debug(f"[LAUNCH] macOS: fallback reveal: {cmd}")
             subprocess.Popen(cmd)
             return
@@ -401,7 +452,8 @@ def launch(path: str, editor: str):
     if entry:
         for cmd_args in entry.get('linux', []):
             try:
-                subprocess.Popen(cmd_args + [path]); return
+                subprocess.Popen(cmd_args + paths); return
             except FileNotFoundError:
                 continue
-    subprocess.Popen(['xdg-open', path])
+    for path in paths:
+        subprocess.Popen(['xdg-open', path])

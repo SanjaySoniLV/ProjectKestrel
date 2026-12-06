@@ -19,6 +19,11 @@ from __future__ import annotations
 import os
 import re
 import unittest
+from html.parser import HTMLParser
+
+import pytest
+
+pytestmark = pytest.mark.unit
 
 _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 _ANALYZER_DIR = os.path.dirname(os.path.dirname(_THIS_DIR))
@@ -46,6 +51,28 @@ def _read(*parts: str) -> str:
         return f.read()
 
 
+def _options_by_select(html: str) -> dict:
+    """Option attributes keyed by select id. Attribute order is not significant."""
+    found: dict = {}
+    open_id = {"id": None}
+
+    class _Parser(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            parsed = dict(attrs)
+            if tag == "select":
+                open_id["id"] = parsed.get("id")
+                found.setdefault(open_id["id"], [])
+            elif tag == "option" and open_id["id"] is not None:
+                found[open_id["id"]].append(parsed)
+
+        def handle_endtag(self, tag):
+            if tag == "select":
+                open_id["id"] = None
+
+    _Parser().feed(html)
+    return found
+
+
 class TestQuestionMarkup(unittest.TestCase):
     def setUp(self):
         self.html = _read("visualizer.html")
@@ -58,7 +85,7 @@ class TestQuestionMarkup(unittest.TestCase):
     def test_species_help_text_describes_the_world_list_and_region(self):
         # The NA-only CNN is gone: BioCLIP 2 names birds worldwide, geofenced by region.
         self.assertNotIn("only recognizes North American birds", self.html)
-        self.assertIn("BioCLIP&nbsp;2", self.html)
+        self.assertIn("names each bird from the world's", self.html)
         self.assertIn("narrowed to the region below", self.html)
 
     def test_wildlife_help_does_not_claim_a_per_image_cost(self):
@@ -73,7 +100,7 @@ class TestQuestionMarkup(unittest.TestCase):
         on a shoot with no non-bird animals. Claiming a flat per-image
         cost tells users to disable it for a speedup they will not get.
         """
-        help_texts = re.findall(r'<div class="adlg-question-help muted">(.*?)</div>', self.html, re.S)
+        help_texts = re.findall(r'class="adlg-help"[^>]*data-tip="([^"]*)"', self.html)
         wildlife_help = next((h for h in help_texts if "non-bird species" in h), None)
         self.assertIsNotNone(wildlife_help, "wildlife help text not found")
         self.assertNotIn("per image", wildlife_help.lower())
@@ -105,12 +132,8 @@ class TestQuestionMarkup(unittest.TestCase):
 
     def test_experimental_badge_is_retired(self):
         """The owner asked for the badge to go when wildlife became an answer."""
-        critical = re.search(
-            r'<div class="analyze-dlg-settings-critical">(.*?)\n          </div>',
-            self.html,
-            re.S,
-        )
-        self.assertIsNotNone(critical, "critical settings block not found")
+        critical = re.search(r'<div class="adlg-settings-scroll">(.*?)<div id="adlgAllSettings"', self.html, re.S)
+        self.assertIsNotNone(critical, "questions block not found")
         self.assertNotIn("adlg-tag", critical.group(1))
         self.assertNotIn("experimental", critical.group(1).lower())
 
@@ -125,20 +148,22 @@ class TestDetectionModelIsBuried(unittest.TestCase):
                 self.assertNotIn(rid, self.html)
 
     def test_model_select_defaults_to_accurate(self):
-        sel = re.search(r'<select id="adlgWildlifeModelMode".*?</select>', self.html, re.S)
-        self.assertIsNotNone(sel, "model select not found")
-        self.assertRegex(sel.group(0), r'<option value="accurate"[^>]*selected')
+        opts = _options_by_select(self.html).get("adlgWildlifeModelMode")
+        self.assertTrue(opts, "model select not found")
+        accurate = [o for o in opts if o.get("value") == "accurate"]
+        self.assertTrue(accurate, "accurate option not found")
+        self.assertIn("selected", accurate[0])
 
-    def test_model_select_is_visible_and_inside_more_options(self):
+    def test_model_select_is_visible_and_inside_all_settings(self):
         sel = re.search(r'<select id="adlgWildlifeModelMode"[^>]*>', self.html)
         self.assertIsNotNone(sel)
         self.assertNotIn("hidden", sel.group(0))
 
-        more = self.html.index('<details class="analyze-dlg-more-options"')
+        more = self.html.index('<div id="adlgAllSettings"')
         self.assertGreater(
             self.html.index('id="adlgWildlifeModelMode"'),
             more,
-            "detection model should sit inside More options, not the critical block",
+            "detection model should sit under All settings, not with the questions",
         )
 
 
@@ -169,16 +194,18 @@ class TestMirrorWiring(unittest.TestCase):
 
 class TestQuestionStyles(unittest.TestCase):
     def setUp(self):
-        self.css = _read("css", "dialogs", "analyze.css")
+        self.css = _read("css", "dialogs", "analyze-steps.css")
 
     def test_question_classes_are_styled(self):
-        for cls in (".adlg-question", ".adlg-question-text", ".adlg-answer-pair", ".adlg-question-help"):
+        for cls in (".adlg-question", ".adlg-question-text", ".adlg-answer-pair", ".adlg-help"):
             with self.subTest(css_class=cls):
                 self.assertIn(cls, self.css)
 
-    def test_answers_collapse_to_one_column_when_narrow(self):
+    def test_answers_wrap_when_narrow(self):
         """Both answer labels cannot sit side by side in a narrow dialog."""
-        self.assertRegex(self.css, r"@media \(max-width: \d+px\)\s*\{\s*\.adlg-answer-pair")
+        rule = re.search(r"\.adlg-answer-pair \{(.*?)\}", self.css, re.S)
+        self.assertIsNotNone(rule)
+        self.assertIn("flex-wrap: wrap", rule.group(1))
 
 
 if __name__ == "__main__":

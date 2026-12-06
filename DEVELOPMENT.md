@@ -12,50 +12,62 @@ ProjectKestrel/
 ├── analyzer/                        # Single unified app
 │   ├── visualizer.py                # App entry: pywebview window + local-only HTTP server
 │   ├── api_bridge.py                # `Api` class — every JS↔Python call lands here
+│   ├── settings_bridge.py           # Settings + enhanced-GPU bridge methods (mixins on `Api`)
+│   ├── bird_catalog_bridge.py       # Bird catalogue bridge methods (mixin on `Api`)
 │   ├── queue_manager.py             # Sequential folder-analysis queue worker
 │   ├── settings_utils.py            # Atomic settings.json I/O + schema validation
 │   ├── cli.py                       # Headless CLI entry
-│   ├── visualizer.html              # Main window markup (all dialogs inline)
-│   ├── visualizer.js                # Main window logic (~10k lines, vanilla JS)
-│   ├── visualizer.css               # Main window styles
-│   ├── culling.html                 # Culling Assistant window (separate webview)
+│   ├── visualizer.html              # Main window markup (all dialogs inline, no style="")
+│   ├── js/                          # ~50 vanilla-JS modules (classic scripts; load order
+│   │                                #   is the <script> list at the end of visualizer.html)
+│   ├── css/                         # Stylesheets; design tokens in css/base.css,
+│   │                                #   dialogs on css/dialogs/kdlg.css
+│   ├── cull_session.py              # Culling-pass history + undo, Cull mode session, Revert / Reset
 │   ├── metadata_writer.py           # XMP sidecar writer
 │   ├── editor_launch.py             # Open photos in external editors
+│   ├── editor_bridge.py             # Editor-launch bridge methods (mixin on `Api`)
+│   ├── video_bridge.py              # Timeline video bridge methods (mixin on `Api`)
+│   ├── video_library.py             # Find and date a folder's videos; video favorites store
+│   ├── media_server.py              # Read-only /media/<token> streaming for timeline videos
 │   ├── folder_inspector.py          # Lightweight folder probing (no ML)
 │   ├── shutdown_watch.py            # OS-shutdown / logoff detection
 │   ├── kestrel_telemetry.py         # Cloudflare Worker API client (failsafe)
 │   ├── runtime_hook.py              # PyInstaller runtime hook (Windows DLL search)
 │   ├── ProjectKestrel.spec          # PyInstaller spec (Windows)
-│   ├── ProjectKestrel-macos.spec    # PyInstaller spec (macOS)
+│   ├── ProjectKestrel-macos.spec    # PyInstaller spec (macOS, direct download)
+│   ├── ProjectKestrel-macos-appstore.spec  # PyInstaller spec (sandboxed Mac App Store)
+│   ├── sample_sets/                 # Sample bird-photo sets shown in onboarding
 │   ├── models/                      # Bundled AI model files
 │   │   ├── bioclip/                 # BioCLIP 2 species head: int8 image tower ONNX,
 │   │   │                            #   species_text_emb.npy + species_index.json
 │   │   ├── birds/birds_global.csv   # IOC world bird catalog (species label space + regions)
-│   │   ├── labels.txt               # legacy CNN species list (catalog build input only)
-│   │   ├── labels_scispecies.csv    # catalog build inputs (family display names)
-│   │   ├── scispecies_dispname.csv
-│   │   ├── quality.onnx             # Legacy quality CNN (optional scorer since 3.0)
-│   │   ├── quality_normalization_data.csv
-│   │   ├── siglip/                  # SigLIP 2 ViT-B/16: smart search + default quality score
+│   │   ├── NOTICES.md               # Licence notice for the files directly in models/
+│   │   ├── quality/                 # Quality model + its percentile curve
+│   │   ├── siglip/                  # SigLIP 2 ViT-B/16: smart search + head/occlusion probes
 │   │   └── speciesnet/              # MegaDetector ONNX + SAM-HQ encoder/decoder (folder name is historical)
 │   ├── kestrel_analyzer/            # Core analysis pipeline (no UI dependencies)
 │   │   ├── pipeline.py              # Main orchestration (`AnalysisPipeline`)
 │   │   ├── config.py                # Paths and constants
 │   │   ├── database.py              # kestrel_database.csv I/O + scenedata migration
+│   │   ├── atomic_io.py             # The one atomic file writer (temp file + os.replace)
 │   │   ├── image_utils.py, raw_exif.py, similarity.py, ratings.py, ...
-│   │   └── ml/                      # detector+SAM-HQ wrapper, BioCLIP head, gate, SigLIP, quality CNN
+│   │   └── ml/                      # detector+SAM-HQ wrapper, BioCLIP head, gate, SigLIP, quality model
 │   └── tests/                       # pytest + unittest
 ├── packaging/                       # MSIX manifest + installer build scripts
 │   ├── ProjectKestrel.appxmanifest
 │   ├── build_installer_headless.bat       # Windows: PyInstaller build
 │   ├── build_installer_headless_part2.bat # Windows: Inno Setup installer
 │   ├── build_app_headless.sh              # macOS PyInstaller build
+│   ├── vendor_macos_native_deps.sh        # macOS: bundle native libraries
 │   └── kestrel_installer.iss              # Inno Setup script
+├── tools/                           # Build-time tooling (not shipped): bird catalog, icons,
+│   │                                #   GPU towers, benchmarks, the quality ratchet
+│   └── model_sources/               # Inputs only read when assets are rebuilt (catalog label
+│                                    #   lists, the original Keras quality model)
+├── experiments/                     # Research scripts (not shipped, not imported by the app)
 ├── utils/
 │   └── resave_quality_model.py      # Dev-only: re-save Keras model (historical)
 ├── test_imgs/                       # Tiny CI smoke-test images
-├── EXPCOMP_tests/                   # Exposure-compensation reference data
-├── sample_sets/                     # Bundled sample bird-photo sets shown in onboarding
 ├── requirements.txt                 # Generic / Linux-from-source dependencies
 ├── requirements-windows.txt         # DirectML build (Windows)
 └── requirements-macos.txt           # CoreML / Apple Silicon
@@ -71,16 +83,14 @@ cd ProjectKestrel
 pip install -r requirements-windows.txt   # or requirements-macos.txt / requirements.txt
 ```
 
-If `pip` installs both `opencv-python` and `opencv-python-headless` (e.g. via
-`speciesnet`), `cv2.imwrite` may reject the JPEG-quality parameter. Fix:
+If `pip` ends up with both `opencv-python` and `opencv-python-headless` (an old
+environment that still has `speciesnet` installed pulls in the headless one),
+`cv2.imwrite` rejects the JPEG-quality parameter. Fix:
 
 ```bash
 pip uninstall -y opencv-python-headless
 pip install --force-reinstall opencv-python==4.11.0.86
 ```
-
-Re-pin `numpy==2.1.3` afterward if pip upgrades it — TensorFlow expects
-`numpy<2.2`.
 
 ### 2. Required model files
 
@@ -92,7 +102,7 @@ All under `analyzer/models/`:
 - `siglip/` (SigLIP 2 image tower as CPU + DirectML graphs over one `siglip2_b16_image.data`, text tower, pruned token table, tokenizer, quality calibration,
   precomputed quality-prompt embeddings)
 - `birds/birds_global.csv`
-- `quality.onnx`, `quality_normalization_data.csv` (legacy quality CNN)
+- `quality/` (quality model and its percentile curve)
 - `speciesnet/` (MegaDetector ONNX variants, SAM-HQ ViT-Tiny encoder/decoder ONNX)
 
 All weights are bundled in the repo via Git LFS. No first-run downloads are needed.
@@ -133,11 +143,27 @@ For each analyzed folder, Kestrel creates `.kestrel/` containing:
 - `export/` — resized JPEG thumbnails for the UI
 - `crop/` — square bird crops for the UI
 - `culling_TMP/` — RAW preview cache (deleted on app close)
+- `kestrel_videos.json` — favorites for the videos beside the photos (only when
+  one is set). Videos are shown on the timeline but never moved, renamed or
+  written to; this file is the only thing Kestrel writes about them.
 
 ## Testing
 
 Configured in `analyzer/tests/pytest.ini`. Markers: `unit`, `integration`, `e2e`,
 `compat`, `ui`.
+
+Before opening a PR, also run the checks CI runs on every PR (both block a merge):
+
+```bash
+ruff check analyzer tools
+npm ci && npm run lint:js
+python tools/quality_ratchet.py      # fails if a counted problem grew; --update locks in a drop
+```
+
+The ratchet counts things the codebase should have fewer of: broad
+`except Exception: pass`, empty JS `catch {}`, hex colours outside
+`css/base.css`, `!important`, `style=""` attributes in HTML, tombstone comments,
+and the length of every file over 1,500 lines. None of them may grow.
 
 There are two lanes, and the difference matters:
 
@@ -221,7 +247,7 @@ macOS 26 / Intel with Python 3.12:
    ```
 
    Without this, the ONNX files under `analyzer/models/` are tiny pointer
-   stubs (e.g. `quality.onnx` at ~130 bytes instead of ~1.1 MB) and the
+   stubs (e.g. `quality/model.onnx` at ~130 bytes instead of ~15 MB) and the
    build "succeeds" but the app fails at model load.
 
 2. Create the venv the build script expects, using an **x86_64** Python 3.12:
@@ -274,8 +300,9 @@ caller. All ML model loading is lazy and triggered by
 - `pipeline.py` — `AnalysisPipeline.process_folder()` is the main entry. Drives
   decode → MegaDetector + SAM-HQ → square subject crop → one BioCLIP 2
   embedding per crop (false-positive gate, bird/wildlife routing, bird
-  species) → SigLIP 2 crop embedding (default quality) + legacy quality CNN →
-  SigLIP 2 whole-frame embedding → scene grouping → CSV write (pipeline 3.0).
+  species) → SigLIP 2 crop embedding (search, head/occlusion probes) + the quality model
+  on the crop and its mask → SigLIP 2 whole-frame embedding → scene grouping →
+  CSV write (pipeline 4.0).
 - `database.py` — `kestrel_database.csv` I/O. Includes a one-time migration that
   moves user-editable columns (`rating`, `scene_name`, etc.) out of the CSV
   and into `kestrel_scenedata.json`.
@@ -284,11 +311,14 @@ caller. All ML model loading is lazy and triggered by
   on ONNX Runtime with DirectML/CoreML/CPU provider coordination.
 - `ml/animal_gate.py` — zero-shot false-positive gate on the BioCLIP crop
   embedding (method + threshold mapping are one-line knobs).
-- `ml/siglip.py` — SigLIP 2 image/text encoders and the calibrated sharpness
-  score; `quality_model.py` picks which stored score is "the" quality.
+- `ml/siglip.py` — SigLIP 2 image/text encoders. `quality_model.py` turns each
+  crop's stored quality score into the effective `quality` with the head/occlusion
+  influence settings (`quality_adjust.py`).
 - `smart_search.py` + `query_parser.py` — smart search (species chips +
-  SigLIP crop/frame scoring); `upgrade_v3.py` — upgrade an analysed folder to
-  pipeline 3.0 from its stored crops.
+  SigLIP crop/frame scoring, `match_percent` display score); `query_parser.classify_query`
+  routes the single search box between the species/family filter and smart search; `upgrade.py` — fast-upgrade a folder analysed
+  by pipeline 2 or 3 to pipeline 4 from its stored crops (the quality model on a mask made from
+  the saved crop; recorded as `fast_upgrade` in the folder's metadata).
 - `ml/providers.py` — per-session provider / node-placement diagnostics and
   the BioCLIP/SigLIP tower device policy.
 - `ml/bioclip_species.py` — BioCLIP 2 zero-shot bird species classifier
@@ -297,8 +327,8 @@ caller. All ML model loading is lazy and triggered by
 - `embedding_store.py` — per-folder sidecar (`.kestrel/embeddings/`): BioCLIP
   crop embeddings (primary slot) plus `siglip2-b16` (crops) and
   `siglip2-b16-frame` (whole frames) slots for smart search.
-- `ml/quality.py` — legacy ONNX quality model with percentile normalization
-  (optional scorer since 3.0).
+- `ml/quality.py` — the quality model (RGB crop + mask, 1024 px) with
+  percentile normalization; the only quality scorer since pipeline 4.0.
 - `ratings.py` — Quality score → 1–5 star mapping using hardcoded
   per-profile thresholds (`very_strict`, `strict`, `balanced`, `lenient`,
   `very_lenient`).
@@ -309,9 +339,11 @@ caller. All ML model loading is lazy and triggered by
   HTTP server that serves `visualizer.html`, session lifecycle (clean-exit /
   OS-shutdown / crash detection), and the crash-report handler.
 - `api_bridge.py` — `Api` class. Every JS call comes through here. Adding a
-  bridge call means: (1) new method on `Api`, (2) JS call site in
-  `visualizer.js`, (3) settings-schema update in `settings_utils.py` if it
-  persists.
+  bridge call means: (1) new method on `Api`, (2) a call site in the relevant
+  `analyzer/js/*.js` module, (3) settings-schema update in `settings_utils.py`
+  if it persists. Bridge methods stay thin (validate, call a domain module,
+  shape the result); for example the culling-pass history and Cull mode
+  session logic live in `cull_session.py`.
 - `queue_manager.py` — Sequential folder analysis queue. Lazy-imports
   `kestrel_analyzer.pipeline` so the app starts fast for browse-only sessions.
   Snapshots settings at enqueue time — changing settings mid-run does not
@@ -319,6 +351,56 @@ caller. All ML model loading is lazy and triggered by
 - `settings_utils.py` — Atomic `settings.json` I/O with schema validation,
   monotonic counter guards, and `.bak` recovery. Protected by `_SAVE_LOCK`
   because the JS bridge, queue worker, and startup path all write concurrently.
+- `kestrel_analyzer/atomic_io.py` — every file Kestrel rewrites in place
+  (settings, CSV, scenedata, XMP sidecars, cloud state, embeddings) goes
+  through `write_atomic` and its wrappers: a unique temp file beside the
+  destination, fsync, then `os.replace` with a retry for Windows sharing
+  locks. Standard library only, so it can be imported without pandas.
+
+### Frontend
+
+- `js/*.js` are classic scripts sharing one global scope; load order is the
+  `<script>` list at the end of `visualizer.html`. New files wrap their code in
+  an IIFE and expose at most one namespace object.
+- Colours, radii, spacing and type sizes come from the variables in
+  `css/base.css`. Styles live in `css/`, never in `style=""` attributes (the
+  quality ratchet fails on a new one). To show or hide something from JS,
+  toggle the `.hidden` class.
+- Dialogs use the `.kdlg` system in `css/dialogs/kdlg.css`.
+
+### Translations
+
+- **Interface text.** The English text is the key. `analyzer/i18n/<code>.json`
+  maps it to the translation (`{"strings": {"Open folder": "Ordner öffnen"}}`;
+  a plural is `{"one": …, "few": …, "other": …}` following the
+  `Intl.PluralRules` categories). Anything a language lacks shows in English,
+  so changing English text never breaks the UI; it just needs translating again.
+- **Marking text.** In the HTML, `data-i18n` translates an element's own text
+  (or, with a value, uses that value as the key), and
+  `data-i18n-attr="title aria-label"` translates those attributes. A sentence
+  with inline elements (`<b>`, `<kbd>`, a link) is one key with
+  `data-i18n-rich`: the key is the inner HTML with bare tags
+  (`Press <kbd>Enter</kbd> to confirm`), and the translation may move the
+  tags but must keep the same ones. In JS, use `T()`, `T.n()` for counts and
+  `T.species()` for bird names; markup built in JS can use `data-i18n` too,
+  because a `MutationObserver` translates nodes added later.
+- **How the language is chosen.** `visualizer.py` puts the saved choice in the
+  start URL (`?lang=de&birds=same`, `ui_language.py`) because pywebview's
+  private-mode `localStorage` is empty at launch. `js/i18n.js` loads in `<head>`,
+  reads the language file synchronously and translates the page before it is
+  shown, so `T()` works at parse time and constant blocks can call it. Changing
+  the language in Settings reloads the page and reopens the open folders.
+- **Bird names.** `tools/build_bird_names_i18n.py` builds
+  `models/birds/names/<code>.json.gz` from the IOC Multiling list (27
+  languages). They are display-only and load from the bridge after startup.
+- **Checking.** `python tools/i18n_check.py --lang de` lists missing, unused
+  and broken strings; `--write-missing` adds the missing ones as `""` for a
+  translator. Adding a language is a new `<code>.json` plus one line in
+  `LANGUAGES` in `js/i18n.js`.
+- **Reports.** Feedback has an "A translation problem" type. It is sent as a
+  bug report whose description starts with the language and the screen the
+  user was on. Tests that run frontend modules under Node get `T` from
+  `tests/node_i18n_prelude.js`.
 
 ### Settings flow
 
@@ -328,14 +410,17 @@ caller. All ML model loading is lazy and triggered by
 2. Frontend mirrors into `localStorage` under key `kestrel-webviz-settings-v1`.
 3. JS reads/writes via `window.pywebview.api.get_settings()` /
    `save_settings_data()`.
-4. Unknown keys are dropped with size limits on save; new persisted settings
-   require an entry in `_sanitize_settings_payload()` in
-   `analyzer/settings_utils.py`.
+4. Unknown keys pass through with size limits on save; settings that need
+   validation require an entry in `_sanitize_settings_payload()` (and its
+   allowlists) in `analyzer/settings_utils.py`.
 
 ## Security Posture
 
 - All control flows through the pywebview JS bridge. The local HTTP server
-  only serves static files (GET) on 127.0.0.1.
+  only serves static files (GET) on 127.0.0.1, plus `/media/<token>`: a
+  read-only stream of one timeline video. The bridge issues a random token
+  only after checking the file is a video directly inside an opened folder;
+  a request can name a token, never a path (`media_server.py`).
 - Bridge methods that accept paths jail every operation under a validated root
   via `_validate_root_dir` + `_is_within_root` + `_resolve_path_in_root`.
 - `metadata_writer._safe_sidecar_path` rejects sidecar filenames containing
@@ -349,15 +434,12 @@ caller. All ML model loading is lazy and triggered by
 
 ## GPU Acceleration
 
-GPU support is opt-in and currently considered Beta. On Windows the analyzer
-uses DirectML via `onnxruntime-directml`; on macOS, CoreML via
-`onnxruntime-coreml`. CPU mode works everywhere. The
-`provider_coordinator.py` module handles automatic GPU→CPU fallback on
-session failure.
-
-Released installers ship CPU-only. Running from source on Windows with
-`requirements-windows.txt` enables DirectML; the `--gpu` flag on `cli.py`
-opts in.
+GPU is on by default. On Windows the analyzer uses DirectML via
+`onnxruntime-windowsml` (`requirements-windows.txt`); on macOS, CoreML via the
+stock `onnxruntime` (`requirements-macos.txt`). The generic `requirements.txt`
+is CPU-only, and CPU mode works everywhere. `ml/provider_coordinator.py`
+handles automatic GPU→CPU fallback on session failure. Untick **Use GPU** in
+the Analyze dialog, or pass `--no-gpu` to `cli.py`, to force CPU.
 
 ### Transformer towers (BioCLIP 2, SigLIP 2) and node placement
 

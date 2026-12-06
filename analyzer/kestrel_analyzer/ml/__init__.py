@@ -20,17 +20,17 @@ GPU_EP = (
 )
 
 # --- Per-model TensorRT EP routing (Linux/CUDA) --------------------------------
-# On Linux+CUDA, route the 4 validated models through TensorrtExecutionProvider
-# with a pre-built engine cache, one cache dir per model so different graph
-# hashes don't collide.
+# On Linux+CUDA, route the two validated detectors through
+# TensorrtExecutionProvider with a pre-built engine cache, one cache dir per
+# model so different graph hashes don't collide.
 #
 # Both YOLO detectors use kind="detector" in the calling code, so routing must
-# be by model basename, not kind alone.
+# be by model basename, not kind alone. A basename must be unique across
+# analyzer/models: the quality model is models/quality/model.onnx and stays on
+# plain CUDA (TRT fp16 regressed it).
 _TRT_ENGINE_CACHE_BY_BASENAME = {
-    "model.onnx": "bird_species_classifier",
     "mdv5a.onnx": "detector_mdv5a",
     "mdv1000-cedar.onnx": "detector_mdv1000_cedar",
-    "speciesNet_v4.0.1a.onnx": "speciesnet_classifier",
 }
 _TRT_ENGINE_CACHE_ROOT = "/kestrel_source/analyzer/models/trt_engines"
 
@@ -72,7 +72,11 @@ def gpu_providers_for(kind: str, model_path: Path | str | None = None) -> list:
 def is_gpu_active(active_providers: list[str]) -> bool:
     """Return True if the platform GPU execution provider is active.
     Also returns True if TensorrtExecutionProvider is active (it's a GPU EP)."""
-    return GPU_EP in active_providers or "TensorrtExecutionProvider" in active_providers
+    if GPU_EP in active_providers or "TensorrtExecutionProvider" in active_providers:
+        return True
+    # Enhanced GPU mode (Windows only): a vendor EP created from a Windows ML device.
+    from .enhanced_gpu import is_vendor_ep
+    return any(is_vendor_ep(p) for p in active_providers)
 
 
 def __getattr__(name: str) -> Any:

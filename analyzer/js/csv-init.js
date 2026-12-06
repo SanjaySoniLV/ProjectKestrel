@@ -34,6 +34,19 @@
       });
     })();
 
+    // "Only scenes with favorites" (View menu); a heart on the View button shows it is on.
+    (function initOnlyFavoriteScenes() {
+      const t = document.getElementById('onlyFavoriteScenes');
+      if (!t) return;
+      const mark = document.getElementById('tfbFavOnlyMark');
+      const sync = () => mark?.classList.toggle('hidden', !t.checked);
+      t.checked = !!getSetting('onlyFavoriteScenes', false);
+      sync();
+      t.addEventListener('change', () => {
+        const s = loadSettings(); s.onlyFavoriteScenes = !!t.checked; saveSettings(s); sync(); renderScenes();
+      });
+    })();
+
     // Show bird thumbnails toggle
     (function initShowBirdThumbs() {
       const t = document.getElementById('showBirdThumbs');
@@ -76,14 +89,16 @@
     // Multi-select merge action bar
     const selectMergeBtn = document.getElementById('selectMergeBtn');
     if (selectMergeBtn) selectMergeBtn.addEventListener('click', executeSelectionMerge);
+    document.getElementById('selectReviewBtn')?.addEventListener('click', executeSelectionReview);
+    document.getElementById('selectRejectBtn')?.addEventListener('click', executeSelectionRejectUndecided);
     const selectClearBtn = document.getElementById('selectClearBtn');
     if (selectClearBtn) selectClearBtn.addEventListener('click', () => { selectedSceneIds.clear(); _lastSelectedIdx = -1; updateSelectionUI(); });
     document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !document.querySelector('dialog[open]')) { if (selectedSceneIds.size > 0) { selectedSceneIds.clear(); _lastSelectedIdx = -1; updateSelectionUI(); } _clearGridFocus(); } });
     // Revert button
     const revertBtn = el('#revertCsv');
-    if (revertBtn) revertBtn.addEventListener('click', () => {
+    if (revertBtn) revertBtn.addEventListener('click', async () => {
       if (!_cleanSnapshot) return;
-      if (!confirm('Discard all unsaved changes and revert to the last saved state?')) return;
+      if (!(await KestrelDialog.confirm('revertChanges'))) return;
       applySnapshot();
     });
 
@@ -99,16 +114,34 @@
       const VALID = ['all', 'reviewed', 'unreviewed'];
       try {
         let mode = getSetting('sceneReviewFilter', null);
-        // Migrate the superseded boolean. This used to be a single
-        // "Only manually reviewed scenes" checkbox; an existing install that
-        // had it ticked should land on 'reviewed' rather than silently
-        // reverting to showing everything.
+        // Migrate the older "Only manually reviewed scenes" boolean: an
+        // install that had it ticked should land on 'reviewed' rather than
+        // silently showing everything.
         if (!VALID.includes(mode)) {
           mode = getSetting('onlyManualRatedScenes', false) ? 'reviewed' : 'all';
         }
         t.value = mode;
       } catch { t.value = 'all'; }
+      // The filter bar's All / To review / Reviewed toggle drives the hidden
+      // select, which stays the one value everything else reads.
+      const seg = document.getElementById('reviewStateSeg');
+      const syncSeg = () => {
+        if (!seg) return;
+        seg.querySelectorAll('button[data-value]').forEach(b => {
+          const on = b.dataset.value === t.value;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      };
+      syncSeg();
+      seg?.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-value]');
+        if (!b || b.dataset.value === t.value) return;
+        t.value = b.dataset.value;
+        t.dispatchEvent(new Event('change'));
+      });
       t.addEventListener('change', () => {
+        syncSeg();
         const mode = VALID.includes(t.value) ? t.value : 'all';
         const s = loadSettings();
         s.sceneReviewFilter = mode;
@@ -173,7 +206,7 @@
         const targetMode = modeRadios.find(r => r.checked)?.value || 'min';
         const targetId = targetMode === 'manual' && targetInput.value ? String(targetInput.value) : (n ? String(ids.map(x => parseNumber(x)).sort((a, b) => a - b)[0]) : '');
         const totalImgs = sceneList.filter(s => ids.includes(String(s.id))).reduce((acc, s) => acc + s.imageCount, 0);
-        summary.textContent = n < 2 ? 'Select at least two scenes to merge.' : `Merging ${n} scenes into Scene ${targetId} (${totalImgs} images).`;
+        summary.textContent = n < 2 ? T('Select at least two scenes to merge.') : T('Merging {n} scenes into Scene {targetId} ({totalImgs} images).', { n: n, targetId: targetId, totalImgs: totalImgs });
         applyBtn.disabled = n < 2 || !targetId;
       }
 
@@ -185,7 +218,7 @@
         // Thumb cell
         const cThumb = document.createElement('div');
         const thumb = document.createElement('div'); thumb.className = 'thumb'; thumb.style.aspectRatio = '16/10';
-        const img = document.createElement('img'); img.alt = s.repFilename || 'No preview'; img.loading = 'lazy';
+        const img = document.createElement('img'); img.alt = s.repFilename || T('No preview'); img.loading = 'lazy';
         (async () => { const url = await getBlobUrlForPath(s.repPath); if (url) img.src = url; })();
         thumb.appendChild(img); cThumb.appendChild(thumb);
 
@@ -193,11 +226,11 @@
         const cTitle = document.createElement('div');
         const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.id = String(s.id); cb.style.marginRight = '8px';
         cb.addEventListener('change', () => { if (cb.checked) sel.add(cb.dataset.id); else sel.delete(cb.dataset.id); updateSummary(); });
-        const title = document.createElement('span'); title.textContent = `Scene ${s.id}${s.sceneName ? ` — ${s.sceneName}` : ''}`; title.title = title.textContent;
+        const title = document.createElement('span'); title.textContent = T('Scene {id}', { id: s.id }) + (s.sceneName ? ` — ${s.sceneName}` : ''); title.title = title.textContent;
         cTitle.appendChild(cb); cTitle.appendChild(title);
 
         // Count cell
-        const cCount = document.createElement('div'); cCount.className = 'muted'; cCount.style.textAlign = 'right'; cCount.textContent = `${s.imageCount} images`;
+        const cCount = document.createElement('div'); cCount.className = 'muted'; cCount.style.textAlign = 'right'; cCount.textContent = T('{imageCount} images', { imageCount: s.imageCount });
 
         row.appendChild(cThumb); row.appendChild(cTitle); row.appendChild(cCount);
         listEl.appendChild(row);
@@ -241,7 +274,7 @@
             }
           }
         }
-        if (changed) { markDirty(rpForMerge); setStatus(`Merged scenes into ${targetId}. ${changed} rows updated.`); }
+        if (changed) { markDirty(rpForMerge); setStatus(T('Merged scenes into {targetId}. {changed} rows updated.', { targetId: targetId, changed: changed })); }
         renderScenes();
         dlg.close();
       };
@@ -253,7 +286,7 @@
     // Init
     loadVersionBadge();
     initPerchAuth();
-    setStatus('Open your photo folder (the one that contains .kestrel) or select kestrel_database.csv');
+    setStatus(T('Open your photo folder (the one that contains .kestrel) or select kestrel_database.csv'));
     // Hydrate from backend, then re-render recents chips. Must waitForPywebview
     // first — at script-parse time the bridge isn't ready yet, so calling
     // hydrateSettingsFromServer() directly bails (its first guard checks
@@ -304,7 +337,7 @@
 
     // Legacy "Change root…" button — the element is now permanently hidden in
     // HTML (kept only so this handler can't NPE on a missing element). The
-    // user-facing replacement is "+ 📂 Load Folders…" which is additive.
+    // user-facing replacement is "Add Folders…", which is additive.
     // No handler wired; intentional no-op.
 
     // Wire "Select All / Select None" toggle (one button is always hidden via
@@ -330,23 +363,14 @@
           if (typeof renderScenes === 'function') renderScenes();
           hideRawWarnBanner();
         } catch (e) { console.warn('[clear] renderScenes error', e); }
-        setStatus('Idle');
+        setStatus(T('Idle'));
       });
     }
 
-    // Wire "Load checked" button (removed from HTML; kept as no-op guard)
-    const treeLoadSelectedBtn = document.getElementById('treeLoadSelected');
-    if (treeLoadSelectedBtn) {
-      treeLoadSelectedBtn.addEventListener('click', async () => {
-        if (checkedFolderPaths.size === 0) return;
-        await loadMultipleFolders(Array.from(checkedFolderPaths));
-      });
-    }
-
-    // ── Recents chips (2H) + empty hint context (2I) ──────────────────────────
+    // ── Recents chips + empty hint context ──────────────────────────────────
     // Read folder_recents from settings on startup, probe existence via
     // inspect_folders, render chips into #folderRecentsRow. Each chip click
-    // calls addFolderRoot for that specific path (same flow as + Load Folders).
+    // calls addFolderRoot for that specific path (same flow as Add Folders).
     function _ellipsizePathMiddle(path, maxLen = 28) {
       if (!path) return '';
       const p = path.replace(/\\/g, '/');
@@ -411,14 +435,15 @@
         return;
       }
       row.innerHTML = '';
-      // "Recents" header + a divider (CSS) separating the chips from the tree.
+      // "Recent" heading + a divider (CSS) separating the chips from the tree.
       const header = document.createElement('div');
-      header.className = 'folder-recents-header';
-      header.textContent = 'Recents';
+      header.className = 'k-section-title folder-recents-header';
+      header.textContent = T('Recent');
       row.appendChild(header);
       const chips = document.createElement('div');
       chips.className = 'folder-recents-chips';
-      for (const path of available) {
+      const labels = recentsChipLabels(available);
+      available.forEach((path, i) => {
         const wrap = buildFolderRecentsChip(
           path,
           async () => {
@@ -438,9 +463,10 @@
             }
           },
           (p) => { if (typeof persistFolderRecentsRemove === 'function') persistFolderRecentsRemove(p); },
+          labels[i],
         );
         chips.appendChild(wrap);
-      }
+      });
       row.appendChild(chips);
       row.classList.remove('hidden');
       updateEmptyHintCopy();
@@ -452,8 +478,8 @@
       const row = document.getElementById('folderRecentsRow');
       const hasRecents = row && !row.classList.contains('hidden') && row.children.length > 0;
       hint.innerHTML = hasRecents
-        ? 'Click a recent above, or <b>+ 📂 Load Folders…</b> to pick a new one.'
-        : 'No folders loaded.<br />Click <b>+ 📂 Load Folders…</b> to get started.';
+        ? T('Click a recent folder above, or <b>Add folders…</b> to pick a new one.')
+        : T('No folders loaded.<br />Click <b>Add folders…</b> to get started.');
     }
 
     // Initial render of recents on startup.

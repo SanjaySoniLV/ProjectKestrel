@@ -10,6 +10,7 @@
     let rootPath = '';             // Absolute path to root folder (desktop pywebview mode)
     let rows = [];                 // CSV rows (objects)
     let _scenedata = {};           // Map of rootPath → kestrel_scenedata.json contents
+    let _folderSettings = {};      // Map of rootPath → kestrel_folder_settings.json ({ignore_wildlife}); see js/folder-settings.js
     let header = [];               // CSV header fields
     let scenes = [];               // Aggregated scene objects
     let dirty = false;             // Track unsaved edits
@@ -81,6 +82,8 @@
     let _focusedCardId = null;         // Scene ID of the keyboard-focused card in the grid
     // Track which scene dialog is open for refreshing filters
     let currentSceneId = null;
+    // Filmstrip order in the scene viewer: 'quality' (best first) or 'time' (capture order).
+    const SCENE_FILMSTRIP_ORDER_KEY = 'scene_filmstrip_order';
     const SCENE_PREVIEW_SPLIT_KEY = 'scene_preview_split_ratio';
     const SCENE_PREVIEW_SPLIT_DEFAULT = 0.68;
     const SCENE_PREVIEW_SPLIT_MIN = 0.25;
@@ -143,8 +146,8 @@
     // Fire report_bridge_ready() the instant the JS bridge wires up, however
     // late — independent of waitForPywebview() below, which gives up early to
     // show a desktop compat error. WKWebView on macOS can inject the bridge well
-    // after the page's heavy module init, so the bounded wait used to miss it and
-    // the --api-probe smoke test never saw window.pywebview.api. report_bridge_ready
+    // after the page's heavy module init, past the bounded wait, and the
+    // --api-probe smoke test must still see window.pywebview.api. report_bridge_ready
     // is a no-op outside --api-probe mode, so this beacon is side-effect-free in
     // normal desktop use.
     (function probeBridgeBeacon() {
@@ -231,7 +234,7 @@
     (async function() {
       const apiReady = !hasPywebviewApi ? await waitForPywebview() : true;
       if (!apiReady) {
-        setStatus('Error: Desktop API unavailable. Please relaunch Project Kestrel.');
+        setStatus(T('Error: Desktop API unavailable. Please relaunch Project Kestrel.'));
         const compat = el('#compat');
         if (compat) compat.classList.remove('hidden');
         return;

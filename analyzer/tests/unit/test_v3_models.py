@@ -14,7 +14,6 @@ from kestrel_analyzer.ml import animal_gate
 from kestrel_analyzer.ml.animal_gate import AnimalGate
 from kestrel_analyzer.ml.bioclip_species import BioClipSpeciesClassifier, format_display_name
 from kestrel_analyzer.ml import siglip
-from kestrel_analyzer import quality_model as qm
 
 pytestmark = pytest.mark.unit
 
@@ -151,54 +150,6 @@ def test_display_name_matches_speciesnet_casing():
 
 
 # ------------------------------------------------------------------ quality
-
-
-@pytest.fixture
-def siglip_dir(tmp_path):
-    cal = {"prompts": {"pos": "a sharp photo", "neg": "a blurry photo"},
-           "knots_raw": [-0.1, 0.0, 0.1], "knots_quality": [0.0, 0.5, 1.0]}
-    (tmp_path / siglip.CALIBRATION_FILENAME).write_text(json.dumps(cal))
-    pos = np.zeros(siglip.DIM, np.float32); pos[0] = 1
-    neg = np.zeros(siglip.DIM, np.float32); neg[1] = 1
-    np.save(tmp_path / siglip.QUALITY_PROMPT_EMB_FILENAME, np.stack([pos, neg]))
-    (tmp_path / "quality_prompt_emb.json").write_text(json.dumps({"prompts": ["a sharp photo", "a blurry photo"]}))
-    return tmp_path
-
-
-def test_quality_calibration_interpolates(siglip_dir):
-    q = siglip.SiglipQualityScorer(siglip_dir)
-    e = np.zeros(siglip.DIM, np.float32)
-    assert q.score(e) == pytest.approx(0.5)                   # s = 0
-    e[0] = 0.05
-    assert q.score(e) == pytest.approx(0.75)                  # s = 0.05
-    e[0] = 5.0
-    assert q.score(e) == pytest.approx(1.0)                   # clamped at the last knot
-    many = q.score(np.stack([np.zeros(siglip.DIM, np.float32), e]))
-    assert many.shape == (2,)
-
-
-def test_quality_prompt_asset_must_match_prompts(siglip_dir):
-    (siglip_dir / "quality_prompt_emb.json").write_text(json.dumps({"prompts": ["other", "prompts"]}))
-
-    class Enc:
-        def encode_texts(self, texts):
-            assert texts == ["a sharp photo", "a blurry photo"]
-            v = np.zeros((2, siglip.DIM), np.float32)
-            v[0, 2] = 1
-            v[1, 3] = 1
-            return v
-
-    q = siglip.SiglipQualityScorer(siglip_dir, text_encoder=Enc())
-    assert q.direction[2] == pytest.approx(1.0) and q.direction[3] == pytest.approx(-1.0)
-
-
-def test_effective_quality_selection():
-    assert qm.effective(0.8, 0.3, "siglip") == 0.8
-    assert qm.effective(0.8, 0.3, "legacy") == 0.3
-    assert qm.effective(-1, 0.3, "siglip") == 0.3            # falls back to the other scorer
-    assert qm.effective("", -1.0, "legacy") == -1.0
-    assert qm.effective(float("nan"), 0.4, "siglip") == 0.4
-    assert qm.resolve("LEGACY") == "legacy" and qm.resolve(None) == "siglip"
 
 
 def test_preprocess_shape_and_range():

@@ -74,10 +74,10 @@
     }
 
     function showAdjustCaptureTimeDialog(folderPath) {
-      if (!folderPath) { showToast('No folder selected', 2500); return; }
+      if (!folderPath) { showToast(T('No folder selected'), 2500); return; }
       const folderName = folderBaseName(folderPath) || folderPath;
       const targetRows = rows.filter(r => r.__rootPath === folderPath);
-      if (!targetRows.length) { showToast('No images loaded for this folder', 2500); return; }
+      if (!targetRows.length) { showToast(T('No images loaded for this folder'), 2500); return; }
 
       // Sort all rows that have a parseable capture time chronologically so
       // "the first photo" the user sees is the actual earliest capture — not
@@ -123,7 +123,7 @@
               </div>
               <div style="flex:1 1 auto;min-width:0;">
                 <div style="font-size:11px;color:#7a90b8;margin-bottom:2px;">Earliest photo in this folder</div>
-                <div style="font-size:12px;color:#cbd2dc;word-break:break-all;margin-bottom:10px;" title="${escapeHtml(anchorRow.filename || '')}">${escapeHtml(anchorRow.filename || '(unknown file)')}</div>
+                <div style="font-size:12px;color:#cbd2dc;word-break:break-all;margin-bottom:10px;" title="${escapeHtml(anchorRow.filename || '')}">${escapeHtml(anchorRow.filename || T('(unknown file)'))}</div>
                 <label style="display:flex;flex-direction:column;gap:4px;">
                   <span style="font-size:11px;color:#a9c9ee;font-weight:600;">This photo was taken at:</span>
                   <input id="actDateInput" type="datetime-local" step="1" value="${escapeHtml(initialValue)}"
@@ -195,7 +195,7 @@
         if (!dateInput || !summaryEl) return;
         const newMs = _datetimeLocalValueToMs(dateInput.value);
         if (!Number.isFinite(newMs) || !Number.isFinite(anchorOriginalMs)) {
-          summaryEl.innerHTML = '<span style="color:#d08080;">Enter a valid date &amp; time.</span>';
+          summaryEl.innerHTML = '<span style="color:#d08080;" data-i18n>Enter a valid date &amp; time.</span>';
           setApplyEnabled(false);
           return;
         }
@@ -240,9 +240,9 @@
           if (changed > 0) {
             markDirty(folderPath);
             try { renderScenes(); } catch (_) {}
-            showToast(`Shifted ${changed} capture time${changed === 1 ? '' : 's'} by ${_formatOffsetMs(offsetMs)}`, 3500);
+            showToast(T.n(changed, 'Shifted {n} capture time by {formatOffsetMs}', 'Shifted {n} capture times by {formatOffsetMs}', { formatOffsetMs: _formatOffsetMs(offsetMs) }), 3500);
           } else {
-            showToast('No capture times changed', 2500);
+            showToast(T('No capture times changed'), 2500);
           }
           closeAndRemove();
         });
@@ -254,12 +254,12 @@
     // ---- Write Metadata launcher ----
     async function writeMetadataForFolder(rootPath) {
       if (!window.pywebview?.api) {
-        showToast('Write Metadata requires desktop mode', 4000);
+        showToast(T('Write Metadata requires desktop mode'), 4000);
         return;
       }
       const folderRows = rows.filter(r => r.__rootPath === rootPath);
       if (!folderRows.length) {
-        showToast('No images found for this folder', 3000);
+        showToast(T('No images found for this folder'), 3000);
         return;
       }
 
@@ -289,9 +289,20 @@
         species: true,
         family: true,
         quality: true,
+        favorite: true,
       };
       const savedXmpFields = getSetting('xmp_fields', xmpFieldDefaults) || {};
       const xmpFields = { ...xmpFieldDefaults, ...savedXmpFields };
+      const speciesHierarchy = getSetting('xmp_species_hierarchy', 'separate') === 'family' ? 'family' : 'separate';
+      const rawTopLevel = getSetting('xmp_species_top_level', 'Birds');
+      const speciesTopLevel = typeof rawTopLevel === 'string' ? rawTopLevel : 'Birds';
+      const hierarchyNote = speciesHierarchy === 'family'
+        ? `<div style="font-size:11px;color:#7a90b8;margin-top:6px;">${escapeHtml(
+          speciesTopLevel
+            ? T('Species keywords grouped by family under “{name}” (Settings → Metadata export).', { name: speciesTopLevel })
+            : T('Species keywords grouped by family (Settings → Metadata export).')
+        )}</div>`
+        : '';
       const fieldRow = (key, title, desc) => `
         <label style="display:flex;align-items:flex-start;gap:8px;padding:5px 8px;border-radius:5px;cursor:pointer;" class="wm-field-row">
           <input type="checkbox" data-xmp-field="${key}" ${xmpFields[key] ? 'checked' : ''} style="margin-top:2px;flex-shrink:0;" />
@@ -325,23 +336,25 @@
 
         <div id="wmOptView" style="padding:16px 22px;">
           <div style="background:#1a2235;border:1px solid #263045;border-radius:8px;padding:12px 14px;margin-bottom:12px;display:flex;gap:12px;align-items:flex-start;">
-            <div style="font-size:18px;margin-top:2px;">📝</div>
+            <div style="font-size:18px;margin-top:2px;"><i class="k-icon k-icon--file-text" aria-hidden="true"></i></div>
             <div style="flex:1;min-width:0;">
               <div style="font-size:13px;font-weight:600;margin-bottom:4px;">XMP Sidecar Files</div>
-              <div style="font-size:12px;color:#7a90b8;line-height:1.5;">Writes a <code style="background:#1c2438;padding:1px 4px;border-radius:3px;">.xmp</code> sidecar file next to each original. Embeds star ratings, Accept/Reject decisions, and species tags in a format readable by Lightroom, Capture One, darktable, and other editors.</div>
+              <div style="font-size:12px;color:#7a90b8;line-height:1.5;">Writes a <code style="background:#1c2438;padding:1px 4px;border-radius:3px;">.xmp</code> sidecar file next to each original. Embeds star ratings, Accept/Reject decisions, favorites and species tags in a format readable by Lightroom, Capture One, darktable, and other editors.</div>
             </div>
           </div>
           <div style="background:#15192a;border:1px solid #243043;border-radius:8px;padding:10px 14px;margin-bottom:12px;">
             <div style="font-size:12px;font-weight:600;color:#a9c9ee;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
-              <span style="font-size:13px;">⚙️</span> Fields to write
+              <span style="font-size:13px;"><i class="k-icon k-icon--gear" aria-hidden="true"></i></span> Fields to write
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px;">
-              ${fieldRow('rating', 'Star Rating', 'xmp:Rating (0–5 stars).')}
-              ${fieldRow('label', 'Color Label', 'xmp:Label — Green/Red for Accept/Reject.')}
-              ${fieldRow('species', 'Species Tag', 'kestrel:Species + species keyword.')}
-              ${fieldRow('family', 'Family Tag', 'kestrel:Family + family keyword.')}
-              ${fieldRow('quality', 'Quality Score', 'kestrel:QualityScore (0–1).')}
+              ${fieldRow('rating', T('Star Rating'), T('xmp:Rating (0–5 stars).'))}
+              ${fieldRow('label', T('Color Label'), T('xmp:Label — Green/Red for Accept/Reject.'))}
+              ${fieldRow('species', T('Species Tag'), T('kestrel:Species + species keyword.'))}
+              ${fieldRow('family', T('Family Tag'), T('kestrel:Family + family keyword.'))}
+              ${fieldRow('quality', T('Quality Score'), T('kestrel:QualityScore (0–1).'))}
+              ${fieldRow('favorite', T('Favorite'), T('kestrel:Favorite + Kestrel|Favorite keyword.'))}
             </div>
+            ${hierarchyNote}
           </div>
           ${embedSection}
           <div style="background:#1a1f10;border:1px solid #3a4020;border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:#b0c070;line-height:1.5;">
@@ -423,6 +436,7 @@
           species: tags.species,
           family: tags.family,
           quality: r.quality != null ? r.quality : null,
+          favorite: KestrelFavorites.isFavorite(r),
         };
       });
 
@@ -456,24 +470,26 @@
         // the sidecar-count messaging when embedding was requested.
         const embedSuffix = (r) => {
           if (!embedJpeg) return '';
-          let s = r && r.embedded ? `, ${r.embedded} embedded in JPEG${r.embedded === 1 ? '' : 's'}` : '';
-          if (r && r.embed_errors && r.embed_errors.length) s += `, ${r.embed_errors.length} embed failed`;
+          let s = r && r.embedded ? T.n(r.embedded, ', {n} embedded in JPEG', ', {n} embedded in JPEGs') : '';
+          if (r && r.embed_errors && r.embed_errors.length) s += T(', {count} embed failed', { count: r.embed_errors.length });
           return s;
         };
         showView('wmProgressView');
-        addStep('write', embedJpeg ? 'Writing XMP sidecars + embedding into JPEGs' : 'Writing XMP sidecar files', 'running');
+        addStep('write', embedJpeg ? T('Writing XMP sidecars + embedding into JPEGs') : T('Writing XMP sidecar files'), 'running');
         try {
-          const res = await window.pywebview.api.write_xmp_metadata(rootPath, payload, false, false, fieldSelection, embedJpeg);
+          const res = await window.pywebview.api.write_xmp_metadata(
+            rootPath, payload, false, false, fieldSelection, embedJpeg, speciesHierarchy, speciesTopLevel,
+          );
           if (!res.success) {
-            setStep('write', 'failed', res.error || 'Unknown error');
+            setStep('write', 'failed', res.error || T('Unknown error'));
             dlg.querySelector('#wmProgressActions').style.display = 'flex';
             return;
           }
           if (res.skipped_conflicts && res.skipped_conflicts.length > 0) {
             const n = res.skipped_conflicts.length;
-            setStep('write', 'done', `${res.written} written, ${n} conflict${n === 1 ? '' : 's'}`);
+            setStep('write', 'done', T.n(n, '{written} written, {n} conflict', '{written} written, {n} conflicts', { written: res.written }));
             dlg.querySelector('#wmConflictDesc').textContent =
-              `${n} existing XMP file${n === 1 ? '' : 's'} appear to have been created by another application (such as Lightroom or darktable). Overwriting them may interfere with metadata managed by that software.`;
+              T.n(n, '{n} existing XMP file appear to have been created by another application (such as Lightroom or darktable). Overwriting them may interfere with metadata managed by that software.', '{n} existing XMP files appear to have been created by another application (such as Lightroom or darktable). Overwriting them may interfere with metadata managed by that software.');
             const conflictList = dlg.querySelector('#wmConflictList');
             res.skipped_conflicts.slice(0, 10).forEach(f => {
               const li = document.createElement('li');
@@ -484,39 +500,41 @@
             if (res.skipped_conflicts.length > 10) {
               const li = document.createElement('li');
               li.style.cssText = 'padding:5px 8px;color:#7a90b8;';
-              li.textContent = `…and ${res.skipped_conflicts.length - 10} more`;
+              li.textContent = T('…and {count} more', { count: res.skipped_conflicts.length - 10 });
               conflictList.appendChild(li);
             }
             showView('wmConflictView');
 
             dlg.querySelector('#wmSkip').addEventListener('click', () => {
-              showToast(`Metadata written: ${res.written} written, ${n} skipped`, 4000);
+              showToast(T('Metadata written: {written} written, {n} skipped', { written: res.written, n: n }), 4000);
               closeAndRemove();
             });
             dlg.querySelector('#wmOverwrite').addEventListener('click', async () => {
               showView('wmProgressView');
-              addStep('overwrite', 'Overwriting conflicting XMP files', 'running');
+              addStep('overwrite', T('Overwriting conflicting XMP files'), 'running');
               try {
-                const res2 = await window.pywebview.api.write_xmp_metadata(rootPath, payload, true, false, fieldSelection, embedJpeg);
+                const res2 = await window.pywebview.api.write_xmp_metadata(
+                  rootPath, payload, true, false, fieldSelection, embedJpeg, speciesHierarchy, speciesTopLevel,
+                );
                 if (!res2.success) {
-                  setStep('overwrite', 'failed', res2.error || 'Unknown error');
+                  setStep('overwrite', 'failed', res2.error || T('Unknown error'));
                 } else {
-                  setStep('overwrite', 'done', `${res2.written} file${res2.written === 1 ? '' : 's'} written${embedSuffix(res2)}`);
-                  showToast(`Metadata written: ${res2.written} file${res2.written === 1 ? '' : 's'}${embedSuffix(res2)}`, 4000);
+                  setStep('overwrite', 'done', T.n(res2.written, '{n} file written{embedSuffix}', '{n} files written{embedSuffix}', { embedSuffix: embedSuffix(res2) }));
+                  showToast(T.n(res2.written, 'Metadata written: {n} file{embedSuffix}', 'Metadata written: {n} files{embedSuffix}', { embedSuffix: embedSuffix(res2) }), 4000);
                 }
               } catch (e) {
-                setStep('overwrite', 'failed', 'Error overwriting');
+                setStep('overwrite', 'failed', T('Error overwriting'));
               }
               dlg.querySelector('#wmProgressActions').style.display = 'flex';
             });
           } else {
-            setStep('write', 'done', `${res.written} file${res.written === 1 ? '' : 's'} written${embedSuffix(res)}`);
-            showToast(`Metadata written: ${res.written} file${res.written === 1 ? '' : 's'}${embedSuffix(res)}`, 4000);
+            setStep('write', 'done', T.n(res.written, '{n} file written{embedSuffix}', '{n} files written{embedSuffix}', { embedSuffix: embedSuffix(res) }));
+            showToast(T.n(res.written, 'Metadata written: {n} file{embedSuffix}', 'Metadata written: {n} files{embedSuffix}', { embedSuffix: embedSuffix(res) }), 4000);
             dlg.querySelector('#wmProgressActions').style.display = 'flex';
           }
         } catch (e) {
           console.error('writeMetadataForFolder error', e);
-          setStep('write', 'failed', 'Unexpected error');
+          setStep('write', 'failed', T('Unexpected error'));
           dlg.querySelector('#wmProgressActions').style.display = 'flex';
         }
       });
