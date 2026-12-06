@@ -54,7 +54,7 @@ def _render(channel):
     out = subprocess.run([NODE, "-e", _HARNESS, UTIL_JS, WELCOME_JS, channel],
                          capture_output=True, text=True, check=True, encoding="utf-8")
     html = json.loads(out.stdout)["html"]
-    assert "analysis version 3.0" in html  # the note rendered
+    assert "analysis version 4.0" in html  # the note rendered
     return html
 
 
