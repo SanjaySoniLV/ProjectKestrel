@@ -170,4 +170,49 @@
       if (api()) { await api().enhanced_gpu_set_enabled(!!e.target.checked); refresh(); }
     });
   });
+
+  // One notice per launch when a working setup is stale. A setup the user never
+  // turned on stays quiet. The click opens Settings on this section.
+  let stalePromptStarted = false;
+
+  function openEnhancedGpuSettings() {
+    if (typeof showSettings !== 'function') return;
+    const pending = showSettings('performance');
+    const focusSection = () => {
+      const section = el('egSection');
+      if (section && section.scrollIntoView) section.scrollIntoView({ block: 'nearest' });
+    };
+    if (pending && typeof pending.then === 'function') pending.then(focusSection, focusSection);
+    else focusSection();
+  }
+
+  async function promptIfSetupStale() {
+    if (stalePromptStarted || !api() || !api().enhanced_gpu_status) return;
+    stalePromptStarted = true;
+    let res = null;
+    try {
+      res = await api().enhanced_gpu_status();
+    } catch (_) {
+      return;
+    }
+    const st = res && res.success ? res.status : null;
+    if (!st || !st.enabled || !st.set_up || !st.stale) return;
+    if (typeof showToast !== 'function') return;
+    showToast(
+      T('Enhanced GPU performance is out of date. Run setup again to refresh it.'),
+      10000,
+      openEnhancedGpuSettings
+    );
+  }
+
+  function scheduleStalePrompt() {
+    const run = () => {
+      if (api() && api().enhanced_gpu_status) promptIfSetupStale();
+      else window.addEventListener('pywebviewready', () => { promptIfSetupStale(); }, { once: true });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run, { once: true });
+    else run();
+  }
+
+  scheduleStalePrompt();
 })();

@@ -22,6 +22,9 @@ from kestrel_analyzer.ml import is_gpu_active  # noqa: E402
 from kestrel_analyzer.ml.provider_coordinator import ProviderCoordinator, ProviderState  # noqa: E402
 from kestrel_analyzer.ml.resilient_session import ResilientOnnxSession  # noqa: E402
 
+_REAL_FINGERPRINT = eg._model_fingerprint
+_TEST_FINGERPRINT = "test-fingerprint"
+
 pytestmark = pytest.mark.unit
 
 
@@ -32,6 +35,8 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(eg, "user_enabled", lambda: True)
     monkeypatch.setattr(eg, "_ort_version", lambda: "1.25.2")
     monkeypatch.setattr(eg, "_pipeline_version", lambda: "3.0.0")
+    monkeypatch.setattr(eg, "_model_fingerprint", lambda: _TEST_FINGERPRINT)
+    eg._fp_cache.clear()
     monkeypatch.setattr(eg, "platform_status", lambda: {"available": True, "reason": "", "build": 26100,
                                                          "packaged": False})
     monkeypatch.setattr(eg, "ensure_runtime", lambda download=False, progress=None: {"OpenVINOExecutionProvider": "x.dll"})
@@ -110,14 +115,129 @@ def test_routes_only_validated_models_and_files():
 
 
 @pytest.mark.parametrize("override", [
-    {"ort_version": "1.30.0"},          # stale: ORT changed
-    {"pipeline_version": "4.0.0"},      # stale: pipeline changed
-    {"disabled": True},                 # switched off after crashes
-    {"ok": False},                      # setup failed
+    {"ort_version": "1.30.0"},                 # stale: ORT changed
+    {"model_fingerprint": "not-these-files"},  # stale: a validated file changed
+    {"disabled": True},                        # switched off after crashes
+    {"ok": False},                             # setup failed
 ])
 def test_stale_failed_or_disabled_state_uses_directml(override):
     _good_state(**override)
     assert eg.vendor_spec_for("detector", "mdv5a.onnx") is None
+
+
+def _use_real_fingerprint(monkeypatch, paths):
+    monkeypatch.setattr(eg, "_fingerprinted_model_paths", lambda: list(paths))
+    monkeypatch.setattr(eg, "_model_fingerprint", _REAL_FINGERPRINT)
+    eg._fp_cache.clear()
+
+
+def test_fingerprint_paths_follow_the_quality_model_constant():
+    quality = eg._quality_model_path()
+    assert quality is not None
+    resolved = {p.resolve() for p in eg._fingerprinted_model_paths()}
+    assert quality.resolve() in resolved
+    from kestrel_analyzer.config import MODELS_DIR
+    for kind in eg.ROUTABLE_KINDS:
+        assert (MODELS_DIR / ev._MODELS[kind]["file"]).resolve() in resolved
+
+
+def test_unchanged_fingerprint_is_current(tmp_path, monkeypatch):
+    model = tmp_path / "det.onnx"
+    model.write_bytes(b"weights-v1")
+    _use_real_fingerprint(monkeypatch, [model])
+    _good_state(model_fingerprint=eg._model_fingerprint(), pipeline_version="9.9.9")
+    assert eg._state_is_current(eg.load_state())
+    assert eg.status()["stale"] is False
+
+
+def test_changed_model_file_is_stale(tmp_path, monkeypatch):
+    """Ends of a large file count; a same-size edit strictly in the middle does not."""
+    monkeypatch.setattr(eg, "_FINGERPRINT_EDGE_BYTES", 4)
+    model = tmp_path / "det.onnx"
+    model.write_bytes(b"HEAD" + b"M" * 20 + b"TAIL")
+    _use_real_fingerprint(monkeypatch, [model])
+    _good_state(model_fingerprint=eg._model_fingerprint())
+    model.write_bytes(b"HEAD" + b"X" * 20 + b"TAIL")
+    eg._fp_cache.clear()
+    assert eg._state_is_current(eg.load_state())
+    model.write_bytes(b"HEAD" + b"M" * 20 + b"TAXX")
+    eg._fp_cache.clear()
+    assert eg._state_is_current(eg.load_state()) is False
+    assert eg.status()["stale"] is True
+
+
+def test_external_data_change_is_stale(tmp_path, monkeypatch):
+    onnx = tmp_path / "m.onnx"
+    data = tmp_path / "weights.data"
+    onnx.write_bytes(b"graph weights.data end")
+    data.write_bytes(b"v1-weights")
+    monkeypatch.setattr(eg, "_model_fingerprint", _REAL_FINGERPRINT)
+    eg._fp_cache.clear()
+
+    def paths():
+        return [onnx, *eg._external_data_paths(onnx)]
+
+    monkeypatch.setattr(eg, "_fingerprinted_model_paths", paths)
+    assert data.resolve() in {p.resolve() for p in paths()}
+    _good_state(model_fingerprint=eg._model_fingerprint())
+    assert eg.status()["stale"] is False
+    data.write_bytes(b"v2-weights")
+    eg._fp_cache.clear()
+    assert eg.status()["stale"] is True
+
+
+def test_ort_version_change_is_stale(monkeypatch):
+    _good_state(model_fingerprint=_TEST_FINGERPRINT)
+    assert eg.status()["stale"] is False
+    monkeypatch.setattr(eg, "_ort_version", lambda: "9.9.9")
+    assert eg._state_is_current(eg.load_state()) is False
+    assert eg.status()["stale"] is True
+
+
+def test_legacy_pipeline_3_or_4_is_current_and_stores_a_fingerprint(tmp_path, monkeypatch):
+    det = tmp_path / "det.onnx"
+    qual = tmp_path / "quality.onnx"
+    det.write_bytes(b"detector")
+    qual.write_bytes(b"quality-when-set-up")
+    _use_real_fingerprint(monkeypatch, [det, qual])
+
+    _good_state(pipeline_version="2.0.0")
+    assert eg._state_is_current(eg.load_state()) is False
+    assert "model_fingerprint" not in eg.load_state()
+
+    _good_state(pipeline_version="4.0.0")
+    assert eg._state_is_current(eg.load_state()) is True
+    assert eg.load_state()["model_fingerprint"] == eg._model_fingerprint()
+
+    # The quality file can differ on the first check: that setup never validated one.
+    qual.write_bytes(b"quality-replaced-this-release")
+    eg._fp_cache.clear()
+    _good_state(pipeline_version="3.0.0")
+    assert "model_fingerprint" not in eg.load_state()
+    assert eg._state_is_current(eg.load_state()) is True
+    assert eg.status()["stale"] is False
+    assert eg.load_state()["model_fingerprint"] == eg._model_fingerprint()
+
+    qual.write_bytes(b"quality-changed-again")
+    eg._fp_cache.clear()
+    assert eg._state_is_current(eg.load_state()) is False
+    st = eg.status()
+    assert st["stale"] is True and st["set_up"] is True and st["enabled"] is True
+
+
+def test_stale_flag_is_what_the_startup_prompt_reads(monkeypatch):
+    """The notice needs a working setup that is on and out of date."""
+    assert eg.status()["stale"] is False
+    _good_state(model_fingerprint=_TEST_FINGERPRINT)
+    assert eg.status()["stale"] is False
+    _good_state(model_fingerprint="files-changed")
+    st = eg.status()
+    assert st["stale"] and st["set_up"] and st["enabled"]
+    monkeypatch.setattr(eg, "user_enabled", lambda: False)
+    st = eg.status()
+    assert st["stale"] and st["set_up"] and not st["enabled"]
+    _good_state(ok=False, model_fingerprint="files-changed")
+    assert eg.status()["stale"] is False
 
 
 def test_user_toggle_off_and_platform_unavailable(monkeypatch):
@@ -386,6 +506,7 @@ def test_setup_success_saves_per_model_results(monkeypatch):
     assert st["models"]["bird_species"]["enabled"] is False
     saved = eg.load_state()
     assert saved["ok"] and saved["models"]["detector"]["enabled"]
+    assert saved["model_fingerprint"] == _TEST_FINGERPRINT
     assert {"platform", "hardware", "validate"} <= set(seen)
     assert eg.status()["set_up"] and eg.status()["models"]["detector"]["enabled"]
 

@@ -20,9 +20,12 @@ import shutil
 import subprocess
 import sys
 import unittest
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
+
+pytestmark = pytest.mark.unit
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
@@ -45,6 +48,28 @@ def _view_filter_src() -> str:
 def _read(path: str) -> str:
     with open(path, 'r', encoding='utf-8') as fh:
         return fh.read()
+
+
+def _options_by_select(html: str) -> dict:
+    """Option attributes keyed by select id. Attribute order is not significant."""
+    found: dict = {}
+    open_id = {'id': None}
+
+    class _Parser(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            parsed = dict(attrs)
+            if tag == 'select':
+                open_id['id'] = parsed.get('id')
+                found.setdefault(open_id['id'], [])
+            elif tag == 'option' and open_id['id'] is not None:
+                found[open_id['id']].append(parsed)
+
+        def handle_endtag(self, tag):
+            if tag == 'select':
+                open_id['id'] = None
+
+    _Parser().feed(html)
+    return found
 
 
 class TestRepresentativeSelection(unittest.TestCase):
@@ -96,10 +121,9 @@ class TestReviewStateFilter(unittest.TestCase):
     """All / reviewed / unreviewed, with the legacy boolean migrated."""
 
     def test_markup_offers_three_states(self):
-        html = _read(_VISUALIZER_HTML)
-        self.assertIn('id="filterSceneReviewState"', html)
-        for value in ('"all"', '"reviewed"', '"unreviewed"'):
-            self.assertIn(f'<option value={value}', html)
+        opts = _options_by_select(_read(_VISUALIZER_HTML)).get('filterSceneReviewState')
+        self.assertIsNotNone(opts)
+        self.assertEqual([o.get('value') for o in opts], ['all', 'reviewed', 'unreviewed'])
 
     def test_superseded_checkbox_is_gone(self):
         html = _read(_VISUALIZER_HTML)

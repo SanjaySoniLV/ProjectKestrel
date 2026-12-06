@@ -174,3 +174,64 @@ def _resolve(row):
 )
 def test_resolve_row_tags(row, expected):
     assert _resolve(row) == expected
+
+
+def _extract_function(src: str, name: str) -> str:
+    start = src.index(f"function {name}(")
+    i = src.index("{", start)
+    depth = 0
+    for j in range(i, len(src)):
+        if src[j] == "{":
+            depth += 1
+        elif src[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return src[start:j + 1]
+    raise AssertionError(f"could not extract {name}")
+
+
+_FAVORITES_JS = os.path.join(_ANALYZER_DIR, "js", "favorites.js")
+
+_XMP_HARNESS = textwrap.dedent(
+    """
+    const fs = require('fs');
+    global.window = global;
+    global.T = Object.assign((s) => s, { n: () => '' });
+    global.header = [];
+    eval(fs.readFileSync(process.argv[1], 'utf8'));
+    new Function('window', fs.readFileSync(process.argv[2], 'utf8'))(global);
+    global._scenedata = { '/p': { scenes: {} } };
+    global.S = () => ({ root: '/p' });
+    global.getRating = (r) => r.rating || 0;
+    global.normalizeCullOrigin = (r) => r.culled_origin || '';
+    eval(JSON.parse(process.argv[3]) + '\\nglobal.xmpPayload = xmpPayload;');
+    const out = global.xmpPayload(JSON.parse(process.argv[4]));
+    process.stdout.write(JSON.stringify(out.map(r => ({
+      filename: r.filename, favorite: r.favorite, species: r.species,
+    }))));
+    """
+)
+
+
+@pytest.mark.skipif(_NODE is None, reason="no node runtime available")
+def test_cull_finish_payload_carries_the_favorite():
+    """Finish writes the same favorite flag the metadata writer already honours."""
+    rows = [
+        {"filename": "a.jpg", "favorite": "1", "rating": 4, "quality": 0.9,
+         "species": "Least Grebe", "family": "Podicipedidae", "scene_count": "1",
+         "culled": "accept", "culled_origin": "manual"},
+        {"filename": "b.jpg", "favorite": "", "quality": None,
+         "species": "Cinnamon Teal", "family": "Anatidae", "scene_count": "9", "culled": ""},
+        {"filename": "c.jpg", "favorite": "yes", "quality": 0.2,
+         "species": "", "family": "", "scene_count": "9"},
+    ]
+    proc = subprocess.run(
+        [_NODE, "-e", _XMP_HARNESS, _FAVORITES_JS, _RESOLVER,
+         json.dumps(_extract_function(_read(_CULL_FLOW_JS), "xmpPayload")), json.dumps(rows)],
+        capture_output=True, text=True, check=True,
+    )
+    assert json.loads(proc.stdout) == [
+        {"filename": "a.jpg", "favorite": True, "species": "Least Grebe"},
+        {"filename": "b.jpg", "favorite": False, "species": "Cinnamon Teal"},
+        {"filename": "c.jpg", "favorite": True, "species": ""},
+    ]

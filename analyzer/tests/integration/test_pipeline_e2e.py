@@ -31,7 +31,7 @@ from kestrel_analyzer.config import (
 from kestrel_analyzer.bird_catalog import get_catalog
 from kestrel_analyzer.database import BASE_COLUMNS, load_database
 from kestrel_analyzer.embedding_store import load_embeddings
-from kestrel_analyzer.ml import quality_v5
+from kestrel_analyzer.ml import quality
 from kestrel_analyzer.pipeline import AnalysisPipeline
 
 
@@ -46,7 +46,7 @@ _REQUIRED_MODELS = [
     Path(SAM_ENC_ONNX_PATH),
     Path(SAM_DEC_ONNX_PATH),
     Path(BIOCLIP_IMAGE_MODEL_PATH),
-    Path(quality_v5.MODEL_PATH),
+    Path(quality.MODEL_PATH),
 ]
 
 _skip_no_models = pytest.mark.skipif(
@@ -263,7 +263,7 @@ class TestPipelineE2EOnCR3:
         meta = json.loads((kdir / METADATA_FILENAME).read_text(encoding="utf-8"))
         assert meta["pipeline_major"] == 4 and meta["schema_version"] == 4
         assert meta["models"]["siglip"] == "siglip2-b16" and meta["models"]["species"] == "bioclip-2"
-        assert meta["models"]["quality"] == quality_v5.MODEL_ID and "fast_upgrade" not in meta
+        assert meta["models"]["quality"] == quality.MODEL_ID and "fast_upgrade" not in meta
         for _, row in db.iterrows():
             for c in json.loads(row["crops_json"] or "[]"):
                 if int(c.get("detection_index", -1)) < 0:

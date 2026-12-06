@@ -74,7 +74,7 @@ BASE_COLUMNS = [
     # ``ensure_columns`` — and every consumer must fall back to filename-only
     # matching when it is blank rather than treating blank as a mismatch.
     "file_size",
-    # Schema 4 (pipeline 4.0.0): the raw 0-1 quality v5 score of the primary
+    # Schema 4 (pipeline 4.0.0): the raw 0-1 quality score of the primary
     # crop (per-crop copies live in ``crops_json``). -1 = not scored (a folder
     # analysed before pipeline 4 and not upgraded yet).
     "quality_v5",

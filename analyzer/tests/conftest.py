@@ -149,3 +149,16 @@ def _isolate_photo_stats(tmp_path_factory, monkeypatch):
         return
     d = tmp_path_factory.mktemp('photo-stats')
     monkeypatch.setattr(photo_stats, 'stats_dir', lambda: str(d))
+
+
+@pytest.fixture(autouse=True)
+def _isolate_enhanced_gpu(tmp_path_factory, monkeypatch):
+    """A vendor session that fails in a test records the failure in the
+    enhanced-GPU state file, and enough of them switch the mode off; keep
+    tests away from the real file."""
+    from kestrel_analyzer.ml import enhanced_gpu
+    d = tmp_path_factory.mktemp('enhanced-gpu')
+    monkeypatch.setattr(enhanced_gpu, '_user_dir', lambda: d)
+    enhanced_gpu.reset_cache()
+    yield
+    enhanced_gpu.reset_cache()

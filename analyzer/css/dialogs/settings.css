@@ -513,24 +513,68 @@ dialog.kdlg.settings-dlg[open] {
 .rewind-entry-btns { display: flex; gap: var(--space-2); }
 .rewind-status:empty { display: none; }
 .rewind-entry .rewind-status { flex-basis: 100%; }
-.rewind-dlg[open] { display: flex; flex-direction: column; }
-.rewind-head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5) 0; }
+/* Hug the card. The large dialog size would leave an empty side column. */
+dialog.kdlg.rewind-dlg {
+  width: fit-content;
+  max-width: calc(100vw - 32px);
+  height: fit-content;
+  max-height: calc(100vh - 24px);
+}
+.rewind-head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-4) 0; }
 .rewind-head h3 { margin: 0; font-size: 17px; }
 .rewind-x { margin-left: auto; }
 .rewind-body {
-  flex: 1 1 auto;
-  min-height: 0;
   display: flex;
-  gap: var(--space-5);
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: var(--space-4) var(--space-5) var(--space-5);
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
 }
-.rewind-card { height: 100%; max-height: 100%; max-width: 60%; aspect-ratio: 1080 / 1350; border-radius: var(--radius-md); }
-.rewind-side { display: flex; flex-direction: column; gap: var(--space-3); width: 260px; }
-.rewind-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.rewind-count { color: var(--muted); font-size: var(--fs-sm); }
-.rewind-prompt-body { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); }
-.rewind-prompt-body h3 { margin: 0; font-size: 17px; }
-.rewind-prompt-body p { margin: 0; color: var(--muted); line-height: 1.6; }
-.rewind-prompt-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.rewind-count { margin: 0; color: var(--muted); font-size: var(--fs-sm); text-align: center; }
+.rewind-coverage { margin: 0; max-width: 420px; color: var(--muted); font-size: var(--fs-xs); line-height: 1.4; text-align: center; }
+.rewind-stage { display: flex; align-items: center; justify-content: center; gap: var(--space-3); min-height: 0; }
+.rewind-arrow {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  flex: 0 0 auto;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-lg);
+  line-height: 1;
+}
+/* The on-screen preview shrinks so a 1280×720 window does not scroll.
+   canvas width/height stay 1080×1350, which is the PNG Save writes. */
+.rewind-card {
+  display: block;
+  width: auto;
+  height: min(62vh, calc(100vh - 230px));
+  max-width: calc(100vw - 180px);
+  aspect-ratio: 1080 / 1350;
+  border-radius: var(--radius-md);
+}
+.rewind-actions { display: flex; gap: var(--space-2); justify-content: center; }
+.stats-since { display: flex; flex-direction: column; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.stats-since p { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
+.stats-since-count { color: var(--text-2); }
+/* Same corner as #toastContainer (bottom/right 18px). JS lifts it above that stack.
+   Under dialogs (11000) and toasts (20000), so a modal covers the notice. */
+.rewind-notice {
+  position: fixed;
+  z-index: 9000;
+  right: 18px;
+  bottom: 18px;
+  width: min(360px, calc(100vw - 36px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+}
+.rewind-notice-top { display: flex; align-items: flex-start; gap: var(--space-2); }
+.rewind-notice-top strong { flex: 1; font-size: var(--fs-base); line-height: 1.35; }
+.rewind-notice p { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
+.rewind-notice > .primary { align-self: flex-start; }

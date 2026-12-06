@@ -211,3 +211,97 @@ def test_cull_pass_influence_rescores_the_primary_crop_like_python():
     assert out[0] == pytest.approx(qa.adjust(0.42, 0.2, 0.7, "moderate", "strong"), abs=1e-6)
     assert out[1] == pytest.approx(0.42)
     assert out[2] == pytest.approx(0.3)  # no influence data: the stored Quality
+
+
+def _influence_dom(body: str):
+    """Run quality-influence.js against a tiny DOM and return the JSON it prints."""
+    script = (
+        "global.window = {};"
+        "global.T = (s, vars) => String(s).replace(/\\{(\\w+)\\}/g, (_, k) =>"
+        "  (vars && Object.prototype.hasOwnProperty.call(vars, k) && vars[k] != null) ? String(vars[k]) : '');"
+        "function el(tag) {"
+        "  return { tag, className: '', textContent: '', title: '', type: '', dataset: {}, children: [], attrs: {}, listeners: {},"
+        "    setAttribute(k, v) { this.attrs[k] = String(v); },"
+        "    getAttribute(k) { return this.attrs[k] || ''; },"
+        "    replaceChildren(...kids) { this.children = kids; },"
+        "    append(...kids) { this.children.push(...kids); },"
+        "    addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },"
+        "    click() { for (const fn of this.listeners.click || []) fn({ stopPropagation() {} }); },"
+        "  };"
+        "}"
+        "global.document = { getElementById: () => null, createElement: el };"
+        "global.getSetting = (k, d) => d;"
+        "global.fmt3 = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n.toFixed(3) : '\\u2014'; };"
+        "const opened = [];"
+        "global.showSettings = (s) => { opened.push(s); };"
+        f"eval(require('fs').readFileSync({json.dumps(str(_INFLUENCE_JS))}, 'utf8'));"
+        "const QI = window.KestrelQualityInfluence;"
+        f"const out = (() => {{ {body} }})();"
+        "out.opened = opened;"
+        "console.log(JSON.stringify(out));"
+    )
+    # Node prints UTF-8. The default Windows text encoding would turn the minus glyph into mojibake.
+    return json.loads(subprocess.run(
+        ["node", "-e", script], capture_output=True, text=True, encoding="utf-8", check=True,
+    ).stdout)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node is not installed")
+def test_scene_quality_chips_share_one_slot_and_keep_the_tooltip():
+    """0, 1 and 2 factors render the same two-slot row. Each chip shows the
+    short label for its factor variant; the full sentence, the sharpness
+    score and the exact change stay in the tooltip, and a click still opens
+    Star ratings."""
+    out = _influence_dom(
+        "function view(crop, q) {"
+        "  const host = document.createElement('div');"
+        "  QI.renderSceneQuality(host, crop, q);"
+        "  const score = host.children[0] || { className: '', textContent: '', title: '' };"
+        "  const box = host.children[1] || { className: '', children: [] };"
+        "  return { slots: host.children.map(c => c.className),"
+        "    score: score.textContent, scoreTitle: score.title,"
+        "    chips: box.children.map(c => ({ cls: c.className, n: c.children.length,"
+        "      sign: c.children[0] ? c.children[0].textContent : '',"
+        "      label: c.children[1] ? c.children[1].textContent : '',"
+        "      title: c.title, aria: c.getAttribute('aria-label'), factor: c.dataset.factor })) };"
+        "}"
+        "const oneCrop = { quality_base: 0.5, head_visible: 0.9, occluded: 0.05 };"
+        "const twoCrop = { quality_base: 0.42, head_visible: 0.4, occluded: 0.8 };"
+        "const two = view(twoCrop, 0.191);"
+        "const host = document.createElement('div');"
+        "QI.renderSceneQuality(host, twoCrop, 0.191);"
+        "host.children[1].children[0].click();"
+        "const b = QI.breakdown(twoCrop);"
+        "return { zero: view({}, 0.5), one: view(oneCrop, 0.62), two,"
+        "  oneDelta: QI.breakdown(oneCrop).head.delta, headDelta: b.head.delta, occDelta: b.occ.delta };"
+    )
+    slots = ["qi-score", "qi-factors"]
+    assert out["zero"]["slots"] == slots
+    assert out["one"]["slots"] == slots
+    assert out["two"]["slots"] == slots
+    assert out["zero"]["chips"] == []
+    assert out["zero"]["score"] == "Quality 0.500"
+    assert out["zero"]["scoreTitle"] == ""
+    assert out["one"]["scoreTitle"] == "Sharpness 0.500"
+    head, occ = out["one"]["chips"][0], out["two"]["chips"]
+    assert head["sign"] == "+" and head["factor"] == "head" and head["n"] == 2
+    assert head["label"] == "Head visible"
+    assert "Head and face seem clearly visible" in head["title"]
+    assert head["cls"].endswith("is-plus")
+    assert f"{abs(out['oneDelta']):.3f}" in head["title"]
+    assert "Sharpness 0.500" in head["title"] and head["title"] == head["aria"]
+    assert occ[0]["sign"] == "~" and occ[0]["label"] == "Head hidden"
+    assert "Head and face seem hidden" in occ[0]["title"]
+    assert occ[1]["sign"] == "−" and occ[1]["factor"] == "occ" and occ[1]["n"] == 2
+    assert occ[1]["label"] == "Leaves in front"
+    assert "Leaves or branches seem to cover the bird" in occ[1]["title"]
+    for chip, delta, sharp in (
+        (occ[0], out["headDelta"], "Sharpness 0.420"),
+        (occ[1], out["occDelta"], "Sharpness 0.420"),
+    ):
+        assert f"{abs(delta):.3f}" in chip["title"]
+        assert sharp in chip["title"]
+        assert "Click to change how much this counts" in chip["title"]
+        assert chip["title"] == chip["aria"]
+        assert "qf" not in chip["cls"]
+    assert out["opened"] == ["ratings"]

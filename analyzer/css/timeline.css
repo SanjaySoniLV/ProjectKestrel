@@ -261,28 +261,53 @@
 /* ── Favorites strip (js/favorites.js): a folder's favorites above its timeline.
    No box of its own: a heading line and a row of photos on the page background. ── */
 .fav-strip {
-  margin: var(--space-3) var(--space-4) var(--space-2);
+  /* 14px is .folder-group-header's padding-left (not a token). */
+  margin: var(--space-1) var(--space-3) var(--space-1) 14px;
 }
+.folder-notes-bar + .fav-strip { margin-top: 0; }
 .fav-strip-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: 28px;
+  justify-content: flex-start;
+  gap: 0;
+  min-height: 0;
 }
+.fav-strip-open { margin-left: auto; }
+/* Same leading cluster as the folder header: a ▼ at --fs-2xs plus its 10px gap,
+   so this header starts where the folder name starts. */
+.folder-notes-desc-wrap::before,
+.fav-strip-head::before,
+.fav-strip-row::before {
+  content: '▼';
+  visibility: hidden;
+  flex: 0 0 auto;
+  align-self: center;
+  font-size: var(--fs-2xs);
+  font-weight: 400;
+  line-height: 1;
+  margin-right: 10px;
+}
+.fav-strip-row::before { margin-right: calc(10px - var(--space-1)); }
 .fav-strip-toggle {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  height: auto;
+  min-height: 0;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--text-2);
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
   font-weight: 600;
+  line-height: inherit;
   cursor: pointer;
 }
 .fav-strip-toggle:hover { color: var(--text); }
+.fav-strip-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
 .fav-strip-toggle .k-icon { color: var(--favorite); }
 .fav-strip-caret {
   font-size: var(--fs-2xs);
@@ -299,15 +324,15 @@
 .fav-strip.collapsed .fav-strip-row { display: none; }
 .fav-strip-row {
   display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
+  gap: var(--space-1);
+  margin-top: var(--space-1);
   overflow-x: auto;
-  padding-bottom: var(--space-1);
+  padding-bottom: 0;
 }
 .fav-strip-card {
   position: relative;
   flex: 0 0 auto;
-  height: 120px;
+  height: 72px;
   border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--chip);
@@ -317,7 +342,7 @@
   display: block;
   height: 100%;
   width: auto;
-  min-width: 80px;
+  min-width: 48px;
 }
 .fav-strip-card:hover { outline: 2px solid var(--focus); outline-offset: -2px; }
 
@@ -353,7 +378,7 @@
 .video-card { cursor: pointer; }
 .video-card:hover .fav-heart,
 .fav-strip-video:hover .fav-heart { opacity: 1; }
-.fav-strip-video { display: grid; place-items: center; min-width: 180px; color: var(--subtle); font-size: 24px; }
+.fav-strip-video { display: grid; place-items: center; min-width: 108px; color: var(--subtle); font-size: var(--fs-xl); }
 
 .video-viewer {
   width: 100vw;
@@ -421,8 +446,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: 6px 14px;
+  gap: var(--space-1) var(--space-2);
+  /* 14px matches .folder-group-header padding-left, ahead of the name. */
+  padding: var(--space-1) var(--space-3) var(--space-1) 14px;
   border-bottom: 1px solid var(--divider);
   background: var(--bg);
 }
@@ -434,12 +460,17 @@
 }
 .folder-notes-desc-btn {
   max-width: 100%;
-  padding: 2px 6px;
+  height: auto;
+  min-height: 0;
+  margin-left: -1px;
+  padding: 0 var(--space-1) 0 0;
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-2);
+  font: inherit;
   font-size: var(--fs-sm);
+  line-height: inherit;
   text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -455,18 +486,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
 }
+/* Same box as a species .chip. The shared button rule is 36px tall; the
+   remove control must not pass that height on to the pill. */
 .folder-notes-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--chip);
-  color: var(--text-2);
-  font-size: var(--fs-xs);
+  gap: var(--space-1);
+  padding: var(--card-chip-pad);
+  overflow: visible;
+  line-height: inherit;
 }
 .folder-notes-tag.is-match {
   border-color: var(--primary-border);
@@ -474,22 +502,47 @@
   color: var(--text);
 }
 .folder-notes-tag-del {
-  padding: 0 2px;
+  position: relative;
+  flex: 0 0 auto;
+  align-self: center;
+  width: 1em;
+  height: 1em;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
-  font-size: var(--fs-sm);
+  font: inherit;
   line-height: 1;
   cursor: pointer;
 }
+/* Hit area sits outside the line box so the pill stays chip height. */
+.folder-notes-tag-del::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--space-2) * -1);
+}
 .folder-notes-tag-del:hover { color: var(--danger-text); }
+.folder-notes-desc-btn:focus-visible,
+.folder-notes-add-tag-btn:focus-visible,
+.folder-notes-tag-del:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
 .folder-notes-add-tag-btn {
-  padding: 2px 8px;
+  height: auto;
+  min-height: 0;
+  padding: var(--card-chip-pad);
   border: 1px dashed var(--border);
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--subtle);
-  font-size: var(--fs-xs);
+  font: inherit;
+  font-size: var(--fs-sm);
+  line-height: inherit;
   cursor: pointer;
 }
 .folder-notes-add-tag-btn:hover {
@@ -497,8 +550,8 @@
   color: var(--text-2);
 }
 .folder-notes-input {
-  height: 24px;
-  padding: 2px 8px;
+  height: auto;
+  padding: var(--card-chip-pad);
   border: 1px solid var(--focus);
   border-radius: var(--radius-xs);
   background: var(--input-bg);

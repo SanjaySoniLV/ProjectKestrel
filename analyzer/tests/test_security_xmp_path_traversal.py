@@ -28,6 +28,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -35,6 +36,7 @@ _ANALYZER_DIR = os.path.dirname(_THIS_DIR)
 if _ANALYZER_DIR not in sys.path:
     sys.path.insert(0, _ANALYZER_DIR)
 
+import metadata_writer  # noqa: E402
 from metadata_writer import write_xmp_metadata  # noqa: E402
 
 
@@ -191,6 +193,69 @@ class TestXmpPathTraversal(_TraversalTestBase):
         )
         self.assertFalse(os.path.islink(in_root))
         self.assertEqual(result.get("written"), 1)
+
+    def test_embed_jpeg_refuses_a_symlink_to_a_file_outside_root(self) -> None:
+        target = os.path.join(self.outside, "IMG_0002.JPG")
+        with open(target, "wb") as fh:
+            fh.write(b"\xff\xd8outside\xff\xd9")
+        regular = os.path.join(self.root, "IMG_0003.JPG")
+        with open(regular, "wb") as fh:
+            fh.write(b"\xff\xd8inside\xff\xd9")
+        try:
+            os.symlink(target, os.path.join(self.root, "IMG_0002.JPG"))
+        except OSError as exc:
+            self.skipTest(f"cannot create symlink: {exc}")
+
+        embedded: list[str] = []
+        payload = [
+            {"filename": "IMG_0002.JPG", "rating": 5, "culled": "accept"},
+            {"filename": "IMG_0003.JPG", "rating": 4, "culled": "accept"},
+        ]
+        with mock.patch.object(metadata_writer, "_embed_xmp_in_jpeg",
+                               lambda path, **_kw: embedded.append(path)):
+            result = write_xmp_metadata(self.root, payload, embed_jpeg=True)
+
+        self.assertEqual([os.path.basename(p) for p in embedded], ["IMG_0003.JPG"])
+        self.assertEqual(result.get("embedded"), 1)
+        self.assertTrue(any("IMG_0002.JPG" in e for e in result.get("embed_errors", [])))
+        with open(target, "rb") as fh:
+            self.assertEqual(fh.read(), b"\xff\xd8outside\xff\xd9")
+
+    def test_embed_jpeg_refuses_when_the_jail_reports_a_link(self) -> None:
+        """Creating a symlink needs a privilege this process may not have.
+
+        Reporting the file as a link still runs the jail and the embed refusal.
+        """
+        name = "IMG_0004.JPG"
+        path = os.path.join(self.root, name)
+        payload = b"\xff\xd8inside\xff\xd9"
+        with open(path, "wb") as fh:
+            fh.write(payload)
+        embedded: list[str] = []
+        real_islink = os.path.islink
+
+        def islink(candidate):
+            if os.path.basename(os.fspath(candidate)) == name:
+                return True
+            return real_islink(candidate)
+
+        from kestrel_analyzer.path_jail import regular_file_in_root
+
+        with mock.patch("kestrel_analyzer.path_jail.os.path.islink", islink), \
+                mock.patch.object(metadata_writer, "_embed_xmp_in_jpeg",
+                                  lambda p, **_kw: embedded.append(p)):
+            self.assertFalse(regular_file_in_root(path, os.path.realpath(self.root)))
+            result = write_xmp_metadata(
+                self.root,
+                [{"filename": name, "rating": 5, "culled": "accept"}],
+                embed_jpeg=True,
+            )
+
+        self.assertEqual(embedded, [])
+        self.assertEqual(result.get("embedded"), 0)
+        self.assertTrue(any(name in e for e in result.get("embed_errors", [])))
+        with open(path, "rb") as fh:
+            self.assertEqual(fh.read(), payload)
 
 
 if __name__ == "__main__":

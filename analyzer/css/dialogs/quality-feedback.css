@@ -91,14 +91,14 @@ dialog.kdlg.qf-dlg .kdlg-body { padding: 20px 22px 18px; }
   text-align: center;
 }
 .qf-end--bottom { color: var(--muted); }
-.qf-list {
+dialog.kdlg.qf-dlg .qf-list {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
   overflow-y: auto;
-  /* A line running from "Sharpest" down to "Blurriest" behind the cards. */
+  /* Rank line from "Sharpest" down to "Blurriest", only behind these cards. */
   background: linear-gradient(var(--brand), var(--muted)) center / 2px 100% no-repeat;
 }
 .qf-card {
@@ -187,7 +187,7 @@ dialog.kdlg.qf-dlg .kdlg-body { padding: 20px 22px 18px; }
   .qf-sort { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(120px, 1fr) auto; }
   .qf-preview { order: 1; }
   .qf-rank-col { order: 2; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
-  .qf-list { flex-direction: row; overflow-x: auto; overflow-y: hidden; background: linear-gradient(90deg, var(--brand), var(--muted)) center / 100% 2px no-repeat; }
+  dialog.kdlg.qf-dlg .qf-list { flex-direction: row; overflow-x: auto; overflow-y: hidden; background: linear-gradient(90deg, var(--brand), var(--muted)) center / 100% 2px no-repeat; }
   .qf-card { flex: 0 0 120px; min-height: 0; height: 84px; max-height: none; }
   .qf-end--top, .qf-end--bottom { writing-mode: vertical-rl; transform: rotate(180deg); }
   .qf-end--bottom { transform: none; }

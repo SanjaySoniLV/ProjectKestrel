@@ -1,4 +1,4 @@
-"""Quality v5, Kestrel's sharpness scorer: a ConvNeXt on the bird crop plus its SAM-HQ mask.
+"""The quality model, Kestrel's sharpness scorer: a ConvNeXt on the bird crop plus its SAM-HQ mask.
 
 Input is ``[1, 4, 1024, 1024]`` NCHW: the ImageNet-normalized RGB crop plus the mask as a fourth
 channel (``mask - 0.5``). The output is an unbounded logit (negative means blurry), mapped onto
@@ -21,11 +21,11 @@ from .resilient_session import ResilientOnnxSession
 IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
-MODEL_DIR = MODELS_DIR / "quality_v5"
+MODEL_DIR = MODELS_DIR / "quality"
 MODEL_PATH = MODEL_DIR / "model.onnx"
 CURVE_PATH = MODEL_DIR / "quality_normalization_data.csv"
-MODEL_ID = "kestrel-quality-v5"
-COLUMN = "quality_v5"
+MODEL_ID = "kestrel-quality-v4-exp07e1"
+COLUMN = "quality_v5"  # Stable .kestrel/ storage key shared with Cloud Compute and Perch.
 INPUT_SIZE = 1024
 # Routed to the enhanced-GPU vendor EP when that mode is active (see
 # enhanced_gpu.HAND_VALIDATED_KINDS), else DirectML / CoreML / CPU.
@@ -76,13 +76,13 @@ def logit_to_percentile(logit: float, curve) -> float:
     return float(np.interp(float(logit), qs, ps))
 
 
-class QualityV5Classifier:
+class QualityClassifier:
     def __init__(self, *, coord, model_path=MODEL_PATH, curve_path=CURVE_PATH, size: int = INPUT_SIZE):
         self.size = int(size)
         self.curve = load_percentile_curve(str(curve_path))
         self.session = ResilientOnnxSession(SESSION_KIND, str(model_path), coord)
         self._input_name = self.session.get_inputs()[0].name
-        debug(f"[QualityV5] {model_path}: providers {list(self.session.get_providers())}")
+        debug(f"[Quality] {model_path}: providers {list(self.session.get_providers())}")
 
     def classify(self, cropped_image, cropped_mask) -> float:
         try:

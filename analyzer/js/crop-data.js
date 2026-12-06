@@ -274,7 +274,7 @@
       row.family = crop.family || row.family || 'Unknown';
       row.family_confidence = _numberOr(crop.family_confidence, _numberOr(row.family_confidence, 0));
       row.quality = _numberOr(crop.quality, _numberOr(row.quality, -1));
-      // The raw v5 sharpness score, before the head / occlusion influence.
+      // The raw quality-model score, before the head / occlusion influence.
       if ('quality_v5' in crop) row.quality_v5 = _numberOr(crop.quality_v5, -1);
       row.exposure_correction = _numberOr(crop.exposure_correction, _numberOr(row.exposure_correction, 0));
       row.exposure_pipeline = getRowExposurePipelineMode(crop);

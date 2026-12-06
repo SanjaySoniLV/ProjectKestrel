@@ -103,13 +103,11 @@
       .filter(Boolean);
   }
 
-  function _renderBarContents(bar, folderPath) {
+  // Each editor rebuilds only its own half. A blur awaits the save, and the
+  // click that left the field may already have opened the other editor.
+  function _renderDescription(descWrap, folderPath) {
     const notes = getNotes(folderPath);
-    bar.replaceChildren();
-
-    // Description area
-    const descWrap = document.createElement('div');
-    descWrap.className = 'folder-notes-desc-wrap';
+    descWrap.replaceChildren();
     const descBtn = document.createElement('button');
     descBtn.type = 'button';
     descBtn.className = 'folder-notes-desc-btn' + (notes.description ? '' : ' is-empty');
@@ -133,7 +131,7 @@
             await saveFor(folderPath, { description: val });
           }
         }
-        _renderBarContents(bar, folderPath);
+        if (descWrap.isConnected) _renderDescription(descWrap, folderPath);
       };
       input.addEventListener('keydown', (ke) => {
         if (ke.key === 'Enter') { ke.preventDefault(); void finish(true); }
@@ -146,14 +144,14 @@
       input.select();
     });
     descWrap.appendChild(descBtn);
-    bar.appendChild(descWrap);
+  }
 
-    // Tags area
-    const tagsWrap = document.createElement('div');
-    tagsWrap.className = 'folder-notes-tags-wrap';
+  function _renderTags(tagsWrap, folderPath) {
+    const notes = getNotes(folderPath);
+    tagsWrap.replaceChildren();
     for (const tag of notes.tags) {
       const pill = document.createElement('span');
-      pill.className = 'folder-notes-tag';
+      pill.className = 'chip folder-notes-tag';
       const lbl = document.createElement('span');
       lbl.textContent = tag;
       const del = document.createElement('button');
@@ -168,7 +166,7 @@
         const cur = getNotes(folderPath).tags;
         const next = cur.filter(t => t.toLowerCase() !== tag.toLowerCase());
         await saveFor(folderPath, { tags: next });
-        _renderBarContents(bar, folderPath);
+        if (tagsWrap.isConnected) _renderTags(tagsWrap, folderPath);
       });
       pill.append(lbl, del);
       tagsWrap.appendChild(pill);
@@ -195,7 +193,7 @@
             await saveFor(folderPath, { tags: next });
           }
         }
-        _renderBarContents(bar, folderPath);
+        if (tagsWrap.isConnected) _renderTags(tagsWrap, folderPath);
       };
       input.addEventListener('keydown', (ke) => {
         if (ke.key === 'Enter') { ke.preventDefault(); void finish(true); }
@@ -207,7 +205,17 @@
       input.focus();
     });
     tagsWrap.appendChild(addTagBtn);
-    bar.appendChild(tagsWrap);
+  }
+
+  function _renderBarContents(bar, folderPath) {
+    bar.replaceChildren();
+    const descWrap = document.createElement('div');
+    descWrap.className = 'folder-notes-desc-wrap';
+    const tagsWrap = document.createElement('div');
+    tagsWrap.className = 'folder-notes-tags-wrap';
+    bar.append(descWrap, tagsWrap);
+    _renderDescription(descWrap, folderPath);
+    _renderTags(tagsWrap, folderPath);
   }
 
   /** Inline bar placed under each folder header in the timeline view. */
@@ -391,7 +399,7 @@
         tagsRow.className = 'folder-match-tags';
         for (const t of m.tags) {
           const pill = document.createElement('span');
-          pill.className = 'folder-notes-tag' + (matchedSet.has(t.toLowerCase()) ? ' is-match' : '');
+          pill.className = 'chip folder-notes-tag' + (matchedSet.has(t.toLowerCase()) ? ' is-match' : '');
           pill.textContent = t;
           tagsRow.appendChild(pill);
         }

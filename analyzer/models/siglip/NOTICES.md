@@ -1,8 +1,8 @@
 # Bundled SigLIP 2 assets (smart search + head/occlusion probes)
 
 The files in this folder are shipped with the app (the PyInstaller specs bundle `models/`
-wholesale, so this notice ships alongside them). They implement analysis pipeline 3.0's
-smart search and its default zero-shot sharpness score (`kestrel_analyzer/ml/siglip.py`).
+wholesale, so this notice ships alongside them). They implement smart search and the
+head-visibility and occlusion signals (`kestrel_analyzer/ml/siglip.py`).
 
 | File | What it is |
 |---|---|

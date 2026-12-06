@@ -452,7 +452,7 @@
       row.className = 'tree-node-row ' + (effectiveHasKestrel ? 'has-kestrel' : 'no-kestrel') + (outdated ? ' version-outdated' : '') + (isInProgress ? ' in-progress' : '');
       if (node.path === treeActivePath) row.classList.add('active');
       // Path is always visible on hover; in-progress / outdated states append context.
-      if (isInProgress) row.title = `${isUpgrading && !_inProgressFolderPaths.has(normPath) ? T('Upgrading to analysis version 3…') : T('Currently analyzing…')}\n${node.path}`;
+      if (isInProgress) row.title = `${isUpgrading && !_inProgressFolderPaths.has(normPath) ? T('Upgrading to analysis version {version}…', { version: `${CURRENT_PIPELINE_MAJOR}.0` }) : T('Currently analyzing…')}\n${node.path}`;
       else if (outdated) row.title = T('Analyzed with analysis version {folderPipelineLabel} (current: {CURRENT_PIPELINE_MAJOR}.0)\n{path}', { folderPipelineLabel: folderPipelineLabel(node), CURRENT_PIPELINE_MAJOR: CURRENT_PIPELINE_MAJOR, path: node.path });
       else row.title = folderPipelineNote(node) ? `${folderPipelineNote(node)}
 ${node.path}` : node.path;
@@ -502,7 +502,7 @@ ${node.path}` : node.path;
       if (inProgressHourglass) {
         inProgressHourglass.classList.add('tree-in-progress-hourglass');
         inProgressHourglass.title = isUpgrading && !_inProgressFolderPaths.has(normPath)
-          ? T('Upgrading to analysis version 3') : T('Analysis in progress');
+          ? T('Upgrading to analysis version {version}', { version: `${CURRENT_PIPELINE_MAJOR}.0` }) : T('Analysis in progress');
       }
 
       // Label
