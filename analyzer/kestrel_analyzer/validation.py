@@ -18,7 +18,6 @@ import sys
 import tempfile
 import traceback
 import uuid
-from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Optional
@@ -173,32 +172,19 @@ def _check_model_loading(ctx: _Ctx) -> tuple[bool, str]:
     try:
         from kestrel_analyzer.ml.speciesnet_sam_hq import SpeciesNetSAMHQWrapper
         from kestrel_analyzer.ml.bioclip_species import BioClipSpeciesClassifier
-        from kestrel_analyzer.ml.quality import QualityClassifier
-        from kestrel_analyzer.config import (
-            BIOCLIP_MODELS_DIR,
-            QUALITY_NORMALIZATION_DATA_PATH,
-            QUALITYCLASSIFIER_PATH,
-        )
+        from kestrel_analyzer.ml.quality_v5 import QualityV5Classifier
+        from kestrel_analyzer.config import BIOCLIP_MODELS_DIR
     except ImportError:
         from analyzer.kestrel_analyzer.ml.speciesnet_sam_hq import SpeciesNetSAMHQWrapper  # type: ignore
         from analyzer.kestrel_analyzer.ml.bioclip_species import BioClipSpeciesClassifier  # type: ignore
-        from analyzer.kestrel_analyzer.ml.quality import QualityClassifier  # type: ignore
-        from analyzer.kestrel_analyzer.config import (  # type: ignore
-            BIOCLIP_MODELS_DIR,
-            QUALITY_NORMALIZATION_DATA_PATH,
-            QUALITYCLASSIFIER_PATH,
-        )
+        from analyzer.kestrel_analyzer.ml.quality_v5 import QualityV5Classifier  # type: ignore
+        from analyzer.kestrel_analyzer.config import BIOCLIP_MODELS_DIR  # type: ignore
     wrapper = SpeciesNetSAMHQWrapper(use_gpu=False)
     wrapper.ensure_loaded()
     # Reuse the same provider coordinator so we don't double-register sessions.
     coord = wrapper.coord
     BioClipSpeciesClassifier(str(BIOCLIP_MODELS_DIR), coord)
-    QualityClassifier(
-        str(QUALITYCLASSIFIER_PATH),
-        normalization_data_path=str(QUALITY_NORMALIZATION_DATA_PATH)
-            if Path(QUALITY_NORMALIZATION_DATA_PATH).is_file() else None,
-        coord=coord,
-    )
+    QualityV5Classifier(coord=coord)
     return True, "SpeciesNet+SAM-HQ+bird+quality loaded"
 
 

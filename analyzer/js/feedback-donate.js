@@ -24,19 +24,83 @@
       const accountBtn = document.getElementById('accountBtn');
       const signedIn = !!_perchToken || !!accountBtn?.classList.contains('signed-in');
       const who = _feedbackAccountLabel();
-      if (cbLabel) cbLabel.textContent = signedIn ? `Send as ${who}` : 'Send as my account (sign in to enable)';
+      if (cbLabel) cbLabel.textContent = signedIn ? T('Send as {who}', { who: who }) : T('Send as my account');
       if (cb) {
         cb.disabled = !signedIn;
         if (!signedIn) cb.checked = false;
       }
       if (sendBtn) {
-        sendBtn.textContent = (signedIn && cb?.checked) ? `Send as ${who}` : 'Send anonymously';
+        sendBtn.textContent = (signedIn && cb?.checked) ? T('Send as {who}', { who: who }) : T('Send anonymously');
+      }
+      const hint = document.getElementById('feedbackSignInHint');
+      if (hint) {
+        if (!signedIn) {
+          hint.textContent = T('Sign in first. Sent from your account, we can follow up with you and keep your logs and screenshot with your report.');
+        } else {
+          hint.textContent = T('So we can follow up with you and keep your logs and screenshot with your report.');
+        }
       }
     }
 
+    /** Normalise what the user typed in the case-reference box to "K-<digits>".
+     *  Returns '' for an empty box and null for something that isn't a
+     *  reference. The backend applies the same rule. */
+    function _normalizeFeedbackCaseRef(raw) {
+      const text = String(raw || '').replace(/\s+/g, '');
+      if (!text) return '';
+      const m = /^K?-?(\d{1,9})$/i.exec(text);
+      return m ? `K-${parseInt(m[1], 10)}` : null;
+    }
+
+    // Must match MAX_SCREENSHOT_BYTES in support_client.py.
+    const _FEEDBACK_MAX_SCREENSHOT_BYTES = 10 * 1024 * 1024;
+
+    const FEEDBACK_PLACEHOLDERS = {
+      bug: T('What happened, and what did you expect? Steps to make it happen again help a lot.'),
+      suggestion: T('What would you like Kestrel to do?'),
+      liked: T('What do you like? It helps to know what to keep.'),
+      general: T('What would you like to tell us?'),
+      translation: T('Which text is wrong or unclear, and what should it say? A screenshot helps.'),
+    };
+    let _feedbackScreen = '';
+
+    /** Where the user was when they opened Feedback: the top open dialog, or the main mode. */
+    function _currentScreen() {
+      const open = [...document.querySelectorAll('dialog[open]')].filter(d => d.id !== 'feedbackDlg');
+      if (open.length) return open[open.length - 1].id || 'dialog';
+      if (document.body.classList.contains('cull-mode-on')) return 'cull mode';
+      return 'library';
+    }
+
+    /** Translation reports go out as bug reports with the language and screen in front. */
+    function _feedbackPayloadText(type, desc) {
+      if (type !== 'translation') return { type, description: desc };
+      const head = `[Translation problem · language: ${T.lang} · screen: ${_feedbackScreen}]`;
+      return { type: 'bug', description: `${head}\n\n${desc}` };
+    }
+
+    /** Select a feedback type: the hidden #feedbackType input holds the value the send reads. */
+    function _setFeedbackType(type, fromUser) {
+      const sel = document.getElementById('feedbackType');
+      sel.value = FEEDBACK_PLACEHOLDERS[type] ? type : 'general';
+      document.querySelectorAll('#feedbackDlg [data-feedback-type]').forEach(b => {
+        const on = b.dataset.feedbackType === sel.value;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+      document.getElementById('feedbackDesc').placeholder = FEEDBACK_PLACEHOLDERS[sel.value];
+      if (fromUser) sel.dispatchEvent(new Event('change'));
+    }
+    document.querySelectorAll('#feedbackDlg [data-feedback-type]').forEach(b => {
+      b.addEventListener('click', () => _setFeedbackType(b.dataset.feedbackType, true));
+    });
+
     function openFeedbackDialog() {
+      _feedbackScreen = _currentScreen();
+      _setFeedbackType('general', false);
       document.getElementById('feedbackDesc').value = '';
       document.getElementById('feedbackContact').value = '';
+      document.getElementById('feedbackCaseRef').value = '';
       document.getElementById('feedbackStatus').textContent = '';
       document.getElementById('feedbackIncludeLogs').checked = false;
       document.getElementById('feedbackIncludeScreenshot').checked = false;
@@ -48,9 +112,18 @@
       document.getElementById('feedbackDlg').showModal();
     }
 
+    // Open the feedback dialog with a type, description and "include logs" already filled in
+    // (used by the enhanced GPU setup to offer a bug report when it fails).
+    window.openFeedbackWithPrefill = function (type, description, includeLogs) {
+      openFeedbackDialog();
+      _setFeedbackType(type || 'bug', false);
+      document.getElementById('feedbackDesc').value = description || '';
+      document.getElementById('feedbackIncludeLogs').checked = !!includeLogs;
+    };
+
     document.getElementById('feedbackSendAsUser').addEventListener('change', _syncFeedbackSendAs);
 
-    // Auto-check logs when Bug Report type is selected
+    // Logs go with bug reports by default.
     document.getElementById('feedbackType').addEventListener('change', function () {
       document.getElementById('feedbackIncludeLogs').checked = (this.value === 'bug');
     });
@@ -68,6 +141,12 @@
     document.getElementById('feedbackScreenshotFile').addEventListener('change', function () {
       const file = this.files[0];
       if (!file) { document.getElementById('feedbackIncludeScreenshot').checked = false; return; }
+      if (file.size > _FEEDBACK_MAX_SCREENSHOT_BYTES) {
+        document.getElementById('feedbackStatus').textContent = T('That image is over 10 MB. Please choose a smaller screenshot.');
+        document.getElementById('feedbackIncludeScreenshot').checked = false;
+        this.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (e) => {
         const b64 = (e.target.result || '').split(',')[1] || '';
@@ -83,17 +162,23 @@
     async function submitFeedback() {
       const desc = document.getElementById('feedbackDesc').value.trim();
       if (!desc) {
-        document.getElementById('feedbackStatus').textContent = '⚠ Please enter a description.';
+        document.getElementById('feedbackStatus').textContent = T('Please tell us a little more first.');
         document.getElementById('feedbackDesc').focus();
+        return;
+      }
+      const caseRef = _normalizeFeedbackCaseRef(document.getElementById('feedbackCaseRef').value);
+      if (caseRef === null) {
+        document.getElementById('feedbackStatus').textContent = T('Case references look like K-1042. Leave the box empty if you don\'t have one.');
+        document.getElementById('feedbackCaseRef').focus();
         return;
       }
       const sendBtn = document.getElementById('feedbackSend');
       sendBtn.disabled = true;
-      document.getElementById('feedbackStatus').textContent = 'Sending…';
+      document.getElementById('feedbackStatus').textContent = T('Sending…');
       const data = {
-        type: document.getElementById('feedbackType').value,
-        description: desc,
+        ..._feedbackPayloadText(document.getElementById('feedbackType').value, desc),
         contact: document.getElementById('feedbackContact').value.trim(),
+        case_ref: caseRef,
         include_logs: document.getElementById('feedbackIncludeLogs').checked,
         screenshot_b64: document.getElementById('feedbackSsPreview').dataset.b64 || '',
         send_as_user: document.getElementById('feedbackSendAsUser').checked
@@ -105,13 +190,19 @@
         }
         const result = await window.pywebview.api.send_feedback(data);
         if (result && result.success !== false) {
-          document.getElementById('feedbackStatus').textContent = '✓ Feedback sent — thank you!';
-          setTimeout(() => { try { document.getElementById('feedbackDlg').close(); } catch (_) { } }, 1200);
+          let msg = T('Sent. Thank you!');
+          if (result.ref) msg += ' ' + T('Your case reference is {ref}.', { ref: result.ref });
+          if (result.screenshot_dropped) msg += ' ' + T('The screenshot could not be attached (it must be a PNG, JPEG or WebP under 10 MB).');
+          if (result.sent_anonymously) msg += ' ' + T('It was sent without your account, so we can’t reply to you through it. Add an email if you’d like a reply.');
+          document.getElementById('feedbackStatus').textContent = msg;
+          // Leave the dialog open longer when there is something to read.
+          const delay = (result.ref || result.screenshot_dropped || result.sent_anonymously) ? 5000 : 1200;
+          setTimeout(() => { try { document.getElementById('feedbackDlg').close(); } catch (_) { } }, delay);
         } else {
-          document.getElementById('feedbackStatus').textContent = '⚠ Could not send — please try again later.';
+          document.getElementById('feedbackStatus').textContent = T('Could not send. Please try again later.');
         }
       } catch (e) {
-        document.getElementById('feedbackStatus').textContent = '⚠ Send failed: ' + (e.message || e);
+        document.getElementById('feedbackStatus').textContent = T('Could not send: {error}', { error: e.message || e });
       } finally {
         sendBtn.disabled = false;
       }
@@ -206,22 +297,151 @@
       }
     }
 
-    function showDonatePrompt(totalFiles) {
-      const countEl = document.getElementById('donateCountDisplay');
-      // Round down to nearest threshold for "over N photos" phrasing
-      const thresholds = [1000, 5000, 10000, 25000, 50000, 100000, 200000];
-      let milestone = totalFiles || 0;
-      for (let i = thresholds.length - 1; i >= 0; i--) {
-        if (milestone >= thresholds[i]) { milestone = thresholds[i]; break; }
+    // Photos analyzed. The first prompt waits until Kestrel has clearly been
+    // useful; after that the stats change enough to be worth showing often.
+    const DONATE_THRESHOLDS = [2500, 5000, 10000, 15000, 20000, 30000, 40000, 50000, 75000, 100000];
+    const DONATE_STEP_AFTER = 25000;
+    // A run smaller than this reads oddly as a headline ("just sorted 12
+    // photos"), so the prompt falls back to the lifetime-only copy.
+    const DONATE_RUN_COPY_MIN_FILES = 50;
+
+    /** Largest milestone at or below totalFiles (0 when below the first). */
+    function donateMilestoneFor(totalFiles) {
+      const total = Number(totalFiles) || 0;
+      const last = DONATE_THRESHOLDS[DONATE_THRESHOLDS.length - 1];
+      if (total >= last) return last + Math.floor((total - last) / DONATE_STEP_AFTER) * DONATE_STEP_AFTER;
+      for (let i = DONATE_THRESHOLDS.length - 1; i >= 0; i--) {
+        if (total >= DONATE_THRESHOLDS[i]) return DONATE_THRESHOLDS[i];
       }
-      if (countEl) countEl.textContent = milestone.toLocaleString();
-      const dlg = document.getElementById('donateDlg');
-      // Only show if no other dialog is already open
-      if (dlg && !document.querySelector('dialog[open]')) dlg.showModal();
+      return 0;
     }
 
-    /** Check if the cumulative total crosses a donation milestone. Call after a folder finishes. */
-    async function checkDonationThresholdAsync() {
+    /** "This run" numbers from a finished queue item (queue_manager to_dict).
+     *  Scenes are only reported when the run analysed the whole folder, so the
+     *  photo and scene counts describe the same set of photos. */
+    function donateRunFromQueueItem(item) {
+      if (!item) return null;
+      const files = Number(item.files_this_run) || 0;
+      const total = Number(item.total) || 0;
+      const scenes = Number(item.scene_total);
+      return {
+        filesThisRun: files,
+        scenes: (files > 0 && files === total && scenes > 0) ? scenes : 0,
+      };
+    }
+
+    /** Heading + subline for the milestone prompt. Pure, so it can be tested
+     *  outside the app. run is null at startup (there is no "this run").
+     *  With lifetime stats (photo-stats.js) the copy is about the photographer,
+     *  not about Kestrel. */
+    function buildDonatePromptCopy(milestone, run, stats) {
+      const fmt = (n) => T.number(Number(n));
+      const files = Number(run?.filesThisRun) || 0;
+      if (stats && Number(stats.bird_photos) > 0) {
+        // The stats block (KestrelStats.milestoneBlock) carries the rest.
+        return { heading: T('You’ve taken more than {count} photos!', { count: fmt(milestone) }), subline: '' };
+      }
+      if (files >= DONATE_RUN_COPY_MIN_FILES) {
+        const scenes = Number(run.scenes) || 0;
+        const heading = scenes > 0
+          ? T.n(scenes, 'Kestrel just sorted {photos} photos into {n} scene', 'Kestrel just sorted {photos} photos into {n} scenes', { photos: fmt(files) })
+          : T('Kestrel just sorted {photos} photos', { photos: fmt(files) });
+        return { heading, subline: T('That takes you past {count} photos organized with Kestrel.', { count: fmt(milestone) }) };
+      }
+      return { heading: T('You’ve organized over {fmt} photos with Kestrel!', { fmt: fmt(milestone) }), subline: '' };
+    }
+
+    // ── Donate click counting ──
+    // Counts prompt shown / Support / Feedback / closed and the top-strip
+    // Support button, so the prompt's conversion can be measured. The bridge
+    // sends nothing unless the user opted in to analytics.
+    let _donatePromptCtx = null;   // { milestone, trigger } while the prompt is open
+
+    async function recordDonateEvent(event, milestone, trigger) {
+      try {
+        if (!(hasPywebviewApi && window.pywebview?.api?.record_donate_event)) return;
+        await _ensureSupportUrl();
+        window.pywebview.api.record_donate_event({
+          event,
+          milestone: milestone || 0,
+          trigger: trigger || '',
+          donate_link: !!_supportUrlSticky,
+        });
+      } catch (_) { /* failsafe */ }
+    }
+
+    /** Called by the dialog's buttons (welcome.js) before they close it, so
+     *  the 'close' handler below knows the dialog wasn't simply dismissed. */
+    function noteDonatePromptChoice(choice) {
+      if (!_donatePromptCtx) return;
+      const ctx = _donatePromptCtx;
+      _donatePromptCtx = null;
+      const event = choice === 'support' ? 'donate_prompt_support' : 'donate_prompt_feedback';
+      recordDonateEvent(event, ctx.milestone, ctx.trigger);
+    }
+
+    function _onDonatePromptClosed() {
+      if (!_donatePromptCtx) return;   // a button already recorded the outcome
+      const ctx = _donatePromptCtx;
+      _donatePromptCtx = null;
+      recordDonateEvent('donate_prompt_close', ctx.milestone, ctx.trigger);
+    }
+
+    /** Show the milestone prompt. Returns true only if it was actually shown
+     *  (it stays hidden while another dialog is open). */
+    function showDonatePrompt(totalFiles, run, trigger, stats) {
+      const dlg = document.getElementById('donateDlg');
+      if (!dlg || document.querySelector('dialog[open]')) return false;
+      const milestone = donateMilestoneFor(totalFiles);
+      const copy = buildDonatePromptCopy(milestone, run, stats);
+      const hasStats = !!(stats && Number(stats.bird_photos) > 0 && window.KestrelStats);
+      const shareBtn = document.getElementById('donateDlgShareBtn');
+      if (shareBtn) shareBtn.hidden = !hasStats;
+      const statsEl = document.getElementById('donateDlgStats');
+      if (statsEl) {
+        statsEl.replaceChildren(...(hasStats ? [window.KestrelStats.milestoneBlock(stats)] : []));
+        statsEl.hidden = !hasStats;
+      }
+      const headingEl = document.getElementById('donateDlgHeading');
+      const sublineEl = document.getElementById('donateDlgSubline');
+      if (headingEl) headingEl.textContent = copy.heading;
+      if (sublineEl) {
+        sublineEl.textContent = copy.subline;
+        sublineEl.hidden = !copy.subline;
+      }
+      dlg.showModal();
+      _donatePromptCtx = { milestone, trigger };
+      recordDonateEvent('donate_prompt_shown', milestone, trigger);
+      return true;
+    }
+
+    /** Show the prompt for the first lifetime milestone that hasn't been shown
+     *  yet. A milestone is marked shown only once the dialog really opened, so
+     *  one blocked by another dialog is retried later. */
+    function _showNextDonateMilestone(total, run, trigger, stats) {
+      const shown = _loadDonateThresholdsShown();
+      kdebug('[donation] Thresholds already shown:', shown);
+      // Only the newest milestone is shown; ones skipped past (a large first
+      // analysis, or milestones added in an update) are marked shown with it.
+      const t = donateMilestoneFor(total);
+      if (!t || shown.includes(t)) return;
+      kdebug('[donation] Milestone crossed:', t, '- showing dialog');
+      if (showDonatePrompt(total, run, trigger, stats)) {
+        const below = DONATE_THRESHOLDS.filter(x => x < t);
+        for (let x = DONATE_THRESHOLDS[DONATE_THRESHOLDS.length - 1] + DONATE_STEP_AFTER; x < t; x += DONATE_STEP_AFTER) below.push(x);
+        _saveDonateThresholdsShown(Array.from(new Set([...shown, ...below, t])));
+      }
+    }
+
+    /** Milestones count photos analyzed; the stats only shape the prompt's copy. */
+    async function _milestoneCount(filesTotal) {
+      const stats = window.KestrelStats ? await window.KestrelStats.load() : null;
+      return { total: Number(filesTotal) || 0, stats: Number(stats?.bird_photos) > 0 ? stats : null };
+    }
+
+    /** Check if the cumulative total crosses a donation milestone. Called by
+     *  queue.js after a folder finishes, with that run's numbers. */
+    async function checkDonationThresholdAsync(run) {
       try {
         let total = 0;
         if (hasPywebviewApi && window.pywebview?.api?.get_settings) {
@@ -232,18 +452,9 @@
             total = Number(s.kestrel_impact_total_files || 0);
           }
         }
-        if (total <= 0) return;
-        const thresholds = [1000, 5000, 10000, 25000, 50000, 100000, 200000];
-        const shown = _loadDonateThresholdsShown();
-        for (const t of thresholds) {
-          if (total >= t && !shown.includes(t)) {
-            shown.push(t);
-            _saveDonateThresholdsShown(shown);
-            // Small delay so queue panel settles first
-            setTimeout(() => showDonatePrompt(total), 2000);
-            break;
-          }
-        }
+        const m = await _milestoneCount(total);
+        if (m.total <= 0) return;
+        _showNextDonateMilestone(m.total, run || null, 'analysis', m.stats);
       } catch (_) { /* failsafe */ }
     }
 
@@ -262,58 +473,49 @@
             }
           } catch (_) { }
         }
-        kdebug('[donation] checkDonationThresholdOnStartup: total =', total);
-        if (total < 1000) {
-          kdebug('[donation] Total < 1000, skipping');
+        const m = await _milestoneCount(total);
+        kdebug('[donation] checkDonationThresholdOnStartup: total =', m.total);
+        if (m.total < DONATE_THRESHOLDS[0]) {
+          kdebug('[donation] Below the first milestone, skipping');
           return;
         }
-        const thresholds = [1000, 5000, 10000, 25000, 50000, 100000, 200000];
-        const shown = _loadDonateThresholdsShown();
-        kdebug('[donation] Thresholds already shown:', shown);
-        for (const t of thresholds) {
-          if (total >= t && !shown.includes(t)) {
-            kdebug('[donation] Milestone crossed:', t, '- showing dialog');
-            shown.push(t);
-            _saveDonateThresholdsShown(shown);
-            // Show dialog after a brief delay to let UI settle
-            setTimeout(() => showDonatePrompt(total), 1000);
-            break;
-          }
-        }
-        if (shown.includes(1000)) {
-          kdebug('[donation] 1000 threshold already shown, no dialog needed');
-        }
+        // Let the UI settle before showing anything at launch.
+        setTimeout(() => _showNextDonateMilestone(m.total, null, 'startup', m.stats), 1000);
       } catch (e) {
         console.error('[donation] checkDonationThresholdOnStartup error:', e);
       }
     }
 
-    document.getElementById('donateBtnMain')?.addEventListener('click', openSupportLink);
-    // Note: donateDlg button listeners are wired in the inline script after the dialog HTML,
-    // because that dialog is defined after this script block and wouldn't be in the DOM yet.
+    document.getElementById('donateBtnMain')?.addEventListener('click', () => {
+      recordDonateEvent('support_button_click', 0, '');
+      openSupportLink();
+    });
+    document.getElementById('donateDlg')?.addEventListener('close', _onDonatePromptClosed);
+    // The dialog's three buttons are wired in welcome.js; each calls
+    // noteDonatePromptChoice() before closing it.
     // Resolve the support URL up front so the click path doesn't wait on the bridge.
     _ensureSupportUrl();
     // ─── End Support ──────────────────────────────────────────────────────
 
     async function readMetadata() {
       if (!rootPath || !window.pywebview?.api?.read_kestrel_metadata) {
-        return { error: 'kestrel_metadata.json not found. Open a folder in desktop mode first.' };
+        return { error: T('kestrel_metadata.json not found. Open a folder in desktop mode first.') };
       }
       try {
         const res = await window.pywebview.api.read_kestrel_metadata(rootPath);
         if (!res?.success || !res?.metadata || typeof res.metadata !== 'object') {
-          return { error: res?.error || 'Unable to read kestrel_metadata.json' };
+          return { error: res?.error || T('Unable to read kestrel_metadata.json') };
         }
         return res.metadata;
       } catch {
-        return { error: 'Unable to read kestrel_metadata.json' };
+        return { error: T('Unable to read kestrel_metadata.json') };
       }
     }
     async function openInfo() {
       const dlg = document.getElementById('infoDlg');
       const contentEl = document.getElementById('infoContent');
       const noticeEl = document.getElementById('infoNotice');
-      contentEl.textContent = 'Loading…';
+      contentEl.textContent = T('Loading…');
       noticeEl.classList.add('hidden');
       dlg.showModal();
       const meta = await readMetadata();
@@ -346,7 +548,7 @@
     // Mirrors the <option> list in visualizer.html so the button label reads
     // naturally (e.g. "Open in Lightroom") instead of raw keys like "lightroom".
     const _EDITOR_DISPLAY_NAMES = {
-      system: 'Default App',
+      system: T('Default App'),
       darktable: 'Darktable',
       lightroom: 'Lightroom',
       photoshop: 'Photoshop',
@@ -362,38 +564,30 @@
       faststone: 'FastStone',
       xnview: 'XnView',
       irfanview: 'IrfanView',
-      custom: 'Editor',
+      custom: T('Editor'),
     };
     function _editorDisplayName(key) {
-      if (!key) return 'Editor';
-      return _EDITOR_DISPLAY_NAMES[key] || 'Editor';
+      if (!key) return T('Editor');
+      return _EDITOR_DISPLAY_NAMES[key] || T('Editor');
+    }
+
+    /** The folder root to send with an editor launch for ``row`` ('' if none is known). */
+    function editorRootForRow(row) {
+      // Same order as getBlobUrlForPath (which loads the thumbnails): the row's
+      // own root, the loaded folder, the settings hint, then a root inferred
+      // from the absolute export / crop paths.
+      return (row.__rootPath || '').trim()
+        || rootPath
+        || (loadSettings().rootHint || '').trim()
+        || inferRootFromAbsPath(row.export_path) || inferRootFromAbsPath(row.crop_path) || '';
     }
 
     async function openInEditor(row) {
       const origRel = (row.filename || '').replace(/^[\\/]+/, '');
-      const settings = loadSettings();
+      const rootToSend = editorRootForRow(row);
 
-      // Use the same root-finding logic as getBlobUrlForPath (which successfully loads thumbnails)
-      // PRIORITY 1: Row-specific root (set when loaded from a folder or multi-load)
-      let rootToSend = (row.__rootPath || '').trim();
-
-      // PRIORITY 2: Global rootPath (set when loading CSV from a folder)
-      if (!rootToSend && rootPath) {
-        rootToSend = rootPath;
-      }
-
-      // PRIORITY 3: Settings hint (explicit user configuration)
-      if (!rootToSend) {
-        rootToSend = (settings.rootHint || '').trim();
-      }
-
-      // PRIORITY 4: Infer from absolute paths in CSV
-      if (!rootToSend) {
-        rootToSend = inferRootFromAbsPath(row.export_path) || inferRootFromAbsPath(row.crop_path) || '';
-      }
-
-      if (!origRel) { setStatus('No filename available for this row.'); return; }
-      if (!rootToSend) { setStatus('Set Local Root in Settings to enable launching originals.'); showSettings(); return; }
+      if (!origRel) { setStatus(T('No filename available for this row.')); return; }
+      if (!rootToSend) { setStatus(T('Set Local Root in Settings to enable launching originals.')); showSettings(); return; }
       const editor = getSetting('editor', 'system');
       try {
         if (!window.pywebview?.api?.open_in_editor) {
@@ -401,10 +595,10 @@
         }
         const data = await window.pywebview.api.open_in_editor(rootToSend, origRel, editor);
         if (data && data.success) {
-          setStatus('Opened in editor');
-          showToast('Opened in ' + editor, 5000, () => showSettings());
-        } else throw new Error(data && data.error || 'Launch failed');
+          setStatus(T('Opened in editor'));
+          showToast(T('Opened in {editor}', { editor }), 5000, () => showSettings());
+        } else throw new Error(data && data.error || T('Launch failed'));
       } catch (e) {
-        setStatus('Failed to open in editor. Check Settings and Local Root.');
+        setStatus(T('Failed to open in editor. Check Settings and Local Root.'));
       }
     }

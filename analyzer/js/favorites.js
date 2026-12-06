@@ -1,0 +1,285 @@
+// Favorites: a pink heart on a photo, kept in the folder database's
+// `favorite` column ("1" or empty). Re-analysis keeps it the same way it
+// keeps accept / reject (kestrel_analyzer/database.py _UI_PRESERVE_COLUMNS).
+// A favorite is independent of accept / reject: setting one never flips the
+// other. Used by the scene viewer (F, heart on filmstrip cards and the info
+// bar), by Cull mode, and by the Favorites strip above each folder's timeline.
+(function () {
+  const COL = 'favorite';
+  const TEXT = {
+    add: T('Favorite'),
+    remove: T('Remove from favorites'),
+    label: T('Favorite'),
+    strip: T('Favorites'),
+    stripToggle: T('Show or hide favorites'),
+    openAll: T('Open all in {editor}'),
+    openAllTitle: T('Open the originals of these favorites in {editor}'),
+    opened: (n, editor) => T.n(n, 'Opened {n} favorite in {editor}', 'Opened {n} favorites in {editor}', { editor }),
+    openedSome: (n, editor, skipped) => T.n(n, 'Opened {n} favorite in {editor}. {skipped} could not be found.', 'Opened {n} favorites in {editor}. {skipped} could not be found.', { editor, skipped }),
+    openedCapped: (n, editor) => T('Opened the first {n} favorites in {editor}', { n, editor }),
+    openFailed: T('Could not open favorites in {editor}. Check the editor in Settings.'),
+    noRoot: T('Set Local Root in Settings to open originals.'),
+  };
+  const fill = (tpl, vals) => tpl.replace(/\{(\w+)\}/g, (m, k) => (k in vals ? String(vals[k]) : m));
+  // Matches MAX_EDITOR_BATCH in editor_bridge.py.
+  const MAX_OPEN = 200;
+  const STRIP_COLLAPSED_KEY = 'favoritesStripCollapsed';
+
+  function isFavorite(row) {
+    const v = String(row?.[COL] ?? '').trim().toLowerCase();
+    return v === '1' || v === 'true' || v === 'yes';
+  }
+
+  function ensureColumn() {
+    if (typeof header !== 'undefined' && Array.isArray(header) && !header.includes(COL)) header.push(COL);
+  }
+
+  function set(row, on) {
+    if (!row) return false;
+    ensureColumn();
+    const next = on ? '1' : '';
+    if ((row[COL] || '') === next) return false;
+    row[COL] = next;
+    if (typeof markDirty === 'function') markDirty(row.__rootPath || null);
+    return true;
+  }
+
+  function toggle(row) {
+    set(row, !isFavorite(row));
+    return isFavorite(row);
+  }
+
+  function count(rowList) {
+    let n = 0;
+    for (const r of rowList || []) if (isFavorite(r)) n += 1;
+    return n;
+  }
+
+  /** Sync a heart button's icon, colour and label to the row. */
+  function syncButton(btn, row, withLabel = false) {
+    if (!btn) return;
+    const on = isFavorite(row);
+    btn.classList.toggle('is-favorite', on);
+    btn.title = (on ? TEXT.remove : TEXT.add) + (window.KestrelKeys ? KestrelKeys.titleSuffix('favorite') : '');
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.replaceChildren(KestrelIcon.el(on ? 'heart-fill' : 'heart'));
+    if (withLabel) {
+      const span = document.createElement('span');
+      span.textContent = TEXT.label;
+      btn.appendChild(span);
+    }
+  }
+
+  /**
+   * Add the hover heart to a thumbnail card. Clicking it toggles the favorite
+   * without selecting or flipping the photo; `onChange(row)` runs after.
+   */
+  function decorateCard(card, row, onChange) {
+    if (!card || !row) return;
+    card.classList.toggle('is-favorite', isFavorite(row));
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fav-heart';
+    syncButton(btn, row);
+    const stop = (ev) => { ev.stopPropagation(); };
+    btn.addEventListener('mousedown', stop);
+    btn.addEventListener('dblclick', stop);
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      ev.preventDefault();
+      toggle(row);
+      card.classList.toggle('is-favorite', isFavorite(row));
+      syncButton(btn, row);
+      if (typeof onChange === 'function') onChange(row);
+    });
+    card.appendChild(btn);
+  }
+
+  // ── Scene viewer ──
+  // The info-bar button is created here rather than in visualizer.html so the
+  // feature stays in one file; it sits after the Quality readout.
+  function _sceneViewerRow() {
+    if (typeof _currentScene === 'undefined' || !_currentScene) return null;
+    return _currentScene.images?.[currentImageIndex] || null;
+  }
+
+  function _sceneViewerButton() {
+    let btn = document.getElementById('sceneInfoFavBtn');
+    if (btn) return btn;
+    const anchor = document.getElementById('sceneInfoQuality');
+    if (!anchor) return null;
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'sceneInfoFavBtn';
+    btn.className = 'scene-info-fav-btn';
+    btn.addEventListener('click', (ev) => { ev.stopPropagation(); toggleSceneViewerCurrent(); });
+    anchor.after(btn);
+    return btn;
+  }
+
+  /** Refresh the info-bar heart and the active filmstrip card's heart. */
+  function syncSceneViewerButton() {
+    const row = _sceneViewerRow();
+    syncButton(_sceneViewerButton(), row, true);
+    const card = document.querySelector(`#imageGrid .filmstrip-card[data-idx="${currentImageIndex}"]`);
+    if (card && row) {
+      card.classList.toggle('is-favorite', isFavorite(row));
+      syncButton(card.querySelector('.fav-heart'), row);
+    }
+  }
+
+  function toggleSceneViewerCurrent() {
+    const row = _sceneViewerRow();
+    if (!row) return;
+    toggle(row);
+    syncSceneViewerButton();
+  }
+
+
+  // ── Favorites strip ──
+  // A collapsible row of a folder's favorites above its timeline, with
+  // "Open all in <editor>". Built by renderScenes for each folder group.
+
+  function _timeOf(r) {
+    const ms = typeof parseCaptureTimeMs === 'function' ? parseCaptureTimeMs(r.capture_time) : NaN;
+    return Number.isFinite(ms) ? ms : Number.POSITIVE_INFINITY;
+  }
+
+  /** Favorite rows of ``sceneList`` with their scene, in capture order. */
+  function collectFavorites(sceneList) {
+    const out = [];
+    for (const s of sceneList || []) {
+      for (const r of s.images || []) if (isFavorite(r)) out.push({ row: r, scene: s });
+    }
+    const t = _timeOf;
+    out.sort((a, b) => (t(a.row) - t(b.row))
+      || String(a.row.filename || '').localeCompare(String(b.row.filename || ''), undefined, { numeric: true }));
+    return out;
+  }
+
+  /** Group rows by the root an editor launch needs, keeping order. */
+  function groupByRoot(rowList) {
+    const groups = new Map();
+    for (const r of rowList) {
+      const root = editorRootForRow(r);
+      const rel = String(r.filename || '').replace(/^[\\/]+/, '');
+      if (!root || !rel) continue;
+      if (!groups.has(root)) groups.set(root, []);
+      groups.get(root).push(rel);
+    }
+    return groups;
+  }
+
+  async function openAllInEditor(rowList) {
+    const editor = getSetting('editor', 'system');
+    const name = _editorDisplayName(editor);
+    const capped = rowList.slice(0, MAX_OPEN);
+    const groups = groupByRoot(capped);
+    if (!groups.size) { showToast(TEXT.noRoot, 5000, () => showSettings()); return; }
+    let opened = 0, skipped = 0;
+    try {
+      for (const [root, rels] of groups) {
+        const res = await window.pywebview.api.open_many_in_editor(root, rels, editor);
+        if (!res || !res.success) throw new Error(res && res.error || 'Launch failed');
+        opened += res.opened || 0;
+        skipped += res.skipped || 0;
+      }
+    } catch (e) {
+      console.warn('[favorites] open all failed', e);
+      if (!opened) { showToast(fill(TEXT.openFailed, { editor: name }), 6000, () => showSettings()); return; }
+    }
+    let msg = TEXT.opened(opened, name);
+    if (rowList.length > MAX_OPEN) msg = TEXT.openedCapped(opened, name);
+    else if (skipped) msg = TEXT.openedSome(opened, name, skipped);
+    showToast(msg, 5000);
+  }
+
+  function buildStripCard(favs, i, key) {
+    const { row } = favs[i];
+    const card = document.createElement('div');
+    card.className = 'fav-strip-card';
+    card.title = row.filename || '';
+    const img = document.createElement('img');
+    img.alt = row.filename || '';
+    applyThumbnailExposureToImg(img, row);
+    lazyLoadImg(img, () => getBlobUrlForPath(row.export_path || row.crop_path, row.__rootPath));
+    card.appendChild(img);
+    // Browse every favorite in the viewer, starting from this one.
+    card.addEventListener('click', () => {
+      void KestrelCustomScene.open({ key, title: TEXT.strip, rows: favs.map(f => f.row), startIndex: i });
+    });
+    // Un-hearting here removes the photo from the strip, so re-render.
+    decorateCard(card, row, () => renderScenes());
+    return card;
+  }
+
+  /**
+   * The Favorites strip for one folder group, or null when it has none.
+   * ``sceneList`` is every scene of the folder, not just the filtered ones,
+   * so the strip still shows picks while "To review" hides their scenes.
+   */
+  function buildStrip(sceneList, folderKey = '', videoFavs = []) {
+    const favs = collectFavorites(sceneList);
+    if (!favs.length && !videoFavs.length) return null;
+    const collapsed = !!getSetting(STRIP_COLLAPSED_KEY, false);
+    const editorName = _editorDisplayName(getSetting('editor', 'system'));
+
+    const el = document.createElement('section');
+    el.className = 'fav-strip' + (collapsed ? ' collapsed' : '');
+
+    const head = document.createElement('div');
+    head.className = 'fav-strip-head';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'fav-strip-toggle';
+    toggle.title = TEXT.stripToggle;
+    toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    const caret = document.createElement('span');
+    caret.className = 'fav-strip-caret';
+    caret.textContent = '▼';
+    const label = document.createElement('span');
+    label.textContent = TEXT.strip;
+    const n = document.createElement('span');
+    n.className = 'fav-strip-count';
+    n.textContent = String(favs.length + videoFavs.length);
+    toggle.append(caret, KestrelIcon.el('heart-fill'), label, n);
+    toggle.addEventListener('click', () => {
+      const now = !el.classList.contains('collapsed');
+      el.classList.toggle('collapsed', now);
+      toggle.setAttribute('aria-expanded', now ? 'false' : 'true');
+      mergeSetting(STRIP_COLLAPSED_KEY, now);
+    });
+
+    const openBtn = document.createElement('button');
+    openBtn.type = 'button';
+    openBtn.className = 'k-btn k-btn--quiet k-btn--sm fav-strip-open';
+    openBtn.textContent = fill(TEXT.openAll, { editor: editorName });
+    openBtn.title = fill(TEXT.openAllTitle, { editor: editorName });
+    openBtn.addEventListener('click', async () => {
+      openBtn.disabled = true;
+      try { await openAllInEditor(favs.map(f => f.row)); } finally { openBtn.disabled = false; }
+    });
+    head.append(toggle);
+    if (favs.length) head.append(openBtn);
+
+    const rowEl = document.createElement('div');
+    rowEl.className = 'fav-strip-row';
+    // Favorite videos (js/videos.js) sit among the photos by capture time;
+    // they open in the video viewer, and Open all leaves them out.
+    const cards = favs.map((f, i) => ({ t: _timeOf(f.row), build: () => buildStripCard(favs, i, `favorites:${folderKey}`) }));
+    for (const v of videoFavs) {
+      cards.push({ t: Number.isFinite(v.captureTimeMs) ? v.captureTimeMs : Number.POSITIVE_INFINITY, build: () => KestrelVideos.buildStripCard(v) });
+    }
+    cards.sort((a, b) => a.t - b.t);
+    for (const c of cards) rowEl.appendChild(c.build());
+
+    el.append(head, rowEl);
+    return el;
+  }
+
+  window.KestrelFavorites = {
+    COL, isFavorite, set, toggle, count, syncButton, decorateCard,
+    syncSceneViewerButton, toggleSceneViewerCurrent,
+    collectFavorites, groupByRoot, buildStrip,
+  };
+})();

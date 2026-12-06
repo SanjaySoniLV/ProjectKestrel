@@ -37,6 +37,16 @@
       _sceneCullDecisionsChanged = true;
     }
 
+    /** Reject every photo in `sceneRows` the user has not decided on yet
+     *  (manual accepts and rejects are kept). Returns how many changed. */
+    function rejectUndecidedRows(sceneRows) {
+      let n = 0;
+      for (const r of sceneRows || []) {
+        if (getCullStatus(r) === '') { setCullStatus(r, 'reject'); n += 1; }
+      }
+      return n;
+    }
+
     async function _blobUrlToBlob(url) {
       const resp = await fetch(url);
       if (!resp.ok) throw new Error(`Failed to fetch image blob (${resp.status})`);
@@ -144,13 +154,21 @@
 
         const label = document.createElement('div');
         label.className = 'scene-crop-overlay-label';
-        label.textContent = `#${idx + 1}`;
+        label.textContent = (typeof psCropLabel === 'function' && psCropLabel(row, idx)) || `#${idx + 1}`;
         boxEl.appendChild(label);
+        const hintText = idx === activeIndex && typeof psCropHint === 'function' ? psCropHint(row, idx) : null;
+        if (hintText) {
+          const hint = document.createElement('div');
+          hint.className = 'scene-crop-overlay-hint';
+          hint.innerHTML = hintText; // static markup from psCropHint
+          boxEl.appendChild(hint);
+        }
         layer.appendChild(boxEl);
       });
 
       box.appendChild(layer);
       requestAnimationFrame(() => layer.classList.add('visible'));
+      if (durationMs <= 0) return; // persistent (primary-subject bird numbers)
       box.__sceneCropOverlayTimer = setTimeout(() => {
         layer.classList.remove('visible');
         setTimeout(() => {
@@ -159,15 +177,235 @@
       }, Math.max(250, durationMs || 1000));
     }
 
+    // ── Hover / click a bird on the full image to pick its crop ──
+    // Only for rows with 2+ crops. Hovering previews that bird's crop in the
+    // crop panel (debounced so sweeping across the frame doesn't thrash image
+    // loads) and reverts on mouseleave; a click commits the pick, like the
+    // filmstrip's hover-preview / click-select. Arrow Up/Down also commit.
+    // Disabled while RAW zoom owns the box (the canvas no longer maps to the
+    // image's normalized bbox space).
+    const _CROP_HOVER_DEBOUNCE_MS = 90;
+    const _CROP_CLICK_HOLD_MS = 160;   // hold longer (or drag) on a bird → RAW zoom
+    const _CROP_CLICK_SLOP_PX = 5;
+    const _cropHover = {
+      inside: false,
+      rowKey: '',
+      hoverIdx: -1,       // box under the pointer (-1 = none)
+      committedIdx: -1,   // selection to restore on mouseleave
+      timer: null,
+    };
+
+    function _cropHoverRow() {
+      return (_currentScene && Array.isArray(_currentScene.images))
+        ? _currentScene.images[currentImageIndex] || null
+        : null;
+    }
+
+    function _cropHoverZoomActive(box) {
+      return !!sceneZoomActive || !!box?.classList.contains('zoom-active');
+    }
+
+    // Client-space rect of the drawn image pixels (contain-fitted inside the
+    // <img> element box, so letterboxing from object-fit is accounted for).
+    function _previewImageDrawRect(box) {
+      const img = box?.querySelector('img');
+      if (!img) return null;
+      const r = img.getBoundingClientRect();
+      const natW = img.naturalWidth, natH = img.naturalHeight;
+      if (r.width <= 0 || r.height <= 0) return null;
+      if (!natW || !natH) return { left: r.left, top: r.top, width: r.width, height: r.height };
+      const s = Math.min(r.width / natW, r.height / natH);
+      const w = natW * s, h = natH * s;
+      return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h };
+    }
+
+    // Index of the smallest crop bbox containing the pointer, or -1.
+    function _cropIndexAtPoint(row, clientX, clientY) {
+      const box = el('#previewBox');
+      if (!box || !row || _cropHoverZoomActive(box)) return -1;
+      const crops = getRowCropRecords(row);
+      if (crops.length < 2) return -1;
+      const rect = _previewImageDrawRect(box);
+      if (!rect) return -1;
+      const nx = (clientX - rect.left) / rect.width;
+      const ny = (clientY - rect.top) / rect.height;
+      if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return -1;
+      let best = -1, bestArea = Infinity;
+      crops.forEach((crop, idx) => {
+        const b = crop?.bbox || _fullFrameBbox();
+        const x0 = _numberOr(b.x_min_norm, 0), x1 = _numberOr(b.x_max_norm, 1);
+        const y0 = _numberOr(b.y_min_norm, 0), y1 = _numberOr(b.y_max_norm, 1);
+        if (nx < Math.min(x0, x1) || nx > Math.max(x0, x1)) return;
+        if (ny < Math.min(y0, y1) || ny > Math.max(y0, y1)) return;
+        const area = Math.abs(x1 - x0) * Math.abs(y1 - y0);
+        if (area < bestArea) { bestArea = area; best = idx; }
+      });
+      return best;
+    }
+
+    // Re-baseline when the displayed image changed under the pointer
+    // (filmstrip / Left-Right navigation while hovering).
+    function _syncCropHoverRow(row) {
+      const key = row ? _cropStateKey(row) : '';
+      if (key === _cropHover.rowKey) return;
+      _cropHover.rowKey = key;
+      _cropHover.hoverIdx = -1;
+      _cropHover.committedIdx = row ? getRowActiveCropIndex(row) : -1;
+      if (_cropHover.timer) { clearTimeout(_cropHover.timer); _cropHover.timer = null; }
+    }
+
+    // Called after a deliberate pick (arrow keys, crop nav buttons) so that
+    // mouseleave keeps it instead of reverting to the pre-hover crop.
+    function _commitCropHoverSelection(row) {
+      if (!row || _cropStateKey(row) !== _cropHover.rowKey) return;
+      _cropHover.committedIdx = getRowActiveCropIndex(row);
+    }
+
+    // Subtle outline on the active box and (while the debounce is pending)
+    // the box under the pointer. Lives in its own layer so the 1s
+    // "all boxes" flash overlay can coexist with it.
+    function _renderCropHoverLayer() {
+      const box = el('#previewBox');
+      if (!box) return;
+      box.querySelectorAll('.scene-crop-hover-layer').forEach(n => n.remove());
+      const row = _cropHoverRow();
+      if (!_cropHover.inside || !row || _cropHoverZoomActive(box)) return;
+      if (_cropStateKey(row) !== _cropHover.rowKey) return;
+      const crops = getRowCropRecords(row);
+      if (crops.length < 2) return;
+      const rect = _previewImageDrawRect(box);
+      if (!rect) return;
+      const boxRect = box.getBoundingClientRect();
+      const activeIdx = getRowActiveCropIndex(row, crops);
+      const layer = document.createElement('div');
+      layer.className = 'scene-crop-hover-layer';
+      const draw = (idx, cls) => {
+        const b = crops[idx]?.bbox || _fullFrameBbox();
+        const x0 = _numberOr(b.x_min_norm, 0), x1 = _numberOr(b.x_max_norm, 1);
+        const y0 = _numberOr(b.y_min_norm, 0), y1 = _numberOr(b.y_max_norm, 1);
+        const boxEl = document.createElement('div');
+        boxEl.className = `scene-crop-hover-box ${cls}`;
+        boxEl.style.left = `${rect.left - boxRect.left + rect.width * Math.min(x0, x1)}px`;
+        boxEl.style.top = `${rect.top - boxRect.top + rect.height * Math.min(y0, y1)}px`;
+        boxEl.style.width = `${Math.max(2, rect.width * Math.abs(x1 - x0))}px`;
+        boxEl.style.height = `${Math.max(2, rect.height * Math.abs(y1 - y0))}px`;
+        const label = document.createElement('div');
+        label.className = 'scene-crop-hover-label';
+        label.textContent = `#${idx + 1}`;
+        boxEl.appendChild(label);
+        layer.appendChild(boxEl);
+      };
+      draw(activeIdx, 'active');
+      const h = _cropHover.hoverIdx;
+      if (h >= 0 && h !== activeIdx && h < crops.length) draw(h, 'pending');
+      box.appendChild(layer);
+    }
+
+    // Switch the crop panel + info bar to crop `idx` without reloading the
+    // full image under the pointer.
+    function _applyHoverCropIndex(row, idx, commit) {
+      if (!row || row !== _cropHoverRow()) return;
+      const crops = getRowCropRecords(row);
+      if (idx < 0 || idx >= crops.length) return;
+      const changed = getRowActiveCropIndex(row, crops) !== idx;
+      setRowActiveCropIndex(row, idx, crops);
+      if (commit) _cropHover.committedIdx = idx;
+      if (changed) selectFilmstripImage(currentImageIndex, _currentScene, true, false, true);
+      else _renderCropHoverLayer();
+    }
+
+    function _onPreviewBoxCropHoverMove(ev) {
+      const box = el('#previewBox');
+      const row = _cropHoverRow();
+      _cropHover.inside = true;
+      _syncCropHoverRow(row);
+      if (!row || _cropHoverZoomActive(box)) {
+        box?.querySelectorAll('.scene-crop-hover-layer').forEach(n => n.remove());
+        return;
+      }
+      const hit = _cropIndexAtPoint(row, ev.clientX, ev.clientY);
+      if (hit === _cropHover.hoverIdx) {
+        // Redraw only if something (zoom end, image reload) dropped the layer.
+        if (!box.querySelector('.scene-crop-hover-layer')) _renderCropHoverLayer();
+        return;
+      }
+      _cropHover.hoverIdx = hit;
+      if (_cropHover.timer) { clearTimeout(_cropHover.timer); _cropHover.timer = null; }
+      if (hit >= 0 && hit !== getRowActiveCropIndex(row)) {
+        _cropHover.timer = setTimeout(() => {
+          _cropHover.timer = null;
+          if (_cropHover.inside && _cropHover.hoverIdx === hit) _applyHoverCropIndex(row, hit, false);
+        }, _CROP_HOVER_DEBOUNCE_MS);
+      }
+      _renderCropHoverLayer();
+    }
+
+    function _onPreviewBoxCropHoverLeave() {
+      _cropHover.inside = false;
+      _cropHover.hoverIdx = -1;
+      if (_cropHover.timer) { clearTimeout(_cropHover.timer); _cropHover.timer = null; }
+      el('#previewBox')?.querySelectorAll('.scene-crop-hover-layer').forEach(n => n.remove());
+      const row = _cropHoverRow();
+      if (!row || _cropStateKey(row) !== _cropHover.rowKey) return;
+      const committed = _cropHover.committedIdx;
+      if (committed >= 0 && committed !== getRowActiveCropIndex(row)) {
+        setRowActiveCropIndex(row, committed);
+        selectFilmstripImage(currentImageIndex, _currentScene, true, false, true);
+      }
+    }
+
+    // mousedown on a bird box: a short click selects that crop; holding past
+    // _CROP_CLICK_HOLD_MS or dragging falls through to RAW zoom as before.
+    function _beginCropClickOrZoom(row, box, downEv, hit) {
+      const sx = downEv.clientX, sy = downEv.clientY;
+      let last = { clientX: sx, clientY: sy };
+      let done = false;
+      const cleanup = () => {
+        done = true;
+        clearTimeout(holdTimer);
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+      };
+      const toZoom = () => {
+        if (done) return;
+        cleanup();
+        if (row !== _cropHoverRow()) return;
+        el('#previewBox')?.querySelectorAll('.scene-crop-hover-layer').forEach(n => n.remove());
+        startSceneZoomPreview(row, box, last);
+      };
+      const onMove = (ev) => {
+        last = { clientX: ev.clientX, clientY: ev.clientY };
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > _CROP_CLICK_SLOP_PX) toZoom();
+      };
+      const onUp = () => {
+        if (done) return;
+        cleanup();
+        _syncCropHoverRow(row);
+        _cropHover.hoverIdx = hit;
+        _applyHoverCropIndex(row, hit, true);
+      };
+      const holdTimer = setTimeout(toZoom, _CROP_CLICK_HOLD_MS);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    }
+
+    // Filmstrip tooltip line; empty (dropped by the caller) when the row's only
+    // crops are wildlife hidden by "Ignore wildlife".
+    function _sceneTooltipSpeciesLine(r) {
+      const labels = getRowDisplayLabels(r);
+      if (labels.hidden) return '';
+      return T('Species: {species} ({confidence})', { species: escapeHtml(labels.species), confidence: fmt3(labels.speciesConf) });
+    }
+
     async function copyRowImageToClipboard(row, relPathOverride, copyLabel = 'image') {
-      const relPath = relPathOverride || row?.export_path || row?.crop_path;
+      const relPath = relPathOverride || row?.export_path || getRowFallbackCropPath(row);
       if (!relPath) {
-        showToast('No image available to copy', 2500);
+        showToast(T('No image available to copy'), 2500);
         return;
       }
       if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof window.ClipboardItem === 'undefined') {
-        setStatus('Clipboard image copy is not supported on this system');
-        showToast('Clipboard image copy is not supported on this system', 3500);
+        setStatus(T('Clipboard image copy is not supported on this system'));
+        showToast(T('Clipboard image copy is not supported on this system'), 3500);
         return;
       }
       try {
@@ -183,13 +421,13 @@
           new window.ClipboardItem({ 'image/png': pngBlobPromise })
         ]);
 
-        const label = row.filename ? `Copied ${copyLabel} (${row.filename})` : `Copied ${copyLabel}`;
-        setStatus('Image copied to clipboard');
-        showToast(`${label} to clipboard`, 2200);
+        const what = ({ 'full image': T('full image'), 'bird crop': T('bird crop') })[copyLabel] || T('image');
+        setStatus(T('Image copied to clipboard'));
+        showToast(row.filename ? T('Copied {what} ({filename}) to clipboard', { what, filename: row.filename }) : T('Copied {what} to clipboard', { what }), 2200);
       } catch (e) {
         console.error('copyRowImageToClipboard failed:', e);
-        setStatus('Failed to copy image to clipboard');
-        showToast('Failed to copy image to clipboard', 3500);
+        setStatus(T('Failed to copy image to clipboard'));
+        showToast(T('Failed to copy image to clipboard'), 3500);
       }
     }
 
@@ -224,7 +462,7 @@
         img.alt = r.filename || '';
         img.loading = 'lazy';
         applyThumbnailExposureToImg(img, r);
-        lazyLoadImg(img, () => getBlobUrlForPath(r.export_path || r.crop_path, r.__rootPath));
+        lazyLoadImg(img, () => getBlobUrlForPath(r.export_path || getRowFallbackCropPath(r), r.__rootPath));
         th.appendChild(img);
         card.appendChild(th);
 
@@ -245,7 +483,7 @@
           const cls = filled ? (origin === 'manual' ? 'filled manual' : 'filled auto') : '';
           starHtml += `<span class="${cls}">${filled ? '★' : '☆'}</span>`;
         }
-        meta.innerHTML = `<span class="filmstrip-stars">${starHtml}</span><span>Q ${fmt3(r.quality)}</span>`;
+        meta.innerHTML = `<span class="filmstrip-stars">${starHtml}</span><span title="${escapeHtml(T('Quality'))}">${fmt3(r.quality)}</span>`;
         info.appendChild(meta);
         card.appendChild(info);
 
@@ -254,10 +492,11 @@
         tip.className = 'filmstrip-tooltip';
         tip.innerHTML = [
           `<b>${escapeHtml(r.filename || '')}</b>`,
-          `Species: ${escapeHtml(r.species || 'Unknown')} (${fmt3(r.species_confidence)})`,
-          `Quality: ${fmt3(r.quality)}`,
-          `Rating: ${'★'.repeat(rating)}${'☆'.repeat(5 - rating)} ${origin ? `(${origin})` : ''}`,
-          cull ? `Status: ${cull === 'accept' ? '✓ Accepted' : '✗ Rejected'}` : '',
+          _sceneTooltipSpeciesLine(r),
+          formatCaptureTime(r.capture_time) ? T('Captured: {time}', { time: formatCaptureTime(r.capture_time) }) : '',
+          T('Quality {score}', { score: fmt3(r.quality) }),
+          T('Rating: {stars} {source}', { stars: '★'.repeat(rating) + '☆'.repeat(5 - rating), source: origin ? `(${origin})` : '' }).trim(),
+          cull ? (cull === 'accept' ? T('Status: ✓ Accepted') : T('Status: ✗ Rejected')) : '',
         ].filter(Boolean).join('<br>');
         card.appendChild(tip);
 
@@ -280,6 +519,8 @@
         // Double-click to open in editor
         card.addEventListener('dblclick', (ev) => { ev.stopPropagation(); openInEditor(r); });
 
+        if (typeof psDecorateCard === 'function') psDecorateCard(card, r);
+        KestrelFavorites.decorateCard(card, r, KestrelFavorites.syncSceneViewerButton);
         frag.appendChild(card);
       }
       grid.appendChild(frag);
@@ -318,7 +559,9 @@
     // "split in half" rendering as flex layout shrinks both side-by-side.
     let _filmstripPreviewToken = 0;
 
-    async function selectFilmstripImage(idx, scene, isHover = false, overlayActiveCrop = false) {
+    // keepExportPreview: leave the full-image panel as is (crop-only change,
+    // e.g. hover-select on the full image) so it doesn't flicker under the pointer.
+    async function selectFilmstripImage(idx, scene, isHover = false, overlayActiveCrop = false, keepExportPreview = false) {
       if (!scene || !scene.images || idx < 0 || idx >= scene.images.length) return;
       if (!isHover) {
         // Clear temporary crop selection for the image we're leaving so that
@@ -332,11 +575,14 @@
       const r = scene.images[idx];
       const cropState = getRowActiveCropState(r);
       const activeCrop = cropState.activeCrop;
-      const activeCropPath = activeCrop?.crop_path || r.crop_path;
-      const activeSpecies = activeCrop?.species || r.species || 'Unknown';
-      const activeSpeciesConf = activeCrop?.species_confidence ?? r.species_confidence;
-      const activeFamily = activeCrop?.family || r.family || 'Unknown';
-      const activeFamilyConf = activeCrop?.family_confidence ?? r.family_confidence;
+      // "Ignore wildlife": a row whose only crops are wildlife shows the full
+      // image with no crop and no species/family label.
+      const activeLabels = getRowDisplayLabels(r, activeCrop);
+      const activeCropPath = activeLabels.cropPath;
+      const activeSpecies = activeLabels.species;
+      const activeSpeciesConf = activeLabels.speciesConf;
+      const activeFamily = activeLabels.family;
+      const activeFamilyConf = activeLabels.familyConf;
       const activeQuality = activeCrop?.quality ?? r.quality;
 
       // Update filmstrip card active state and center if not just hovering
@@ -350,7 +596,7 @@
 
       // Load export preview
       const exportBox = el('#previewBox');
-      if (exportBox) {
+      if (exportBox && !keepExportPreview) {
         _clearScenePreviewBox(exportBox);
         const eurl = await getBlobUrlForPath(r.export_path, r.__rootPath);
         // Bail out if a newer hover/selection has superseded this load.
@@ -367,7 +613,7 @@
         } else {
           const muted = document.createElement('span');
           muted.className = 'muted';
-          muted.textContent = 'No export preview';
+          muted.textContent = T('No export preview');
           exportBox.appendChild(muted);
           _setOverexposedReadout(NaN);
         }
@@ -389,7 +635,7 @@
         } else {
           const muted = document.createElement('span');
           muted.className = 'muted';
-          muted.textContent = 'No crop preview';
+          muted.textContent = T('No crop preview');
           cropBox.appendChild(muted);
         }
       }
@@ -446,8 +692,9 @@
       const fnEl = el('#sceneInfoFilename');
       if (fnEl) { fnEl.textContent = r.filename || '—'; fnEl.title = r.filename || ''; }
 
+      KestrelFavorites.syncSceneViewerButton();
       const qEl = el('#sceneInfoQuality');
-      if (qEl) qEl.textContent = `Quality: ${fmt3(activeQuality)}`;
+      if (qEl) KestrelQualityInfluence.renderSceneQuality(qEl, activeCrop || r, activeQuality);
 
       const cullToggle = el('#sceneCullToggle');
       if (cullToggle) {
@@ -471,11 +718,17 @@
 
       const metaTextEl = el('#sceneInfoMetaText');
       if (metaTextEl) {
-        const sp = decodeEntities(activeSpecies);
-        const spConf = fmt3(activeSpeciesConf);
-        const fam = decodeEntities(activeFamily);
-        const famConf = fmt3(activeFamilyConf);
-        metaTextEl.textContent = `${sp} (${spConf}) | ${fam} (${famConf}) · Image ${idx + 1} of ${scene.images.length}`;
+        const captured = formatCaptureTime(r.capture_time);
+        const position = T('Image {index} of {count}', { index: idx + 1, count: scene.images.length }) + (captured ? ` · ${captured}` : '');
+        if (activeLabels.hidden) {
+          metaTextEl.textContent = position;
+        } else {
+          const sp = T.species(decodeEntities(activeSpecies));
+          const spConf = fmt3(activeSpeciesConf);
+          const fam = decodeEntities(activeFamily);
+          const famConf = fmt3(activeFamilyConf);
+          metaTextEl.textContent = `${sp} (${spConf}) | ${fam} (${famConf}) · ${position}`;
+        }
       }
 
       // Crop nav (shown only when a row exposes multiple bird crops).
@@ -487,7 +740,7 @@
         const total = cropState.crops.length;
         if (total > 1) {
           cropNavEl.classList.remove('hidden');
-          cropLabelEl.textContent = `Crop ${cropState.activeIndex + 1}/${total}`;
+          cropLabelEl.textContent = T('Crop {index}/{total}', { index: cropState.activeIndex + 1, total });
           cropPrevBtn.disabled = false;
           cropNextBtn.disabled = false;
           const cycleCrop = (step) => {
@@ -495,6 +748,7 @@
             if (stateNow.crops.length <= 1) return;
             const next = (stateNow.activeIndex + step + stateNow.crops.length) % stateNow.crops.length;
             setRowActiveCropIndex(r, next, stateNow.crops);
+            _commitCropHoverSelection(r);
             selectFilmstripImage(currentImageIndex, _currentScene, true, true);
           };
           cropPrevBtn.onclick = (ev) => { ev.stopPropagation(); cycleCrop(-1); };
@@ -512,8 +766,8 @@
       const editorLabelEl = el('#sceneInfoEditorLabel');
       if (editorBtn && editorLabelEl) {
         const editorKey = getSetting('editor', 'darktable');
-        editorLabelEl.textContent = `Open in ${_editorDisplayName(editorKey)}`;
-        editorBtn.title = `Open original in ${_editorDisplayName(editorKey)} (Space)`;
+        editorLabelEl.textContent = T('Open in {editor}', { editor: _editorDisplayName(editorKey) });
+        editorBtn.title = T('Open original in {editor}', { editor: _editorDisplayName(editorKey) }) + KestrelKeys.titleSuffix('openEditor');
         editorBtn.onclick = (ev) => {
           ev.stopPropagation();
           openInEditor(r);
@@ -528,8 +782,12 @@
       }
 
       if (overlayActiveCrop) {
-        _showSceneCropOverlay(r, cropState.activeIndex, 1000);
+        _showSceneCropOverlay(r, cropState.activeIndex, 2200);
       }
+      // The export box may have been rebuilt; redraw the hover outline.
+      if (_cropHover.inside) _syncCropHoverRow(_cropHoverRow());
+      _renderCropHoverLayer();
+      if (typeof psAfterSelect === 'function') psAfterSelect(r);
     }
 
     // Repaint the grid once, on close, if cull decisions changed while the
@@ -619,13 +877,16 @@
         : ['unknown', 'n/a', 'no bird']);
 
       for (const row of sceneRows) {
-        const rawName = tagType === 'species' ? row.species : row.family;
+        // Labels come from the primary visible crop, so hidden wildlife is never suggested.
+        const labels = getRowDisplayLabels(row);
+        if (labels.hidden) continue;
+        const rawName = tagType === 'species' ? labels.species : labels.family;
         const name = String(rawName || '').trim();
         if (!name) continue;
         const key = _normalizeTagKey(name);
         if (!key || invalid.has(key)) continue;
 
-        const rawConfidence = tagType === 'species' ? row.species_confidence : row.family_confidence;
+        const rawConfidence = tagType === 'species' ? labels.speciesConf : labels.familyConf;
         const parsedConfidence = parseNumber(rawConfidence);
         const weight = parsedConfidence >= 0 ? parsedConfidence : 1;
         if (!(weight > 0)) continue;
@@ -679,7 +940,7 @@
       const escapedName = escapeHtml(suggestion.name);
       const pct = Math.round((suggestion.share || 0) * 100);
       const readableType = tagType === 'species' ? 'species' : 'family';
-      return `<button class="scene-chip-suggested" data-suggest-type="${readableType}" data-suggest-value="${escapedName}" title="Suggested ${readableType} (${pct}% confidence-weighted vote)">+ <em>${escapedName}</em></button>`;
+      return `<button class="scene-chip-suggested" data-suggest-type="${readableType}" data-suggest-value="${escapedName}" title="${escapeHtml(readableType === 'species' ? T('Suggested species ({pct}% confidence-weighted vote)', { pct }) : T('Suggested family ({pct}% confidence-weighted vote)', { pct }))}">+ <em>${escapedName}</em></button>`;
     }
 
     let _activeTagInputType = null; // 'species' or 'family'
@@ -882,9 +1143,9 @@
         if (showSci) c.classList.add('chip--with-sci');
         const primary = document.createElement('span');
         primary.className = 'chip-primary';
-        primary.textContent = name;
+        primary.textContent = T.species(name);
         c.appendChild(primary);
-        let titleStr = name;
+        let titleStr = T.species(name);
         if (showSci) {
           const sciText = _resolvePillSci(name, allTerms);
           if (sciText) {
@@ -1038,7 +1299,7 @@
         return (
           `<div class="${cls}" data-combo-index="${i}" data-combo-name="${escapeHtml(name)}">` +
             `<div class="chip-combo-left">` +
-              `<span class="chip-combo-name">${escapeHtml(name)}</span>` +
+              `<span class="chip-combo-name">${escapeHtml(T.species(name))}</span>` +
               sciHtml +
             `</div>` +
             `<div class="chip-combo-right">${codeHtml}${famHtml}</div>` +
@@ -1086,7 +1347,7 @@
         return (
           `<div class="${cls}" data-combo-index="${i}" data-combo-name="${escapeHtml(name)}">` +
             `<div class="chip-combo-left">` +
-              `<span class="chip-combo-name">${escapeHtml(name)}</span>` +
+              `<span class="chip-combo-name">${escapeHtml(T.species(name))}</span>` +
               sciHtml +
             `</div>` +
             `<div class="chip-combo-right">${orderHtml}</div>` +
@@ -1124,12 +1385,12 @@
       const removeAttr = opts.removeAttr || '';
       const showSci = !!opts.showSci && !!sci;
       const removeBtn = removeAttr
-        ? `<span class="chip-x" data-${removeAttr}="${escapeHtml(primary)}" title="Remove '${escapeHtml(primary)}'">×</span>`
+        ? `<span class="chip-x" data-${removeAttr}="${escapeHtml(primary)}" title="${escapeHtml(T("Remove '{name}'", { name: primary }))}">×</span>`
         : '';
       const sciHtml = showSci
         ? `<span class="chip-sci"><em>${escapeHtml(sci)}</em></span>` : '';
       const cls = showSci ? `${chipClass} chip--with-sci` : chipClass;
-      return `<span class="${cls}"><span class="chip-primary">${escapeHtml(primary)}</span>${sciHtml}${removeBtn}</span>`;
+      return `<span class="${cls}"><span class="chip-primary">${escapeHtml(T.species(primary))}</span>${sciHtml}${removeBtn}</span>`;
     }
 
     /** Add a species to the draft and, if the species is in the taxonomy map,
@@ -1182,7 +1443,7 @@
 
       let html = '';
       // Species
-      html += '<span class="scene-tag-label">Species:</span> ';
+      html += '<span class="scene-tag-label" data-i18n>Species:</span> ';
       if (species.length) {
         for (const sp of species) {
           const rec = _getCachedBirdRecord(sp);
@@ -1198,15 +1459,15 @@
         html += _buildSuggestedTagButton('species', suggestions.species);
       }
       if (_activeTagInputType === 'species' && _activeTagInputSceneId === String(scene.id)) {
-        html += `<span class="chip-input-wrap chip-input-wrap--species"><input type="text" class="chip-input" id="inlineTagInput" placeholder="Species..." autocomplete="off" /><button class="chip-commit-btn" title="Save">✓</button><div class="chip-input-dropdown" id="inlineTagDropdown" style="display:none"></div></span>`;
+        html += `<span class="chip-input-wrap chip-input-wrap--species"><input type="text" class="chip-input" id="inlineTagInput" placeholder="${escapeHtml(T('Species...'))}" autocomplete="off" /><button class="chip-commit-btn" title="${escapeHtml(T('Save'))}">✓</button><div class="chip-input-dropdown" id="inlineTagDropdown" style="display:none"></div></span>`;
       } else {
-        html += `<button class="scene-chip-add" data-add-type="species" title="Add species tag">+</button>`;
+        html += `<button class="scene-chip-add" data-add-type="species" title="${escapeHtml(T('Add species tag'))}">+</button>`;
       }
 
       html += '<span class="scene-tag-sep"></span>';
 
       // Families
-      html += '<span class="scene-tag-label">Family:</span> ';
+      html += '<span class="scene-tag-label" data-i18n>Family:</span> ';
       if (families.length) {
         for (const fm of families) {
           // Prefer the direct family_common -> family_sci map; fall back
@@ -1232,18 +1493,20 @@
         html += _buildSuggestedTagButton('family', suggestions.family);
       }
       if (_activeTagInputType === 'family' && _activeTagInputSceneId === String(scene.id)) {
-        html += `<span class="chip-input-wrap chip-input-wrap--family"><input type="text" class="chip-input" id="inlineTagInput" placeholder="Family..." autocomplete="off" /><button class="chip-commit-btn" title="Save">✓</button><div class="chip-input-dropdown" id="inlineTagDropdown" style="display:none"></div></span>`;
+        html += `<span class="chip-input-wrap chip-input-wrap--family"><input type="text" class="chip-input" id="inlineTagInput" placeholder="${escapeHtml(T('Family...'))}" autocomplete="off" /><button class="chip-commit-btn" title="${escapeHtml(T('Save'))}">✓</button><div class="chip-input-dropdown" id="inlineTagDropdown" style="display:none"></div></span>`;
       } else {
-        html += `<button class="scene-chip-add" data-add-type="family" title="Add family tag">+</button>`;
-      }
-
-      if (approved) {
-        html += '<span class="scene-tag-sep"></span><span class="approval-note" style="font-size:11px">✓ Reviewed</span>';
-      } else {
-        html += '<span class="scene-tag-sep"></span><button class="mark-reviewed-btn" id="markReviewedBtn" title="Confirm that Kestrel\'s tags are correct and mark this scene as reviewed">✓ Mark as Reviewed</button>';
+        html += `<button class="scene-chip-add" data-add-type="family" title="${escapeHtml(T('Add family tag'))}">+</button>`;
       }
 
       tagsEl.innerHTML = html;
+
+      // Review state lives in the header's right-hand slot, apart from the tag chips.
+      const reviewSlot = el('#sceneReviewSlot');
+      if (reviewSlot) {
+        reviewSlot.innerHTML = approved
+          ? '<span class="approval-note" data-i18n>✓ Species confirmed</span>'
+          : `<button class="mark-reviewed-btn" id="markReviewedBtn" title="${escapeHtml(T('Confirm that the species and family tags on this scene are correct (Ctrl/Cmd+R)'))}" data-i18n>✓ Confirm species</button>`;
+      }
 
       // Wire remove buttons
       tagsEl.querySelectorAll('[data-remove-species]').forEach(btn => {
@@ -1286,7 +1549,7 @@
           renderTopbarTags(updatedScene);
           renderScenes();
           if (cascaded > 0) {
-            showToast(`Removed family "${removedFamily}" and ${cascaded} associated ${cascaded === 1 ? 'species' : 'species tags'}`, 2200);
+            showToast(T.n(cascaded, 'Removed family "{family}" and {n} associated species', 'Removed family "{family}" and {n} associated species tags', { family: removedFamily }), 2200);
           }
         };
       });
@@ -1317,14 +1580,14 @@
             const result = _applySpeciesAutoLink(_sceneEditDraft, suggestValue);
             if (result.speciesAdded || result.familyAdded) {
               toastMsg = result.familyAdded
-                ? `Added suggested species "${result.speciesValue}" (family: ${result.familyAdded})`
-                : `Added suggested species "${result.speciesValue}"`;
+                ? T('Added suggested species "{species}" (family: {family})', { species: result.speciesValue, family: result.familyAdded })
+                : T('Added suggested species "{species}"', { species: result.speciesValue });
             }
           } else {
             const before = _sceneEditDraft.families.length;
             _sceneEditDraft.families = Array.from(new Set([..._sceneEditDraft.families, suggestValue])).sort();
             if (_sceneEditDraft.families.length !== before) {
-              toastMsg = `Added suggested family "${suggestValue}"`;
+              toastMsg = T('Added suggested family "{family}"', { family: suggestValue });
             }
           }
 
@@ -1344,8 +1607,8 @@
         };
       });
 
-      // Wire "Mark as Reviewed" button
-      const markReviewedBtn = tagsEl.querySelector('#markReviewedBtn');
+      // Wire the "Confirm species" button
+      const markReviewedBtn = el('#markReviewedBtn');
       if (markReviewedBtn) {
         markReviewedBtn.onclick = () => {
           _beginSceneEditDraft(scene.id);
@@ -1356,7 +1619,7 @@
           const updatedScene = reloadScene(scene.id) || scene;
           renderTopbarTags(updatedScene);
           renderScenes();
-          showToast('Scene tags marked as reviewed', 2000);
+          showToast(T('Species confirmed'), 2000);
         };
       }
 
@@ -1435,14 +1698,14 @@
               _sceneEditDraft = null;
               if (result.matched) {
                 if (result.familyAdded) {
-                  showToast(`Added species "${result.speciesValue}" (family: ${result.familyAdded})`, 2200);
+                  showToast(T('Added species "{species}" (family: {family})', { species: result.speciesValue, family: result.familyAdded }), 2200);
                 } else {
-                  showToast(`Added species "${result.speciesValue}"`, 2000);
+                  showToast(T('Added species "{species}"', { species: result.speciesValue }), 2000);
                 }
               } else {
                 // Free-form species (not in taxonomy map). Per design, advance
                 // focus to the family input so the user can add it next.
-                showToast(`Added "${result.speciesValue}" — type family next`, 2200);
+                showToast(T('Added "{species}" — type family next', { species: result.speciesValue }), 2200);
                 reopenFamilyInput = true;
               }
             } else {
@@ -1450,7 +1713,7 @@
               _finalizeSceneReview(scene.id);
               _sceneEditMode = false;
               _sceneEditDraft = null;
-              showToast(`Added family "${val}"`, 2000);
+              showToast(T('Added family "{family}"', { family: val }), 2000);
             }
           }
           if (reopenFamilyInput) {
@@ -1549,7 +1812,7 @@
       divider.setAttribute('aria-valuemin', String(Math.round(SCENE_PREVIEW_SPLIT_MIN * 100)));
       divider.setAttribute('aria-valuemax', String(Math.round(SCENE_PREVIEW_SPLIT_MAX * 100)));
       divider.setAttribute('aria-valuenow', String(pct));
-      divider.setAttribute('aria-valuetext', `Full image width ${pct}%`);
+      divider.setAttribute('aria-valuetext', T('Full image width {pct}%', { pct }));
     }
 
     function _applyScenePreviewSplit(ratio) {
@@ -1580,8 +1843,8 @@
       return _clampScenePreviewSplitRatio(leftPx / usableWidth);
     }
 
-    async function openSceneDialog(sceneId, startIndex = 0) {
-      const scene = scenes.find(s => String(s.id) === String(sceneId));
+    async function openSceneDialog(sceneId, startIndex = 0) {  // sceneId: an id, or a custom scene (js/custom-scene.js)
+      const scene = sceneId?.custom ? sceneId : scenes.find(s => String(s.id) === String(sceneId));
       if (!scene) return;
       currentSceneId = scene.id;
       _currentScene = scene;
@@ -1589,17 +1852,15 @@
       _sceneEditMode = false;
       _sceneEditDraft = null;
       currentImageIndex = startIndex;
+      // The scene list may have been built before the filmstrip order setting changed.
+      if (!scene.custom) scene.images.splice(0, scene.images.length, ...sortSceneImages(scene.images, getSceneFilmstripOrder()));
       _applyScenePreviewSplit(_getScenePreviewSplitSetting());
 
       // ── Top bar: title ──
-      const localNum = String(scene.id).split(':').pop();
-      const folderName = folderBaseName(scene.representative?.__rootPath || '');
-      let titleText = folderName || ('Scene ' + scene.id);
-      titleText += ' — #' + localNum;
-      if (scene.sceneName) titleText += ' — ' + scene.sceneName;
-      titleText += ` (${scene.images.length} images)`;
+      // The folder is in the grid header and the scene id is internal, so neither is shown.
+      const sceneTitle = (name) => T.n(scene.images.length, '{name} · {n} photo', '{name} · {n} photos', { name: name || T('Scene') });
       const titleEl = el('#sceneTopbarTitle');
-      if (titleEl) titleEl.textContent = titleText;
+      if (titleEl) titleEl.textContent = sceneTitle(scene.sceneName);
 
       // ── Rename setup ──
       el('#sceneName').value = scene.sceneName || '';
@@ -1615,12 +1876,7 @@
           renameRow.classList.add('hidden');
           // Update title
           const updScene = reloadScene(scene.id) || scene;
-          const nm = updScene.sceneName || '';
-          let t = folderName || ('Scene ' + scene.id);
-          t += ' — #' + localNum;
-          if (nm) t += ' — ' + nm;
-          t += ` (${scene.images.length} images)`;
-          titleEl.textContent = t;
+          titleEl.textContent = sceneTitle(updScene.sceneName);
           renderScenes();
         } else {
           renameRow.classList.remove('hidden');
@@ -1637,11 +1893,16 @@
       // ── Shortcut legend toggle ──
       el('#sceneShortcutBtn').onclick = () => {
         el('#sceneShortcutLegend').classList.toggle('hidden');
+        KestrelKeys.renderLegend(el('#sceneShortcutLegend'));
       };
       el('#sceneShortcutLegend').classList.add('hidden');
 
       // ── Filmstrip ──
       renderFilmstrip(scene);
+      _syncFilmstripOrderToggle();
+      document.querySelectorAll('#sceneOrderToggle [data-order]').forEach(b => {
+        b.onclick = () => { void _setFilmstripOrder(b.dataset.order); };
+      });
 
       // ── Quality feedback prompt (js/quality-feedback.js) ──
       if (typeof qfRenderSceneControl === 'function') {
@@ -1667,8 +1928,14 @@
           const r = scene.images[currentImageIndex];
           if (!r) return;
           ev.preventDefault();
-          startSceneZoomPreview(r, exportImgBox, ev);
+          // Shift+Click a bird's box: focus the scene on that bird (js/primary-subject.js).
+          if (ev.shiftKey && typeof psHandleShiftClick === 'function' && psHandleShiftClick(r, ev, exportImgBox)) return;
+          const hit = _cropIndexAtPoint(r, ev.clientX, ev.clientY);
+          if (hit >= 0) _beginCropClickOrZoom(r, exportImgBox, ev, hit);
+          else startSceneZoomPreview(r, exportImgBox, ev);
         };
+        exportImgBox.onmousemove = _onPreviewBoxCropHoverMove;
+        exportImgBox.onmouseleave = _onPreviewBoxCropHoverLeave;
       }
 
       const cropImgBox = el('#previewCropBox');
@@ -1691,6 +1958,17 @@
         document.removeEventListener('keydown', _sceneKeyHandler);
         sceneDlg.close();
         if (closingId) _focusGridCard(closingId);
+      };
+
+      // ── Reject undecided: start from "all rejected", then pick keepers ──
+      const rejectAllBtn = el('#sceneRejectUndecidedBtn');
+      if (rejectAllBtn) rejectAllBtn.onclick = () => {
+        if (!_currentScene) return;
+        const n = rejectUndecidedRows(_currentScene.images);
+        _refreshCurrentFilmstripCard();
+        showToast(n
+          ? T.n(n, 'Rejected {n} undecided photo. Press Z (or 7) on a photo to accept it.', 'Rejected {n} undecided photos. Press Z (or 7) on a photo to accept it.')
+          : T('Every photo in this scene already has a decision.'), 4000);
       };
 
       // ── Split Scene ──
@@ -1719,7 +1997,15 @@
 
       // ── Show dialog and select start image ──
       sceneDlg.showModal();
+      if (typeof psOnSceneOpen === 'function') void psOnSceneOpen(scene);
       await selectFilmstripImage(startIndex, scene);
+    }
+
+    /** The grid's review-state filter: 'all' | 'reviewed' | 'unreviewed'. */
+    function _sceneReviewFilterValue() {
+      let v = document.getElementById('filterSceneReviewState')?.value;
+      if (!v && typeof getSetting === 'function') v = getSetting('sceneReviewFilter', 'all');
+      return (v === 'reviewed' || v === 'unreviewed') ? v : 'all';
     }
 
     // Navigate to prev/next scene — uses ID-based lookup so it survives
@@ -1733,9 +2019,25 @@
       const curId = String(_currentScene.id);
       const idx = scenes.findIndex(s => String(s.id) === curId);
       if (idx < 0) return;
-      const newIdx = idx + direction;
-      if (newIdx < 0 || newIdx >= scenes.length) return;
+      // Step within the grid's filters (To review / Reviewed, Only scenes
+      // with favorites), so Tab and arrow-past-the-end go to the next scene
+      // the grid shows rather than one it hides. The current scene may itself
+      // have just left the filter (e.g. it was marked reviewed), so search from
+      // its position in the full list.
+      const reviewFilter = _sceneReviewFilterValue();
+      let newIdx = idx + direction;
+      while (newIdx >= 0 && newIdx < scenes.length && !sceneMatchesViewFilters(scenes[newIdx])) newIdx += direction;
+      if (newIdx < 0 || newIdx >= scenes.length) {
+        if (reviewFilter === 'unreviewed' && typeof showToast === 'function') {
+          showToast(direction > 0 ? T('No more unreviewed scenes after this one') : T('No unreviewed scenes before this one'), 1800);
+        }
+        return;
+      }
       const nextScene = scenes[newIdx];
+      if (startIndex < 0) {
+        const n = Array.isArray(nextScene.images) ? nextScene.images.length : 0;
+        startIndex = Math.max(0, n - 1);
+      }
       _sceneEditDraft = null;
       _sceneEditMode = false;
       document.removeEventListener('keydown', _sceneKeyHandler);
@@ -1747,7 +2049,7 @@
 
     /** Mark the current scene as reviewed (same effect as clicking the button). */
     function _markCurrentSceneReviewed() {
-      if (!_currentScene) return;
+      if (!_currentScene || _currentScene.custom) return;
       _beginSceneEditDraft(_currentScene.id);
       _sceneEditMode = true;
       _finalizeSceneReview(_currentScene.id);
@@ -1756,12 +2058,12 @@
       const updated = reloadScene(_currentScene.id) || _currentScene;
       renderTopbarTags(updated);
       renderScenes();
-      showToast('Scene tags marked as reviewed', 1800);
+      showToast(T('Species confirmed'), 1800);
     }
 
     /** Open the inline species/family tag input on the current scene and focus it. */
     function _openInlineTagInputForCurrentScene(type) {
-      if (!_currentScene) return;
+      if (!_currentScene || _currentScene.custom) return;
       if (type !== 'species' && type !== 'family') return;
       _activeTagInputType = type;
       _activeTagInputSceneId = String(_currentScene.id);
@@ -1772,7 +2074,7 @@
 
     /** Clear all species and family tags on the current scene (keeps reviewed state). */
     function _clearAllTagsForCurrentScene() {
-      if (!_currentScene) return;
+      if (!_currentScene || _currentScene.custom) return;
       _beginSceneEditDraft(_currentScene.id);
       _sceneEditMode = true;
       if (_sceneEditDraft) {
@@ -1785,7 +2087,7 @@
       const updated = reloadScene(_currentScene.id) || _currentScene;
       renderTopbarTags(updated);
       renderScenes();
-      showToast('Cleared all tags', 1600);
+      showToast(T('Cleared all tags'), 1600);
     }
 
     // Keyboard handler for scene dialog
@@ -1841,154 +2143,69 @@
         return;
       }
 
-      // Tab skips to next scene; Ctrl/Cmd+Tab (or Shift+Tab) skips to previous
-      if (e.key === 'Tab') {
-        e.preventDefault();
-        navigateToScene((hasSceneModifier || e.shiftKey) ? -1 : 1, 0);
-        return;
-      }
+      // Everything else goes through the user's key bindings (js/keybindings.js).
+      const hit = KestrelKeys.resolve('viewer', e);
+      if (!hit) return;
+      const row = images[currentImageIndex];
+      const go = (i) => selectFilmstripImage(i, _currentScene);
+      const toFirst = () => (currentImageIndex > 0 ? go(0) : navigateToScene(-1, 0));
+      const toLast = () => (currentImageIndex < len - 1 ? go(len - 1) : navigateToScene(1, 0));
+      const cull = (v) => { if (row) { setCullStatus(row, v); _refreshCurrentFilmstripCard(); } };
+      const rate = (n) => { if (row) { setRating(row, n, 'manual'); _refreshCurrentFilmstripCard(); } };
+      const run = {
+        // At either end of a scene the arrows run on into the next or previous
+        // scene (-1 = that scene's last photo, which can skip filtered scenes).
+        nextPhoto: () => (hit.ctrl ? toLast() : currentImageIndex < len - 1 ? go(currentImageIndex + 1) : navigateToScene(1, 0)),
+        prevPhoto: () => (hit.ctrl ? toFirst() : currentImageIndex > 0 ? go(currentImageIndex - 1) : navigateToScene(-1, -1)),
+        firstPhoto: toFirst, lastPhoto: toLast,
+        nextScene: () => navigateToScene(hit.shift || hit.ctrl ? -1 : 1, 0),
+        prevScene: () => navigateToScene(-1, 0),
+        nextBird: () => _stepActiveCrop(row, 1), prevBird: () => _stepActiveCrop(row, -1),
+        mainBird: () => _promoteActiveCropByKey(row),
+        // Z/X/C and the 7/8/9 alternates sit above the numpad's 1-5 ratings,
+        // so the whole review flow fits under one hand.
+        accept: () => cull('accept'), clear: () => cull(''), reject: () => cull('reject'),
+        rate1: () => rate(1), rate2: () => rate(2), rate3: () => rate(3), rate4: () => rate(4), rate5: () => rate(5),
+        openEditor: () => { if (row) openInEditor(row); },
+        favorite: () => KestrelFavorites.toggleSceneViewerCurrent(),
+        focusBird: () => { if (typeof psFocusActive === 'function') psFocusActive(); },
+        birdNumbers: () => { if (typeof psToggleIds === 'function') psToggleIds(); },
+        close: () => el('#closeDlg')?.click(),
+        confirmSpecies: () => _markCurrentSceneReviewed(),
+        speciesTag: () => _openInlineTagInputForCurrentScene('species'),
+        familyTag: () => _openInlineTagInputForCurrentScene('family'),
+        clearTags: () => _clearAllTagsForCurrentScene(),
+        resetTags: () => { _clearAllTagsForCurrentScene(); _openInlineTagInputForCurrentScene('species'); },
+      }[hit.id];
+      if (!run) return;
+      e.preventDefault();
+      e.stopPropagation();
+      run();
+    }
 
-      switch (e.key) {
-        case 'ArrowRight':
-          e.preventDefault();
-          if (hasSceneModifier) {
-            // Jump to end of scene, or next scene's start if already at end
-            if (currentImageIndex < len - 1) {
-              selectFilmstripImage(len - 1, _currentScene);
-            } else {
-              navigateToScene(1, 0);
-            }
-          } else {
-            if (currentImageIndex < len - 1) {
-              selectFilmstripImage(currentImageIndex + 1, _currentScene);
-            } else {
-              navigateToScene(1, 0);
-            }
-          }
-          break;
-        case 'End':
-          e.preventDefault();
-          // Same behavior as Ctrl/Cmd+ArrowRight.
-          if (currentImageIndex < len - 1) {
-            selectFilmstripImage(len - 1, _currentScene);
-          } else {
-            navigateToScene(1, 0);
-          }
-          break;
-        case 'ArrowLeft':
-          e.preventDefault();
-          if (hasSceneModifier) {
-            // Jump to start of scene, or prev scene's start if already at start
-            if (currentImageIndex > 0) {
-              selectFilmstripImage(0, _currentScene);
-            } else {
-              navigateToScene(-1, 0);
-            }
-          } else {
-            if (currentImageIndex > 0) {
-              selectFilmstripImage(currentImageIndex - 1, _currentScene);
-            } else {
-              // At first image — jump to previous scene's LAST image
-              const prevIdx = scenes.indexOf(_currentScene) - 1;
-              if (prevIdx >= 0) {
-                const prevScene = scenes[prevIdx];
-                navigateToScene(-1, prevScene.images.length - 1);
-              }
-            }
-          }
-          break;
-        case 'Home':
-          e.preventDefault();
-          // Same behavior as Ctrl/Cmd+ArrowLeft.
-          if (currentImageIndex > 0) {
-            selectFilmstripImage(0, _currentScene);
-          } else {
-            navigateToScene(-1, 0);
-          }
-          break;
-        case 'ArrowUp':
-        case 'ArrowDown':
-          e.preventDefault();
-          if (images[currentImageIndex]) {
-            const row = images[currentImageIndex];
-            const cropState = getRowActiveCropState(row);
-            if (cropState.crops.length > 1) {
-              const step = e.key === 'ArrowDown' ? 1 : -1;
-              const next = (cropState.activeIndex + step + cropState.crops.length) % cropState.crops.length;
-              setRowActiveCropIndex(row, next, cropState.crops);
-              selectFilmstripImage(currentImageIndex, _currentScene, true, true);
-            }
-          }
-          break;
-        case 'Enter':
-          e.preventDefault();
-          if (images[currentImageIndex]) {
-            const row = images[currentImageIndex];
-            const stateBefore = getRowActiveCropState(row);
-            if (stateBefore.crops.length > 0) {
-              const changed = promoteActiveCropToPrimary(row);
-              if (changed) {
-                void (async () => {
-                  await _resortAndFocusSceneImage(row, true);
-                  await renderScenes();
-                })();
-              } else {
-                selectFilmstripImage(currentImageIndex, _currentScene, true, true);
-              }
-              showToast(`Primary crop set to ${stateBefore.activeIndex + 1}/${stateBefore.crops.length}`, 1800);
-            }
-          }
-          break;
-        // Cull decisions. ZXC is the home-row set; 789 is the right-hand
-        // alternate (top row or numpad with NumLock on), which sits directly
-        // above the 1–5 rating keys on a numpad and keeps the whole review
-        // flow on one hand for left-handed mouse users.
-        case 'z':
-        case 'Z':
-        case '7':
-          if (hasSceneModifier) break;
-          e.preventDefault();
-          if (images[currentImageIndex]) {
-            setCullStatus(images[currentImageIndex], 'accept');
-            _refreshCurrentFilmstripCard();
-          }
-          break;
-        case 'x':
-        case 'X':
-        case '8':
-          if (hasSceneModifier) break;
-          e.preventDefault();
-          if (images[currentImageIndex]) {
-            setCullStatus(images[currentImageIndex], '');
-            _refreshCurrentFilmstripCard();
-          }
-          break;
-        case 'c':
-        case 'C':
-        case '9':
-          if (hasSceneModifier) break;
-          e.preventDefault();
-          if (images[currentImageIndex]) {
-            setCullStatus(images[currentImageIndex], 'reject');
-            _refreshCurrentFilmstripCard();
-          }
-          break;
-        case '1': case '2': case '3': case '4': case '5':
-          e.preventDefault();
-          if (images[currentImageIndex]) {
-            setRating(images[currentImageIndex], parseInt(e.key, 10), 'manual');
-            _refreshCurrentFilmstripCard();
-          }
-          break;
-        case ' ':
-          e.preventDefault();
-          if (images[currentImageIndex]) openInEditor(images[currentImageIndex]);
-          break;
-        case 'Escape':
-          e.preventDefault();
-          el('#closeDlg')?.click();
-          break;
+    function _stepActiveCrop(row, step) {
+      if (!row) return;
+      const cropState = getRowActiveCropState(row);
+      if (cropState.crops.length < 2) return;
+      const next = (cropState.activeIndex + step + cropState.crops.length) % cropState.crops.length;
+      setRowActiveCropIndex(row, next, cropState.crops);
+      _commitCropHoverSelection(row);
+      selectFilmstripImage(currentImageIndex, _currentScene, true, true);
+    }
+
+    function _promoteActiveCropByKey(row) {
+      if (!row) return;
+      const stateBefore = getRowActiveCropState(row);
+      if (stateBefore.crops.length === 0) return;
+      if (promoteActiveCropToPrimary(row)) {
+        void (async () => {
+          await _resortAndFocusSceneImage(row, true);
+          await renderScenes();
+        })();
+      } else {
+        selectFilmstripImage(currentImageIndex, _currentScene, true, true);
       }
+      showToast(T('Primary crop set to {index}/{count}', { index: stateBefore.activeIndex + 1, count: stateBefore.crops.length }), 1800);
     }
 
     // Refresh the current filmstrip card + info bar after a status/rating change
@@ -2000,12 +2217,37 @@
       selectFilmstripImage(currentImageIndex, _currentScene);
     }
 
+    // ── Filmstrip order toggle (Best quality first / Capture order) ──
+    function _syncFilmstripOrderToggle() {
+      const order = getSceneFilmstripOrder();
+      document.querySelectorAll('#sceneOrderToggle [data-order]').forEach(b => {
+        const on = b.dataset.order === order;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+
+    /** Re-order the open scene in place so arrow-key navigation follows the visible order. */
+    async function _setFilmstripOrder(order) {
+      if (!_currentScene || _splitMode || _currentScene.custom) return;
+      if (order === getSceneFilmstripOrder()) return;
+      mergeSetting(SCENE_FILMSTRIP_ORDER_KEY, order);
+      _syncFilmstripOrderToggle();
+      const imgs = _currentScene.images;
+      const selected = imgs[currentImageIndex];
+      imgs.splice(0, imgs.length, ...sortSceneImages(imgs, order));
+      const idx = imgs.indexOf(selected);
+      currentImageIndex = idx >= 0 ? idx : 0;
+      renderFilmstrip(_currentScene);
+      await selectFilmstripImage(currentImageIndex, _currentScene);
+    }
+
     async function _resortAndFocusSceneImage(targetRow, overlayActiveCrop = true) {
       if (!_currentScene || !targetRow) return;
 
       // Rebuild the scene from authoritative rows so quality changes are
       // reflected immediately in quality-sorted filmstrip order.
-      const refreshed = reloadScene(_currentScene.id) || _currentScene;
+      const refreshed = (!_currentScene.custom && reloadScene(_currentScene.id)) || _currentScene;
       _currentScene = refreshed;
 
       const targetKey = _cropStateKey(targetRow);
@@ -2089,7 +2331,7 @@
         if (updatedScene) {
           renderSceneMetaChips(updatedScene, _sceneEditMode);
         }
-        showToast(`Removed "${speciesName}" from reviewed scene tags`, 2000);
+        showToast(T('Removed "{species}" from reviewed scene tags', { species: speciesName }), 2000);
       }
     }
 
@@ -2103,7 +2345,7 @@
         if (updatedScene) {
           renderSceneMetaChips(updatedScene, _sceneEditMode);
         }
-        showToast(`Removed family "${familyName}" from reviewed scene tags`, 2000);
+        showToast(T('Removed family "{family}" from reviewed scene tags', { family: familyName }), 2000);
       }
     }
 
@@ -2126,7 +2368,7 @@
         const updatedScene = reloadScene(scene.id) || scene;
         renderTopbarTags(updatedScene);
         renderScenes();
-        showToast(`Added species "${name}" to reviewed scene tags`, 2000);
+        showToast(T('Added species "{name}" to reviewed scene tags', { name: name }), 2000);
       }
       
       if (!wasEdit) {
@@ -2155,7 +2397,7 @@
         const updatedScene = reloadScene(scene.id) || scene;
         renderTopbarTags(updatedScene);
         renderScenes();
-        showToast(`Added family "${name}" to reviewed scene tags`, 2000);
+        showToast(T('Added family "{name}" to reviewed scene tags', { name: name }), 2000);
       }
       
       if (!wasEdit) {
@@ -2186,12 +2428,12 @@
       const btn = el('#splitSceneBtn');
       if (!btn) return;
       if (!_splitMode) {
-        btn.textContent = 'Split Scene…';
+        btn.replaceChildren(KestrelIcon.el('scissors'), ' ' + T('Split Scene…'));
         return;
       }
       btn.textContent = _splitSelected.size > 0
-        ? 'Create New Scene from Selected'
-        : 'Cancel Scene Split';
+        ? T('Create New Scene from Selected')
+        : T('Cancel Scene Split');
     }
 
     function _flashSplitSceneButton() {
@@ -2207,7 +2449,7 @@
       _splitSelected.clear();
       _splitLastSelectedIndex = -1;
       _updateSplitSceneButtonLabel();
-      showToast('Click images to select them for the new scene. Use Shift+Click for ranges, or click "Cancel Scene Split" to exit.', 4500);
+      showToast(T('Click images to select them for the new scene. Use Shift+Click for ranges, or click "Cancel Scene Split" to exit.'), 4500);
       // Re-render images with checkboxes
       renderSceneImagesWithSplit(scene);
     }
@@ -2304,7 +2546,7 @@
         img.alt = r.filename || '';
         img.loading = 'lazy';
         applyThumbnailExposureToImg(img, r);
-        lazyLoadImg(img, () => getBlobUrlForPath(r.export_path || r.crop_path, r.__rootPath));
+        lazyLoadImg(img, () => getBlobUrlForPath(r.export_path || getRowFallbackCropPath(r), r.__rootPath));
         th.appendChild(img);
         card.appendChild(th);
 
@@ -2318,7 +2560,7 @@
         const meta = document.createElement('div');
         meta.className = 'filmstrip-meta';
         const rating = getRating(r);
-        meta.innerHTML = `<span class="filmstrip-stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</span><span>Q ${fmt3(r.quality)}</span>`;
+        meta.innerHTML = `<span class="filmstrip-stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</span><span title="${escapeHtml(T('Quality'))}">${fmt3(r.quality)}</span>`;
         info.appendChild(meta);
         card.appendChild(info);
 
@@ -2341,9 +2583,10 @@
         tip.className = 'filmstrip-tooltip';
         tip.innerHTML = [
           `<b>${escapeHtml(r.filename || '')}</b>`,
-          `Species: ${escapeHtml(r.species || 'Unknown')} (${fmt3(r.species_confidence)})`,
-          `Quality: ${fmt3(r.quality)}`,
-          `Rating: ${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}`,
+          _sceneTooltipSpeciesLine(r),
+          formatCaptureTime(r.capture_time) ? T('Captured: {time}', { time: formatCaptureTime(r.capture_time) }) : '',
+          T('Quality {score}', { score: fmt3(r.quality) }),
+          T('Rating: {stars}', { stars: '★'.repeat(rating) + '☆'.repeat(5 - rating) }),
         ].filter(Boolean).join('<br>');
         card.appendChild(tip);
 
@@ -2361,11 +2604,11 @@
 
     function applySplitScene(scene) {
       if (_splitSelected.size === 0) {
-        showToast('Select at least one image to split into a new scene', 3000);
+        showToast(T('Select at least one image to split into a new scene'), 3000);
         return;
       }
       if (_splitSelected.size === scene.images.length) {
-        showToast('Cannot move all images — at least one must remain in the original scene', 3000);
+        showToast(T('Cannot move all images — at least one must remain in the original scene'), 3000);
         return;
       }
       // Find next available scene_count across the same folder slot
@@ -2431,11 +2674,21 @@
           selectFilmstripImage(0, updatedScene);
           el('#sceneName').value = updatedScene.sceneName || '';
         }
-        showToast(`Split ${moved} image(s) into new scene #${newSceneCount}`, 3000);
+        showToast(T.n(moved, 'Split {n} image into new scene #{scene}', 'Split {n} images into new scene #{scene}', { scene: newSceneCount }), 3000);
       }
     }
 
     function fmt3(v) { const n = parseNumber(v); return n < 0 ? '—' : n.toFixed(3); }
+
+    // Capture time as the camera recorded it, e.g. '2026-11-01 07:32:10'.
+    // capture_time is a naive isoformat() string (camera wall clock, no
+    // timezone), so format it from its own digits rather than through Date,
+    // which would reinterpret it in the viewer's timezone. '' when absent.
+    function formatCaptureTime(v) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/.exec(String(v == null ? '' : v).trim());
+      if (!m) return '';
+      return `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}${m[6] ? ':' + m[6] : ''}`;
+    }
 
     function decodeEntities(s) {
       if (!s || typeof s !== 'string') return s;
@@ -2443,7 +2696,6 @@
       txt.innerHTML = s;
       return txt.value;
     }
-    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c])); }
     function folderBaseName(path) { if (!path) return ''; return path.replace(/\\/g, '/').split('/').filter(Boolean).pop() || path; }
 
     // Snapshot helpers for revert
@@ -2465,7 +2717,7 @@
       _setDirtyUi(false);
       blobUrlCache.clear();
       renderScenes();
-      setStatus('Reverted to last saved state.');
+      setStatus(T('Reverted to last saved state.'));
     }
 
     function csvEscape(val) {
@@ -2514,7 +2766,7 @@
           rootsToSave = [];
         }
         if (!rootsToSave.length) {
-          setStatus(dirty ? 'No folder changes to save.' : 'No unsaved changes.');
+          setStatus(dirty ? T('No folder changes to save.') : T('No unsaved changes.'));
           return;
         }
 
@@ -2524,11 +2776,11 @@
         for (const rp of rootsToSave) {
           const groupRows = groups.get(rp) || [];
           try {
-            // Persist cull/rating columns to CSV so culling assistant and reloads see authoritative state.
+            // Persist cull/rating columns to CSV so Cull mode and reloads see authoritative state.
             if (typeof window.pywebview.api.write_kestrel_csv === 'function') {
               const content = rowsToCsvString(exportCols, groupRows);
               const csvRes = await window.pywebview.api.write_kestrel_csv(rp, content);
-              if (!csvRes?.success) throw new Error(csvRes?.error || 'Failed to write kestrel_database.csv');
+              if (!csvRes?.success) throw new Error(csvRes?.error || T('Failed to write kestrel_database.csv'));
             }
 
             const sd = _normalizeScenedataForSave(rp, groupRows);
@@ -2549,17 +2801,17 @@
           _dirtyRoots = failedRoots;
           _dirtyRootsUnknown = false;
           _setDirtyUi(true);
-          setStatus(`Saved ${saved} folder(s), ${failed} failed`);
+          setStatus(T.n(saved, 'Saved {n} folder, {failed} failed', 'Saved {n} folders, {failed} failed', { failed }));
         } else {
           _clearDirtyRoots();
           _setDirtyUi(false);
           takeSnapshot();
-          setStatus(`Saved changes to ${saved} folder(s)`);
+          setStatus(T.n(saved, 'Saved changes to {n} folder', 'Saved changes to {n} folders'));
         }
         return;
       }
 
-      setStatus('Save unavailable: Desktop API not detected.');
+      setStatus(T('Save unavailable: Desktop API not detected.'));
     }
 
     // Warn user on unsaved changes when attempting to close/refresh
@@ -2567,8 +2819,8 @@
       const analysisRunning = window.__queueRunning;
       if (dirty || analysisRunning) {
         const msg = analysisRunning
-          ? 'Analysis is still running. Closing the page will stop the analysis.'
-          : 'You have unsaved changes. Are you sure you want to leave?';
+          ? T('Analysis is still running. Closing the page will stop the analysis.')
+          : T('You have unsaved changes. Are you sure you want to leave?');
         e.preventDefault();
         e.returnValue = msg;
         return msg;

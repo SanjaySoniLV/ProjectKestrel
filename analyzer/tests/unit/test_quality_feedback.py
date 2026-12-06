@@ -18,6 +18,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 import api_bridge  # noqa: E402
+import settings_bridge  # noqa: E402
 import quality_feedback_client as qfc  # noqa: E402
 from kestrel_analyzer import quality_feedback as qf  # noqa: E402
 
@@ -26,13 +27,12 @@ pytestmark = pytest.mark.unit
 IID = "qfi_" + "a" * 32
 
 
-def row(name, q, s=None, l=None, crop=True, culled=""):
+def row(name, q, v5=None, crop=True, culled=""):
     return {
         "filename": name,
         "crop_path": f".kestrel/crop/{name}_crop_0.jpg" if crop else "",
         "quality": q,
-        "quality_siglip": -1.0 if s is None else s,
-        "quality_legacy": -1.0 if l is None else l,
+        "quality_v5": -1.0 if v5 is None else v5,
         "culled": culled,
     }
 
@@ -41,38 +41,6 @@ def row(name, q, s=None, l=None, crop=True, culled=""):
 
 
 class TestSelectFeedbackFrames:
-    def test_disagreement_pair_picked_first(self):
-        # B and C: SigLIP says B > C, legacy says C > B (strongly). The rest agree.
-        rows = [
-            row("A", 0.90, 0.90, 0.90),
-            row("B", 0.60, 0.60, 0.20),
-            row("C", 0.50, 0.50, 0.80),
-            row("D", 0.30, 0.30, 0.30),
-            row("E", 0.20, 0.20, 0.19),
-            row("F", 0.10, 0.10, 0.05),
-            row("G", 0.05, 0.05, 0.02),
-        ]
-        sel = qf.select_feedback_frames(rows, k=3, rng=random.Random(1))
-        names = {f["filename"] for f in sel["frames"]}
-        assert {"B", "C"} <= names
-        by_name = {f["filename"]: f["index"] for f in sel["frames"]}
-        assert sel["reasons"][by_name["B"]] == "disagreement"
-        assert sel["reasons"][by_name["C"]] == "disagreement"
-        assert len(sel["frames"]) == 3
-        # One slot is kept for the spread when the burst is larger than k.
-        assert "spread" in sel["reasons"].values()
-
-    def test_strongest_disagreement_wins(self):
-        rows = [
-            row("A", 0.80, 0.80, 0.70),
-            row("B", 0.78, 0.78, 0.72),   # weak disagreement with A
-            row("C", 0.40, 0.40, 0.10),
-            row("D", 0.30, 0.30, 0.90),   # strong disagreement with C
-            row("E", 0.10, 0.10, 0.10),
-        ]
-        sel = qf.select_feedback_frames(rows, k=2, rng=random.Random(0))
-        assert {f["filename"] for f in sel["frames"]} == {"C", "D"}
-
     def test_close_scores_then_culled(self):
         rows = [
             row("A", 0.90), row("B", 0.51), row("C", 0.50),
@@ -86,7 +54,7 @@ class TestSelectFeedbackFrames:
         assert list(reasons.values()).count("spread") == 1
 
     def test_frames_are_in_kestrel_order_and_shown_shuffled(self):
-        rows = [row(n, q, q, 1 - q) for n, q in zip("ABCDE", (0.9, 0.7, 0.5, 0.3, 0.1))]
+        rows = [row(n, q, q) for n, q in zip("ABCDE", (0.9, 0.7, 0.5, 0.3, 0.1))]
         for seed in range(20):
             sel = qf.select_feedback_frames(rows, k=5, rng=random.Random(seed))
             qs = [f["quality"] for f in sel["frames"]]
@@ -102,17 +70,10 @@ class TestSelectFeedbackFrames:
         assert a == b
 
     def test_two_image_scene(self):
-        rows = [row("A", 0.4, 0.4, 0.6), row("B", 0.6, 0.6, 0.4)]
+        rows = [row("A", 0.4, 0.4), row("B", 0.6, 0.6)]
         sel = qf.select_feedback_frames(rows, rng=random.Random(3))
         assert [f["filename"] for f in sel["frames"]] == ["B", "A"]
         assert sel["shown_order"] == [1, 0]
-
-    def test_missing_legacy_scores(self):
-        rows = [row("A", 0.8, 0.8, None), row("B", 0.4, 0.4, None), row("C", 0.1, 0.1, None)]
-        sel = qf.select_feedback_frames(rows, k=5, rng=random.Random(0))
-        assert len(sel["frames"]) == 3
-        assert all(f["quality_legacy"] is None for f in sel["frames"])
-        assert "disagreement" not in sel["reasons"].values()
 
     def test_rows_without_crops_or_scores_excluded(self):
         rows = [
@@ -124,8 +85,8 @@ class TestSelectFeedbackFrames:
         assert {f["filename"] for f in sel["frames"]} == {"A", "E"}
 
     def test_effective_falls_back_to_raw_scores(self):
-        rows = [row("A", -1, 0.7, 0.2), row("B", -1, 0.3, 0.9)]
-        sel = qf.select_feedback_frames(rows, active_scorer="legacy", rng=random.Random(0))
+        rows = [row("A", -1, 0.3), row("B", -1, 0.7)]
+        sel = qf.select_feedback_frames(rows, rng=random.Random(0))
         assert [f["filename"] for f in sel["frames"]] == ["B", "A"]
 
     def test_fewer_than_two_frames(self):
@@ -133,7 +94,7 @@ class TestSelectFeedbackFrames:
         assert qf.select_feedback_frames([])["frames"] == []
 
     def test_caps_at_five(self):
-        rows = [row(f"I{i}", i / 20, i / 20, (20 - i) / 20) for i in range(12)]
+        rows = [row(f"I{i}", i / 20, i / 20) for i in range(12)]
         sel = qf.select_feedback_frames(rows, k=9, rng=random.Random(0))
         assert len(sel["frames"]) == 5
 
@@ -143,7 +104,7 @@ class TestSelectFeedbackFrames:
 
 def _frames(n):
     return [
-        {"index": i, "quality": 0.9 - i * 0.1, "quality_siglip": 0.9 - i * 0.1, "quality_legacy": None}
+        {"index": i, "quality": 0.9 - i * 0.1}
         for i in range(n)
     ]
 
@@ -157,11 +118,11 @@ def _payload(n=4, ranking=None, **kw):
         duration_ms=14200.4,
         install_id=IID,
         crop_sizes=[1000 + i for i in range(n)],
-        active_scorer="siglip",
+        active_scorer="v5",
         species=["Roseate Spoonbill", "Unknown", "Roseate Spoonbill"],
         family=["Threskiornithidae"],
         app_version="Ruddy Turnstone",
-        pipeline_version=3,
+        pipeline_version=4,
         platform="windows",
     )
     args.update(kw)
@@ -172,15 +133,15 @@ class TestPayload:
     def test_contract_shape(self):
         p = _payload(ranking=[[0], [2, 3], [1]])
         assert p["install_id"] == IID
-        assert p["client"] == {"app_version": "Ruddy Turnstone", "pipeline_version": 3, "platform": "windows"}
-        assert p["thumbs"] == "down" and p["active_scorer"] == "siglip"
+        assert p["client"] == {"app_version": "Ruddy Turnstone", "pipeline_version": 4, "platform": "windows"}
+        assert p["thumbs"] == "down" and p["active_scorer"] == "v5"
         assert p["shown_order"] == [3, 2, 1, 0]
         assert p["ranking"] == [[0], [2, 3], [1]]
         assert p["duration_ms"] == 14200
         assert p["species"] == ["Roseate Spoonbill"]
         assert p["family"] == ["Threskiornithidae"]
         assert p["crops"][0] == {"index": 0, "bytes": 1000, "quality": 0.9,
-                                 "quality_siglip": 0.9, "quality_legacy": None}
+                                 "quality_siglip": None, "quality_legacy": None}
         json.dumps(p)  # serialisable
         assert len(json.dumps(p)) < 32 * 1024
 
@@ -432,22 +393,23 @@ def _make_folder(tmp_path) -> Path:
     crop_dir = root / ".kestrel" / "crop"
     crop_dir.mkdir(parents=True)
     recs = []
-    for name, q, s, l in (("IMG_1.CR3", 0.8, 0.8, 0.3), ("IMG_2.CR3", 0.6, 0.6, 0.7),
-                          ("IMG_3.CR3", 0.2, 0.2, 0.1), ("IMG_4.CR3", 0.5, 0.5, 0.5)):
+    for name, q in (("IMG_1.CR3", 0.8), ("IMG_2.CR3", 0.6), ("IMG_3.CR3", 0.2), ("IMG_4.CR3", 0.5)):
         rel = f".kestrel/crop/{name[:-4]}_crop_0.jpg"
         (root / rel).write_bytes(_jpeg_with_metadata((400, 400)))
         recs.append({"filename": name, "species": "Roseate Spoonbill", "family": "Ibis/Spoonbill",
                      "quality": q, "crop_path": rel, "scene_count": 1 if name != "IMG_4.CR3" else 2,
-                     "quality_siglip": s, "quality_legacy": l})
+                     "quality_v5": q})
     pd.DataFrame(recs).to_csv(root / ".kestrel" / "kestrel_database.csv", index=False)
     return root
 
 
 @pytest.fixture
 def bridge(tmp_path, monkeypatch):
-    store = {"quality_model": "siglip"}
+    store = {}
     monkeypatch.setattr(api_bridge, "load_persisted_settings", lambda: dict(store))
+    monkeypatch.setattr(settings_bridge, "load_persisted_settings", lambda: dict(store))
     monkeypatch.setattr(api_bridge, "save_persisted_settings", lambda d: (store.clear(), store.update(d)))
+    monkeypatch.setattr(settings_bridge, "save_persisted_settings", lambda d: (store.clear(), store.update(d)))
     log = str(tmp_path / "qf_log.jsonl")
     monkeypatch.setattr(qfc, "default_log_path", lambda: log)
     api = api_bridge.Api()
@@ -497,8 +459,8 @@ class TestBridge:
         assert qf.INSTALL_ID_RE.match(store["quality_feedback_install_id"])
         sent = server.last_create
         assert sent["install_id"] == store["quality_feedback_install_id"]
-        assert sent["active_scorer"] == "siglip" and sent["species"] == ["Roseate Spoonbill"]
-        assert [c["quality_siglip"] for c in sent["crops"]] == [0.8, 0.6, 0.2]
+        assert sent["active_scorer"] == "v5" and sent["species"] == ["Roseate Spoonbill"]
+        assert [c["quality"] for c in sent["crops"]] == [0.8, 0.6, 0.2]
         for i, c in enumerate(sent["crops"]):
             assert c["bytes"] == len(server.objects[i])
             with Image.open(io.BytesIO(server.objects[i])) as im:
@@ -507,33 +469,27 @@ class TestBridge:
         assert len(entries) == 1 and entries[0]["species"] == ["Roseate Spoonbill"]
         assert str(root) not in Path(log).read_text()
 
-    def test_pre_v3_folder_reports_legacy_scores(self, bridge, tmp_path, server, monkeypatch):
-        # A folder analysed before pipeline 3 has only ``quality`` (= the legacy
-        # CNN); the submission must say so instead of claiming SigLIP / v3.
-        api, store, log, notes = bridge
-        monkeypatch.setenv(qfc.API_BASE_ENV, server.base)
+    def test_folder_without_v5_scores_is_not_offered(self, bridge, tmp_path):
+        # Scores from the retired scorers would mislabel the feedback as quality v5.
+        api, *_ = bridge
         root = _make_folder(tmp_path)
         df = pd.read_csv(root / ".kestrel" / "kestrel_database.csv")
-        df.drop(columns=["quality_siglip", "quality_legacy"]).to_csv(
-            root / ".kestrel" / "kestrel_database.csv", index=False)
-        assert self._submit(api, root)["success"]
-        api._qf_last_thread.join(10)
-        assert notes and notes[0]["ok"]
-        sent = server.last_create
-        assert sent["active_scorer"] == "legacy"
-        assert sent["client"]["pipeline_version"] == 2
-        assert [c["quality_legacy"] for c in sent["crops"]] == [c["quality"] for c in sent["crops"]]
-        assert all(c["quality_siglip"] is None for c in sent["crops"])
+        df.drop(columns=["quality_v5"]).to_csv(root / ".kestrel" / "kestrel_database.csv", index=False)
+        res = api.get_quality_feedback_candidates(str(root), "1")
+        assert not res["success"] and res["error"] == "not_enough_frames"
+        df.assign(quality_v5=-1.0).to_csv(root / ".kestrel" / "kestrel_database.csv", index=False)
+        res = api.get_quality_feedback_candidates(str(root), "1")
+        assert not res["success"] and res["error"] == "not_enough_frames"
 
-    def test_v3_folder_reports_pipeline_major(self, bridge, tmp_path, server, monkeypatch):
+    def test_folder_reports_pipeline_major(self, bridge, tmp_path, server, monkeypatch):
         api, store, log, notes = bridge
         monkeypatch.setenv(qfc.API_BASE_ENV, server.base)
         root = _make_folder(tmp_path)
-        (root / ".kestrel" / "kestrel_metadata.json").write_text(json.dumps({"pipeline_major": 3}))
+        (root / ".kestrel" / "kestrel_metadata.json").write_text(json.dumps({"pipeline_major": 4}))
         assert self._submit(api, root)["success"]
         api._qf_last_thread.join(10)
-        assert server.last_create["client"]["pipeline_version"] == 3
-        assert server.last_create["active_scorer"] == "siglip"
+        assert server.last_create["client"]["pipeline_version"] == 4
+        assert server.last_create["active_scorer"] == "v5"
 
     def test_network_failure_leaves_no_log(self, bridge, tmp_path, monkeypatch):
         api, store, log, notes = bridge
@@ -606,7 +562,7 @@ class TestBridge:
 
     def test_set_mode(self, bridge):
         api, store, *_ = bridge
-        assert api.get_quality_feedback_mode()["mode"] == "ask"
+        assert api._qf_mode() == "ask"
         assert api.set_quality_feedback_mode("never")["success"]
         assert store["quality_feedback_mode"] == "never"
         assert not api.set_quality_feedback_mode("sometimes")["success"]

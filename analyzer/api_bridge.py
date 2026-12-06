@@ -18,7 +18,9 @@ import subprocess
 import sys
 import tempfile
 import time
+import threading
 import webbrowser
+from pathlib import Path
 
 from settings_utils import load_persisted_settings, save_persisted_settings, debug, info, warn, error
 # Several long-standing call sites use `log(...)` as a catch-all logger.
@@ -26,6 +28,17 @@ from settings_utils import load_persisted_settings, save_persisted_settings, deb
 # (which masks the real exception that triggered them).
 log = error
 from queue_manager import _queue_manager
+from settings_bridge import (
+    _QF_INSTALL_ID_KEY,
+    EnhancedGpuBridgeMixin,
+    SettingsBridgeMixin,
+)
+from bird_catalog_bridge import BirdCatalogBridgeMixin
+from editor_bridge import EditorBridgeMixin
+from video_bridge import VideoBridgeMixin
+from stats_bridge import StatsBridgeMixin
+from folder_inspector import root_access_problem
+from favorites_bridge import FavoritesBridgeMixin
 
 try:
     from kestrel_analyzer.exposure_compensation import preserve_highlights_for_stops as _preserve_highlights_for_stops
@@ -41,14 +54,6 @@ except ImportError:
             if stops > 0.0:
                 return 0.85
             return 0.0
-
-try:
-    from editor_launch import launch as _launch_editor
-except ImportError:
-    try:
-        from analyzer.editor_launch import launch as _launch_editor
-    except ImportError:
-        _launch_editor = None
 
 # macOS App Sandbox helpers. Import-safe everywhere (no-ops off-mac / off-sandbox);
 # used only by the Mac App Store build to route folder access through powerbox +
@@ -119,6 +124,9 @@ from kestrel_analyzer.config import (
     RAW_EXTENSIONS as _RAW_EXTENSIONS,
 )
 from kestrel_analyzer.database import copy_file_atomic
+from kestrel_analyzer.atomic_io import move_no_overwrite as _move_no_overwrite
+import cull_session
+from kestrel_analyzer.pipeline_version import folder_pipeline_major, read_app_version, scan_summary
 
 # Telemetry — failsafe import (never blocks startup)
 try:
@@ -330,20 +338,13 @@ HOST = '127.0.0.1'
 
 # Quality feedback (see the "Quality feedback" section of Api).
 _QF_MODE_KEY = 'quality_feedback_mode'
-_QF_INSTALL_ID_KEY = 'quality_feedback_install_id'
 _QF_MODES = ('ask', 'always', 'never')
 _QF_MAX_SESSIONS = 8
-_QF_PREVIEW_MAX_SIDE = 512
+_QF_PREVIEW_MAX_SIDE = 1024
 
 _ALLOWED_ROOT = os.environ.get('KESTREL_ALLOWED_ROOT')
 if _ALLOWED_ROOT:
     _ALLOWED_ROOT = os.path.abspath(os.path.expanduser(_ALLOWED_ROOT))
-
-_ALLOWED_EDITORS = {
-    'system', 'darktable', 'lightroom', 'photoshop', 'capture_one',
-    'affinity', 'gimp', 'rawtherapee', 'luminar', 'dxo', 'on1',
-    'acdsee', 'paintshop', 'faststone', 'xnview', 'irfanview', 'custom',
-}
 
 # Editor-launch allowlist tracks the analyzer's supported formats so any
 # file Kestrel can analyze can also be opened in the configured editor.
@@ -360,12 +361,11 @@ def _is_safe_external_url(url) -> bool:
     or forward-slash ``//host``), and any URL containing control characters —
     is rejected.
 
-    Rationale (FINDING-01): ``webbrowser.open`` ultimately calls
-    ``ShellExecute`` on Windows, which happily launches local executables when
-    given a ``file://`` URL or a custom URI scheme bound to an installed
-    handler. Combined with the stored DOM-XSS formerly present in the scene
-    renderer, that was a clean stored-XSS-to-RCE chain. The allowlist closes
-    the browser side of that chain.
+    Rationale: ``webbrowser.open`` ultimately calls ``ShellExecute`` on
+    Windows, which happily launches local executables when given a ``file://``
+    URL or a custom URI scheme bound to an installed handler. Any script
+    injected into the page (for example through a crafted scene name) could
+    turn that into code execution. The allowlist closes that path.
     """
     if not isinstance(url, str):
         return False
@@ -492,93 +492,13 @@ def _existing_sidecar_names(root_path: str, names: tuple[str, ...]) -> list[str]
 
 _REJECT_DEST_EXISTS_REASON = 'a file with this name already exists in the reject folder'
 _SHOOT_DEST_EXISTS_REASON = 'a file with this name already exists in the shoot folder'
+_FOLDER_PICKER_PROMPTS = {
+    '': 'Select folder containing analyzed photos',
+    'favorites': 'Choose a folder for your favorites',
+}
 
 
-def _unlink_src_or_rollback(src: str, dst: str) -> None:
-    """Unlink ``src`` after ``dst`` was created; drop ``dst`` if that unlink fails.
-
-    The no-overwrite guard treats an existing ``dst`` as a permanent conflict.
-    If we created ``dst`` (hard link or exclusive copy) and then fail to remove
-    ``src``, the caller reports failure while ``dst`` still exists — a retry
-    for the same name is then refused forever. Rolling back ``dst`` restores
-    the pre-move state so a later attempt can succeed.
-    """
-    try:
-        os.unlink(src)
-    except OSError:
-        try:
-            os.unlink(dst)
-        except OSError:
-            pass
-        raise
-
-
-def _move_no_overwrite(src: str, dst: str) -> None:
-    """Move ``src`` to ``dst`` without replacing an existing destination.
-
-    ``os.rename`` / ``shutil.move`` overwrite on POSIX. Prefer a same-filesystem
-    hard link (``os.link`` raises ``FileExistsError`` if ``dst`` already exists)
-    then unlink the source. When linking is unsupported (cross-device, some
-    Windows setups), copy via ``O_CREAT|O_EXCL`` then unlink the source.
-    Never falls through to ``shutil.move``. If unlinking ``src`` fails after
-    ``dst`` exists, ``dst`` is removed so a retry is not blocked.
-
-    Both paths preserve the source's mtime and mode. The hard link gets that for
-    free — it is the same inode — but the copy fallback would otherwise stamp the
-    destination with the time of the move and default permission bits. That
-    fallback is not an exotic branch here: ``os.link`` fails cross-device and on
-    exFAT/FAT32, which is how camera cards and most portable drives are
-    formatted, so it is the *common* path for a reject folder on another volume.
-    Culling 200 files would then land 200 files all dated today, silently
-    destroying date-sort in the reject folder. ``copystat`` is best-effort — it
-    can legitimately fail on SMB/NFS and on exFAT targets, and a lost timestamp
-    must never fail a move that has otherwise succeeded.
-    """
-    src = os.fspath(src)
-    dst = os.fspath(dst)
-    parent = os.path.dirname(dst)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    try:
-        os.link(src, dst)
-    except FileExistsError:
-        raise
-    except OSError:
-        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-        if hasattr(os, 'O_BINARY'):
-            flags |= os.O_BINARY
-        fd = os.open(dst, flags)
-        try:
-            with os.fdopen(fd, 'wb') as dest_fh:
-                fd = -1
-                with open(src, 'rb') as src_fh:
-                    shutil.copyfileobj(src_fh, dest_fh)
-                dest_fh.flush()
-                os.fsync(dest_fh.fileno())
-        except Exception:
-            if fd >= 0:
-                try:
-                    os.close(fd)
-                except OSError:
-                    pass
-            try:
-                os.unlink(dst)
-            except OSError:
-                pass
-            raise
-        # Carry mtime/mode across, as the hard-link path does implicitly. Same
-        # best-effort handling as ``database.copy_file_atomic``: the bytes are
-        # already durable, so a metadata failure must not fail the move.
-        try:
-            shutil.copystat(src, dst)
-        except OSError:
-            pass
-        _unlink_src_or_rollback(src, dst)
-        return
-    _unlink_src_or_rollback(src, dst)
-
-
-class Api:
+class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, EditorBridgeMixin, VideoBridgeMixin, StatsBridgeMixin, FavoritesBridgeMixin):
     """JavaScript API exposed to webview for native file/folder operations."""
 
     # Extension → MIME type map used by read_image_file (avoids mimetypes.guess_type overhead)
@@ -599,8 +519,6 @@ class Api:
         self._culling_companion_extensions: tuple[str, ...] = _CULLING_COMPANION_EXTENSIONS
         # Set externally by visualizer.main() after window/server come up.
         self._main_window = None
-        self._culling_window = None
-        self._culling_window_root = None
         self._server_port: int | None = None
         # Async share-with-perch state (job_id -> {progress, cancel_event, thread})
         self._share_jobs: dict = {}
@@ -639,10 +557,6 @@ class Api:
         # folder rescan so the gallery refreshes as packs land — same UX as
         # local-analysis live updates. Drained-and-cleared each poll.
         self._cc_pack_events: list = []
-        # 5-minute TTL cache for /api/usage so the Cloud destination card in
-        # the analyze dialog doesn't hit the Worker on every keystroke.
-        self._cc_usage_cache: dict | None = None
-        self._cc_usage_cache_at: float = 0.0
 
         # macOS App Sandbox: re-acquire access to every previously-chosen photo
         # folder via its stored security-scoped bookmark, held for the whole
@@ -655,26 +569,19 @@ class Api:
             except Exception as e:
                 warn(f'[sandbox] bookmark activation failed: {e}')
 
-        # (StoreKit priming used to run here: the storefront decided the
-        # Support-link destination, and SKPaymentQueue.storefront stays nil
-        # until an observer is attached, so we warmed it at launch to avoid a
-        # fail-closed on the first click. get_support_url no longer consults the
-        # storefront — see its docstring — so the App Store build now opens no
-        # StoreKit connection at all. Restore this alongside the gate if that
-        # ever changes; mac_storefront.prime() is still there.)
+        # The App Store build opens no StoreKit connection at launch. If the
+        # Support link ever goes back to depending on the storefront, call
+        # mac_storefront.prime() here: SKPaymentQueue.storefront stays nil
+        # until an observer is attached, so the first click would fail closed.
 
     def _invalidate_account_caches(self) -> None:
-        """Drop every identity-scoped cache (Perch account, Perch usage, and
-        Cloud Compute usage) so a sign-out / account-switch / token rotation
-        can't surface the previous user's numbers. The CC usage cache in
-        particular was previously left untouched on sign-out, so the account
-        panel kept showing the prior account's "images analyzed this period"."""
+        """Drop every identity-scoped cache (Perch account and Perch usage) so a
+        sign-out / account-switch / token rotation can't surface the previous
+        user's numbers."""
         self._perch_account_cache = None
         self._perch_account_cache_at = 0.0
         self._perch_usage_cache = None
         self._perch_usage_cache_at = 0.0
-        self._cc_usage_cache = None
-        self._cc_usage_cache_at = 0.0
 
     def notify_dirty(self, is_dirty: bool) -> dict:
         """Called from JS whenever the dirty flag changes."""
@@ -1095,10 +1002,14 @@ class Api:
             return []
         return [str(p) for p in result if p]
 
-    def choose_directory(self):
+    def choose_directory(self, purpose: str = ''):
         """Open native folder picker dialog.
+
+        ``purpose`` picks the prompt from ``_FOLDER_PICKER_PROMPTS`` (a key, never
+        free text: the prompt is spliced into an AppleScript string).
         Returns: absolute path to selected folder, or None if cancelled.
         """
+        prompt = _FOLDER_PICKER_PROMPTS.get(purpose, _FOLDER_PICKER_PROMPTS[''])
         try:
             sandboxed = (
                 sys.platform == 'darwin'
@@ -1113,7 +1024,7 @@ class Api:
                 if folder:
                     _mac_sandbox.remember_folder(folder)
             elif sys.platform == 'darwin':
-                script = 'POSIX path of (choose folder with prompt "Select folder containing analyzed photos")'
+                script = f'POSIX path of (choose folder with prompt "{prompt}")'
                 result = subprocess.run(
                     ['osascript', '-e', script],
                     capture_output=True,
@@ -1128,7 +1039,7 @@ class Api:
                 root = tk.Tk()
                 root.withdraw()
                 root.attributes('-topmost', True)
-                folder = filedialog.askdirectory(title="Select folder containing analyzed photos")
+                folder = filedialog.askdirectory(title=prompt)
                 root.destroy()
 
             info(f'[API] choose_directory -> {folder!r}' if folder else '[API] choose_directory -> cancelled')
@@ -1145,11 +1056,9 @@ class Api:
         Platform-specific:
         - macOS: osascript's "choose folder ... with multiple selections allowed"
           is native, reliable, and avoids any pywebview involvement.
-        - Windows: pywebview's create_file_dialog uses WebView2's native
-          IFileOpenDialog with FOS_ALLOWMULTISELECT. Falls back to a single
-          tkinter pick if pywebview is unavailable (rare in a desktop build)
-          or throws — the user can click "+ Load Folders…" again for each
-          additional folder in the worst case.
+        - Windows: pywebview's create_file_dialog (IFileOpenDialog, multi-select).
+          Falls back to a single tkinter pick if pywebview is unavailable or
+          throws; the user can then add each folder separately.
         - Linux: pywebview's GTK/Qt backend; same fallback as Windows.
         """
         try:
@@ -1336,7 +1245,6 @@ class Api:
         Returns:
             dict with 'success': bool, 'data': str (CSV content), 'error': str, 'path': str, 'root': str
         """
-        
         try:
             parent_folder, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
                 folder_path,
@@ -1353,7 +1261,6 @@ class Api:
 
             csv_path = os.path.join(kestrel_dir, 'kestrel_database.csv')
             if not os.path.exists(csv_path):
-                
                 return {
                     'success': False,
                     'error': f'Could not find kestrel_database.csv at: {csv_path}',
@@ -1361,11 +1268,11 @@ class Api:
                     'data': ''
                 }
             
-            # Pipeline 3.0.0: make ``quality`` reflect the quality_model setting
-            # (rewritten from the stored per-scorer scores; never while the
-            # folder is being analysed or upgraded -- that writer applies the
-            # setting itself). See kestrel_analyzer/quality_model.py.
-            self._maybe_apply_quality_model(parent_folder, kestrel_dir)
+            # Make ``quality`` reflect the influence settings (rewritten from the
+            # stored v5 scores; never while the folder is being analysed or
+            # upgraded -- that writer applies them itself). See
+            # kestrel_analyzer/quality_model.py.
+            self._maybe_apply_quality_influence(parent_folder, kestrel_dir)
 
             # The analysis pipeline saves this CSV after every processed image
             # while this auto-refresh read runs, and on Windows the two collide
@@ -1383,8 +1290,8 @@ class Api:
                     data = f.read()
 
             self._track_cache_root(parent_folder)
-            
-            
+            self._refresh_bird_links_async(kestrel_dir)
+            self._queue_stats_backfill(parent_folder, kestrel_dir)
             return {
                 'success': True,
                 'data': data,
@@ -1401,20 +1308,20 @@ class Api:
                 'data': ''
             }
 
-    def _maybe_apply_quality_model(self, root_real: str, kestrel_dir: str) -> None:
+    def _maybe_apply_quality_influence(self, root_real: str, kestrel_dir: str) -> None:
         try:
             try:
-                from kestrel_analyzer import quality_model as _qm
+                from kestrel_analyzer import quality_model as _qm, quality_adjust as _qa
             except ImportError:
-                from analyzer.kestrel_analyzer import quality_model as _qm  # type: ignore[no-redef]
-            model = _qm.resolve((load_persisted_settings() or {}).get('quality_model'))
-            if not _qm.needs_apply(kestrel_dir, model):
+                from analyzer.kestrel_analyzer import quality_model as _qm, quality_adjust as _qa  # type: ignore[no-redef]
+            levels = _qa.levels_from_settings(load_persisted_settings() or {})
+            if not _qm.needs_apply(kestrel_dir, levels):
                 return
             if _queue_manager.has_running_writer(root_real) or self._running_upgrade_job(kestrel_dir):
                 return
-            _qm.apply_quality_model(kestrel_dir, model)
+            _qm.apply_influence(kestrel_dir, levels=levels)
         except Exception as e:
-            warn(f'[API] quality_model apply skipped for {kestrel_dir!r}: {e}')
+            warn(f'[API] quality influence apply skipped for {kestrel_dir!r}: {e}')
 
     def read_kestrel_metadata(self, folder_path: str):
         """Read kestrel_metadata.json from a folder's .kestrel directory."""
@@ -1478,14 +1385,25 @@ class Api:
         return {'frozen': getattr(sys, 'frozen', False)}
 
     def get_app_version(self):
-        """Return the current application version from config."""
+        """Return the app release label (VERSION.txt codename + VERSION_NUMBER.txt).
+
+        This is the shipped app, not the analysis pipeline: see
+        ``get_pipeline_version`` for the version folders record.
+        """
         try:
-            from kestrel_analyzer.config import VERSION
-            return {'success': True, 'version': VERSION}
+            return {'success': True, 'version': read_app_version() or 'unknown'}
+        except Exception:
+            return {'success': True, 'version': 'unknown'}
+
+    def get_pipeline_version(self):
+        """Return the version of the analysis pipeline this build writes."""
+        try:
+            from kestrel_analyzer.config import PIPELINE_VERSION
+            return {'success': True, 'version': PIPELINE_VERSION}
         except Exception:
             try:
-                from analyzer.kestrel_analyzer.config import VERSION
-                return {'success': True, 'version': VERSION}
+                from analyzer.kestrel_analyzer.config import PIPELINE_VERSION
+                return {'success': True, 'version': PIPELINE_VERSION}
             except Exception:
                 return {'success': True, 'version': 'unknown'}
 
@@ -1498,16 +1416,10 @@ class Api:
         the payload on ``self._probe_ready_payload`` and signals the event).
         """
         from datetime import datetime, timezone
-        try:
-            from kestrel_analyzer.config import VERSION
-        except Exception:
-            try:
-                from analyzer.kestrel_analyzer.config import VERSION
-            except Exception:
-                VERSION = 'unknown'
         payload = {
             'ok': True,
-            'version': VERSION,
+            'app_version': self.get_app_version().get('version', 'unknown'),
+            'pipeline_version': self.get_pipeline_version().get('version', 'unknown'),
             'frozen': bool(getattr(sys, 'frozen', False)),
             'timestamp': datetime.now(timezone.utc).isoformat(),
         }
@@ -1519,218 +1431,6 @@ class Api:
             except Exception:
                 pass
         return payload
-
-    def get_species_family_map(self):
-        """Return a {species_display_name: family_display_name} mapping for
-        every species in the bundled IOC world catalog (~11,250 rows).
-
-        The species classifier (BioCLIP) can name any of these, so the
-        frontend's species→family auto-link must cover all of them, not just
-        the legacy CNN's 498 North-American labels. Family names are the
-        catalog's ``family_common`` display names ("Thrush sp."), the same
-        strings the classifier writes to the ``family`` column. Cached on the
-        bridge instance.
-        """
-        cached = getattr(self, '_species_family_map_cache', None)
-        if cached is not None:
-            return cached
-        try:
-            cat = self._get_bird_catalog()
-            if cat is None:
-                raise RuntimeError('catalog unavailable')
-            mapping: dict[str, str] = {}
-            for rec in cat.records:
-                if rec.canonical_common_name and rec.family_common:
-                    mapping[rec.canonical_common_name] = rec.family_common
-            result = {'success': True, 'map': mapping}
-        except Exception as e:
-            error(f'[API] get_species_family_map error: {e}')
-            result = {'success': False, 'error': str(e), 'map': {}}
-        self._species_family_map_cache = result
-        return result
-
-    # ------------------------------------------------------------------ #
-    #  Global bird catalog (regional + fuzzy combobox)                    #
-    # ------------------------------------------------------------------ #
-
-    def _get_bird_catalog(self):
-        """Process-wide catalog singleton, cached on the bridge instance.
-
-        Returns ``None`` on load failure so callers can degrade gracefully
-        rather than 500-ing the entire combobox.
-        """
-        cached = getattr(self, '_bird_catalog_cache', None)
-        if cached is not None:
-            return cached
-        try:
-            try:
-                from kestrel_analyzer.bird_catalog import get_catalog
-            except ImportError:
-                from analyzer.kestrel_analyzer.bird_catalog import get_catalog
-            cached = get_catalog()
-        except Exception as e:
-            error(f'[API] bird catalog load error: {e}')
-            cached = None
-        self._bird_catalog_cache = cached
-        return cached
-
-    def _sanitize_species_regions(self, value):
-        """Per-folder species geofence from the frontend → list or ``None``.
-
-        ``None`` (or nothing valid) means "use the ``bird_regions`` setting";
-        the worker resolves that just before the folder runs.
-        """
-        if isinstance(value, str):
-            value = [value]
-        if not isinstance(value, (list, tuple)):
-            return None
-        vals = [v.strip() for v in value if isinstance(v, str) and v.strip()]
-        if not vals:
-            return None
-        try:
-            try:
-                from kestrel_analyzer.bird_catalog import ALLOWED_REGION_CODES, GLOBAL_REGION
-            except ImportError:
-                from analyzer.kestrel_analyzer.bird_catalog import ALLOWED_REGION_CODES, GLOBAL_REGION
-        except Exception:
-            return None
-        if any(v.lower() == GLOBAL_REGION for v in vals):
-            return [GLOBAL_REGION]
-        picked = [c for c in ALLOWED_REGION_CODES if c in set(vals)]
-        return picked or None
-
-    def get_bird_catalog_meta(self):
-        """Return UI metadata: region labels + default selection + catalog size.
-
-        Used by the frontend to populate the region picker in settings without
-        downloading the full catalog. Cached separately from the records.
-        """
-        try:
-            try:
-                from kestrel_analyzer.bird_catalog import (
-                    ALLOWED_REGION_CODES, REGION_LABELS, DEFAULT_REGION_SELECTION,
-                )
-            except ImportError:
-                from analyzer.kestrel_analyzer.bird_catalog import (
-                    ALLOWED_REGION_CODES, REGION_LABELS, DEFAULT_REGION_SELECTION,
-                )
-            cat = self._get_bird_catalog()
-            return {
-                'success': True,
-                'regions': [
-                    {'code': code, 'label': REGION_LABELS.get(code, code)}
-                    for code in ALLOWED_REGION_CODES
-                ],
-                'default_regions': list(DEFAULT_REGION_SELECTION),
-                'total_species': len(cat) if cat is not None else 0,
-                # Species per region (geofence size shown in the analyze
-                # dialog's region picker). Worldwide species count everywhere.
-                'region_counts': {
-                    code: len(cat.filter([code])) for code in ALLOWED_REGION_CODES
-                } if cat is not None else {},
-            }
-        except Exception as e:
-            error(f'[API] get_bird_catalog_meta error: {e}')
-            return {'success': False, 'error': str(e),
-                    'regions': [], 'default_regions': ['NA'], 'total_species': 0}
-
-    def search_birds(self, query='', regions=None, limit=20):
-        """Region-filtered fuzzy search across the global bird catalog.
-
-        Parameters mirror the JS combobox: ``query`` is the text the user has
-        typed (may be empty to seed the dropdown), ``regions`` is the list of
-        biogeographic codes currently selected in Settings, and ``limit`` caps
-        the number of returned records.
-        """
-        try:
-            try:
-                from kestrel_analyzer.bird_catalog import record_to_dict
-            except ImportError:
-                from analyzer.kestrel_analyzer.bird_catalog import record_to_dict
-            cat = self._get_bird_catalog()
-            if cat is None:
-                return {'success': False, 'error': 'catalog unavailable', 'results': []}
-            q = '' if query is None else str(query)
-            sel = regions if isinstance(regions, (list, tuple)) else ['NA']
-            try:
-                n = int(limit)
-            except (TypeError, ValueError):
-                n = 20
-            n = max(1, min(100, n))
-            results = cat.search(q, sel, limit=n)
-            return {'success': True, 'results': [record_to_dict(r) for r in results]}
-        except Exception as e:
-            error(f'[API] search_birds error: {e}')
-            return {'success': False, 'error': str(e), 'results': []}
-
-    def search_families(self, query='', regions=None, limit=20):
-        """Region-filtered fuzzy search across unique bird families."""
-        try:
-            try:
-                from kestrel_analyzer.bird_catalog import family_entry_to_dict
-            except ImportError:
-                from analyzer.kestrel_analyzer.bird_catalog import family_entry_to_dict
-            cat = self._get_bird_catalog()
-            if cat is None:
-                return {'success': False, 'error': 'catalog unavailable', 'results': []}
-            q = '' if query is None else str(query)
-            sel = regions if isinstance(regions, (list, tuple)) else ['NA']
-            try:
-                n = int(limit)
-            except (TypeError, ValueError):
-                n = 20
-            n = max(1, min(100, n))
-            results = cat.search_families(q, sel, limit=n)
-            return {'success': True, 'results': [family_entry_to_dict(f) for f in results]}
-        except Exception as e:
-            error(f'[API] search_families error: {e}')
-            return {'success': False, 'error': str(e), 'results': []}
-
-    def lookup_birds(self, names=None):
-        """Resolve a list of canonical names (already-applied pills) to records.
-
-        Returns a ``{ canonical_name: record_dict }`` map so the frontend can
-        render the scientific-name subtext for pills it inherited from a
-        previous session (where the catalog wasn't yet loaded into memory).
-        Unknown names are simply omitted from the response.
-        """
-        try:
-            try:
-                from kestrel_analyzer.bird_catalog import record_to_dict
-            except ImportError:
-                from analyzer.kestrel_analyzer.bird_catalog import record_to_dict
-            cat = self._get_bird_catalog()
-            if cat is None:
-                return {'success': False, 'error': 'catalog unavailable', 'map': {}}
-            out: dict = {}
-            if isinstance(names, (list, tuple)):
-                for raw in names:
-                    if not isinstance(raw, str):
-                        continue
-                    rec = cat.lookup(raw)
-                    if rec is not None:
-                        out[rec.canonical_common_name] = record_to_dict(rec)
-            return {'success': True, 'map': out}
-        except Exception as e:
-            error(f'[API] lookup_birds error: {e}')
-            return {'success': False, 'error': str(e), 'map': {}}
-
-    def get_family_sci_map(self):
-        """Return the catalog's full ``family_common -> family_sci`` map.
-
-        Hydrated once on the JS side at startup so family-tier pills can
-        resolve their italicised scientific-family subtext directly,
-        without depending on a sibling species record being present in
-        the same scene.
-        """
-        try:
-            cat = self._get_bird_catalog()
-            if cat is None:
-                return {'success': False, 'error': 'catalog unavailable', 'map': {}}
-            return {'success': True, 'map': cat.family_sci_map}
-        except Exception as e:
-            error(f'[API] get_family_sci_map error: {e}')
-            return {'success': False, 'error': str(e), 'map': {}}
 
     def fetch_remote_version(self):
         """Fetch the release manifest from projectkestrel.org to bypass CORS in JS.
@@ -1853,6 +1553,59 @@ class Api:
         except Exception:
             return {'success': True, 'is_store': False}
 
+    def record_donate_event(self, data):
+        """Count a donate-prompt / Support-button interaction. Called from JS.
+
+        Sent only when the user opted in to analytics (``analytics_opted_in``
+        is True); otherwise nothing leaves the machine. The event name is
+        checked against ``kestrel_telemetry.DONATE_EVENTS``. Fire-and-forget:
+        returns ``{'success': True, 'sent': bool}`` and never raises.
+        """
+        try:
+            if _telemetry is None or not isinstance(data, dict):
+                return {'success': True, 'sent': False}
+            settings = load_persisted_settings()
+            if settings.get('analytics_opted_in', False) is not True:
+                return {'success': True, 'sent': False}
+            sent = _telemetry.send_donate_event(
+                event=str(data.get('event') or ''),
+                milestone=data.get('milestone') or 0,
+                trigger=str(data.get('trigger') or ''),
+                donate_link=data.get('donate_link'),
+                machine_id=_telemetry.get_machine_id(settings),
+            )
+            return {'success': True, 'sent': bool(sent)}
+        except Exception:
+            return {'success': True, 'sent': False}
+
+    def record_quality_thumbs_up(self, data):
+        """Count a scene-viewer sharpness thumbs-up. Called from JS.
+
+        Same consent gate as ``record_donate_event``: sent only when
+        ``analytics_opted_in`` is True; otherwise nothing leaves the machine.
+        JS passes aggregate counts only (``scene_images``, ``scene_crops``,
+        ``has_v5``); the scorer is ``v5`` when the scene has v5 scores, else
+        unknown (a folder not yet upgraded to pipeline 4).
+        Fire-and-forget: returns ``{'success': True, 'sent': bool}`` and
+        never raises.
+        """
+        try:
+            if _telemetry is None or not isinstance(data, dict):
+                return {'success': True, 'sent': False}
+            settings = load_persisted_settings() or {}
+            if settings.get('analytics_opted_in', False) is not True:
+                return {'success': True, 'sent': False}
+            scorer = 'v5' if data.get('has_v5') is True else ''
+            sent = _telemetry.send_quality_thumbs_up(
+                scene_images=data.get('scene_images') or 0,
+                scene_crops=data.get('scene_crops') or 0,
+                scorer=scorer,
+                machine_id=_telemetry.get_machine_id(settings),
+            )
+            return {'success': True, 'sent': bool(sent)}
+        except Exception:
+            return {'success': True, 'sent': False}
+
     def inspect_folder(self, folder_path: str):
         """Return lightweight folder summary (total images, processed count)."""
         try:
@@ -1915,15 +1668,24 @@ class Api:
                         'results': {},
                     }
                 if err:
-                    # Renamed, deleted, or on a card that has been ejected since
-                    # the path was last seen. Benign and routine -- a stale entry
-                    # in recents must not stop the folders that are still there
-                    # from being inspected.
+                    # Renamed, deleted or ejected since last seen: routine, so a
+                    # stale recents entry mustn't block the folders still there.
                     missing_paths.append(str(raw))
                     continue
-                validated_paths.append(root_real)
+                validated_paths.append((str(raw), root_real))
 
-            results = inspector.inspect_folders(validated_paths)
+            by_real = inspector.inspect_folders([real for _, real in validated_paths])
+            # Key each result by the path the caller sent, not by root_real.
+            # realpath rewrites a Windows mapped network drive (P:\...) to its
+            # UNC form (\\server\share\...) and resolves symlinks/junctions, so
+            # realpath keys never matched the caller's own path and a NAS folder
+            # showed 0 images in the Analyze dialog. The inspector strips
+            # trailing separators from its keys; do the same for the lookup.
+            results = {}
+            for raw, real in validated_paths:
+                key = real.rstrip('/\\')
+                if key in by_real:
+                    results[raw] = by_real[key]
             return {'success': True, 'results': results, 'missing_paths': missing_paths}
         except Exception as e:
             error(f'[API] inspect_folders error: {e}')
@@ -1977,14 +1739,16 @@ class Api:
             root_path: Absolute path to the root folder to scan.
             max_depth:  How many directory levels to descend (1 = direct children only).
 
-        Returns:
-            dict with 'success': bool, 'tree': list[node], 'error': str
-            Each node: {name, path, has_kestrel, children: [...]}
+        Returns {'success', 'tree': [node], 'error', 'reason'} (reason: a root_access_problem
+        code). Each node: {name, path, has_kestrel, children: [...]}
         """
         try:
-            root_path, err = self._validate_root_dir(root_path, context='list_subfolders', require_exists=True)
-            if err:
-                return {'success': False, 'tree': [], 'error': err}
+            root_real, err = self._validate_root_dir(root_path, context='list_subfolders', require_exists=True)
+            # The reason code lets the UI explain a file pick or a macOS privacy block.
+            problem = None if err == 'Path outside allowed root' else root_access_problem(root_real or root_path)
+            if err or problem:
+                return {'success': False, 'tree': [], 'error': err or 'Folder unreadable', 'reason': problem}
+            root_path = root_real
 
             # Safety caps
             max_depth = max(1, min(int(max_depth), 6))
@@ -2015,25 +1779,20 @@ class Api:
                     node_count[0] += 1
                     full = entry.path
                     has_kestrel = os.path.isfile(os.path.join(full, '.kestrel', 'kestrel_database.csv'))
-                    kestrel_version = ''
                     has_perch_link = has_kestrel and os.path.isfile(
                         os.path.join(full, '.kestrel', 'perch_link.json')
                     )
-                    if has_kestrel:
-                        try:
-                            meta_path = os.path.join(full, '.kestrel', 'kestrel_metadata.json')
-                            if os.path.isfile(meta_path):
-                                with open(meta_path, 'r', encoding='utf-8') as mf:
-                                    kestrel_version = json.load(mf).get('version', '')
-                        except Exception:
-                            pass
+                    pipeline = Api._scan_pipeline(
+                        os.path.join(full, '.kestrel', 'kestrel_metadata.json') if has_kestrel else '')
                     children = _scan(full, depth - 1)
                     result.append({
                         'name': name,
                         'path': full,
                         'has_kestrel': has_kestrel,
                         'has_perch_link': has_perch_link,
-                        'kestrel_version': kestrel_version,
+                        'pipeline_major': pipeline['pipeline_major'],
+                        'pipeline_version': pipeline['pipeline_version'],
+                        'upgraded': pipeline['upgraded'],
                         'children': children,
                     })
                 return result
@@ -2043,21 +1802,16 @@ class Api:
             root_has_perch_link = root_has_kestrel and os.path.isfile(
                 os.path.join(root_path, '.kestrel', 'perch_link.json')
             )
-            root_kestrel_version = ''
-            if root_has_kestrel:
-                try:
-                    meta_path = os.path.join(root_path, '.kestrel', 'kestrel_metadata.json')
-                    if os.path.isfile(meta_path):
-                        with open(meta_path, 'r', encoding='utf-8') as mf:
-                            root_kestrel_version = json.load(mf).get('version', '')
-                except Exception:
-                    pass
+            root_pipeline = Api._scan_pipeline(
+                os.path.join(root_path, '.kestrel', 'kestrel_metadata.json') if root_has_kestrel else '')
             return {
                 'success': True,
                 'tree': tree,
                 'root_has_kestrel': root_has_kestrel,
                 'root_has_perch_link': root_has_perch_link,
-                'root_kestrel_version': root_kestrel_version,
+                'root_pipeline_major': root_pipeline['pipeline_major'],
+                'root_pipeline_version': root_pipeline['pipeline_version'],
+                'root_upgraded': root_pipeline['upgraded'],
                 'error': '',
                 'nodes': node_count[0],
                 'truncated': bool(limit_reached[0]),
@@ -2065,6 +1819,25 @@ class Api:
         except Exception as e:
             error(f'[API] list_subfolders error: {e}')
             return {'success': False, 'tree': [], 'error': str(e)}
+
+    @staticmethod
+    def _scan_pipeline(meta_path: str) -> dict:
+        """The pipeline a folder was analysed with, for the folder tree.
+
+        ``{pipeline_major, pipeline_version, upgraded}``, from the one pipeline
+        version the folder records (see ``kestrel_analyzer.pipeline_version``).
+        This is what the tree uses to decide whether a folder is outdated; the
+        app release that created or touched the folder plays no part. Both
+        version values are None when the metadata is missing or unreadable
+        (unknown, so the folder is never flagged).
+        """
+        try:
+            if not meta_path or not os.path.isfile(meta_path):
+                return scan_summary(None)
+            with open(meta_path, 'r', encoding='utf-8') as mf:
+                return scan_summary(json.load(mf))
+        except Exception:
+            return scan_summary(None)
 
     @staticmethod
     def _photo_still_in_folder(root_dir: str, filename) -> bool:
@@ -2306,7 +2079,7 @@ class Api:
         filename, capture_time, orientation, feature_similarity,
         feature_confidence, color_similarity, color_confidence, scene_count.
 
-        Returns {'success', 'image_count', 'scored_pairs', 'unscored_pairs',
+        Returns {'success', 'image_count', 'order', 'scored_pairs', 'unscored_pairs',
                  'analyzed_group_within', 'analyzed_split_after', 'error'}.
         The two ``analyzed_*`` values are the settings the folder was last
         analyzed with, read from kestrel_metadata.json, so the dialog can open
@@ -2355,6 +2128,8 @@ class Api:
                 'success': True,
                 'error': '',
                 'image_count': len(cleaned),
+                # Filename order the preview's scene 'ranges' index into.
+                'order': [c['filename'] for c in cleaned],
                 'scored_pairs': scored,
                 'unscored_pairs': unscored,
                 'analyzed_group_within': analyzed['group_within'],
@@ -2628,9 +2403,9 @@ class Api:
     @staticmethod
     def _upgrade_module():
         try:
-            from kestrel_analyzer import upgrade_v3 as _up
+            from kestrel_analyzer import upgrade as _up
         except ImportError:  # package-style import path
-            from analyzer.kestrel_analyzer import upgrade_v3 as _up  # type: ignore[no-redef]
+            from analyzer.kestrel_analyzer import upgrade as _up  # type: ignore[no-redef]
         return _up
 
     def _smart_jobs(self):
@@ -2678,6 +2453,221 @@ class Api:
             error(f'[API] smart_search_status({folder_path!r}) error: {e}')
             return {'success': False, 'error': str(e)}
 
+    # ── Folder settings dialog (per-folder, no re-analysis) ──────────────────
+    # Read-only folder facts, the per-folder "ignore wildlife" display setting,
+    # and species-region re-scoring from the stored BioCLIP embeddings. Every
+    # method validates the folder through ``_resolve_folder_root_and_kestrel``.
+
+    @staticmethod
+    def _folder_settings_module():
+        try:
+            from kestrel_analyzer import folder_settings as _fs
+        except ImportError:  # package-style import path
+            from analyzer.kestrel_analyzer import folder_settings as _fs  # type: ignore[no-redef]
+        return _fs
+
+    def get_folder_info(self, folder_path: str) -> dict:
+        """Folder facts for the Folder settings dialog.
+
+        Returns ``{success, info: {pipeline_version, pipeline_major, analyzed_utc,
+        image_count, scene_count, species_regions, wildlife_enabled, wildlife_crops,
+        rescore_supported, rescore_reason, settings: {ignore_wildlife}}}``.
+        Review/cull counts depend on UI state and are computed by the frontend.
+        """
+        try:
+            _, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
+                folder_path, context='get_folder_info', require_root_exists=True,
+            )
+            if err:
+                return {'success': False, 'error': err}
+            return {'success': True, 'info': self._folder_settings_module().folder_info(kestrel_dir)}
+        except Exception as e:
+            error(f'[API] get_folder_info({folder_path!r}) error: {e}')
+            return {'success': False, 'error': str(e)}
+
+    def get_folder_settings(self, folder_path: str) -> dict:
+        """Per-folder display settings (``{ignore_wildlife}``), defaults when none are stored."""
+        try:
+            _, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
+                folder_path, context='get_folder_settings', require_root_exists=True,
+            )
+            if err:
+                return {'success': False, 'error': err}
+            return {'success': True, 'settings': self._folder_settings_module().read_folder_settings(kestrel_dir)}
+        except Exception as e:
+            error(f'[API] get_folder_settings({folder_path!r}) error: {e}')
+            return {'success': False, 'error': str(e)}
+
+    def set_folder_setting(self, folder_path: str, key: str, value) -> dict:
+        """Persist one per-folder display setting. Only allow-listed boolean keys are accepted."""
+        try:
+            if not isinstance(key, str) or not isinstance(value, bool):
+                return {'success': False, 'error': 'key must be a string and value a boolean'}
+            _, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
+                folder_path, context='set_folder_setting', require_root_exists=True,
+            )
+            if err:
+                return {'success': False, 'error': err}
+            if not os.path.isdir(kestrel_dir):
+                return {'success': False, 'error': 'This folder has no Kestrel data'}
+            return {'success': True,
+                    'settings': self._folder_settings_module().write_folder_setting(kestrel_dir, key, value)}
+        except ValueError as e:
+            return {'success': False, 'error': str(e)}
+        except Exception as e:
+            error(f'[API] set_folder_setting({folder_path!r}) error: {e}')
+            return {'success': False, 'error': str(e)}
+
+    def get_folder_notes(self, folder_path: str) -> dict:
+        """Per-folder user description and tags, empty defaults when none are stored."""
+        try:
+            _, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
+                folder_path, context='get_folder_notes', require_root_exists=True,
+            )
+            if err:
+                return {'success': False, 'error': err}
+            return {'success': True, 'notes': self._folder_settings_module().read_folder_notes(kestrel_dir)}
+        except Exception as e:
+            error(f'[API] get_folder_notes({folder_path!r}) error: {e}')
+            return {'success': False, 'error': str(e)}
+
+    def set_folder_notes(self, folder_path: str, description=None, tags=None) -> dict:
+        """Persist per-folder description and/or tags under ``.kestrel/kestrel_folder_notes.json``."""
+        try:
+            if description is not None and not isinstance(description, str):
+                return {'success': False, 'error': 'description must be a string'}
+            if tags is not None and (not isinstance(tags, list) or any(not isinstance(t, str) for t in tags)):
+                return {'success': False, 'error': 'tags must be a list of strings'}
+            _, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
+                folder_path, context='set_folder_notes', require_root_exists=True,
+            )
+            if err:
+                return {'success': False, 'error': err}
+            if not os.path.isdir(kestrel_dir):
+                return {'success': False, 'error': 'This folder has no Kestrel data'}
+            return {
+                'success': True,
+                'notes': self._folder_settings_module().write_folder_notes(
+                    kestrel_dir, description=description, tags=tags,
+                ),
+            }
+        except ValueError as e:
+            return {'success': False, 'error': str(e)}
+        except Exception as e:
+            error(f'[API] set_folder_notes({folder_path!r}) error: {e}')
+            return {'success': False, 'error': str(e)}
+
+    def _region_rescore_jobs(self):
+        import threading as _t
+        if getattr(self, '_region_rescore_lock', None) is None:
+            self._region_rescore_lock = _t.Lock()
+            self._region_rescore_state = {}
+        return self._region_rescore_lock, self._region_rescore_state
+
+    def rescore_folder_species_regions(self, folder_path: str, regions) -> dict:
+        """Start re-scoring a folder's species/family predictions for new ``regions``.
+
+        Uses the stored BioCLIP embeddings only (no detection, no image decode).
+        Non-bird wildlife labels are left alone. Images in scenes with
+        user-edited or finalized tags are re-scored too, but those scenes' tags
+        in the scenedata file are not changed. Runs on a worker thread; poll
+        ``get_species_rescore_status``. Refused while an analysis or upgrade is running.
+        """
+        try:
+            regs = self._sanitize_species_regions(regions)
+            if not regs:
+                return {'success': False, 'error': 'Pick at least one region'}
+            _, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
+                folder_path, context='rescore_folder_species_regions', require_root_exists=True,
+            )
+            if err:
+                return {'success': False, 'error': err}
+            if _queue_manager.is_running:
+                return {'success': False, 'error': 'Wait for the analysis queue to finish, then try again.'}
+            if self._running_upgrade_job(kestrel_dir):
+                return {'success': False, 'error': 'This folder is being upgraded. Try again when that finishes.'}
+            fs = self._folder_settings_module()
+            support = fs.rescore_support(kestrel_dir)
+            if not support['supported']:
+                return {'success': False, 'error': support['reason']}
+            lock, state = self._region_rescore_jobs()
+            with lock:
+                cur = state.get(kestrel_dir)
+                if cur and cur.get('state') == 'running':
+                    return {'success': False, 'error': 'Already re-scoring this folder.'}
+                job = {'state': 'running', 'done': 0, 'total': 0, 'regions': list(regs), 'error': '', 'stats': None}
+                state[kestrel_dir] = job
+
+            def _run():
+                try:
+                    try:
+                        from kestrel_analyzer.ml.bioclip_species import BioClipSpeciesClassifier
+                        from kestrel_analyzer.config import BIOCLIP_MODELS_DIR
+                    except ImportError:
+                        from analyzer.kestrel_analyzer.ml.bioclip_species import BioClipSpeciesClassifier  # type: ignore[no-redef]
+                        from analyzer.kestrel_analyzer.config import BIOCLIP_MODELS_DIR  # type: ignore[no-redef]
+                    clf = BioClipSpeciesClassifier(str(BIOCLIP_MODELS_DIR), None, load_image_tower=False)
+
+                    def _progress(done, total):
+                        job['done'], job['total'] = done, total
+
+                    job['stats'] = fs.rescore_species_regions(kestrel_dir, regs, clf, progress_cb=_progress)
+                    job['state'] = 'done'
+                except Exception as e:  # reported through the status poll
+                    error(f'[API] species rescore failed for {kestrel_dir!r}: {e}')
+                    job['error'] = str(e)
+                    job['state'] = 'error'
+
+            import threading as _t
+            _t.Thread(target=_run, name='species-rescore', daemon=True).start()
+            return {'success': True, 'started': True, 'regions': list(regs)}
+        except Exception as e:
+            error(f'[API] rescore_folder_species_regions({folder_path!r}) error: {e}')
+            return {'success': False, 'error': str(e)}
+
+    def get_species_rescore_status(self, folder_path: str) -> dict:
+        """``{success, state: idle|running|done|error, done, total, error, stats}`` for a folder's re-score."""
+        try:
+            _, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
+                folder_path, context='get_species_rescore_status', require_root_exists=True,
+            )
+            if err:
+                return {'success': False, 'error': err}
+            lock, state = self._region_rescore_jobs()
+            with lock:
+                job = state.get(kestrel_dir)
+                if not job:
+                    return {'success': True, 'state': 'idle'}
+                return {'success': True, **job}
+        except Exception as e:
+            return {'success': False, 'error': str(e)}
+
+    def classify_search_query(self, query: str, folder_species=None, folder_families=None) -> dict:
+        """Route a search-box query: plain species/family filter or smart search.
+
+        Returns ``{success, kind, labels}`` where ``kind`` is ``filter`` (use the
+        species/family timeline filter; ``labels`` are the matching tag values),
+        ``semantic`` (smart search) or ``empty``. ``folder_species`` /
+        ``folder_families`` are the tags in the loaded folders (optional).
+        """
+        try:
+            if not isinstance(query, str):
+                return {'success': False, 'error': 'query must be a string'}
+
+            def _names(v):
+                return [x[:200] for x in v[:5000] if isinstance(x, str)] if isinstance(v, list) else []
+
+            try:
+                from kestrel_analyzer import query_parser as _qp
+            except ImportError:
+                from analyzer.kestrel_analyzer import query_parser as _qp  # type: ignore[no-redef]
+            route = _qp.classify_query(query[:500], folder_species=_names(folder_species),
+                                       folder_families=_names(folder_families))
+            return {'success': True, 'kind': route.kind, 'labels': list(route.labels)}
+        except Exception as e:
+            error(f'[API] classify_search_query error: {e}')
+            return {'success': False, 'error': str(e)}
+
     def smart_search(self, folder_path: str, query: str, limit: int = 48, options=None) -> dict:
         """Rank a folder's scenes for a smart-search query.
 
@@ -2712,17 +2702,20 @@ class Api:
             error(f'[API] smart_search({folder_path!r}) error: {e}')
             return {'success': False, 'error': str(e)}
 
-    def upgrade_folder_v3(self, folder_path: str) -> dict:
-        """Start upgrading an analysed folder to pipeline 3 (local only).
+    def upgrade_folder(self, folder_path: str) -> dict:
+        """Queue an analysed folder's fast upgrade to the current pipeline (local only).
 
-        Returns ``{success, job_id}``; poll ``get_smart_search_index_progress``.
-        Refused while the folder is being analysed (both would write the same
-        files) and for folders that need a re-analysis; a job already running
-        for the folder is returned as is.
+        Returns ``{success, job_id, queued}``; poll
+        ``get_smart_search_index_progress``. Upgrades run one at a time in
+        request order (they share the queue's pipeline), so ``queued`` is True
+        when the job waits behind another upgrade; its phase is ``queued``
+        until it starts. Refused while the folder is being analysed (both
+        would write the same files) and for folders that need a re-analysis;
+        a job already queued or running for the folder is returned as is.
         """
         try:
             root_real, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
-                folder_path, context='upgrade_folder_v3', require_root_exists=True,
+                folder_path, context='upgrade_folder', require_root_exists=True,
             )
             if err:
                 return {'success': False, 'error': err}
@@ -2743,7 +2736,9 @@ class Api:
             with lock:
                 for jid, j in jobs.items():
                     if j.get('kestrel_dir') == kestrel_dir and not j['progress'].get('done'):
-                        return {'success': True, 'job_id': jid, 'already_running': True}
+                        return {'success': True, 'job_id': jid, 'already_running': True,
+                                'queued': j['progress'].get('phase') == 'queued'}
+                queued_behind = any(not j['progress'].get('done') for j in jobs.values())
                 job_id = _uuid.uuid4().hex
                 cancel = _t.Event()
                 jobs[job_id] = {
@@ -2756,7 +2751,7 @@ class Api:
                     'root': root_real,
                     'started_at': time.time(),
                     'dismissed': False,
-                    'progress': {'done': False, 'current': 0, 'total': 0, 'phase': 'starting'},
+                    'progress': {'done': False, 'current': 0, 'total': 0, 'phase': 'queued'},
                 }
                 finished = [k for k, v in jobs.items() if v['progress'].get('done')]
                 for k in finished[:-8]:
@@ -2770,45 +2765,163 @@ class Api:
                     jobs[job_id]['progress'].update(kw)
 
             def _runner():
+                with lock:
+                    job = jobs.get(job_id)
+                    if job is None or job['progress'].get('done'):
+                        return  # cancelled while queued
+                if cancel.is_set():
+                    _set(phase='canceled', done=True, finished_at=time.time())
+                    return
+                if _queue_manager.has_running_writer(root_real):
+                    # Analysis of this folder started while the upgrade waited.
+                    _set(phase='stopped', done=True, finished_at=time.time())
+                    return
                 try:
-                    _set(phase='loading_model')
-                    # GPU follows the queue's current choice (the Analyze dialog's
-                    # "Use GPU", default on); CPU-only builds fall back to CPU.
-                    use_gpu = bool(getattr(_queue_manager, '_use_gpu', True))
-                    # Borrow the queue's pipeline: one ORT session per model per
-                    # process, on the shared ProviderCoordinator (GPU when on).
-                    pipeline = _queue_manager.shared_pipeline(use_gpu)
-                    pipeline.load_models(max_bird_crops=getattr(_queue_manager, '_max_bird_crops', 10))
-                    _set(phase='upgrading')
-                    try:
-                        from kestrel_analyzer.logging_utils import get_log_path
-                    except ImportError:
-                        from analyzer.kestrel_analyzer.logging_utils import get_log_path  # type: ignore
-                    stats = _up.upgrade_folder(
-                        kestrel_dir,
-                        pipeline,
-                        progress_cb=lambda done, total, fn: _set(current=int(done), total=int(total)),
-                        cancel_event=cancel,
-                        should_stop=lambda: _queue_manager.has_running_writer(root_real),
-                        log_path=get_log_path(root_real),
-                    )
+                    # Borrow the queue's pipeline once no analysis run holds it (phase stays 'queued').
+                    with _queue_manager.pipeline_turn(cancel) as ours:
+                        if not ours:
+                            _set(phase='canceled')
+                            return
+                        _set(phase='loading_model')
+                        # GPU follows the Analyze dialog's "Use GPU"; CPU-only builds fall back to CPU.
+                        use_gpu = bool(getattr(_queue_manager, '_use_gpu', True))
+                        pipeline = _queue_manager.shared_pipeline(use_gpu)
+                        pipeline.load_models(max_bird_crops=getattr(_queue_manager, '_max_bird_crops', 10))
+                        _set(phase='upgrading')
+                        try:
+                            from kestrel_analyzer.logging_utils import get_log_path
+                        except ImportError:
+                            from analyzer.kestrel_analyzer.logging_utils import get_log_path  # type: ignore
+                        stats = _up.upgrade_folder(
+                            kestrel_dir,
+                            pipeline,
+                            progress_cb=lambda done, total, fn: _set(current=int(done), total=int(total)),
+                            cancel_event=cancel,
+                            log_path=get_log_path(root_real),
+                        )
                     _set(phase='stopped' if stats.get('stopped') else 'canceled' if stats.get('canceled') else 'complete',
                          stats=stats)
                 except Exception as e:
-                    error(f'[API] upgrade_folder_v3({folder_path!r}) failed: {e}')
+                    error(f'[API] upgrade_folder({folder_path!r}) failed: {e}')
                     _set(phase='error', error=str(e))
                 finally:
                     _set(done=True, finished_at=time.time())
 
-            _t.Thread(target=_runner, name=f'UpgradeV3-{job_id[:8]}', daemon=True).start()
-            return {'success': True, 'job_id': job_id}
+            self._enqueue_upgrade(job_id, _runner)
+            return {'success': True, 'job_id': job_id, 'queued': queued_behind}
         except Exception as e:
-            error(f'[API] upgrade_folder_v3({folder_path!r}) error: {e}')
+            error(f'[API] upgrade_folder({folder_path!r}) error: {e}')
+            return {'success': False, 'error': str(e)}
+
+    def _enqueue_upgrade(self, job_id: str, runner) -> None:
+        """Run ``runner`` on the single upgrade worker, after earlier jobs.
+
+        Upgrades share the analysis queue's pipeline, so they must not run concurrently.
+        """
+        import collections as _c
+        import threading as _t
+        lock, _ = self._smart_jobs()
+        with lock:
+            if getattr(self, '_upgrade_pending', None) is None:
+                self._upgrade_pending = _c.deque()
+            self._upgrade_pending.append((job_id, runner))
+            worker = getattr(self, '_upgrade_worker', None)
+            if worker is not None and worker.is_alive():
+                return
+
+            def _drain():
+                while True:
+                    with lock:
+                        if not self._upgrade_pending:
+                            self._upgrade_worker = None
+                            return
+                        _jid, fn = self._upgrade_pending.popleft()
+                    try:
+                        fn()
+                    except Exception as e:  # runner reports its own errors
+                        error(f'[API] upgrade worker: job {_jid[:8]} raised {e}')
+
+            self._upgrade_worker = _t.Thread(target=_drain, name='UpgradeV3-worker', daemon=True)
+            self._upgrade_worker.start()
+
+    def upgrade_folders(self, folder_paths) -> dict:
+        """Queue pipeline-3 upgrades for several folders (run one at a time).
+
+        Returns ``{success, results: [{path, success, job_id?, error?,
+        reason?, queued?}]}`` in the order given. Folders that are already
+        current, need a re-analysis or are being analysed are reported per
+        entry; the rest are queued.
+        """
+        if not isinstance(folder_paths, list):
+            return {'success': False, 'error': 'folder_paths must be a list'}
+        results = []
+        for fp in folder_paths[:500]:
+            if not isinstance(fp, str) or not fp:
+                continue
+            try:
+                _, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
+                    fp, context='upgrade_folders', require_root_exists=True,
+                )
+                if not err and os.path.isdir(kestrel_dir):
+                    st = self._upgrade_module().eligibility(kestrel_dir).get('status')
+                    if st in ('current', 'not_analyzed'):
+                        results.append({'path': fp, 'success': False, 'error': st})
+                        continue
+            except Exception:
+                pass  # upgrade_folder re-validates and reports the error
+            res = self.upgrade_folder(fp)
+            results.append({'path': fp, **res})
+        return {'success': True, 'results': results}
+
+    @staticmethod
+    def _primary_subject_module():
+        try:
+            from kestrel_analyzer import primary_subject as _ps
+        except ImportError:  # package-style import path
+            from analyzer.kestrel_analyzer import primary_subject as _ps  # type: ignore[no-redef]
+        return _ps
+
+    def _refresh_bird_links_async(self, kestrel_dir: str) -> None:
+        """On folder load: compute bird links for scenes that lack them (pipeline-3.0.0
+        folders, or scenes added since). Never while this app is analysing/upgrading."""
+        try:
+            if self._running_upgrade_job(kestrel_dir) or self.is_analysis_running().get('running'):
+                return
+        except Exception:
+            return
+        _ps = self._primary_subject_module()
+
+        def _run():
+            try:
+                _ps.ensure_links(kestrel_dir)
+            except Exception as e:
+                error(f'[API] bird links refresh failed: {e}')
+        import threading as _t
+        _t.Thread(target=_run, name='bird-links', daemon=True).start()
+
+    def primary_subject_links(self, folder_path: str) -> dict:
+        """Stored bird numbers for a folder (computed first if missing or stale).
+
+        Returns ``{success, scenes: {scene_count: {files, ids: {file: {crop_index: bird}},
+        margins: {file: {crop_index: margin}}}}, min_margin}``. Read-only apart from the
+        ``.kestrel/bird_links.json`` sidecar.
+        """
+        try:
+            _, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
+                folder_path, context='primary_subject_links', require_root_exists=True,
+            )
+            if err:
+                return {'success': False, 'error': err}
+            _ps = self._primary_subject_module()
+            data = _ps.ensure_links(kestrel_dir)
+            return {'success': True, 'scenes': data.get('scenes', {}), 'min_margin': _ps.MIN_MARGIN}
+        except Exception as e:
+            error(f'[API] primary_subject_links error: {e}')
             return {'success': False, 'error': str(e)}
 
     def smart_search_index_folder(self, folder_path: str) -> dict:
-        """Pre-3.0 name of :meth:`upgrade_folder_v3` (indexing IS the upgrade now)."""
-        return self.upgrade_folder_v3(folder_path)
+        """Older name of :meth:`upgrade_folder` (indexing is part of the upgrade)."""
+        return self.upgrade_folder(folder_path)
 
     def get_smart_search_index_progress(self, job_id: str) -> dict:
         lock, jobs = self._smart_jobs()
@@ -2827,8 +2940,9 @@ class Api:
         Running jobs, plus finished ones the user has not dismissed with the
         panel's close button (``clear_queue_done``). Each row is ``{job_id,
         kind: 'upgrade', path, name, status, phase, current, total, error,
-        started_at, finished_at}``; ``status`` is ``running`` while the job is
-        alive, then ``done`` / ``cancelled`` / ``stopped`` / ``error``.
+        started_at, finished_at}``; ``status`` is ``pending`` while the job
+        waits its turn, ``running`` while it runs, then ``done`` /
+        ``cancelled`` / ``stopped`` / ``error``.
         """
         lock, jobs = self._smart_jobs()
         out = []
@@ -2839,7 +2953,10 @@ class Api:
                     continue
                 path = j.get('path') or j.get('root') or os.path.dirname(j.get('kestrel_dir') or '')
                 phase = str(pr.get('phase') or '')
-                status = self._UPGRADE_ROW_STATUS.get(phase, 'error') if pr.get('done') else 'running'
+                if pr.get('done'):
+                    status = self._UPGRADE_ROW_STATUS.get(phase, 'error')
+                else:
+                    status = 'pending' if phase == 'queued' else 'running'
                 out.append({
                     'job_id': jid,
                     'kind': 'upgrade',
@@ -2869,6 +2986,12 @@ class Api:
         if job is None:
             return {'success': False, 'error': 'not_found'}
         job['cancel_event'].set()
+        with lock:
+            pr = job['progress']
+            if pr.get('phase') == 'queued' and not pr.get('done'):
+                # Never started: settle it now so the panel updates at once
+                # (the worker skips it when its turn comes).
+                pr.update(phase='canceled', done=True, finished_at=time.time())
         return {'success': True}
 
     def open_folder(self, path: str):
@@ -2899,51 +3022,13 @@ class Api:
             error(f'[API] open_folder({path!r}) error: {e}')
             return {'success': False, 'error': str(e)}
 
-    def open_in_editor(self, root: str, relative: str, editor: str = 'system'):
-        """Open a photo in the configured editor via pywebview (desktop-only path)."""
-        try:
-            if _launch_editor is None:
-                return {'success': False, 'error': 'Editor launcher unavailable'}
-
-            target, resolved_root = self._resolve_editor_target(root, relative)
-            if not target:
-                return {'success': False, 'error': 'Invalid path'}
-            if not self._is_within_root(target, resolved_root):
-                return {'success': False, 'error': 'Path escapes allowed root'}
-            if not os.path.exists(target):
-                return {'success': False, 'error': 'File not found', 'path': target}
-            if not self._editor_extension_allowed(target):
-                return {
-                    'success': False,
-                    'error': 'Extension not allowed',
-                    'path': target,
-                    'allowed': sorted(_ALLOWED_EDITOR_EXTENSIONS),
-                }
-
-            editor_name = str(editor or 'system').strip().lower()
-            if editor_name not in _ALLOWED_EDITORS:
-                editor_name = 'system'
-
-            # Under the App Sandbox, hold security-scoped access to the folder
-            # while LaunchServices hands the file to the editor (no-op off
-            # sandbox; editor_launch itself routes through NSWorkspace there).
-            if _mac_sandbox is not None and _mac_sandbox.is_sandboxed():
-                with _mac_sandbox.access_for(resolved_root):
-                    _launch_editor(target, editor_name)
-            else:
-                _launch_editor(target, editor_name)
-            return {'success': True, 'path': target}
-        except Exception as e:
-            error(f'[API] open_in_editor error: {e}')
-            return {'success': False, 'error': str(e)}
-
     def open_url(self, url: str):
         """Open an external URL in the system default browser.
 
         Gated by ``_is_safe_external_url``: only plain ``http``, ``https``,
         and ``mailto`` schemes are passed through. Everything else (``file``,
         ``javascript``, ``data``, custom URI handlers, UNC paths, control
-        characters) is rejected. See FINDING-01.
+        characters) is rejected.
         """
         try:
             if not _is_safe_external_url(url):
@@ -2972,23 +3057,44 @@ class Api:
     #  Telemetry / Feedback API                                            #
     # ------------------------------------------------------------------ #
 
-    # Map dialog type values to Auth Worker report_type enum.
-    # 'liked' has no direct equivalent; fold into 'general'.
-    _FEEDBACK_TYPE_MAP: dict[str, str] = {
-        'bug':        'bug',
-        'suggestion': 'suggestion',
-        'liked':      'general',
-        'general':    'general',
-        'account':    'account',
-    }
+    def _support_import(self):
+        """Lazy import of support_client. Returns the module or raises."""
+        try:
+            import support_client as sc
+            return sc
+        except ImportError:
+            from analyzer import support_client as sc  # type: ignore[no-redef]
+            return sc
+
+    def _support_make_client(self):
+        """Build an authenticated SupportClient. Returns (client, error_dict).
+        Same Clerk token as the account calls; only the host differs."""
+        token, dev_user, token_err = self._check_auth_token()
+        if token_err:
+            return None, token_err
+        try:
+            sc = self._support_import()
+        except ImportError as e:
+            return None, {"ok": False, "error": f"support_client import failed: {e}"}
+        try:
+            client = sc.SupportClient(sc.default_support_api_base(), token, dev_user=dev_user)
+        except ValueError as e:
+            return None, {"ok": False, "error": str(e)}
+        return client, None
 
     def send_feedback(self, data):
-        """Send feedback / bug report (async, failsafe). Called from JS.
+        """Send feedback / bug report (failsafe). Called from JS.
 
-        When the user is signed in, routes to the Auth Worker
-        (POST /v1/me/feedback) so feedback lands in the unified store.
-        Falls back to the analytics-worker path when signed out or if the
-        Auth Worker call fails.  Screenshots stay on the analytics path.
+        Signed-in users who tick "Send as <account>" post to the Support host
+        (POST /v1/me/reports) with the redacted log tail and screenshot.
+        Everything else — signed out, box unticked, or the Support call
+        failing — takes the anonymous analytics path, unchanged.
+
+        Returns ``{'success': True}`` plus, on the signed-in path, ``ref`` (the
+        support case reference, when the report joined or created one) and
+        ``screenshot_dropped`` (a reason string, when the screenshot could not
+        be sent). ``sent_anonymously`` is True when the user asked to send as
+        their account but the report fell back to the anonymous path.
         """
         try:
             if _telemetry is None:
@@ -2998,148 +3104,81 @@ class Api:
                 return {'success': False, 'error': 'Invalid data'}
             settings = load_persisted_settings()
             machine_id = _telemetry.get_machine_id(settings)
+            include_logs = bool(data.get('include_logs', False))
             log_tail = ''
-            if data.get('include_logs', False):
+            if include_logs:
                 active_folder = str(settings.get('active_analysis_path', '') or '').strip()
                 log_tail = _telemetry.get_recent_log_tail(folder=active_folder or None, runtime_log_files=3)
 
             raw_type = data.get('type', 'general')
-            report_type = self._FEEDBACK_TYPE_MAP.get(str(raw_type).lower(), 'general')
             description = data.get('description', '')
+            contact = str(data.get('contact', '') or '').strip()
+            screenshot_b64 = data.get('screenshot_b64', '') or ''
+            raw_case_ref = str(data.get('case_ref', '') or '').strip()
 
-            # --- Auth Worker path (signed-in users who opted to send as self) ---
+            # --- Support path (signed-in users who opted to send as self) ---
             # Gated on the explicit `send_as_user` opt-in from the dialog: even
             # when signed in, an unchecked box means the report is anonymous and
-            # must take the analytics path below.
-            # Screenshots are out of scope for the Auth path; they stay on the
-            # analytics path only.  Any failure falls through to analytics.
-            try:
-                send_as_user = bool(data.get('send_as_user', False))
-                client, _err = (self._auth_make_client() if send_as_user else (None, None))
-                if client is not None:
-                    version = _telemetry._read_version() if _telemetry else ''
-                    os_info = _telemetry._get_os_info() if _telemetry else ''  # module-level fn
-                    client.post_feedback(
-                        report_type=report_type,
-                        message=description,
-                        version=version,
-                        os=os_info,
-                        contact=str(data.get('contact', '') or '').strip(),
-                    )
-                    return {'success': True}
-            except Exception:
-                pass  # fall through to analytics path
+            # must take the analytics path below. Any failure falls through to
+            # analytics, which also carries the logs and screenshot.
+            sent_anonymously = False
+            if bool(data.get('send_as_user', False)):
+                # Set before the attempt; cleared only by the successful return
+                # below, so every fallback tells the dialog the account was dropped.
+                sent_anonymously = True
+                try:
+                    client, _err = self._support_make_client()
+                    if client is None:
+                        warn(f'[API] send_feedback: no support client, sending anonymously: {(_err or {}).get("error")}')
+                    else:
+                        sc = self._support_import()
+                        shot, shot_drop = sc.prepare_screenshot(screenshot_b64)
+                        extra = {'logs_requested': include_logs}
+                        if shot_drop:
+                            extra['screenshot_dropped'] = shot_drop
+                        resp = client.post_report(
+                            report_type=sc.report_type_for(raw_type),
+                            message=description,
+                            app_version=_telemetry._read_version(),
+                            os=_telemetry._get_os_info(),
+                            platform=sc.platform_name(),
+                            contact_email=contact,
+                            case_ref=sc.normalize_case_ref(raw_case_ref),
+                            # Redaction must run here: the analytics path does
+                            # it inside kestrel_telemetry, this path does not.
+                            log_tail=sc.prepare_log_tail(log_tail),
+                            screenshot_b64=shot,
+                            extra=extra,
+                        )
+                        result = {'success': True}
+                        ref = (resp or {}).get('ref') if isinstance(resp, dict) else None
+                        if ref:
+                            result['ref'] = str(ref)
+                        if shot_drop:
+                            result['screenshot_dropped'] = shot_drop
+                        return result
+                except Exception as e:
+                    warn(f'[API] send_feedback: support report failed, sending anonymously: {type(e).__name__}: {e}')
 
-            # --- Analytics-worker path (signed-out or Auth call failed) ---
+            # --- Analytics-worker path (anonymous, signed out, or Support failed) ---
+            # The analytics payload has no case-reference field, so keep the
+            # reference in the text where triage will see it.
+            if raw_case_ref:
+                description = f'[Case reference: {raw_case_ref[:40]}]\n{description}'
             _telemetry.send_feedback(
                 report_type=raw_type,
                 description=description,
                 contact=data.get('contact', ''),
-                screenshot_b64=data.get('screenshot_b64', ''),
+                screenshot_b64=screenshot_b64,
                 log_tail=log_tail,
                 machine_id=machine_id,
                 version=_telemetry._read_version(),
             )
+            if sent_anonymously:
+                return {'success': True, 'sent_anonymously': True}
             return {'success': True}
         except Exception as e:
             error(f'[API] send_feedback error: {e}')
-            return {'success': False, 'error': str(e)}
-
-    def get_settings(self):
-        """Return persisted settings, ensuring machine_id and version exist."""
-        try:
-            settings = load_persisted_settings()
-            if _telemetry is not None:
-                _telemetry.get_machine_id(settings)
-            if _telemetry is not None:
-                settings['version'] = _telemetry._read_version()
-            save_persisted_settings(settings)
-            # The quality-feedback install id is managed by Python only (see
-            # the Quality feedback section); keep it out of the frontend's
-            # localStorage so a stale settings snapshot can't resurrect a
-            # forgotten id.
-            settings = {k: v for k, v in settings.items() if k != _QF_INSTALL_ID_KEY}
-            return {'success': True, 'settings': settings}
-        except Exception as e:
-            error(f'[API] get_settings error: {e}')
-            return {'success': False, 'error': str(e), 'settings': {}}
-
-    def get_rating_thresholds(self):
-        """Return the active rating profile's quality-score cutoffs for each star.
-
-        The frontend needs these to draw star positions on a quality-score
-        number line (Culling Assistant) and to convert a manual star rating
-        back into the quality band it represents. Served from
-        ``kestrel_analyzer.ratings`` so the table has exactly one definition.
-
-        Returns:
-            {
-              'success': bool,
-              'profile': str,                # active rating_profile setting
-              'thresholds': {'five': float, 'four': float, 'three': float, 'two': float},
-              'profiles': {name: thresholds, ...},   # every built-in profile
-              'error': str,
-            }
-        """
-        try:
-            try:
-                from kestrel_analyzer.ratings import RATING_PROFILES, resolve_thresholds
-            except ImportError:
-                from analyzer.kestrel_analyzer.ratings import (  # type: ignore
-                    RATING_PROFILES,
-                    resolve_thresholds,
-                )
-
-            settings = load_persisted_settings()
-            profile = str(settings.get('rating_profile', 'balanced') or 'balanced').lower()
-            thresholds = resolve_thresholds(profile, settings.get('rating_thresholds_custom'))
-            return {
-                'success': True,
-                'profile': profile,
-                'thresholds': dict(thresholds),
-                'profiles': {k: dict(v) for k, v in RATING_PROFILES.items()},
-                'error': '',
-            }
-        except Exception as e:
-            error(f'[API] get_rating_thresholds error: {e}')
-            return {'success': False, 'error': str(e), 'profile': '', 'thresholds': {}, 'profiles': {}}
-
-    def save_settings_data(self, settings_dict):
-        """Persist settings from JavaScript (wraps save_persisted_settings)."""
-        try:
-            if not isinstance(settings_dict, dict):
-                return {'success': False, 'error': 'Invalid settings'}
-            # Merge into existing persisted settings so stale/minimal frontend
-            # payloads cannot drop unrelated keys (for example legal consent flags).
-            existing = load_persisted_settings()
-            if not isinstance(existing, dict):
-                existing = {}
-            # Python-owned keys the frontend must never overwrite.
-            settings_dict = {k: v for k, v in settings_dict.items() if k != _QF_INSTALL_ID_KEY}
-            merged = {**existing, **settings_dict}
-
-            # Keep cumulative impact counters monotonic so stale UI payloads cannot
-            # accidentally reset totals to a lower value.
-            def _coerce_number(v):
-                try:
-                    return float(v)
-                except (TypeError, ValueError):
-                    return None
-
-            prev_files = _coerce_number(existing.get('kestrel_impact_total_files'))
-            new_files = _coerce_number(merged.get('kestrel_impact_total_files'))
-            if prev_files is not None and (new_files is None or new_files < prev_files):
-                merged['kestrel_impact_total_files'] = int(prev_files)
-
-            prev_secs = _coerce_number(existing.get('kestrel_impact_total_seconds'))
-            new_secs = _coerce_number(merged.get('kestrel_impact_total_seconds'))
-            if prev_secs is not None and (new_secs is None or new_secs < prev_secs):
-                merged['kestrel_impact_total_seconds'] = prev_secs
-
-            save_persisted_settings(merged)
-            return {'success': True}
-        except Exception as e:
-            error(f'[API] save_settings_data error: {e}')
             return {'success': False, 'error': str(e)}
 
     # ------------------------------------------------------------------ #
@@ -3198,13 +3237,6 @@ class Api:
         if sys.platform == 'darwin':
             return 'macos'
         return 'linux'
-
-    def get_quality_feedback_mode(self):
-        """``{'success', 'mode'}`` -- ``ask`` (default) | ``always`` | ``never``."""
-        try:
-            return {'success': True, 'mode': self._qf_mode()}
-        except Exception as e:
-            return {'success': False, 'mode': 'ask', 'error': str(e)}
 
     def set_quality_feedback_mode(self, mode):
         """Persist the quality-feedback sharing mode (Settings / "Remember my choice")."""
@@ -3271,21 +3303,16 @@ class Api:
                     continue
                 abs_paths[str(r.get('filename'))] = target
                 usable.append(r)
-            # Rows written before pipeline 3 (or not upgraded yet) have no
-            # per-scorer columns: their ``quality`` IS the legacy CNN score.
-            for r in usable:
-                if not str(r.get('quality_siglip') or '').strip() and not str(r.get('quality_legacy') or '').strip():
-                    r['quality_legacy'] = r.get('quality')
-            active = str(settings.get('quality_model') or 'siglip').lower()
-            active = active if active in qf.SCORERS else 'siglip'
-            if not any(str(r.get('quality_siglip') or '').strip() for r in usable):
-                active = 'legacy'
+            # Only v5 scores are worth a label: a folder not yet upgraded to pipeline 4
+            # was ranked by an older scorer this build does not ship.
+            usable = [r for r in usable if qf.has_v5_score(r)]
+            active = qf.SCORERS[0]
             try:
                 with open(os.path.join(kestrel_dir, 'kestrel_metadata.json'), 'r', encoding='utf-8') as _mf:
-                    folder_major = int((json.load(_mf) or {}).get('pipeline_major') or 2)
+                    folder_major = folder_pipeline_major(json.load(_mf) or {})
             except Exception:
                 folder_major = 2
-            sel = qf.select_feedback_frames(usable, k=qf.MAX_FRAMES, active_scorer=active)
+            sel = qf.select_feedback_frames(usable, k=qf.MAX_FRAMES)
             frames = sel['frames']
             if len(frames) < qf.MIN_FRAMES:
                 return {'success': False, 'error': 'not_enough_frames'}
@@ -3612,7 +3639,7 @@ class Api:
                         start_dir = os.path.abspath(os.path.join(exe_dir, '..', '..'))
                         if not os.path.isdir(start_dir):
                             start_dir = exe_dir
-                        for root, dirs, files in os.walk(start_dir):
+                        for root, dirs, _files in os.walk(start_dir):
                             depth = root[len(exe_dir):].count(os.sep)
                             if depth > 5:
                                 del dirs[:]
@@ -3856,7 +3883,7 @@ class Api:
                         }
 
             sett = load_persisted_settings()
-            detection_threshold = float(sett.get('detection_threshold', 0.25))
+            detection_threshold = float(sett.get('detection_threshold', 0.15))
             detection_threshold = max(0.1, min(0.99, detection_threshold))
             scene_time_threshold = float(sett.get('scene_time_threshold', 1.0))
             scene_time_threshold = max(0.0, scene_time_threshold)
@@ -3947,24 +3974,6 @@ class Api:
             error(f'[API] clear_queue_done upgrades error: {e}')
         return _queue_manager.clear_done()
 
-    def remove_queue_item(self, path: str):
-        """Remove a single pending item from the queue by path."""
-        try:
-            return _queue_manager.remove_pending_item(str(path))
-        except Exception as e:
-            return {'success': False, 'error': str(e)}
-
-    def reorder_queue(self, ordered_paths):
-        """Reorder pending queue items. ordered_paths is a JSON string or list of paths."""
-        try:
-            if isinstance(ordered_paths, str):
-                ordered_paths = json.loads(ordered_paths)
-            if not isinstance(ordered_paths, list):
-                return {'success': False, 'error': 'ordered_paths must be a list'}
-            return _queue_manager.reorder_pending(ordered_paths)
-        except Exception as e:
-            return {'success': False, 'error': str(e)}
-
     def is_analysis_running(self):
         """Return True if the analysis queue is actively running."""
         return {'running': _queue_manager.is_running}
@@ -3980,7 +3989,6 @@ class Api:
         """
         try:
             settings = load_persisted_settings()
-            queue_state = _queue_manager.get_persisted_recovery_state()
             unclean_utc = str(settings.get('last_unclean_shutdown_utc', '') or '').strip()
             raw_reason = str(settings.get('last_exit_reason', '') or '').strip().lower()
             exit_reason = raw_reason
@@ -4005,14 +4013,10 @@ class Api:
                 'unclean_shutdown': bool(unclean_utc),
                 'unclean_shutdown_utc': unclean_utc,
                 'exit_reason': exit_reason,
-                'queue_recovery': queue_state,
             }
         except Exception as e:
             error(f'[shutdown] recovery_status: failed to read recovery state: {e}')
             return {'success': False, 'error': str(e)}
-
-    # Phase 3: restore_analysis_queue removed — feature replaced by the
-    # analyze dialog's analyze_recents chip row.
 
     def clear_recovery_state(self, clear_queue_state: bool = True):
         """Clear persisted unclean-shutdown flag and optionally queue recovery snapshot."""
@@ -4059,12 +4063,7 @@ class Api:
         except Exception as e:
             return {'success': False, 'error': str(e)}
 
-    # ------------------------------------------------------------------ #
-    #  Culling Assistant API                                               #
-    # ------------------------------------------------------------------ #
-
     _main_window = None
-    _culling_window = None
     _server_port = None
     # OAuth flow state (per-instance, defaults safe for fresh sessions).
     _oauth_lock = None              # lazy-init threading.Lock in _get_oauth_lock
@@ -4072,92 +4071,6 @@ class Api:
     _oauth_status = "idle"
     _oauth_cancel_event = None      # threading.Event for the active flow
     _oauth_thread = None            # the active oauth-flow worker thread
-
-    def _culling_window_is_open(self) -> bool:
-        """True if the Culling Assistant webview is still in ``webview.windows``."""
-        win = getattr(self, '_culling_window', None)
-        if win is None:
-            return False
-        try:
-            import webview as _wv
-            windows = getattr(_wv, 'windows', None) or []
-            return win in windows
-        except Exception:
-            return False
-
-    def _on_culling_window_closed(self):
-        self._culling_window = None
-        self._culling_window_root = None
-
-    def _focus_culling_window(self, win) -> None:
-        restore = getattr(win, 'restore', None)
-        if callable(restore):
-            try:
-                restore()
-            except Exception as e:
-                warn(f'[culling] restore failed: {e}')
-        show = getattr(win, 'show', None)
-        if callable(show):
-            try:
-                show()
-            except Exception as e:
-                warn(f'[culling] show failed: {e}')
-
-    def open_culling_window(self, root_path: str):
-        """Open a pywebview window for the Culling Assistant.
-
-        One window only: a later click focuses the existing assistant and,
-        if the folder changed, reloads it. Stacking windows shares ``js_api``
-        and would race cull state and IPC.
-        """
-        try:
-            if not WEBVIEW_IMPORT_SUCCESS:
-                return {'success': False, 'error': 'pywebview not available'}
-
-            root_real, err = self._validate_root_dir(root_path, context='open_culling_window', require_exists=True)
-            if err:
-                return {'success': False, 'error': err}
-
-            import webview as _wv
-            folder_name = os.path.basename(root_real) if root_real else 'Unknown'
-            port = self._server_port or 8765
-            from urllib.parse import quote
-            culling_url = f'http://{HOST}:{port}/culling.html?root={quote(root_real, safe="")}'
-            title = f'Culling Assistant \u2014 {folder_name}'
-
-            if self._culling_window_is_open():
-                win = self._culling_window
-                if self._culling_window_root != root_real:
-                    win.load_url(culling_url)
-                    self._culling_window_root = root_real
-                    try:
-                        win.title = title
-                    except Exception as e:
-                        warn(f'[culling] set title failed: {e}')
-                self._focus_culling_window(win)
-                return {'success': True}
-
-            win = _wv.create_window(
-                title,
-                culling_url,
-                js_api=self,
-                width=1400,
-                height=900,
-            )
-            self._culling_window = win
-            self._culling_window_root = root_real
-            closed = getattr(getattr(win, 'events', None), 'closed', None)
-            if closed is not None:
-                try:
-                    closed += self._on_culling_window_closed
-                except TypeError:
-                    warn('[culling] closed-handler subscribe failed')
-            return {'success': True}
-        except Exception as e:
-            error(f'[API] open_culling_window error: {e}')
-            import traceback
-            error(f'[culling] Traceback: {traceback.format_exc()}')
-            return {'success': False, 'error': str(e)}
 
     def _get_oauth_lock(self):
         """Lazy-init the OAuth flow lock; mirrors the _share_jobs_lock pattern."""
@@ -5267,9 +5180,8 @@ class Api:
                     else:
                         remote = client.get_status(job_id)
                         self._cc_apply_remote_snapshot(job_id, remote)
-                        # Client-side pause was removed — the only client-driven
-                        # job control left is cancel. The poller just refreshes
-                        # the remote snapshot.
+                        # Cancel is the only client-driven job control; the
+                        # poller just refreshes the remote snapshot.
                 except Exception as e:
                     self._cc_record_remote_failure(job_id, str(e))
                     # Log every 5th consecutive failure so the journal doesn't
@@ -5381,7 +5293,7 @@ class Api:
         try:
             submit = client.submit_job(files, analysis_settings=analysis_settings)
         except ccc.JobInProgressError as e:
-            # Stage 6 concurrency gate: a Cloud Compute job is already in
+            # Concurrency gate: a Cloud Compute job is already in
             # flight for this user. Not a fault — surface to JS with a
             # MyAccount deep-link instead of an error toast. ``activeJobIds`` /
             # ``current`` / ``limit`` are passed through from the Worker's
@@ -5717,70 +5629,6 @@ class Api:
             ]
         return {"ok": True, "jobs": jobs}
 
-    # ─── Stage 5E — dashboard-feeding bridge methods ────────────────────
-    # Thin proxies over the Worker's user-facing endpoints. The primary
-    # consumer is the external online dashboard; the desktop UI keeps a
-    # single "View cloud usage online →" link in Settings rather than
-    # mirroring the full history table.
-
-    def cloud_compute_list_history(self, filters: dict | None = None) -> dict:
-        """Proxy GET /api/jobs (Stage 5C). ``filters`` is a dict matching the
-        query params: ``status`` (str/csv, supports `'running'`), ``from`` /
-        ``to`` (ISO datetimes), ``limit`` (int), ``cursor`` (opaque)."""
-        client, client_err = self._cc_make_client()
-        if client is None:
-            return client_err or {"ok": False, "error": "no client"}
-        f = filters or {}
-        try:
-            body = client.list_jobs(
-                status=f.get("status"),
-                from_iso=f.get("from"),
-                to_iso=f.get("to"),
-                limit=f.get("limit"),
-                cursor=f.get("cursor"),
-            )
-        except Exception as e:
-            return {"ok": False, "error": str(e)}
-        body["ok"] = True
-        return body
-
-    def cloud_compute_get_job_events(self, job_id: str, order: str = "desc") -> dict:
-        """Proxy GET /api/jobs/:jobId/events (Stage 5C)."""
-        client, client_err = self._cc_make_client()
-        if client is None:
-            return client_err or {"ok": False, "error": "no client"}
-        try:
-            body = client.get_job_events(job_id, order=order)
-        except Exception as e:
-            return {"ok": False, "error": str(e)}
-        body["ok"] = True
-        return body
-
-    def cloud_compute_get_job_timing_stats(self, job_id: str) -> dict:
-        """Proxy GET /api/jobs/:jobId/timing-stats (Stage 5C)."""
-        client, client_err = self._cc_make_client()
-        if client is None:
-            return client_err or {"ok": False, "error": "no client"}
-        try:
-            body = client.get_job_timing_stats(job_id)
-        except Exception as e:
-            return {"ok": False, "error": str(e)}
-        body["ok"] = True
-        return body
-
-    def cloud_compute_get_usage_summary(self, period: str = "monthly") -> dict:
-        """Proxy GET /api/usage (Stage 5D). Returns aggregate totals for the
-        current month or all-time. Used by the panel badge / Settings link."""
-        client, client_err = self._cc_make_client()
-        if client is None:
-            return client_err or {"ok": False, "error": "no client"}
-        try:
-            body = client.get_usage(period=period)
-        except Exception as e:
-            return {"ok": False, "error": str(e)}
-        body["ok"] = True
-        return body
-
     def cloud_compute_get_entitlements(self) -> dict:
         """Proxy GET /v1/me/entitlements on the Auth Worker. Returns the
         user's tier, plan limits, current-period usage, and active-job slots
@@ -5803,15 +5651,28 @@ class Api:
         body["ok"] = True
         return body
 
-    def cloud_compute_clear_done(self) -> dict:
-        """Legacy bridge hook — does **not** touch the persistent job ledger.
+    def cloud_compute_get_pricing(self) -> dict:
+        """Prices and links for the Analyze dialog's Cloud card.
 
-        The desktop's "Clear done" control only hides finished rows in the
-        cloud-analysis pill (``cloud-compute.js`` client-side filter). Job
-        history for the Account panel and startup resume still read the full
-        on-disk manifest via ``cloud_jobs_store``.
+        The Mac App Store gate lives here, not in the page: on the ``'appstore'``
+        channel this returns ``{'ok': False, 'reason': 'unavailable'}`` before
+        any network call, so no price, link or free-image offer reaches the
+        frontend on that build. Elsewhere it fetches the service's public price
+        catalog (no sign-in, short timeout) and returns display fields only;
+        ``catalog`` is ``None`` if the fetch failed, and the page then shows no
+        prices. Never raises. Runs on a pywebview worker thread, so a slow
+        network cannot block the UI. See ``cloud_pricing.py``.
         """
-        return {"ok": True, "removed": []}
+        try:
+            try:
+                import cloud_pricing as cp
+            except ImportError:
+                from analyzer import cloud_pricing as cp  # type: ignore[no-redef]
+            api_base = self._auth_import().default_auth_api_base()
+            return cp.get_pricing(api_base)
+        except Exception as e:
+            warn(f'[API] cloud_compute_get_pricing failed: {e}')
+            return {"ok": False, "reason": "unavailable"}
 
     def cloud_compute_cancel_job(self, job_id: str) -> dict:
         """Terminal cancel. Tells the Worker to stop the job, then — ONLY if the
@@ -6566,25 +6427,6 @@ class Api:
             self._cc_pack_events = []
         return {"ok": True, "events": events}
 
-    def cloud_compute_get_usage(self) -> dict:
-        """Cached fetch of ``/api/usage``. 5-minute TTL. Used by the Cloud
-        destination card to display ``Remaining cloud analysis images: N``.
-        Stub-shaped today (Stage 3 fleshes it out)."""
-        import time as _t
-        now = _t.time()
-        if self._cc_usage_cache is not None and (now - self._cc_usage_cache_at) < 300:
-            return {"ok": True, "usage": self._cc_usage_cache, "cached": True}
-        client, client_err = self._cc_make_client()
-        if client is None:
-            return client_err or {"ok": False, "error": "no client"}
-        try:
-            usage = client.get_usage()
-        except Exception as e:
-            return {"ok": False, "error": str(e)}
-        self._cc_usage_cache = usage
-        self._cc_usage_cache_at = now
-        return {"ok": True, "usage": usage, "cached": False}
-
     def share_with_perch(
         self,
         root_path: str,
@@ -6705,7 +6547,7 @@ class Api:
                     "currentEffectiveDate": e.current_effective_date,
                 })
             except PerchPlanLimitExceeded as e:
-                # Stage 7: plan-tier cap denial. Surface a typed error so JS
+                # Plan-tier cap denial. Surface a typed error so JS
                 # renders an upgrade card with a clickable "Upgrade" button
                 # to myaccount.projectkestrel.org/perch. The presigning
                 # spinner unwinds because we end the job here.
@@ -6769,9 +6611,9 @@ class Api:
     def open_perch_url(self, url: str) -> dict:
         """Open a Perch gallery URL in the user's default browser.
 
-        Gated by ``_is_safe_external_url`` (same allowlist as ``open_url`` /
-        FINDING-01). A prefix check of ``http://`` / ``https://`` still lets
-        ``http://\\\\attacker\\share`` and CRLF-injected URLs through (S1-05).
+        Gated by ``_is_safe_external_url`` (same allowlist as ``open_url``).
+        A prefix check of ``http://`` / ``https://`` would still let
+        ``http://\\\\attacker\\share`` and CRLF-injected URLs through.
         """
         try:
             if not _is_safe_external_url(url):
@@ -6785,12 +6627,11 @@ class Api:
         except Exception as e:
             return {"success": False, "error": str(e)}
 
-    # ─── Perch link persistence (Phase 1: per-folder perch_link.json) ──
+    # ─── Perch link persistence (per-folder perch_link.json) ──
 
     @staticmethod
-    def _perch_link_path(folder_path: str) -> "Path":
-        from pathlib import Path as _P
-        return _P(folder_path) / ".kestrel" / "perch_link.json"
+    def _perch_link_path(folder_path: str) -> Path:
+        return Path(folder_path) / ".kestrel" / "perch_link.json"
 
     @staticmethod
     def _hash_kestrel_state(folder_path: str) -> str | None:
@@ -6826,7 +6667,6 @@ class Api:
     ) -> None:
         """Persist `.kestrel/perch_link.json` after a successful upload."""
         from pathlib import Path as _P
-        import json as _json
         import time as _time
         link_path = self._perch_link_path(folder_path)
         link_path.parent.mkdir(parents=True, exist_ok=True)
@@ -6843,10 +6683,7 @@ class Api:
             "skip_rejected_used": bool(skip_rejected),
             "state_hash_at_upload": self._hash_kestrel_state(folder_path),
         }
-        tmp = link_path.with_suffix(".json.tmp")
-        with open(tmp, "w", encoding="utf-8") as f:
-            _json.dump(payload, f, indent=2)
-        os.replace(tmp, link_path)
+        write_json_atomic(link_path, payload, indent=2, newline=None)
 
     def read_perch_link(self, folder_path: str) -> dict:
         """Read .kestrel/perch_link.json. Returns {present, link} or {present: False}."""
@@ -6893,7 +6730,6 @@ class Api:
         st = status.get("status") or {}
 
         from pathlib import Path as _P
-        import json as _json
         import time as _time
 
         created = st.get("createdAt")
@@ -6923,10 +6759,7 @@ class Api:
         link_path = self._perch_link_path(str(root_real))
         try:
             link_path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = link_path.with_suffix(".json.tmp")
-            with open(tmp, "w", encoding="utf-8") as f:
-                _json.dump(payload, f, indent=2)
-            os.replace(tmp, link_path)
+            write_json_atomic(link_path, payload, indent=2, newline=None)
         except Exception as e:
             return {"success": False, "error": str(e)}
         return {"success": True, "link": payload}
@@ -7203,7 +7036,7 @@ class Api:
                 headers=headers,
                 timeout=15,
             )
-        except Exception as e:
+        except Exception:
             return None, "unreachable"
         if r.status_code == 404:
             return None, "not_found"
@@ -7282,10 +7115,7 @@ class Api:
         if not isinstance(data, dict):
             return
         data["state_hash_at_upload"] = self._hash_kestrel_state(folder_path)
-        tmp = link_path.with_suffix(".json.tmp")
-        with open(tmp, "w", encoding="utf-8") as f:
-            _json.dump(data, f, indent=2)
-        os.replace(tmp, link_path)
+        write_json_atomic(link_path, data, indent=2, newline=None)
 
     def compute_perch_tag_diff(self, folder_path: str) -> dict:
         """Compute the species/family changeset for a linked folder vs its perch.
@@ -7644,14 +7474,6 @@ class Api:
             )
         except Exception as e:
             print(f"[API] _notify_js_sign_out() -> Error: {e}", flush=True)
-
-    def get_oauth_flow_status(self) -> dict:
-        """Diagnostic — JS-callable. Mostly useful for surfacing 'stuck' flows."""
-        return {
-            "success": True,
-            "in_flight": bool(self._oauth_in_flight),
-            "status": str(self._oauth_status or "idle"),
-        }
 
     def sign_out(self) -> dict:
         """Clear keychain credentials, best-effort revoke at Clerk, notify JS."""
@@ -8101,11 +7923,13 @@ class Api:
         use_auto_labels: bool = False,
         fields=None,
         embed_jpeg: bool = False,
+        species_hierarchy: str = 'separate',
+        species_top_level: str | None = 'Birds',
     ):
         """Write XMP sidecar files for each image, embedding star rating and culling label.
 
         ``fields`` is an optional dict selecting which sections to write
-        (``rating``, ``label``, ``species``, ``family``, ``quality``).
+        (``rating``, ``label``, ``species``, ``family``, ``quality``, ``favorite``).
         Omitting it writes everything, preserving legacy behaviour.
 
         ``embed_jpeg`` (default False) additionally embeds the same XMP fields
@@ -8113,6 +7937,10 @@ class Api:
         what makes Kestrel's ratings/labels visible to Adobe Lightroom, which
         ignores .xmp sidecars for JPEGs. It modifies the original JPEG files
         (pixel data untouched); non-JPEG files are unaffected.
+
+        ``species_hierarchy`` (``'separate'`` default, or ``'family'``) and
+        ``species_top_level`` (default ``'Birds'``; blank for none) control
+        whether species/family keywords are grouped under one Lightroom tree.
         """
         if _write_xmp_metadata is None:
             return {'success': False, 'error': 'metadata_writer module not available'}
@@ -8126,6 +7954,8 @@ class Api:
             use_auto_labels,
             fields=fields if isinstance(fields, dict) else None,
             embed_jpeg=bool(embed_jpeg),
+            species_hierarchy=species_hierarchy,
+            species_top_level=species_top_level,
         )
 
     def _restore_file_with_sidecars(self, reject_dir: str, root_path: str, filename: str,
@@ -8526,6 +8356,124 @@ class Api:
         except Exception as e:
             error(f"[API] restore_kestrel_db_backup error: {e}")
             return {"success": False, "error": str(e)}
+
+    # ── Culling passes (domain logic in cull_session.py) ─────────────────────
+
+    def _cull_paths(self, root_real: str):
+        kestrel_dir = os.path.join(root_real, '.kestrel')
+        kestrel_real = os.path.realpath(kestrel_dir)
+        if not self._is_within_root(kestrel_real, root_real):
+            raise ValueError('Invalid .kestrel path')
+        reject_dir = os.path.join(root_real, '_KESTREL_Rejects')
+        reject_real = os.path.realpath(reject_dir)
+        if os.path.exists(reject_dir) and not self._is_within_root(reject_real, root_real):
+            raise ValueError('Invalid reject folder path')
+        return kestrel_dir, reject_dir
+
+    def _reject_primary_names(self, reject_dir: str) -> list:
+        """Primary image names in the rejects folder (companions folded in)."""
+        if not os.path.isdir(reject_dir):
+            return []
+        names = [n for n in os.listdir(reject_dir) if os.path.isfile(os.path.join(reject_dir, n))]
+        candidates = [n for n in names if os.path.splitext(n)[1].lower() in _CULLING_PRIMARY_IMAGE_EXTENSIONS]
+        candidates.sort(key=lambda n: (0 if os.path.splitext(n)[1].lower() in _RAW_EXTENSION_SET else 1, n.lower()))
+        index = self._build_dir_index(reject_dir)
+        out, excluded = [], set()
+        for name in candidates:
+            if name.lower() in excluded:
+                continue
+            out.append(name)
+            for comp in self._find_companion_files(reject_dir, name, dir_index=index):
+                excluded.add(comp.lower())
+        return out
+
+    def _cull_call(self, root_path: str, context: str, fn, need_kestrel: bool = True):
+        try:
+            root_real, err = self._validate_root_dir(root_path, context=context, require_exists=True)
+            if err:
+                return {'success': False, 'error': err}
+            kestrel_dir, reject_dir = self._cull_paths(root_real)
+            if need_kestrel and not os.path.isdir(kestrel_dir):
+                return {'success': False, 'error': '.kestrel folder not found'}
+            return fn(root_real, kestrel_dir, reject_dir)
+        except Exception as e:
+            error(f'[API] {context} error: {e}')
+            return {'success': False, 'error': str(e)}
+
+    def record_cull_pass(self, root_path: str, moved_filenames):
+        """Record a completed reject move as a culling pass.
+
+        Call right after ``move_rejects_to_folder`` with the requested main
+        files that actually moved, so they can be undone later.
+        """
+        raw = moved_filenames if isinstance(moved_filenames, (list, tuple, set)) else ([moved_filenames] if moved_filenames else [])
+
+        def run(_root_real, kestrel_dir, reject_dir):
+            files = [c for c in (self._sanitize_plain_filename(r, context='record_cull_pass') for r in raw) if c]
+            if not files:
+                return {'success': True, 'recorded': False, 'reason': 'nothing moved'}
+            return cull_session.record_pass(kestrel_dir, files, lambda: self._reject_primary_names(reject_dir))
+        return self._cull_call(root_path, 'record_cull_pass', run)
+
+    def get_cull_history(self, root_path: str):
+        """Describe the undoable culling passes for this folder, newest last."""
+        def run(_root_real, kestrel_dir, reject_dir):
+            return cull_session.describe_history(kestrel_dir, self._reject_primary_names(reject_dir))
+        return self._cull_call(root_path, 'get_cull_history', run, need_kestrel=False)
+
+    def undo_last_cull_pass(self, root_path: str):
+        """Undo the newest culling pass that still has files to restore.
+
+        Returns the ``undo_reject_move`` result fields plus ``pass_id``,
+        ``db_restored`` and ``remaining_passes``.
+        """
+        def run(root_real, kestrel_dir, reject_dir):
+            return cull_session.undo_last_pass(
+                kestrel_dir, self._reject_primary_names(reject_dir),
+                move_back=lambda names: self.undo_reject_move(root_real, names),
+                restore_old_slot=lambda: self.restore_kestrel_db_backup(root_real),
+                rotate_slots=lambda pairs: self._rotate_existing_backups(kestrel_dir, pairs))
+        return self._cull_call(root_path, 'undo_last_cull_pass', run, need_kestrel=False)
+
+    def _cull_history_ids(self, kestrel_dir: str, reject_dir: str):
+        return cull_session.history_ids(kestrel_dir, lambda: self._reject_primary_names(reject_dir))
+
+    def get_cull_session(self, root_path: str):
+        """Cull mode's pass records for a folder (``session`` is None before first use)."""
+        def run(root_real, kestrel_dir, _reject_dir):
+            session = cull_session.load(kestrel_dir)
+            return {'success': True,
+                    'session': cull_session.describe(root_real, session) if session else None}
+        return self._cull_call(root_path, 'get_cull_session', run)
+
+    def save_cull_session(self, root_path: str, data):
+        def run(_root_real, kestrel_dir, _reject_dir):
+            cull_session.save(kestrel_dir, data)
+            return {'success': True}
+        return self._cull_call(root_path, 'save_cull_session', run)
+
+    def undo_cull_move(self, root_path: str):
+        """Move the newest Cull mode pass's rejects back; current decisions stay."""
+        def run(root_real, kestrel_dir, reject_dir):
+            return cull_session.undo_move(
+                kestrel_dir,
+                lambda: self._cull_history_ids(kestrel_dir, reject_dir),
+                lambda: self.undo_last_cull_pass(root_real))
+        return self._cull_call(root_path, 'undo_cull_move', run)
+
+    def revert_cull_session(self, root_path: str, to_pass):
+        """Revert to the end of finished pass ``to_pass``; 0 resets the folder."""
+        try:
+            target = int(to_pass)
+        except (TypeError, ValueError):
+            return {'success': False, 'error': 'invalid pass number'}
+
+        def run(root_real, kestrel_dir, reject_dir):
+            return cull_session.revert(
+                kestrel_dir, target,
+                lambda: self._cull_history_ids(kestrel_dir, reject_dir),
+                lambda: self.undo_last_cull_pass(root_real))
+        return self._cull_call(root_path, 'revert_cull_session', run)
 
     # ── Folder drift detection & repair ──────────────────────────────────────
     #
@@ -9030,7 +8978,6 @@ class Api:
                 }
 
             # What is actually at the destination, and how big.
-            fdiff = self._repair_import()
             try:
                 from folder_inspector import scan_folder_images  # type: ignore
             except ImportError:
@@ -9157,28 +9104,33 @@ class Api:
 
             # 4. Give the destination an audit trail of its own.
             try:
-                from kestrel_analyzer.config import VERSION as _KVERSION
-            except ImportError:
-                _KVERSION = self.get_app_version().get('version', '')
-            try:
                 meta_path = os.path.join(dest_kestrel, 'kestrel_metadata.json')
                 if not os.path.exists(meta_path):
                     staged_files.append(meta_path)
                     from datetime import datetime, timezone
-                    write_json_atomic(meta_path, {
-                        'version': _KVERSION,
+                    # The rows were produced by whatever pipeline analysed the
+                    # source, not by this build, so carry the source's pipeline
+                    # version rather than stamping the current one.
+                    dest_meta = {
                         'analyzer': 'repair-relocate',
                         'created_utc': datetime.now(timezone.utc)
                             .replace(tzinfo=None).isoformat() + 'Z',
                         'database_file': 'kestrel_database.csv',
                         'relocated_from': src_real,
-                    })
+                    }
+                    src_pipeline = Api._scan_pipeline(
+                        os.path.join(src_kestrel, 'kestrel_metadata.json'))
+                    if src_pipeline['pipeline_version']:
+                        dest_meta['pipeline_version'] = src_pipeline['pipeline_version']
+                    if src_pipeline['pipeline_major']:
+                        dest_meta['pipeline_major'] = src_pipeline['pipeline_major']
+                    write_json_atomic(meta_path, dest_meta)
             except Exception as e:
                 warn(f'[repair] Could not write destination metadata: {e}')
 
             # 5. COMMIT. The destination is complete; drop the rows from the
             #    source. Past this line the relocate has happened and failures
-            #    must no longer unwind the destination.
+            #    must not unwind the destination.
             if src_scenedata:
                 self._scenedata_drop_filenames(src_scenedata, move_set)
                 self._write_scenedata_for_repair(src_kestrel, src_scenedata)
@@ -9649,22 +9601,29 @@ class Api:
         try:
             with rawpy.imread(full_path) as raw:
                 thumb = raw.extract_thumb()
+            if thumb is None or not getattr(thumb, 'data', None):
+                return None, None
+            if thumb.format != rawpy.ThumbFormat.JPEG:
+                return None, None
+            jpeg_data = thumb.data
+        except rawpy.LibRawFileUnsupportedError:
+            # Body newer than the bundled LibRaw: imread() itself refuses the
+            # file, so read the preview straight out of the TIFF container.
+            from kestrel_analyzer.image_utils import extract_tiff_container_jpeg
+            jpeg_data = extract_tiff_container_jpeg(full_path)
+            if jpeg_data is None:
+                return None, None
         except (rawpy.LibRawNoThumbnailError,
                 rawpy.LibRawUnsupportedThumbnailError,
-                rawpy.LibRawFileUnsupportedError,
                 rawpy.LibRawIOError):
             return None, None
         except Exception:
             return None, None
-        if thumb is None or not getattr(thumb, 'data', None):
-            return None, None
-        if thumb.format != rawpy.ThumbFormat.JPEG:
-            return None, None
         try:
-            with Image.open(BytesIO(thumb.data)) as prev_img:
+            with Image.open(BytesIO(jpeg_data)) as prev_img:
                 exif_orient = prev_img.getexif().get(0x0112, 1)
                 if exif_orient in (None, 1):
-                    return thumb.data, (int(prev_img.width), int(prev_img.height))
+                    return jpeg_data, (int(prev_img.width), int(prev_img.height))
                 oriented = ImageOps.exif_transpose(prev_img)
                 if oriented.mode != 'RGB':
                     oriented = oriented.convert('RGB')

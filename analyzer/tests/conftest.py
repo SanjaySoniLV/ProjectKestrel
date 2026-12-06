@@ -1,7 +1,7 @@
 """Shared test fixtures for the Kestrel test suite."""
 
 import json
-import tempfile
+import os
 from pathlib import Path
 import pytest
 import pandas as pd
@@ -10,7 +10,14 @@ import sys
 # Add analyzer to path so we can import kestrel_analyzer modules
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from kestrel_analyzer.database import BASE_COLUMNS, REQUIRED_COLUMNS
+from kestrel_analyzer.database import BASE_COLUMNS
+
+# Frontend modules call the global T() from js/i18n.js. Tests that run them
+# under Node get it from this prelude (vm contexts pass globalThis.T in).
+# Forward slashes: Node reads backslashes in a quoted NODE_OPTIONS value as
+# escapes, which mangles a Windows path (D:\a\... -> D:a...).
+_NODE_PRELUDE = (Path(__file__).parent / "node_i18n_prelude.js").as_posix()
+os.environ["NODE_OPTIONS"] = (os.environ.get("NODE_OPTIONS", "") + f' --require "{_NODE_PRELUDE}"').strip()
 
 
 # ============================================================================
@@ -130,3 +137,15 @@ def sample_database():
 def temp_output_dir(tmp_path):
     """Create a temporary directory for test output."""
     return tmp_path / "output"
+
+
+@pytest.fixture(autouse=True)
+def _isolate_photo_stats(tmp_path_factory, monkeypatch):
+    """Opening a folder through the bridge records lifetime stats in app data;
+    keep tests from writing to the real one."""
+    try:
+        import photo_stats
+    except ImportError:  # a lane without the app modules on sys.path
+        return
+    d = tmp_path_factory.mktemp('photo-stats')
+    monkeypatch.setattr(photo_stats, 'stats_dir', lambda: str(d))

@@ -1,6 +1,6 @@
     // ── Folder Tree ──────────────────────────────────────────────────────────────
-    // Multi-root state (Phase 2): the sidebar tree can host N independent root
-    // folders side by side. The user adds roots via "+ 📂 Load Folders…" and
+    // Multi-root state: the sidebar tree can host N independent root
+    // folders side by side. The user adds roots via "Add Folders…" and
     // each root scans its own subtree. Scene/data aggregation downstream is
     // already multi-root via __rootPath / __folderSlot row tagging.
     let folderTreeRootNodes = new Map();   // Map<rootPath, syntheticRootNode>
@@ -11,7 +11,6 @@
     let _checkedFolderPathSnapshot = new Map(); // normalized path -> original path
     let queuedFolderPaths = new Set();     // folders queued for analysis (dialog selection)
     let _treeFlatOrder = [];               // flat ordered list of visible tree paths for range-select
-    let _appVersion = '';                  // current app version, fetched once
     let _isFrozenApp = false;              // whether running as frozen (PyInstaller) build
     let _appPlatform = 'windows';          // 'windows' | 'macos' | 'linux'
 
@@ -108,7 +107,7 @@
       // Reject — the user can already see/check it under the existing root.
       for (const existing of folderTreeRootOrder) {
         if (norm.startsWith(existing + '/')) {
-          setStatus(`Already in tree under ${existing.split('/').pop()}`);
+          setStatus(T('Already in tree under {value}', { value: existing.split('/').pop() }));
           return { added: false, alreadyLoaded: true, reason: 'subdir-of', containingRoot: existing };
         }
       }
@@ -120,13 +119,7 @@
         removeFolderRoot(child);
       }
 
-      // Fetch app version / frozen status / platform once (legacy behavior)
-      if (!_appVersion && window.pywebview?.api?.get_app_version) {
-        try {
-          const vr = await window.pywebview.api.get_app_version();
-          if (vr && vr.success) _appVersion = vr.version || '';
-        } catch (e) { /* ignore */ }
-      }
+      // Fetch frozen status / platform once (legacy behavior)
       if (!_isFrozenApp && window.pywebview?.api?.is_frozen_app) {
         try {
           const fr = await window.pywebview.api.is_frozen_app();
@@ -140,12 +133,12 @@
       }
 
       const depth = getSetting('treeScanDepth', 3);
-      setStatus('Scanning folder tree…');
+      setStatus(T('Scanning folder tree…'));
       try {
         const result = await window.pywebview.api.list_subfolders(norm, depth);
         if (!result.success) {
           console.warn('[tree] list_subfolders failed:', result.error);
-          return { added: false, error: result.error || 'scan-failed' };
+          return { added: false, error: result.error || 'scan-failed', reason: result.reason || null };
         }
         const rootHasKestrel = !!result.root_has_kestrel;
         const rootName = norm.split('/').filter(Boolean).pop() || norm;
@@ -153,7 +146,9 @@
           name: rootName,
           path: norm,
           has_kestrel: rootHasKestrel,
-          kestrel_version: result.root_kestrel_version || '',
+          pipeline_major: result.root_pipeline_major ?? null,
+          pipeline_version: result.root_pipeline_version || '',
+          upgraded: !!result.root_upgraded,
           children: result.tree || [],
         };
         folderTreeRootNodes.set(norm, node);
@@ -226,10 +221,8 @@
       if (treeWrap) treeWrap.classList.add('folder-tree-empty');
     }
 
-    // Legacy alias. Existing callers that historically called scanFolderTree
-    // get the new additive behavior — if a caller truly wants "replace tree"
-    // it should call clearAllFolderRoots() first. The Phase 2 plan documents
-    // each migrated caller; this alias keeps any stragglers compiling.
+    // Alias for addFolderRoot: adds a root rather than replacing the tree. A
+    // caller that wants "replace tree" calls clearAllFolderRoots() first.
     async function scanFolderTree(rootPath) {
       const res = await addFolderRoot(rootPath);
       return !!res.added;
@@ -247,10 +240,35 @@
       return 0;
     }
 
-    /** Check if a node's kestrel_version is older than the current app version. */
+    // Analysis pipeline generation this build writes (config.PIPELINE_MAJOR).
+    const CURRENT_PIPELINE_MAJOR = 4;
+
+    /** True when a node's analysis pipeline is older than the current one.
+     *  Judged only on pipeline_major (null = unknown, never flagged): the app
+     *  version that created or last touched the folder says nothing about which
+     *  pipeline produced its rows. */
     function isVersionOutdated(node) {
-      if (!node || !node.has_kestrel || !node.kestrel_version || !_appVersion) return false;
-      return compareVersions(node.kestrel_version, _appVersion) < 0;
+      if (!node || !node.has_kestrel) return false;
+      if (node.pipeline_major == null) return false;
+      const major = Number(node.pipeline_major);
+      return Number.isFinite(major) && major < CURRENT_PIPELINE_MAJOR;
+    }
+
+    /** Tooltip first line for a current (not outdated) analysed node, '' when unknown. */
+    function folderPipelineNote(node) {
+      const label = folderPipelineLabel(node);
+      if (!node || !node.has_kestrel || !label) return '';
+      return node.upgraded ? T('Pipeline {label} (upgraded from saved crops)', { label }) : T('Pipeline {label}', { label });
+    }
+
+    /** Pipeline label for a node: the full recorded version ("4.0.0"), else the
+     *  generation ("2.x") when only the major is known. */
+    function folderPipelineLabel(node) {
+      if (!node || node.pipeline_major == null) return '';
+      if (node.pipeline_version) return node.pipeline_version;
+      const major = Number(node.pipeline_major);
+      if (!Number.isFinite(major)) return '';
+      return major >= CURRENT_PIPELINE_MAJOR ? `${major}.0` : `${major}.x`;
     }
 
     /** Show a custom context menu at (x, y) with given items. */
@@ -286,10 +304,8 @@
       if (old) old.remove();
     }
 
-    /** Clear kestrel analysis data for a folder. Surfaces a styled WebView
-     *  confirmation dialog (#clearKestrelConfirmDlg) so the destructive flow
-     *  is visually consistent with the rest of the app and harder to misclick
-     *  than the previous native confirm()/alert() prompts. */
+    /** Clear kestrel analysis data for a folder, behind the styled
+     *  #clearKestrelConfirmDlg (it lists exactly what gets deleted). */
     async function clearKestrelDataForFolder(folderPath, folderName, refreshCallback) {
       const dlg = document.getElementById('clearKestrelConfirmDlg');
       const cancelBtn = document.getElementById('clearKestrelCancel');
@@ -315,15 +331,15 @@
           const result = await window.pywebview.api.clear_kestrel_data(folderPath);
           if (result && result.success) {
             if (typeof showToast === 'function') {
-              showToast('Kestrel analysis data cleared for ' + (folderName || folderPath));
+              showToast(T('Kestrel analysis data cleared for {folder}', { folder: folderName || folderPath }));
             }
             if (refreshCallback) refreshCallback();
           } else if (typeof showToast === 'function') {
-            showToast('Failed to clear analysis data: ' + (result?.error || 'Unknown error'));
+            showToast(T('Failed to clear analysis data: {error}', { error: result?.error || T('Unknown error') }));
           }
         } catch (e) {
           if (typeof showToast === 'function') {
-            showToast('Failed to clear analysis data: ' + (e.message || e));
+            showToast(T('Failed to clear analysis data: {error}', { error: e.message || e }));
           }
         }
       };
@@ -379,13 +395,13 @@
           try { _tempKestrelPaths.add(norm(path)); } catch (e) { }
           // Update icon
           const icon = row.querySelector('.tree-icon');
-          if (icon) icon.textContent = '📂';
+          KestrelIcon.set(icon, 'folder-open');
           // Ensure checkbox exists (do not auto-check it)
           if (!row.querySelector('.tree-cb')) {
             const cb = document.createElement('input');
             cb.type = 'checkbox';
             cb.className = 'tree-cb';
-            cb.title = 'Include in multi-folder view';
+            cb.title = T('Include in multi-folder view');
             cb.checked = _isPathChecked(row.dataset.path);
             cb.addEventListener('change', (e) => {
               e.stopPropagation();
@@ -436,9 +452,10 @@
       row.className = 'tree-node-row ' + (effectiveHasKestrel ? 'has-kestrel' : 'no-kestrel') + (outdated ? ' version-outdated' : '') + (isInProgress ? ' in-progress' : '');
       if (node.path === treeActivePath) row.classList.add('active');
       // Path is always visible on hover; in-progress / outdated states append context.
-      if (isInProgress) row.title = `${isUpgrading && !_inProgressFolderPaths.has(normPath) ? 'Upgrading to pipeline 3…' : 'Currently analyzing…'}\n${node.path}`;
-      else if (outdated) row.title = `Analyzed on Kestrel v${node.kestrel_version} (current: v${_appVersion})\n${node.path}`;
-      else row.title = node.path;
+      if (isInProgress) row.title = `${isUpgrading && !_inProgressFolderPaths.has(normPath) ? T('Upgrading to analysis version 3…') : T('Currently analyzing…')}\n${node.path}`;
+      else if (outdated) row.title = T('Analyzed with analysis version {folderPipelineLabel} (current: {CURRENT_PIPELINE_MAJOR}.0)\n{path}', { folderPipelineLabel: folderPipelineLabel(node), CURRENT_PIPELINE_MAJOR: CURRENT_PIPELINE_MAJOR, path: node.path });
+      else row.title = folderPipelineNote(node) ? `${folderPipelineNote(node)}
+${node.path}` : node.path;
 
       // ── Rail: ancestor continuation lines + own elbow ──────────────────────
       // Root (ancestorContinueFlags === null) has no rail. Every non-root row
@@ -469,25 +486,23 @@
       }
 
       // Folder icon
-      const icon = document.createElement('span');
-      icon.className = 'tree-icon' + (node.has_perch_link ? ' has-perch' : '');
-      icon.textContent = node.has_kestrel ? '📂' : '📁';
+      const icon = KestrelIcon.el(node.has_kestrel ? 'folder-open' : 'folder');
+      icon.classList.add('tree-icon');
+      if (node.has_perch_link) icon.classList.add('has-perch');
 
       // Feather overlay — surfaces "this folder is on Perch" at a glance.
-      const perchFeather = node.has_perch_link ? document.createElement('span') : null;
+      const perchFeather = node.has_perch_link ? KestrelIcon.el('feather') : null;
       if (perchFeather) {
-        perchFeather.className = 'tree-perch-feather';
-        perchFeather.textContent = '\u{1FAB6}';
-        perchFeather.title = 'Published to Perch';
+        perchFeather.classList.add('tree-perch-feather');
+        perchFeather.title = T('Published to Perch');
       }
 
       // Hourglass overlay — surfaces "this folder is being analyzed" at a glance.
-      const inProgressHourglass = isInProgress ? document.createElement('span') : null;
+      const inProgressHourglass = isInProgress ? KestrelIcon.el('hourglass') : null;
       if (inProgressHourglass) {
-        inProgressHourglass.className = 'tree-in-progress-hourglass';
-        inProgressHourglass.textContent = '⏳';
+        inProgressHourglass.classList.add('tree-in-progress-hourglass');
         inProgressHourglass.title = isUpgrading && !_inProgressFolderPaths.has(normPath)
-          ? 'Upgrading to pipeline 3' : 'Analysis in progress';
+          ? T('Upgrading to analysis version 3') : T('Analysis in progress');
       }
 
       // Label
@@ -514,7 +529,7 @@
         loadCheckbox = document.createElement('input');
         loadCheckbox.type = 'checkbox';
         loadCheckbox.className = 'tree-cb';
-        loadCheckbox.title = isInProgress ? 'Include in multi-folder view (analyzing now)' : 'Include in multi-folder view';
+        loadCheckbox.title = isInProgress ? T('Include in multi-folder view (analyzing now)') : T('Include in multi-folder view');
         loadCheckbox.checked = _isPathChecked(node.path);
         loadCheckbox.addEventListener('change', (e) => {
           e.stopPropagation();
@@ -571,8 +586,8 @@
       }
 
       // Label/icon click toggles expand/collapse (same as clicking the chevron).
-      // Loading/unloading a folder is reserved for the checkbox per Phase 2
-      // decision — clicking the label is non-destructive.
+      // Loading/unloading a folder is reserved for the checkbox, so clicking
+      // the label is non-destructive.
       const toggleExpand = (e) => {
         e.stopPropagation();
         treeActivePath = node.path;
@@ -597,19 +612,8 @@
       label.addEventListener('click', toggleExpand);
       icon.addEventListener('click', toggleExpand);
 
-      // (Right-click "Clear Kestrel Analysis Data" context menu removed —
-      // the action now lives in the per-folder Folder Actions dropdown in
-      // the scene-grid header. Discoverable, single entry point.)
-
       return wrap;
     }
-
-    // Phase 3: populateAnalyzeFolderCounts removed. The Phase 3 Analyze
-    // Folders dialog has its own independent inspection cache + render
-    // pipeline (analyze-dialog.js:_inspectAndRenderAnalyzeDlg) using
-    // pure-CSS state pills. The legacy 6-class color coding it set
-    // (analyzed-full / analyzed-partial / analyzed-none / no-photos-deep /
-    // no-photos-shallow / has-errored-images) is no longer used.
 
     function _normRootPath(p) {
       return (p || '').replace(/\\/g, '/').replace(/\/+$/, '');
@@ -625,8 +629,25 @@
       return t.length <= maxLen ? t : (t.slice(0, maxLen - 1) + '…');
     }
 
-    /** Build recents chip (+ optional × dismiss). Returns a .folder-recents-chip-wrap. */
-    function buildFolderRecentsChip(path, onClick, onDismiss) {
+    /**
+     * Short chip labels for a list of recent folders: the folder's own name,
+     * or "parent/name" when two recents share a name. The full path is the
+     * chip's tooltip.
+     */
+    function recentsChipLabels(paths) {
+      const parts = paths.map(p => String(p || '').replace(/\\/g, '/').split('/').filter(Boolean));
+      const base = parts.map(ps => ps[ps.length - 1] || '');
+      return parts.map((ps, i) => {
+        const dup = base.some((b, j) => j !== i && b.toLowerCase() === base[i].toLowerCase());
+        return (dup && ps.length > 1) ? `${ps[ps.length - 2]}/${base[i]}` : (base[i] || paths[i]);
+      });
+    }
+
+    /**
+     * Build recents chip (+ optional × dismiss). Returns a .folder-recents-chip-wrap.
+     * ``label`` overrides the default middle-ellipsized path.
+     */
+    function buildFolderRecentsChip(path, onClick, onDismiss, label) {
       const wrap = document.createElement('span');
       wrap.className = 'folder-recents-chip-wrap';
       const chip = document.createElement('button');
@@ -634,20 +655,22 @@
       chip.className = 'folder-recents-chip';
       chip.title = path;
       chip.dataset.path = path;
-      const plus = document.createElement('span');
-      plus.className = 'folder-recents-chip-plus';
-      plus.textContent = '+ \u{1F4C2}';
-      const label = document.createElement('span');
-      label.textContent = ' ' + ellipsizeRecentsPath(path);
-      chip.appendChild(plus);
-      chip.appendChild(label);
+      const icon = document.createElement('span');
+      icon.className = 'folder-recents-chip-icon';
+      icon.appendChild(KestrelIcon.el('folder'));
+      const text = document.createElement('span');
+      text.className = 'folder-recents-chip-label';
+      text.textContent = label || ellipsizeRecentsPath(path);
+      chip.appendChild(icon);
+      chip.appendChild(text);
       chip.addEventListener('click', onClick);
       wrap.appendChild(chip);
       if (onDismiss) {
         const x = document.createElement('button');
         x.type = 'button';
         x.className = 'folder-recents-chip-dismiss';
-        x.setAttribute('aria-label', 'Remove from recents');
+        x.setAttribute('aria-label', T('Remove from recent folders'));
+        x.title = T('Remove from recent folders');
         x.textContent = '\u00d7';
         x.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -724,7 +747,7 @@
         if (typeof updateInProgressFoldersInTree === 'function') updateInProgressFoldersInTree();
         if (typeof debouncedAutoLoad === 'function') await debouncedAutoLoad();
         if (typeof setStatus === 'function') {
-          setStatus('Auto-loaded folder (tree was empty)');
+          setStatus(T('Auto-loaded folder (tree was empty)'));
         }
       } catch (e) {
         console.warn('[tree] autoLoadFolderWhenTreeEmpty failed:', e);

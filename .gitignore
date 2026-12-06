@@ -57,3 +57,7 @@ _kestrel*
 # Pre-built TensorRT engines are environment-specific build artifacts,
 # regenerated at deploy time; never tracked in git.
 analyzer/models/trt_engines/
+
+# JS lint tooling (development only)
+node_modules/
+

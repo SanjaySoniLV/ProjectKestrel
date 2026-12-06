@@ -210,9 +210,9 @@
     function _setOverexposedReadout(pct) {
       const stat = el('#sceneOverexposedToggle');
       if (!stat) return;
-      if (!Number.isFinite(pct)) { stat.textContent = '— clipped'; stat.classList.remove('hot'); return; }
+      if (!Number.isFinite(pct)) { stat.textContent = T('— clipped'); stat.classList.remove('hot'); return; }
       const txt = pct >= 0.1 ? pct.toFixed(1) : (pct > 0 ? '<0.1' : '0.0');
-      stat.textContent = `${txt}% clipped`;
+      stat.textContent = T('{txt}% clipped', { txt: txt });
       // Turns orange once ≥1% of the frame is clipping.
       stat.classList.toggle('hot', pct >= 1.0);
     }
@@ -421,8 +421,8 @@
               // no effect. Otherwise show the actual applied EV.
               if (box) {
                 box.dataset.rawLabel = (res && res.fallback === 'embedded_jpeg_preview')
-                  ? 'RAW (embedded preview)'
-                  : `RAW (${formatExposureEv(expCorrEffective)} EV)`;
+                  ? T('RAW (embedded preview)')
+                  : T('RAW ({expCorrEffective} EV)', { expCorrEffective: formatExposureEv(expCorrEffective) });
               }
               box.classList.add('raw-loaded');
               if (sceneZoomThumbEl) {
@@ -447,7 +447,7 @@
       const disabled = getSetting('raw_exposure_correction_disabled', false);
       const expCorr = getRowRawPreviewEffectiveStops(row, disabled);
       previewBox.classList.add('zoom-active');
-      previewBox.dataset.rawLabel = `RAW Zoom (${formatExposureEv(expCorr)} EV) (Scroll to zoom in/out)`;
+      previewBox.dataset.rawLabel = T('RAW Zoom ({expCorr} EV) (Scroll to zoom in/out)', { expCorr: formatExposureEv(expCorr) });
       zoomLastX = mouseEv.clientX;
       zoomLastY = mouseEv.clientY;
 
@@ -610,7 +610,7 @@
         : null;
     }
 
-    // Update the scene-viewer "Exp Comp (+#.##EV)" label with the exposure
+    // Update the scene-viewer "Exposure Adjustment (+#.## EV)" label with the exposure
     // compensation actually applied to the current image's preview = the
     // strength-scaled exposure_correction for the selected row.
     function updateExpCompEvLabel() {

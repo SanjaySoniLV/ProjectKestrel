@@ -1,4 +1,4 @@
-# Bundled SigLIP 2 assets (smart search + default quality score)
+# Bundled SigLIP 2 assets (smart search + head/occlusion probes)
 
 The files in this folder are shipped with the app (the PyInstaller specs bundle `models/`
 wholesale, so this notice ships alongside them). They implement analysis pipeline 3.0's
@@ -13,8 +13,7 @@ smart search and its default zero-shot sharpness score (`kestrel_analyzer/ml/sig
 | `siglip2_token_emb_int8.npz` | The token-embedding table pruned to the ids in the tokenizer's `subset` (110,809 rows), int8 + per-row scale. |
 | `siglip2_tokenizer.json.gz` | The SigLIP 2 text tokenizer (Gemma BPE: 256000 pieces, ~580k merges) re-encoded for `kestrel_analyzer/ml/siglip_tokenizer.py`, plus the subset ids. |
 | `siglip_index.json` | Preprocessing constants, logit scale / bias. |
-| `quality_calibration.json` | The focus-only prompts and the fixed monotone calibration that maps the raw SigLIP sharpness score onto Kestrel's 0-1 quality scale (built by `experiments/bioclip/quality_calibrate.py`). |
-| `quality_prompt_emb.npy` + `.json` | The two calibration prompts' text embeddings, precomputed by `tools/build_v3_text_assets.py` so analysis never loads the text tower. |
+| `pose_probes.json` | Two logistic probes on the SigLIP 2 crop embedding: is the bird's head visible, and is something in front of the bird. Trained by the Project Kestrel maintainers on 232 hand-labelled crops from their own photos; used by `kestrel_analyzer/quality_adjust.py`. Covered by this repository's AGPLv3 licence. |
 
 The ONNX / int8 / pruned files are a conversion of the original weights made by
 `experiments/bioclip/export_app_assets.py --siglip` (open_clip → `torch.onnx.export` →
@@ -28,7 +27,8 @@ From the `timm/ViT-B-16-SigLIP2` Hugging Face repository (as used by open_clip,
 release (https://github.com/google-research/big_vision), whose text tokenizer is the Gemma
 SentencePiece vocabulary. Licence: Apache-2.0 per the model card
 (https://www.apache.org/licenses/LICENSE-2.0).
-TODO before release: confirm whether the Gemma vocabulary carries additional terms.
+The vocabulary file is distributed with these weights under the same Apache-2.0
+licence, as stated on the model card.
 
 ### Citation
 

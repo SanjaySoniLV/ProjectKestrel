@@ -5,7 +5,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <!-- Defense-in-depth CSP: matches the HTTP header set by visualizer.py's
-       Handler.end_headers(). See FINDING-01 for the full rationale.
+       Handler.end_headers(): even if hostile text reaches the DOM, it cannot
+       run script.
        'unsafe-eval' is required because pywebview 6.1's JS bridge generates
        window.pywebview.api stubs with `new Function(...)`; without it the
        API never materialises and every button that calls into Python
@@ -17,6 +18,7 @@
   <link rel="icon" href="data:," />
   <!-- Stylesheets split by feature. base.css must load first (defines :root vars). -->
   <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/icons.css" />
   <link rel="stylesheet" href="css/layout.css" />
   <link rel="stylesheet" href="css/toolbar.css" />
   <link rel="stylesheet" href="css/status-bar.css" />
@@ -27,12 +29,15 @@
   <link rel="stylesheet" href="css/smart-search.css" />
   <link rel="stylesheet" href="css/legal-banner.css" />
   <link rel="stylesheet" href="css/raw-warn-banner.css" />
+  <link rel="stylesheet" href="css/gpu-mode.css" />
   <link rel="stylesheet" href="css/dialogs/base.css" />
   <link rel="stylesheet" href="css/dialogs/kdlg.css" />
   <link rel="stylesheet" href="css/dialogs/scene.css" />
   <link rel="stylesheet" href="css/dialogs/regroup.css" />
+  <link rel="stylesheet" href="css/dialogs/folder-settings.css" />
   <link rel="stylesheet" href="css/dialogs/settings.css" />
   <link rel="stylesheet" href="css/dialogs/analyze.css" />
+  <link rel="stylesheet" href="css/dialogs/analyze-steps.css" />
   <link rel="stylesheet" href="css/dialogs/live-analysis.css" />
   <link rel="stylesheet" href="css/dialogs/cloud-compute.css" />
   <link rel="stylesheet" href="css/dialogs/feedback-consent.css" />
@@ -42,56 +47,60 @@
   <link rel="stylesheet" href="css/tutorial.css" />
   <link rel="stylesheet" href="css/perch.css" />
   <link rel="stylesheet" href="css/notifications.css" />
+  <link rel="stylesheet" href="css/cull-mode.css" />
   <script src="csv_parser.js"></script>
+  <script src="js/i18n.js"></script>
 </head>
-
 <body>
   <div id="legalNotice" class="legal-notice-banner hidden">
     <span id="legalNoticeMsg" class="legal-notice-msg"></span>
     <div class="legal-notice-actions">
-      <a id="legalViewTerms" href="https://projectkestrel.org/terms-of-use" target="_blank"
+      <a data-i18n id="legalViewTerms" href="https://projectkestrel.org/terms-of-use" target="_blank"
         rel="noopener" class="legal-notice-link">View Terms of Use</a>
-      <a id="legalViewPrivacy" href="https://projectkestrel.org/privacy-policy" target="_blank"
+      <a data-i18n id="legalViewPrivacy" href="https://projectkestrel.org/privacy-policy" target="_blank"
         rel="noopener" class="legal-notice-link">View Privacy Policy</a>
-      <button id="legalAgreeBtn" class="legal-notice-btn">Agree &amp; Dismiss</button>
+      <button data-i18n id="legalAgreeBtn" class="legal-notice-btn">Agree &amp; Dismiss</button>
     </div>
   </div>
   <div id="rawWarnNotice" class="raw-warn-banner hidden" role="alert">
     <span id="rawWarnMsg" class="raw-warn-msg"></span>
     <div class="raw-warn-actions">
-      <a id="rawWarnLearnMore" href="https://www.projectkestrel.org/notes/nikon-unsupported-raws"
+      <a data-i18n id="rawWarnLearnMore" href="https://www.projectkestrel.org/notes/nikon-unsupported-raws"
         target="_blank" rel="noopener" class="raw-warn-link">Learn More</a>
-      <button id="rawWarnDontShowBtn" class="raw-warn-btn">Don&rsquo;t Show Again</button>
+      <button data-i18n id="rawWarnDontShowBtn" class="raw-warn-btn">Don&rsquo;t Show Again</button>
     </div>
-    <button id="rawWarnCloseBtn" class="raw-warn-close" type="button"
+    <button data-i18n-attr="aria-label" id="rawWarnCloseBtn" class="raw-warn-close" type="button"
       aria-label="Dismiss this warning">&times;</button>
+  </div>
+  <div id="gpuLostNotice" class="raw-warn-banner gpu-lost-banner hidden" role="alert">
+    <span id="gpuLostMsg" class="raw-warn-msg"></span>
   </div>
   <div class="app-body">
   <header>
     <div class="wrap">
-      <h1 style="display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;">
-        <span style="display:flex;align-items:center;gap:8px;">
-          <img src="logo.png" alt="Project Kestrel" style="height:32px;" />
-          <span>Project Kestrel</span>
+      <h1 class="app-title">
+        <span class="app-title-group">
+          <img data-i18n-attr="alt" class="app-title-logo" src="logo.png" alt="Project Kestrel" />
+          <span data-i18n>Project Kestrel</span>
         </span>
-        <span style="display:flex;align-items:center;gap:8px;">
+        <span class="app-title-group">
           <div id="notifWrap" class="notif-wrap hidden">
-            <button id="notifBell" class="notif-bell" type="button" aria-haspopup="true" aria-expanded="false" title="Notifications" aria-label="Notifications">
+            <button data-i18n-attr="title aria-label" id="notifBell" class="notif-bell" type="button" aria-haspopup="true" aria-expanded="false" title="Notifications" aria-label="Notifications">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                 <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
               </svg>
               <span id="notifBadge" class="notif-badge hidden">0</span>
             </button>
-            <div id="notifPanel" class="notif-panel hidden" role="dialog" aria-label="Notifications">
+            <div data-i18n-attr="aria-label" id="notifPanel" class="notif-panel hidden" role="dialog" aria-label="Notifications">
               <div class="notif-head">
-                <span class="notif-title">Notifications</span>
-                <button id="notifReadAll" class="notif-readall" type="button">Mark all read</button>
+                <span data-i18n class="notif-title">Notifications</span>
+                <button data-i18n id="notifReadAll" class="notif-readall" type="button">Mark all read</button>
               </div>
               <div id="notifList" class="notif-list"></div>
             </div>
           </div>
-          <button id="accountBtn" title="Perch Account" aria-label="Perch Account">
+          <button data-i18n-attr="title aria-label" id="accountBtn" title="Perch Account" aria-label="Perch Account">
             <svg class="account-btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
               <circle cx="12" cy="7" r="4"></circle>
@@ -102,35 +111,32 @@
       </h1>
       <div class="toolbar">
         <div class="toolbar-row actions">
-          <button id="analyzeQueueBtn" class="primary sidebar-cta" title="Pick folders to analyze with Kestrel's ML pipeline">
-            🔬 Analyze Folders…
+          <button data-i18n data-i18n-attr="title" id="analyzeQueueBtn" class="primary sidebar-cta" title="Choose folders to analyze">
+            <i class="k-icon k-icon--analyze" aria-hidden="true"></i> Analyze folders…
           </button>
-          <div id="saveRevertWrap" class="hidden" style="display:flex;gap:6px">
-            <button id="revertCsv" disabled title="Discard all unsaved changes" style="flex:1">Revert Changes</button>
-            <button id="saveCsv" disabled style="flex:1">Save Changes</button>
+          <div id="saveRevertWrap" class="hidden">
+            <button data-i18n data-i18n-attr="title" id="revertCsv" disabled title="Discard all unsaved changes">Revert Changes</button>
+            <button data-i18n id="saveCsv" disabled>Save Changes</button>
           </div>
         </div>
-        <!-- Folder Tree section: unified bordered container that holds the Load
-             Folders button (top bar), recents chips, the tree itself, and the
-             Select / Clear strip (bottom bar). Phase 1 = visual scaffold;
-             existing IDs preserved so handlers keep working. treeChangeRoot
-             retained but hidden to keep csv-init.js safe. -->
+        <!-- Library panel: header with Add folders, recents chips, the tree, and the
+             Select / Clear strip. treeChangeRoot stays (hidden) for csv-init.js. -->
         <div id="folderTreeWrap" class="folder-tree-wrap folder-tree-empty">
-          <button id="pickFolder" class="folder-load-btn" title="Load a folder that you've already analyzed with Kestrel">
-            <span class="folder-load-btn-plus">+ 📂</span>
-            <span class="folder-load-btn-label">Load Folders…</span>
-          </button>
-          <!-- Recents row: hidden in phase 1 (no persistence yet). Markup ready for chips. -->
-          <div id="folderRecentsRow" class="folder-recents-row hidden" aria-label="Recently loaded folders"></div>
-          <div id="folderScanProgress" class="load-progress hidden" style="margin:6px 8px 0">
-            <div class="load-progress-label" id="folderScanLabel">Scanning folders…</div>
+          <div class="library-header">
+            <span data-i18n class="k-section-title library-title">Library</span>
+            <button data-i18n data-i18n-attr="title" id="pickFolder" class="k-btn--quiet k-btn--sm library-add-btn" title="Add a folder you've already analyzed with Kestrel"><i class="k-icon k-icon--plus" aria-hidden="true"></i> Add folders…</button>
+          </div>
+          <!-- Recents row: csv-init.js fills it with chips and shows it. -->
+          <div data-i18n-attr="aria-label" id="folderRecentsRow" class="folder-recents-row hidden" aria-label="Recently loaded folders"></div>
+          <div id="folderScanProgress" class="load-progress hidden">
+            <div data-i18n class="load-progress-label" id="folderScanLabel">Scanning folders…</div>
             <div class="load-progress-track">
-              <div id="folderScanFill" class="load-progress-fill" style="width:0%"></div>
+              <div id="folderScanFill" class="load-progress-fill"></div>
             </div>
           </div>
           <!-- Empty-state hint: shown only when no folders are loaded -->
-          <div id="folderTreeEmptyHint" class="folder-tree-empty-hint">
-            No folders loaded.<br />Click <b>+ Load Folder</b> to get started.
+          <div data-i18n-rich id="folderTreeEmptyHint" class="folder-tree-empty-hint">
+            No folders loaded.<br />Click <b>Add folders…</b> to get started.
           </div>
           <div id="folderTree"></div>
           <!-- Bottom segmented strip: [Clear] [Select All ↔ Select None].
@@ -138,14 +144,17 @@
                right segment with its checkbox positioned at the far right so
                it aligns with the row checkboxes above. The checkbox inside the
                select button is purely visual (pointer-events: none in CSS). -->
+          <div id="treeUpgradeAllRow" class="tree-upgrade-all-row hidden">
+            <button data-i18n data-i18n-attr="title" id="treeUpgradeAll" type="button" class="tree-upgrade-all-btn" title="Upgrade every loaded folder that can be upgraded to the current analysis version from its saved crops. No re-analysis; ratings, culls and tags are kept."><i class="k-icon k-icon--sparkle" aria-hidden="true"></i> Upgrade all…</button>
+          </div>
           <div id="folderTreeFooter" class="folder-tree-footer segmented-strip">
-            <button id="treeClear" class="segmented-strip-item danger-item tree-clear-btn" title="Unload all folders and reset the tree" disabled>Clear</button>
-            <button id="treeCheckAll" class="segmented-strip-item tree-select-toggle" title="Check all loaded folders" disabled>
-              <span class="tree-select-toggle-label">Select All</span>
+            <button data-i18n data-i18n-attr="title" id="treeClear" class="segmented-strip-item danger-item tree-clear-btn" title="Unload all folders and reset the tree" disabled>Clear</button>
+            <button data-i18n-attr="title" id="treeCheckAll" class="segmented-strip-item tree-select-toggle" title="Check all loaded folders" disabled>
+              <span data-i18n class="tree-select-toggle-label">Select All</span>
               <input type="checkbox" class="tree-cb tree-select-toggle-cb" tabindex="-1" aria-hidden="true" />
             </button>
-            <button id="treeCheckNone" class="segmented-strip-item tree-select-toggle hidden" title="Uncheck all loaded folders" disabled>
-              <span class="tree-select-toggle-label">Select None</span>
+            <button data-i18n-attr="title" id="treeCheckNone" class="segmented-strip-item tree-select-toggle hidden" title="Uncheck all loaded folders" disabled>
+              <span data-i18n class="tree-select-toggle-label">Select None</span>
               <input type="checkbox" class="tree-cb tree-select-toggle-cb" tabindex="-1" aria-hidden="true" checked />
             </button>
             <button id="treeChangeRoot" class="hidden" disabled aria-hidden="true" tabindex="-1"></button>
@@ -153,121 +162,114 @@
         </div>
       </div>
       <div class="spacer"></div>
-      <!-- Segmented footer strip: Settings | Feedback | Tutorial | Donate.
-           Zoom moved to the bottom status bar. -->
-      <div class="sidebar-footer segmented-strip" aria-label="Controls">
-        <button id="openSettings" class="segmented-strip-item" title="Open Kestrel settings" aria-label="Settings">⚙ Settings</button>
-        <button id="openFeedback" class="segmented-strip-item" title="Send feedback, report a bug, or share a suggestion">Feedback</button>
-        <button id="helpBtnMain" class="segmented-strip-item" title="Start guided tutorial">Tutorial</button>
-        <button id="donateBtnMain" class="segmented-strip-item donate-item" title="Support Project Kestrel">💛 Support</button>
+      <!-- Footer: quiet buttons; Support keeps its own colour. Zoom is in the status bar. -->
+      <div data-i18n-attr="aria-label" class="sidebar-footer" aria-label="Controls">
+        <button data-i18n data-i18n-attr="title aria-label" id="openSettings" class="k-btn--quiet k-btn--sm" title="Open Kestrel settings" aria-label="Settings"><i class="k-icon k-icon--gear" aria-hidden="true"></i> Settings</button>
+        <button data-i18n data-i18n-attr="title" id="openFeedback" class="k-btn--quiet k-btn--sm" title="Send feedback, report a bug, or share a suggestion"><i class="k-icon k-icon--message" aria-hidden="true"></i> Feedback</button>
+        <button data-i18n data-i18n-attr="title" id="helpBtnMain" class="k-btn--quiet k-btn--sm" title="Start guided tutorial"><i class="k-icon k-icon--help" aria-hidden="true"></i> Tutorial</button>
+        <button data-i18n data-i18n-attr="title" id="donateBtnMain" class="k-btn--quiet k-btn--sm donate-item" title="Support Project Kestrel"><i class="k-icon k-icon--heart" aria-hidden="true"></i> Support</button>
       </div>
     </div>
   </header>
-  <div id="sidebarResizer" class="sidebar-resizer" title="Drag to resize sidebar"></div>
+  <div data-i18n-attr="title" id="sidebarResizer" class="sidebar-resizer" title="Drag to resize sidebar"></div>
 
   <main>
     <div id="mainZoom">
       <!-- Sticky top filter/sort bar — sits above the timeline, hidden when welcome panel is shown -->
-      <div id="timelineFilterBar" class="timeline-filter-bar hidden" role="region" aria-label="Filter and sort options">
-        <input id="search" type="search" placeholder="🔍 Search by species or family" class="tfb-search" />
-        <button id="smartSearchToggle" type="button" class="tfb-smart-toggle" aria-pressed="false"
-          title="Smart search: describe what is happening (&quot;bird in flight&quot;, &quot;perched on a wire&quot;, &quot;two birds&quot;, &quot;blurry&quot;) and/or name a bird (&quot;heron in a marsh&quot;, &quot;dove pair&quot;). Bird names, families and wildlife in your query are detected and become filter chips you can remove.">✨ Smart search</button>
-        <label class="tfb-field" title="Minimum confidence threshold for species classification">
-          <span class="tfb-label">Confidence</span>
-          <input id="speciesConf" type="number" min="0" max="1" step="0.05" value="0.75" class="tfb-conf" />
-        </label>
-        <label class="tfb-field">
-          <span class="tfb-label">Sort by</span>
-          <select id="sortBy" class="tfb-sort">
-            <option value="captureTime" selected>Capture Time</option>
-            <option value="sceneId">Scene ID</option>
-            <option value="maxQuality">Max Quality</option>
-            <option value="imageCount">Image Count</option>
-          </select>
-        </label>
+      <div data-i18n-attr="aria-label" id="timelineFilterBar" class="timeline-filter-bar hidden" role="region" aria-label="Filter and sort options">
+        <!-- Smart search bar: sparkle icon, the real <input> under a token overlay that turns
+             detected species / family phrases into pills, and a right-aligned status area
+             ("Try:" examples when empty, result count / upgrade prompt otherwise). -->
+        <div id="smartSearchBox" class="tfb-search-wrap smart-bar">
+          <i class="smart-bar-icon k-icon k-icon--sparkle" aria-hidden="true"></i>
+          <span class="smart-bar-field">
+            <input data-i18n-attr="title aria-label placeholder" id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Search species, family, or describe a photo" title="Type a species or family to filter the timeline, or describe what is happening (&quot;bird in flight&quot;, &quot;spoonbill wading&quot;) for smart search. Right-click a result for Go to scene in timeline." class="tfb-search tfb-search--smart" aria-label="Smart Search: species, family, or describe a photo" />
+            <span data-i18n-attr="aria-label" id="smartSearchTokens" class="smart-bar-tokens hidden" aria-label="Filters detected in your query"><span class="smart-bar-tokens-inner"></span></span>
+          </span>
+          <span data-i18n-attr="aria-label" id="smartSearchExamples" class="smart-search-examples hidden" aria-label="Example smart searches"></span>
+          <span id="smartSearchBar" class="smart-search-bar hidden" role="status" aria-live="polite">
+            <span id="smartSearchSpinner" class="smart-search-spinner hidden" aria-hidden="true"></span>
+            <span id="smartSearchHint" class="smart-search-hint"></span>
+            <button data-i18n id="smartSearchIndexBtn" type="button" class="smart-search-btn hidden">Upgrade folder</button>
+          </span>
+          <button data-i18n-attr="title aria-label" id="smartSearchClear" type="button" class="smart-search-clear hidden" title="Clear the search (Esc)" aria-label="Clear the search">&#x2715;</button>
+          <span id="smartChipTip" class="smart-chip-tip hidden" role="tooltip"></span>
+        </div>
+        <!-- The review toggle drives the hidden select, which the code reads (csv-init.js). -->
+        <div data-i18n-attr="title aria-label" id="reviewStateSeg" class="k-seg tfb-review-seg" role="group" aria-label="Show scenes"
+             title="A scene counts as reviewed once you accept or reject a photo in it, or set a star rating yourself.">
+          <button data-i18n type="button" data-value="all" class="on">All</button>
+          <button data-i18n type="button" data-value="unreviewed">To review</button>
+          <button data-i18n type="button" data-value="reviewed">Reviewed</button>
+        </div>
+        <select id="filterSceneReviewState" class="hidden" aria-hidden="true" tabindex="-1"><option data-i18n value="all">All scenes</option><option data-i18n value="reviewed">Reviewed</option><option data-i18n value="unreviewed">To review</option></select>
         <div class="tfb-more-wrap">
-          <button id="tfbMoreBtn" type="button" class="tfb-more-btn" aria-haspopup="true" aria-expanded="false" title="More filter and grouping options">⚙ More ▾</button>
-          <div id="tfbMorePopover" class="tfb-more-popover hidden" role="menu" aria-label="Additional options">
-            <label class="tfb-popover-row" title="Filter by review state. A scene counts as reviewed once you have given it any user star rating, any accept/reject culling decision, reviewed scene tags, or a scene name. Unreviewed scenes are the ones that still need work.">
-              <span>Review state</span>
-              <select id="filterSceneReviewState">
-                <option value="all">All scenes</option>
-                <option value="reviewed">Reviewed only</option>
-                <option value="unreviewed">Unreviewed only</option>
+          <button data-i18n data-i18n-attr="title" id="tfbMoreBtn" type="button" class="tfb-more-btn" aria-haspopup="true" aria-expanded="false" title="Sorting, grouping and display options"><i class="k-icon k-icon--sliders" aria-hidden="true"></i> View <i data-i18n-attr="title" id="tfbFavOnlyMark" class="k-icon k-icon--heart-fill tfb-fav-mark hidden" title="Showing only scenes with favorites" aria-hidden="true"></i> <span class="tfb-caret" aria-hidden="true">▾</span></button>
+          <div data-i18n-attr="aria-label" id="tfbMorePopover" class="tfb-more-popover hidden" role="menu" aria-label="View options">
+            <div data-i18n class="k-section-title tfb-popover-heading">Filter</div>
+            <label data-i18n-attr="title" class="tfb-popover-row" title="Show only scenes that have at least one favorite photo."><input id="onlyFavoriteScenes" type="checkbox" /><span data-i18n>Only scenes with favorites</span></label>
+            <div data-i18n class="k-section-title tfb-popover-heading">Sort</div>
+            <label class="tfb-popover-row">
+              <span data-i18n>Sort by</span>
+              <select id="sortBy" class="tfb-sort">
+                <option data-i18n value="captureTime" selected>Capture time</option>
+                <option data-i18n value="maxQuality">Best quality</option>
+                <option data-i18n value="imageCount">Number of photos</option>
+                <option data-i18n value="sceneId">Scene number</option>
               </select>
             </label>
-            <label class="tfb-popover-row">
-              <input id="includeSecondarySpecies" type="checkbox" />
-              <span>Multi-subject mode</span>
-              <span class="help-tip"
-                data-tip="If your photos have multiple subjects (eg. multiple birds in one photo), this option will improve searchability."
-                aria-label="Multi-subject mode help"
-                title="If your photos have multiple subjects (eg. multiple birds in one photo), this option will improve searchability.">?</span>
-            </label>
-            <label class="tfb-popover-row">
-              <input id="groupByTime" type="checkbox" />
-              <span>Group by capture time</span>
-            </label>
-            <label class="tfb-popover-row">
-              <input id="groupByFolder" type="checkbox" checked />
-              <span>Group by folder</span>
-            </label>
-            <label class="tfb-popover-row">
-              <input id="showBirdThumbs" type="checkbox" />
-              <span>Show bird thumbnails</span>
-            </label>
+            <div data-i18n class="k-section-title tfb-popover-heading">Group</div>
+            <label class="tfb-popover-row"><input id="groupByFolder" type="checkbox" checked /><span data-i18n>By folder</span></label>
+            <label class="tfb-popover-row"><input id="groupByTime" type="checkbox" /><span data-i18n>By capture time</span></label>
+            <div data-i18n class="k-section-title tfb-popover-heading">Cards</div>
+            <label class="tfb-popover-row"><input id="showBirdThumbs" type="checkbox" /><span data-i18n>Show bird thumbnails</span></label>
+            <label class="tfb-popover-row"><input id="showVideos" type="checkbox" checked /><span data-i18n>Show videos</span></label>
+            <div data-i18n-attr="title" class="tfb-popover-row" title="How tightly scene cards and time headers are packed. Compact fits more on screen."><span data-i18n>Layout</span><div data-i18n-attr="aria-label" id="gridDensitySeg" class="k-seg tfb-density-seg" role="group" aria-label="Layout"><button data-i18n type="button" data-value="relaxed">Relaxed</button><button data-i18n type="button" data-value="compact">Compact</button></div></div>
+            <div data-i18n class="k-section-title tfb-popover-heading">Species</div>
+            <label class="tfb-popover-row"><input id="includeSecondarySpecies" type="checkbox" /><span data-i18n>Multi-subject mode</span><span data-i18n-attr="title aria-label data-tip" class="help-tip" aria-label="Multi-subject mode help" data-tip="If your photos have multiple subjects (eg. multiple birds in one photo), this option will improve searchability." title="If your photos have multiple subjects (eg. multiple birds in one photo), this option will improve searchability.">?</span></label>
+            <label data-i18n-attr="title" class="tfb-popover-row" title="Species names below this species match score are not shown on scenes or used in search."><span data-i18n>Species match threshold</span><input id="speciesConf" type="number" min="0" max="1" step="0.05" value="0.75" class="tfb-conf" /></label>
           </div>
-        </div>
-        <div id="smartSearchBar" class="smart-search-bar hidden" role="status" aria-live="polite">
-          <span id="smartSearchSpinner" class="smart-search-spinner hidden" aria-hidden="true"></span>
-          <span id="smartSearchChips" class="smart-search-chips hidden" aria-label="Filters detected in your query"></span>
-          <span id="smartSearchHint" class="smart-search-hint"></span>
-          <button id="smartSearchIndexBtn" type="button" class="smart-search-btn hidden">Upgrade folder</button>
-          <button id="smartSearchClear" type="button" class="smart-search-btn smart-search-clear hidden" title="Clear the smart search">✕ Clear</button>
         </div>
       </div>
       <div id="compat" class="wrap hidden">
-        <div class="notice">
+        <div data-i18n-rich class="notice">
           Desktop bridge unavailable. Project Kestrel now runs in desktop-only mode.<br />
           Please close this window and relaunch from the Project Kestrel app.
         </div>
       </div>
 
       <section id="sceneGrid"></section>
-
       <!-- Welcome / Quick-Start panel — visible only when no folder is loaded -->
       <div id="welcomePanel">
         <div class="welcome-hero">
-          <img src="logo.png" alt="Kestrel Logo" class="welcome-hero-logo" style="height:150px; opacity:0.9;">
+          <img data-i18n-attr="alt" src="logo.png" alt="Kestrel Logo" class="welcome-hero-logo">
           <div class="welcome-hero-text">
-            <h2>Welcome to Project Kestrel</h2>
-            <button class="welcome-action-btn" style="margin:0; font-size:14px; padding:10px 16px;" onclick="openTutorialChooser()">📖 Start Tutorial</button>
+            <h2 data-i18n>Welcome to Project Kestrel</h2>
+            <button data-i18n class="welcome-start-tutorial welcome-action-btn" onclick="openTutorialChooser()"><i class="k-icon k-icon--book" aria-hidden="true"></i> Start Tutorial</button>
           </div>
         </div>
-
         <!-- "What's New" banner (populated + gated by JS via last_seen_whats_new_version setting) -->
-        <div id="welcomeWhatsNew" class="welcome-whats-new hidden" role="region" aria-label="What's new in this update"></div>
-
+        <div data-i18n-attr="aria-label" id="welcomeWhatsNew" class="welcome-whats-new hidden" role="region" aria-label="What's new in this update"></div>
         <!-- Rotating tip carousel (tip content authored in JS) -->
-        <div id="welcomeTipCarousel" class="welcome-tip-carousel" role="region" aria-label="Tips and tricks">
-          <button type="button" class="wtc-arrow wtc-prev" aria-label="Previous tip">&#x25C2;</button>
+        <div data-i18n-attr="aria-label" id="welcomeTipCarousel" class="welcome-tip-carousel" role="region" aria-label="Tips and tricks">
+          <button data-i18n-attr="aria-label" type="button" class="wtc-arrow wtc-prev" aria-label="Previous tip">&#x25C2;</button>
           <div class="wtc-viewport">
             <div class="wtc-card" id="wtcCard">
               <div class="wtc-head">
-                <span class="wtc-icon" id="wtcIcon">&#x1F4A1;</span>
-                <span class="wtc-title" id="wtcTitle">Tip</span>
-                <span class="wtc-badge hidden" id="wtcBadge">New!</span>
+                <i id="wtcIcon" class="wtc-icon k-icon k-icon--lightbulb" aria-hidden="true"></i>
+                <span data-i18n class="wtc-title" id="wtcTitle">Tip</span>
+                <span data-i18n class="wtc-badge hidden" id="wtcBadge">New!</span>
               </div>
               <div class="wtc-body" id="wtcBody"></div>
               <div class="wtc-action hidden" id="wtcAction"></div>
             </div>
           </div>
-          <button type="button" class="wtc-arrow wtc-next" aria-label="Next tip">&#x25B8;</button>
+          <button data-i18n-attr="aria-label" type="button" class="wtc-arrow wtc-next" aria-label="Next tip">&#x25B8;</button>
           <div class="wtc-dots" id="wtcDots" aria-hidden="true"></div>
         </div>
 
         <div class="welcome-footer">
-          <div style="font-size:11px; opacity:0.8;">
+          <div data-i18n-rich class="welcome-legal">
             By using Project Kestrel, you agree to the <a href="https://projectkestrel.org/terms-of-use"
               target="_blank">Terms of Use</a> and <a href="https://projectkestrel.org/privacy-policy"
               target="_blank">Privacy Policy</a>.
@@ -277,28 +279,43 @@
     </div>
     <!-- Floating multi-select action bar -->
     <div id="selectActionBar" class="select-action-bar hidden">
-      <span id="selectActionLabel" class="muted">0 scenes selected</span>
-      <button id="selectMergeBtn" class="primary">Merge selected scenes</button>
-      <button id="selectClearBtn">× Clear selection</button>
+      <span data-i18n id="selectActionLabel" class="muted">0 scenes selected</span>
+      <button data-i18n data-i18n-attr="title" id="selectReviewBtn" class="k-btn--quiet" title="Confirm the species and family tags Kestrel shows on each selected scene"><i class="k-icon k-icon--check" aria-hidden="true"></i> Confirm species</button>
+      <button data-i18n data-i18n-attr="title" id="selectRejectBtn" class="k-btn--quiet" title="Reject every photo without a decision in the selected scenes (accepted and rejected photos are kept)"><i class="k-icon k-icon--ban" aria-hidden="true"></i> Reject undecided</button>
+      <button data-i18n id="selectMergeBtn" class="primary">Merge into one scene</button>
+      <button data-i18n-attr="title aria-label" id="selectClearBtn" class="k-btn--icon" title="Clear selection" aria-label="Clear selection"><i class="k-icon k-icon--x" aria-hidden="true"></i></button>
     </div>
 
     <!-- Analysis Queue floating notification panel -->
-    <div id="queuePanel" class="queue-panel hidden" role="region" aria-label="Analysis Queue">
-      <div class="queue-panel-header" id="queuePanelHeader" title="Click to expand / collapse">
-        <span class="queue-panel-title">🔬 Analysis Queue</span>
-        <span class="queue-panel-badge" id="queuePanelBadge">Idle</span>
+    <div data-i18n-attr="aria-label" id="queuePanel" class="queue-panel hidden" role="region" aria-label="Analysis Queue">
+      <div data-i18n-attr="title" class="queue-panel-header" id="queuePanelHeader" title="Click to expand / collapse">
+        <span data-i18n class="queue-panel-title"><i class="k-icon k-icon--analyze" aria-hidden="true"></i> Analysis Queue</span>
+        <span class="queue-overall-eta hidden" id="queueOverallEta"></span>
+        <span data-i18n class="queue-panel-badge" id="queuePanelBadge">Idle</span>
         <!-- Close (X): only appears once every item is in a terminal state
              (done/error/cancelled) — i.e. nothing is analyzing. Replaces the
              old "Clear done" button. -->
-        <button class="queue-panel-close hidden" id="queuePanelCloseBtn" type="button" title="Close — all items finished">×</button>
+        <button data-i18n-attr="title" class="queue-panel-close hidden" id="queuePanelCloseBtn" type="button" title="Close — all items finished">×</button>
         <span class="queue-panel-toggle open" id="queuePanelToggle">▲</span>
       </div>
+      <div class="gpu-mode-strip hidden" data-gpu-mode-strip role="status" aria-live="polite">
+        <span class="gms-label"></span>
+        <span class="gms-detail"></span>
+        <span class="gms-actions"><button data-i18n type="button" class="gms-report hidden">Report a problem</button></span>
+      </div>
       <div class="queue-panel-body" id="queuePanelBody"></div>
-      <div class="queue-overall-eta hidden" id="queueOverallEta"></div>
       <div class="queue-panel-controls" id="queuePanelControls">
-        <button id="queuePauseBtn" title="Pause / resume analysis">⏸ Pause</button>
-        <button id="queueCancelBtn" title="Cancel all pending items">⏹ Cancel</button>
-        <button id="queueLiveBtn" title="See live analysis details">👁 Live</button>
+        <!-- One toggle: renderQueuePanel() flips icon, label, title and aria-pressed. -->
+        <button data-i18n-attr="title" id="queuePauseBtn" class="qctl qctl--primary" type="button" title="Pause analysis" aria-pressed="false">
+          <i class="qctl-ico k-icon k-icon--pause" aria-hidden="true"></i><span data-i18n class="qctl-lbl">Pause</span>
+        </button>
+        <button data-i18n-attr="title" id="queueLiveBtn" class="qctl" type="button" title="See live analysis details">
+          <i class="qctl-ico k-icon k-icon--eye" aria-hidden="true"></i><span data-i18n class="qctl-lbl">Live</span>
+        </button>
+        <!-- Destructive: kept visually secondary and behind a confirm dialog. -->
+        <button data-i18n-attr="title" id="queueCancelBtn" class="qctl qctl--danger" type="button" title="Cancel all pending items">
+          <i class="qctl-ico k-icon k-icon--stop" aria-hidden="true"></i><span data-i18n class="qctl-lbl">Cancel</span>
+        </button>
       </div>
     </div>
 
@@ -308,51 +325,50 @@
          No 'Live' button: live preview thumbnails are not in v1 — progress
          bars + phase chips only. Pause = upload-side pause (Worker keeps
          analyzing already-uploaded backlog). Cancel = terminal job stop. -->
-    <div id="cloudQueuePanel" class="queue-panel cloud-queue-panel hidden" role="region" aria-label="Cloud Analysis Queue">
-      <div class="queue-panel-header" id="cloudQueuePanelHeader" title="Click to expand / collapse">
-        <span class="queue-panel-title">☁ Cloud Analysis</span>
-        <span class="queue-panel-badge" id="cloudQueuePanelBadge">Idle</span>
+    <div data-i18n-attr="aria-label" id="cloudQueuePanel" class="queue-panel cloud-queue-panel hidden" role="region" aria-label="Cloud Analysis Queue">
+      <div data-i18n-attr="title" class="queue-panel-header" id="cloudQueuePanelHeader" title="Click to expand / collapse">
+        <span data-i18n class="queue-panel-title"><i class="k-icon k-icon--cloud" aria-hidden="true"></i> Cloud Analysis</span>
+        <span data-i18n class="queue-panel-badge" id="cloudQueuePanelBadge">Idle</span>
         <!-- Close (X): only appears once every job is in a terminal state
              (done/failed/cancelled/incomplete) — i.e. nothing is uploading or
              analyzing. Replaces the old "Clear done" button. -->
-        <button class="queue-panel-close hidden" id="cloudQueuePanelCloseBtn" type="button" title="Close — all jobs finished">×</button>
+        <button data-i18n-attr="title" class="queue-panel-close hidden" id="cloudQueuePanelCloseBtn" type="button" title="Close — all jobs finished">×</button>
         <span class="queue-panel-toggle open" id="cloudQueuePanelToggle">▲</span>
       </div>
       <div class="queue-panel-body" id="cloudQueuePanelBody"></div>
       <div class="queue-panel-controls" id="cloudQueuePanelControls">
-        <button id="cloudQueueCancelBtn" title="Cancel cloud analysis (stops Modal and deletes staged files).">⏹ Cancel</button>
+        <button data-i18n data-i18n-attr="title" id="cloudQueueCancelBtn" title="Cancel cloud analysis (stops Modal and deletes staged files)."><i class="k-icon k-icon--stop" aria-hidden="true"></i> Cancel</button>
       </div>
     </div>
 
     <!-- Perch Uploads floating panel — sibling of the analysis queue -->
-    <div id="perchUploadsPanel" class="perch-uploads-panel hidden" role="region" aria-label="Perch Uploads">
-      <div class="perch-uploads-header" id="perchUploadsHeader" title="Click to expand / collapse">
-        <span class="perch-uploads-title">🪶 Perch Uploads</span>
-        <span class="perch-uploads-badge" id="perchUploadsBadge">Uploading</span>
+    <div data-i18n-attr="aria-label" id="perchUploadsPanel" class="perch-uploads-panel hidden" role="region" aria-label="Perch Uploads">
+      <div data-i18n-attr="title" class="perch-uploads-header" id="perchUploadsHeader" title="Click to expand / collapse">
+        <span data-i18n class="perch-uploads-title"><i class="k-icon k-icon--feather" aria-hidden="true"></i> Perch Uploads</span>
+        <span data-i18n class="perch-uploads-badge" id="perchUploadsBadge">Uploading</span>
         <span class="perch-uploads-toggle open" id="perchUploadsToggle">▲</span>
       </div>
       <div class="perch-uploads-body" id="perchUploadsBody"></div>
     </div>
   </main>
   </div><!-- /.app-body -->
-
   <footer class="app-status-bar">
-    <div id="status" class="status">Idle</div>
+    <div data-i18n id="status" class="status">Idle</div>
     <div class="hidden" id="loadProgressRow">
       <div class="load-progress">
-        <div id="loadProgressLabel" class="load-progress-label">Loading…</div>
+        <div data-i18n id="loadProgressLabel" class="load-progress-label">Loading…</div>
         <div class="load-progress-track">
           <div id="loadProgressFill" class="load-progress-fill"></div>
         </div>
       </div>
     </div>
-    <div id="versionBadge" class="version-badge">Version: —</div>
+    <div data-i18n id="versionBadge" class="version-badge">Project Kestrel</div>
     <!-- Zoom widget: slider with – / + buttons. Lives in the status bar (right side).
          IDs zoomOut / zoomIn preserved so existing handlers keep working. -->
-    <div class="status-zoom-widget" aria-label="Zoom controls">
-      <button id="zoomOut" class="status-zoom-btn" title="Zoom out" aria-label="Zoom out">&#x2212;</button>
-      <input id="zoomSlider" type="range" min="50" max="200" step="10" value="100" class="status-zoom-slider" title="Zoom" aria-label="Zoom level" />
-      <button id="zoomIn" class="status-zoom-btn" title="Zoom in" aria-label="Zoom in">+</button>
+    <div data-i18n-attr="aria-label" class="status-zoom-widget" aria-label="Zoom controls">
+      <button data-i18n-attr="title aria-label" id="zoomOut" class="status-zoom-btn" title="Zoom out" aria-label="Zoom out">&#x2212;</button>
+      <input data-i18n-attr="title aria-label" id="zoomSlider" type="range" min="50" max="200" step="10" value="100" class="status-zoom-slider" title="Zoom" aria-label="Zoom level" />
+      <button data-i18n-attr="title aria-label" id="zoomIn" class="status-zoom-btn" title="Zoom in" aria-label="Zoom in">+</button>
     </div>
   </footer>
 
@@ -362,74 +378,50 @@
       <div class="scene-topbar">
         <div class="scene-topbar-left">
           <span class="scene-topbar-title" id="sceneTopbarTitle">—</span>
-          <button class="scene-pencil-btn" id="scenePencilBtn" title="Rename this scene">✏️</button>
+          <button data-i18n-attr="title aria-label" class="scene-pencil-btn" id="scenePencilBtn" title="Rename this scene" aria-label="Rename this scene"><i class="k-icon k-icon--pencil" aria-hidden="true"></i></button>
           <div class="scene-rename-inline hidden" id="sceneRenameInline">
-            <input id="sceneName" type="text" placeholder="Scene name…" />
-            <button id="sceneRenameOk" title="Apply">✓</button>
-            <button id="sceneRenameCancel" title="Cancel">✗</button>
+            <input data-i18n-attr="placeholder" id="sceneName" type="text" placeholder="Scene name…" />
+            <button data-i18n-attr="title" id="sceneRenameOk" title="Apply">✓</button>
+            <button data-i18n-attr="title" id="sceneRenameCancel" title="Cancel">✗</button>
           </div>
         </div>
         <div class="scene-topbar-tags" id="sceneTopbarTags">
           <!-- Species/Family chips + inline (+) add rendered by JS -->
         </div>
         <div class="scene-topbar-right">
-          <button class="scene-shortcut-btn" id="sceneShortcutBtn" title="Show keyboard shortcuts">⌨ Show keyboard shortcuts</button>
-          <button id="splitSceneBtn" title="Split this scene into multiple scenes">✂ Split Scene</button>
-          <button id="closeDlg" title="Close (Escape)">✕ Close</button>
+          <!-- "Confirm species" / "Species confirmed" is rendered here by renderTopbarTags() -->
+          <span class="scene-review-slot" id="sceneReviewSlot"></span>
+          <button data-i18n-attr="title aria-label" class="scene-topbar-icon-btn" id="sceneShortcutBtn" title="Show keyboard shortcuts" aria-label="Show keyboard shortcuts"><i class="k-icon k-icon--keyboard" aria-hidden="true"></i></button>
+          <button data-i18n-attr="title aria-label" class="scene-topbar-icon-btn" id="closeDlg" title="Close (Escape)" aria-label="Close">✕</button>
         </div>
       </div>
 
       <!-- Keyboard shortcut legend (toggle visibility) -->
-      <div class="scene-shortcut-legend hidden" id="sceneShortcutLegend">
-        <span><kbd>←</kbd><kbd>→</kbd> Navigate images (scrub boundaries)</span>
-        <span><kbd>↑</kbd><kbd>↓</kbd> Switch active crop</span>
-        <span><kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>&larr;</kbd><kbd>&rarr;</kbd> or <kbd>Home</kbd>/<kbd>End</kbd> Jump to start/end</span>
-        <span><kbd>Enter</kbd> Promote active crop</span>
-        <span><kbd>Tab</kbd> Next scene</span>
-        <span><kbd>Shift</kbd>+<kbd>Tab</kbd> or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Tab</kbd> Previous scene</span>
-        <span><kbd>Z</kbd> or <kbd>7</kbd> Accept</span>
-        <span><kbd>X</kbd> or <kbd>8</kbd> Reset</span>
-        <span><kbd>C</kbd> or <kbd>9</kbd> Reject</span>
-        <span><kbd>1</kbd>–<kbd>5</kbd> Rate</span>
-        <span><kbd>Space</kbd> Open in editor</span>
-        <span><kbd>M1</kbd> RAW Zoom (Scroll to zoom in/out)</span>
-        <span><kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd> Mark as Reviewed</span>
-        <span><kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd> Add species tag</span>
-        <span><kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> Add family tag</span>
-        <span><kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> Clear all tags</span>
-        <span><kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> Reset &amp; reassign tags</span>
-        <span><kbd>Esc</kbd> Close</span>
-      </div>
-
-
-
+      <div class="scene-shortcut-legend hidden" id="sceneShortcutLegend"></div>
       <!-- ═══ CENTER: Dual preview panels ═══ -->
       <div class="scene-main">
         <div class="scene-previews" id="scenePreviews">
           <div class="scene-preview-panel" id="scenePreviewExport">
-            <div class="scene-preview-label">Full Image</div>
+            <div data-i18n class="scene-preview-label">Full Image</div>
             <div class="scene-preview-img" id="previewBox" data-raw-label="RAW">
-              <span class="muted">Select an image…</span>
-              <button class="scene-preview-copy-btn" id="sceneCopyExportBtn" type="button" title="Copy full image to clipboard" aria-label="Copy full image to clipboard" disabled>
-                <span class="copy-icon">📋</span>
-                <span>Copy</span>
-              </button>
+              <span data-i18n class="muted">Select an image…</span>
+              <button data-i18n-attr="title aria-label" class="scene-preview-copy-btn" id="sceneCopyExportBtn" type="button" title="Copy full image to clipboard" aria-label="Copy full image to clipboard" disabled><i class="copy-icon k-icon k-icon--copy" aria-hidden="true"></i></button>
             </div>
             <div class="scene-zoom-bar" id="sceneZoomWrap">
-              <label class="scene-zoom-ctrl" title="RAW Zoom — click and hold on the full image to zoom">
-                <span class="muted scene-zoom-ctrl-label">RAW Zoom</span>
+              <label data-i18n-attr="title" class="scene-zoom-ctrl" title="RAW Zoom — click and hold on the full image to zoom">
+                <span data-i18n class="muted scene-zoom-ctrl-label">RAW Zoom</span>
                 <input type="range" id="sceneZoomSlider" min="2" max="12" value="5" step="0.5">
               </label>
               <div class="scene-zoom-spacer"></div>
-              <label class="scene-zoom-ctrl" title="Exposure-compensation strength applied to the preview (export thumbnail + RAW zoom). 0% turns preview correction off (original export); 100% applies the full auto correction so the bird roughly matches the bird-crop thumbnail. Does not change the baked bird-crop thumbnail.">
-                <span class="muted scene-zoom-ctrl-label">Exp Comp (<span id="sceneExpStrengthEv">+0.00</span>EV)</span>
+              <label data-i18n-attr="title" class="scene-zoom-ctrl" title="Exposure-compensation strength applied to the preview (export thumbnail + RAW zoom). 0% turns preview correction off (original export); 100% applies the full auto correction so the bird roughly matches the bird-crop thumbnail. Does not change the baked bird-crop thumbnail.">
+                <span data-i18n class="muted scene-zoom-ctrl-label">Exposure Adjustment (<span id="sceneExpStrengthEv">+0.00</span> EV)</span>
                 <input type="range" id="sceneExpStrengthSlider" min="0" max="100" value="70" step="5">
                 <span class="scene-zoom-ctrl-val" id="sceneExpStrengthVal">70%</span>
               </label>
-              <button type="button" class="scene-zoom-stat" id="sceneOverexposedToggle" aria-pressed="false" title="Percentage of the uncorrected full image with clipped (blown-out) highlights — measured before exposure compensation. Click to toggle the highlight clipping mask on the preview.">— clipped</button>
+              <button data-i18n data-i18n-attr="title" type="button" class="scene-zoom-stat" id="sceneOverexposedToggle" aria-pressed="false" title="Percentage of the uncorrected full image with clipped (blown-out) highlights — measured before exposure compensation. Click to toggle the highlight clipping mask on the preview.">— clipped</button>
             </div>
           </div>
-          <div
+          <div data-i18n-attr="aria-label"
             class="scene-preview-divider"
             id="scenePreviewDivider"
             role="separator"
@@ -437,13 +429,10 @@
             aria-label="Resize scene previews"
             tabindex="0"></div>
           <div class="scene-preview-panel" id="scenePreviewCrop">
-            <div class="scene-preview-label">Bird Crop</div>
+            <div data-i18n class="scene-preview-label">Bird Crop</div>
             <div class="scene-preview-img" id="previewCropBox">
-              <span class="muted">Select an image…</span>
-              <button class="scene-preview-copy-btn" id="sceneCopyCropBtn" type="button" title="Copy bird crop to clipboard" aria-label="Copy bird crop to clipboard" disabled>
-                <span class="copy-icon">📋</span>
-                <span>Copy</span>
-              </button>
+              <span data-i18n class="muted">Select an image…</span>
+              <button data-i18n-attr="title aria-label" class="scene-preview-copy-btn" id="sceneCopyCropBtn" type="button" title="Copy bird crop to clipboard" aria-label="Copy bird crop to clipboard" disabled><i class="copy-icon k-icon k-icon--copy" aria-hidden="true"></i></button>
             </div>
           </div>
         </div>
@@ -453,36 +442,45 @@
           <div class="scene-info-stars" id="sceneInfoStars"></div>
           <div class="scene-info-quality" id="sceneInfoQuality">—</div>
           <div class="scene-cull-toggle" id="sceneCullToggle">
-            <button class="cull-btn accept" data-cull="accept" title="Accept (Z or 7)">✓ Accept</button>
-            <button class="cull-btn unrated" data-cull="none" title="Reset (X or 8)">Undecided</button>
-            <button class="cull-btn reject" data-cull="reject" title="Reject (C or 9)">✗ Reject</button>
+            <button data-i18n data-i18n-attr="title" class="cull-btn accept" data-cull="accept" title="Accept (Z or 7)">✓ Accept</button>
+            <button data-i18n data-i18n-attr="title" class="cull-btn unrated" data-cull="none" title="Reset (X or 8)">Undecided</button>
+            <button data-i18n data-i18n-attr="title" class="cull-btn reject" data-cull="reject" title="Reject (C or 9)">✗ Reject</button>
           </div>
           <div class="scene-info-meta" id="sceneInfoMeta">
             <span class="scene-info-meta-text" id="sceneInfoMetaText">—</span>
-            <span class="scene-info-crop-nav hidden" id="sceneInfoCropNav" role="group" aria-label="Switch bird crop">
-              <button class="scene-info-crop-btn" id="sceneInfoCropPrev" type="button" title="Previous crop (↑)" aria-label="Previous crop">◂</button>
-              <span class="scene-info-crop-label" id="sceneInfoCropLabel">Crop 1/1</span>
-              <button class="scene-info-crop-btn" id="sceneInfoCropNext" type="button" title="Next crop (↓)" aria-label="Next crop">▸</button>
+            <span data-i18n-attr="aria-label" class="scene-info-crop-nav hidden" id="sceneInfoCropNav" role="group" aria-label="Switch bird crop">
+              <button data-i18n-attr="title aria-label" class="scene-info-crop-btn" id="sceneInfoCropPrev" type="button" title="Previous crop (↑)" aria-label="Previous crop">◂</button>
+              <span data-i18n class="scene-info-crop-label" id="sceneInfoCropLabel">Crop 1/1</span>
+              <button data-i18n-attr="title aria-label" class="scene-info-crop-btn" id="sceneInfoCropNext" type="button" title="Next crop (↓)" aria-label="Next crop">▸</button>
             </span>
-            <button class="scene-info-editor-btn" id="sceneInfoEditorBtn" type="button" title="Open original in external editor (Space)">
+            <button data-i18n-attr="title" class="scene-info-editor-btn" id="sceneInfoEditorBtn" type="button" title="Open original in external editor (Space)">
               <span class="scene-info-editor-icon">↗</span>
-              <span class="scene-info-editor-label" id="sceneInfoEditorLabel">Open</span>
+              <span data-i18n class="scene-info-editor-label" id="sceneInfoEditorLabel">Open</span>
             </button>
           </div>
-          <!-- Quality feedback prompt (js/quality-feedback.js) -->
-          <div class="scene-qf hidden" id="sceneQf" role="group" aria-label="Quality feedback"></div>
         </div>
       </div>
 
-      <!-- ═══ BOTTOM: Filmstrip ═══ -->
+      <!-- ═══ BOTTOM: Filmstrip toolbar + filmstrip ═══ -->
+      <div class="scene-filmstrip-bar" id="sceneFilmstripBar">
+        <div data-i18n-attr="aria-label" class="scene-order-toggle" id="sceneOrderToggle" role="group" aria-label="Filmstrip order">
+          <button data-i18n data-i18n-attr="title" type="button" data-order="quality" title="Order photos by quality score, best first">Best quality first</button>
+          <button data-i18n data-i18n-attr="title" type="button" data-order="time" title="Order photos by capture time (filename if no time)">Capture order</button>
+        </div>
+        <!-- Quality feedback prompt (js/quality-feedback.js) -->
+        <div data-i18n-attr="aria-label" class="scene-qf hidden" id="sceneQf" role="group" aria-label="Quality feedback"></div>
+        <div class="scene-filmstrip-bar-spacer"></div>
+        <button data-i18n data-i18n-attr="title" class="scene-filmstrip-bar-btn" id="sceneRejectUndecidedBtn" title="Reject every photo in this scene that has no decision yet (accepted and rejected photos are kept), then accept the keepers with Z">⊘ Reject Undecided</button>
+        <button data-i18n data-i18n-attr="title" class="scene-filmstrip-bar-btn" id="splitSceneBtn" title="Split this scene into multiple scenes"><i class="k-icon k-icon--scissors" aria-hidden="true"></i> Split Scene…</button>
+      </div>
       <div class="scene-filmstrip-wrap">
-        <div class="scene-filmstrip-hint scene-filmstrip-hint-left hidden" id="filmstripHintLeft">
+        <div data-i18n class="scene-filmstrip-hint scene-filmstrip-hint-left hidden" id="filmstripHintLeft">
           ◂ Prev Scene
         </div>
         <div class="scene-filmstrip" id="imageGrid">
           <!-- Filmstrip cards rendered by JS -->
         </div>
-        <div class="scene-filmstrip-hint scene-filmstrip-hint-right hidden" id="filmstripHintRight">
+        <div data-i18n class="scene-filmstrip-hint scene-filmstrip-hint-right hidden" id="filmstripHintRight">
           Next Scene ▸
         </div>
       </div>
@@ -490,8 +488,7 @@
   </dialog>
 
   <!-- Toast notification container -->
-  <div id="toastContainer" style="position:fixed;right:18px;bottom:18px;z-index:20000;pointer-events:none"></div>
-
+  <div id="toastContainer"></div>
   <!-- Tutorial overlay -->
   <div id="tutorialOverlay">
     <div id="tutorialHighlight"></div>
@@ -500,11 +497,11 @@
       <div class="tutorial-progress" id="tutorialProgress"></div>
       <h3 id="tutorialTitle"></h3>
       <div class="tutorial-body" id="tutorialBody"></div>
-      <div class="tutorial-nudge" id="tutorialNudge" style="display:none"></div>
+      <div class="hidden tutorial-nudge" id="tutorialNudge"></div>
       <div class="tutorial-actions">
-        <button class="tutorial-skip" id="tutorialSkip">Skip Tour</button>
-        <button class="tut-btn" id="tutorialBack">&larr; Back</button>
-        <button class="tut-btn primary" id="tutorialNext">Next &rarr;</button>
+        <button data-i18n class="tutorial-skip" id="tutorialSkip">Skip Tour</button>
+        <button data-i18n class="tut-btn" id="tutorialBack">&larr; Back</button>
+        <button data-i18n class="tut-btn primary" id="tutorialNext">Next &rarr;</button>
       </div>
     </div>
   </div>
@@ -512,26 +509,26 @@
   <!-- Tutorial chooser dialog (opened by the Tutorial button & welcome Start Tutorial) -->
   <dialog id="tutorialChooserDlg" class="kdlg kdlg--md kdlg--flex tut-chooser-dlg">
     <div class="tut-chooser-body">
-      <h3 class="tut-chooser-title">Which version of the tutorial would you like?</h3>
-      <p class="tut-chooser-sub">You can replay either one anytime from the <b>&#x1F4D6; Tutorial</b> button.</p>
+      <h3 data-i18n class="tut-chooser-title">Which version of the tutorial would you like?</h3>
+      <p data-i18n-rich class="tut-chooser-sub">You can replay either one anytime from the <b>Tutorial</b> button.</p>
       <div class="tut-chooser-choices">
         <button type="button" class="tut-chooser-choice" id="tutChooseBasics">
-          <span class="tut-chooser-icon">&#x1F331;</span>
+          <span class="tut-chooser-icon"><i class="k-icon k-icon--leaf" aria-hidden="true"></i></span>
           <span class="tut-chooser-text">
-            <span class="tut-chooser-label">Just the basics</span>
-            <span class="tut-chooser-hint">~8 quick steps with sample photos. Covers scenes, ratings, filter, workflow, and picking your editor.</span>
+            <span data-i18n class="tut-chooser-label">Just the basics</span>
+            <span data-i18n class="tut-chooser-hint">~8 quick steps with sample photos. Covers scenes, ratings, filter, workflow, and picking your editor.</span>
           </span>
         </button>
         <button type="button" class="tut-chooser-choice primary" id="tutChooseAdvanced">
-          <span class="tut-chooser-icon">&#x1F680;</span>
+          <span class="tut-chooser-icon"><i class="k-icon k-icon--rocket" aria-hidden="true"></i></span>
           <span class="tut-chooser-text">
-            <span class="tut-chooser-label">Walk me through everything</span>
-            <span class="tut-chooser-hint">Full tour: crop navigation, RAW zoom, library-wide search, merging, Culling Assistant, metadata export, and more.</span>
+            <span data-i18n class="tut-chooser-label">Walk me through everything</span>
+            <span data-i18n class="tut-chooser-hint">Full tour: crop navigation, RAW zoom, library-wide search, merging, Cull mode, metadata export, and more.</span>
           </span>
         </button>
       </div>
       <div class="tut-chooser-foot">
-        <button type="button" class="tut-chooser-cancel" id="tutChooseCancel">Cancel</button>
+        <button data-i18n type="button" class="tut-chooser-cancel" id="tutChooseCancel">Cancel</button>
       </div>
     </div>
   </dialog>
@@ -540,64 +537,63 @@
   <dialog id="perchUploadDlg" class="kdlg kdlg--lg kdlg--flex perch-upload-dlg" aria-labelledby="perchUploadDlgTitle">
     <div class="perch-upload-dlg-body">
       <div class="perch-upload-dlg-header">
-        <h3 id="perchUploadDlgTitle" style="margin:0;font-size:16px">🪶 Share with Perch</h3>
-        <button type="button" class="perch-upload-dlg-close" id="perchUploadDlgClose" title="Close">✕</button>
+        <h3 data-i18n id="perchUploadDlgTitle">Share with Perch</h3>
+        <button data-i18n-attr="title" type="button" class="perch-upload-dlg-close" id="perchUploadDlgClose" title="Close">✕</button>
       </div>
 
       <!-- Linked-state takeover: shown when this folder has a perch_link.json.
            Replaces the upload form entirely; user must Unlink to re-upload. -->
       <div id="perchDlgLinkedView" class="hidden perch-linked">
         <div class="perch-linked-hero">
-          <div class="perch-linked-hero-icon">🪶</div>
+          <div class="perch-linked-hero-icon"><i class="k-icon k-icon--feather" aria-hidden="true"></i></div>
           <div class="perch-linked-hero-body">
             <h3 class="perch-linked-title" id="perchLinkedTitle">—</h3>
-            <div class="perch-linked-sub" id="perchLinkedSub">Loading status…</div>
+            <div data-i18n class="perch-linked-sub" id="perchLinkedSub">Loading status…</div>
           </div>
         </div>
 
         <div class="perch-status-grid" id="perchStatusGrid">
           <div class="perch-status-cell">
-            <div class="perch-status-label">Visibility</div>
+            <div data-i18n class="perch-status-label">Visibility</div>
             <div class="perch-status-value" id="perchStatusVisibility">—</div>
           </div>
           <div class="perch-status-cell">
-            <div class="perch-status-label">Storage used</div>
+            <div data-i18n class="perch-status-label">Storage used</div>
             <div class="perch-status-value" id="perchStatusBytes">—</div>
           </div>
           <div class="perch-status-cell">
-            <div class="perch-status-label">Photos</div>
+            <div data-i18n class="perch-status-label">Photos</div>
             <div class="perch-status-value" id="perchStatusPhotos">—</div>
           </div>
           <div class="perch-status-cell">
-            <div class="perch-status-label">Comments</div>
+            <div data-i18n class="perch-status-label">Comments</div>
             <div class="perch-status-value" id="perchStatusComments">—</div>
           </div>
         </div>
 
         <div class="perch-linked-share hidden" id="perchLinkedShareRow">
-          <div class="perch-linked-share-label">Share URL</div>
+          <div data-i18n class="perch-linked-share-label">Share URL</div>
           <input type="text" readonly class="perch-linked-share-url" id="perchLinkedShareUrl">
-          <button type="button" class="perch-linked-share-copy" id="perchLinkedShareCopy">Copy</button>
+          <button data-i18n type="button" class="perch-linked-share-copy" id="perchLinkedShareCopy">Copy</button>
         </div>
 
         <div class="perch-linked-warn hidden" id="perchLinkedWarn"></div>
-
         <!-- H7 tag-sync: appears only when local species/family tags differ from
              the live perch. Clicking Sync opens a per-scene preview dialog. -->
         <div class="perch-tag-sync hidden" id="perchTagSyncBanner">
-          <div class="perch-tag-sync-icon">✏️</div>
+          <div class="perch-tag-sync-icon"><i class="k-icon k-icon--pencil" aria-hidden="true"></i></div>
           <div class="perch-tag-sync-body">
-            <div class="perch-tag-sync-title" id="perchTagSyncTitle">Tag changes since you published</div>
-            <div class="perch-tag-sync-sub" id="perchTagSyncSub">Push your corrected species &amp; family names to the live perch.</div>
+            <div data-i18n class="perch-tag-sync-title" id="perchTagSyncTitle">Tag changes since you published</div>
+            <div data-i18n class="perch-tag-sync-sub" id="perchTagSyncSub">Push your corrected species &amp; family names to the live perch.</div>
           </div>
-          <button type="button" id="perchTagSyncBtn" class="perch-cta">Sync to Perch</button>
+          <button data-i18n type="button" id="perchTagSyncBtn" class="perch-cta">Sync to Perch</button>
         </div>
 
         <div class="perch-linked-actions">
-          <button type="button" id="perchLinkedOpenBtn" class="perch-cta">Open in browser →</button>
-          <button type="button" id="perchLinkedUnlinkBtn" class="perch-cta-secondary">Unlink</button>
+          <button data-i18n type="button" id="perchLinkedOpenBtn" class="perch-cta">Open in browser →</button>
+          <button data-i18n type="button" id="perchLinkedUnlinkBtn" class="perch-cta-secondary">Unlink</button>
         </div>
-        <div class="perch-linked-note">
+        <div data-i18n-rich class="perch-linked-note">
           Unlink removes the local link between this folder and the perch. The perch
           on projectkestrel.org is <strong>not deleted</strong> — manage or delete it there.
         </div>
@@ -605,31 +601,31 @@
 
       <!-- Resumable-upload banner — shown when a partial upload is detected on disk. -->
       <div id="perchResumableBanner" class="perch-resumable hidden">
-        <div class="perch-resumable-icon">⏸</div>
+        <div class="perch-resumable-icon"><i class="k-icon k-icon--pause" aria-hidden="true"></i></div>
         <div class="perch-resumable-body">
-          <div class="perch-resumable-title">Resumable upload found</div>
-          <div class="perch-resumable-text" id="perchResumableSubtitle">A previous upload didn't finish.</div>
+          <div data-i18n class="perch-resumable-title">Resumable upload found</div>
+          <div data-i18n class="perch-resumable-text" id="perchResumableSubtitle">A previous upload didn't finish.</div>
         </div>
         <div class="perch-resumable-actions">
-          <button type="button" class="perch-cta-secondary" id="perchResumableResumeBtn">Resume upload</button>
-          <button type="button" class="perch-cta-secondary perch-cta-warn" id="perchResumableStartOverBtn">Start over</button>
+          <button data-i18n type="button" class="perch-cta-secondary" id="perchResumableResumeBtn">Resume upload</button>
+          <button data-i18n type="button" class="perch-cta-secondary perch-cta-warn" id="perchResumableStartOverBtn">Start over</button>
         </div>
       </div>
 
       <!-- ── Loading state: shown immediately, replaced after preflight ── -->
       <div id="perchDlgLoading" class="perch-dlg-loading">
         <div class="perch-dlg-loading-spinner"></div>
-        <div class="perch-dlg-loading-text">Inspecting folder…</div>
+        <div data-i18n class="perch-dlg-loading-text">Inspecting folder…</div>
       </div>
 
       <!-- ── Signed-out body: explainer ─────────────────────────────── -->
       <div id="perchDlgSignedOut" class="hidden">
-        <p class="perch-explainer-lead">Perch is the hosted home for your Kestrel-curated bird outings.</p>
-        <p class="perch-explainer-sub">Publish a perch from this folder and share a link with friends, family, or co-photographers — no Kestrel install required on their end.</p>
+        <p data-i18n class="perch-explainer-lead">Perch is the hosted home for your Kestrel-curated bird outings.</p>
+        <p data-i18n class="perch-explainer-sub">Publish a perch from this folder and share a link with friends, family, or co-photographers — no Kestrel install required on their end.</p>
         <ul class="perch-explainer-list">
-          <li><b>Merged timelines</b> — combine your outing with co-photographers' perches into one shared view.</li>
-          <li><b>Quality-sorted scenes</b> — Kestrel's ranking carries through; the best photo of each scene leads.</li>
-          <li><b>Likes, comments, favorites</b> — viewers can react and you can curate picks.</li>
+          <li data-i18n-rich><b>Merged timelines</b> — combine your outing with co-photographers' perches into one shared view.</li>
+          <li data-i18n-rich><b>Quality-sorted scenes</b> — Kestrel's ranking carries through; the best photo of each scene leads.</li>
+          <li data-i18n-rich><b>Likes, comments, favorites</b> — viewers can react and you can curate picks.</li>
         </ul>
         <p class="perch-explainer-ready" id="perchDlgReadyLine"></p>
       </div>
@@ -639,11 +635,11 @@
         <!-- Left column: timeline of scene cards (2fr) -->
         <div class="perch-dlg-timeline-col">
           <div class="perch-dlg-timeline-header">
-            <div class="perch-dlg-timeline-title">Scenes to upload</div>
+            <div data-i18n class="perch-dlg-timeline-title">Scenes to upload</div>
             <div class="perch-dlg-timeline-actions">
-              <button type="button" class="perch-link-btn" id="perchSelectAllBtn">Include all</button>
+              <button data-i18n type="button" class="perch-link-btn" id="perchSelectAllBtn">Include all</button>
               <span class="perch-sep">·</span>
-              <button type="button" class="perch-link-btn" id="perchDeselectAllBtn">Exclude all</button>
+              <button data-i18n type="button" class="perch-link-btn" id="perchDeselectAllBtn">Exclude all</button>
             </div>
           </div>
           <div class="perch-dlg-timeline" id="perchDlgTimeline"></div>
@@ -653,82 +649,80 @@
         <div class="perch-dlg-sidebar-col">
           <div class="perch-usage-card" id="perchUsageCard">
             <div class="perch-usage-left">
-              <div class="perch-usage-label">Perch Usage</div>
+              <div data-i18n class="perch-usage-label">Perch Usage</div>
               <div class="perch-usage-bar" id="perchUsageBar" title="">
                 <div class="perch-usage-bar-used" id="perchUsageBarUsed"></div>
                 <div class="perch-usage-bar-pending" id="perchUsageBarPending"></div>
               </div>
-              <div class="perch-usage-text" id="perchUsageText">Loading usage…</div>
+              <div data-i18n class="perch-usage-text" id="perchUsageText">Loading usage…</div>
             </div>
             <div class="perch-usage-right" id="perchAccountRow">
               <div class="perch-account-avatar" id="perchAccountAvatar">·</div>
               <div class="perch-account-info">
-                <div class="perch-account-name" id="perchAccountName">Loading…</div>
+                <div data-i18n class="perch-account-name" id="perchAccountName">Loading…</div>
                 <div class="perch-account-meta" id="perchAccountMeta">—</div>
               </div>
             </div>
           </div>
 
-          <h4 class="perch-checklist-heading">Before you upload</h4>
-
+          <h4 data-i18n class="perch-checklist-heading">Before you upload</h4>
           <div class="perch-check-panel" id="perchCheckFirstPhoto">
             <div class="perch-check-body">
-              <div class="perch-check-title">Check photo capture time</div>
-              <div class="perch-check-text">The first photo was captured at <strong id="perchFirstPhotoTime">—</strong>. If this is not correct, adjust the capture time for this folder.</div>
-              <button type="button" class="perch-check-btn perch-check-btn--inline" id="perchAdjustTimeBtn">Adjust Capture Time</button>
+              <div data-i18n class="perch-check-title">Check photo capture time</div>
+              <div data-i18n-rich class="perch-check-text">The first photo was captured at <strong id="perchFirstPhotoTime">—</strong>. If this is not correct, adjust the capture time for this folder.</div>
+              <button data-i18n type="button" class="perch-check-btn perch-check-btn--inline" id="perchAdjustTimeBtn">Adjust Capture Time</button>
             </div>
             <img class="perch-check-thumb perch-check-thumb--big" id="perchFirstPhotoThumb" alt="">
           </div>
 
           <div class="perch-check-panel" id="perchCheckReview">
             <div class="perch-check-body">
-              <div class="perch-check-title">Review Species Tags</div>
-              <div class="perch-check-text">Review each scene's species and family so viewers can search your perch by what you saw. Reviewed scenes appear with a gold border in the timeline. <strong id="perchReviewCount">— of — scenes reviewed.</strong></div>
+              <div data-i18n class="perch-check-title">Confirm species tags</div>
+              <div data-i18n-rich class="perch-check-text">Confirm each scene's species and family so viewers can search your perch by what you saw. Scenes with confirmed species appear with a gold border in the timeline. <strong id="perchReviewCount">Species confirmed on — of — scenes.</strong></div>
             </div>
           </div>
 
           <div class="perch-check-panel" id="perchCheckTotals">
             <div class="perch-check-body">
               <div class="perch-check-titlebar">
-                <div class="perch-check-title">Review your usage</div>
-                <button type="button" class="perch-check-btn perch-check-btn--corner" id="perchOpenCullingBtn">Open Culling Assistant</button>
+                <div data-i18n class="perch-check-title">Review your usage</div>
+                <button data-i18n type="button" class="perch-check-btn perch-check-btn--corner" id="perchOpenCullingBtn">Enter Cull mode</button>
               </div>
-              <div class="perch-check-text">Use your perch storage more efficiently by running the culling assistant first.</div>
+              <div data-i18n class="perch-check-text">Use your perch storage more efficiently by culling the folder in Cull mode first.</div>
               <label class="perch-reject-toggle" id="perchRejectToggleRow">
                 <input type="checkbox" id="perchRejectToggleCb" checked>
-                <span class="perch-reject-toggle-label" id="perchRejectToggleLabel">Don't upload rejected images</span>
+                <span data-i18n class="perch-reject-toggle-label" id="perchRejectToggleLabel">Don't upload rejected images</span>
                 <span class="perch-reject-toggle-hint" id="perchRejectToggleHint"></span>
               </label>
               <div class="perch-totals-grid">
                 <div class="perch-totals-cell">
                   <div class="perch-totals-num" id="perchTotalsScenes">—</div>
-                  <div class="perch-totals-label">Scenes</div>
+                  <div data-i18n class="perch-totals-label">Scenes</div>
                 </div>
                 <div class="perch-totals-cell">
                   <div class="perch-totals-num" id="perchTotalsPhotos">—</div>
-                  <div class="perch-totals-label">Images</div>
+                  <div data-i18n class="perch-totals-label">Images</div>
                 </div>
                 <div class="perch-totals-cell">
                   <div class="perch-totals-num" id="perchTotalsBytes">—</div>
-                  <div class="perch-totals-label" id="perchTotalsBytesPct">Size</div>
+                  <div data-i18n class="perch-totals-label" id="perchTotalsBytesPct">Size</div>
                 </div>
               </div>
             </div>
           </div>
 
           <div class="perch-beta-card">
-            <div class="perch-beta-icon">⚠</div>
+            <div class="perch-beta-icon"><i class="k-icon k-icon--warning" aria-hidden="true"></i></div>
             <div class="perch-beta-body">
-              <div class="perch-beta-title">Perch is in beta</div>
-              <div class="perch-beta-text">Once you share to Perch, you can show or hide individual scenes and sync species/family tag corrections straight from here — no re-upload. To add or remove photos or delete scenes, make those edits here in Kestrel, delete the old perch, and upload a fresh one.</div>
+              <div data-i18n class="perch-beta-title">Perch is in beta</div>
+              <div data-i18n class="perch-beta-text">Once you share to Perch, you can show or hide individual scenes and sync species/family tag corrections straight from here — no re-upload. To add or remove photos or delete scenes, make those edits here in Kestrel, delete the old perch, and upload a fresh one.</div>
             </div>
           </div>
 
-          <div class="perch-relink-prompt">
+          <div data-i18n class="perch-relink-prompt">
             Already shared this folder to Perch?
-            <button type="button" class="perch-link-btn" id="perchRelinkOpenBtn">Re-link this Perch</button>
+            <button data-i18n type="button" class="perch-link-btn" id="perchRelinkOpenBtn">Re-link this Perch</button>
           </div>
-
           <!-- Hidden compat shells: existing _perchUpdateDialogTotals targets these
                by ID. Kept invisible so the timeline summary stays the visible totals. -->
           <span id="perchStatScenes" hidden></span>
@@ -740,26 +734,25 @@
     </div>
 
     <div class="perch-upload-footer">
-      <button type="button" id="perchUploadCancelBtn">Cancel</button>
-      <button type="button" id="perchUploadSignInBtn" class="perch-cta hidden">Sign in to Perch</button>
-      <button type="button" id="perchUploadSubmitBtn" class="perch-cta hidden" disabled>📤 Upload</button>
+      <button data-i18n type="button" id="perchUploadCancelBtn" class="k-btn--quiet">Cancel</button>
+      <button data-i18n type="button" id="perchUploadSignInBtn" class="perch-cta hidden">Sign in to Perch</button>
+      <button data-i18n type="button" id="perchUploadSubmitBtn" class="perch-cta hidden" disabled><i class="k-icon k-icon--upload" aria-hidden="true"></i> Upload</button>
     </div>
   </dialog>
-
   <!-- Re-link picker: pick an existing perch to associate with this folder
        (writes perch_link.json locally, no re-upload). Opened from the share
        dialog's "Re-link this Perch" prompt. -->
   <dialog id="perchRelinkDlg" class="perch-relink-dlg">
     <div class="perch-relink-head">
-      <h3 class="perch-relink-title">Re-link an existing Perch</h3>
-      <button type="button" id="perchRelinkClose" class="perch-relink-close" aria-label="Close">✕</button>
+      <h3 data-i18n class="perch-relink-title">Re-link an existing Perch</h3>
+      <button data-i18n-attr="aria-label" type="button" id="perchRelinkClose" class="perch-relink-close" aria-label="Close">✕</button>
     </div>
-    <p class="perch-relink-subtitle">
+    <p data-i18n class="perch-relink-subtitle">
       Pick the perch this folder was already shared as. This restores the local
       link without re-uploading any photos.
     </p>
     <div class="perch-relink-list" id="perchRelinkList">
-      <div class="perch-relink-empty">Loading your perches…</div>
+      <div data-i18n class="perch-relink-empty">Loading your perches…</div>
     </div>
   </dialog>
 
@@ -768,279 +761,267 @@
        "Sync to Perch" banner. -->
   <dialog id="perchTagSyncDlg" class="perch-tag-sync-dlg">
     <div class="perch-tag-sync-dlg-head">
-      <h3 style="margin:0;font-size:16px">Sync tag changes to Perch</h3>
-      <button type="button" class="perch-upload-dlg-close" id="perchTagSyncDlgClose" title="Close">✕</button>
+      <h3 data-i18n class="perch-tag-sync-heading">Sync tag changes to Perch</h3>
+      <button data-i18n-attr="title" type="button" class="perch-upload-dlg-close" id="perchTagSyncDlgClose" title="Close">✕</button>
     </div>
-    <p class="perch-tag-sync-dlg-intro">
+    <p data-i18n class="perch-tag-sync-dlg-intro">
       These scenes have local species/family changes that aren't on Perch yet.
       Photos aren't re-uploaded — only the tags update, and the perch keeps its
       link, social, and groups.
     </p>
     <div class="perch-tag-sync-list" id="perchTagSyncList"></div>
     <div class="perch-tag-sync-dlg-actions">
-      <button type="button" id="perchTagSyncCancelBtn" class="perch-cta-secondary">Cancel</button>
-      <button type="button" id="perchTagSyncConfirmBtn" class="perch-cta">Sync</button>
+      <button data-i18n type="button" id="perchTagSyncCancelBtn" class="perch-cta-secondary">Cancel</button>
+      <button data-i18n type="button" id="perchTagSyncConfirmBtn" class="perch-cta">Sync</button>
     </div>
   </dialog>
 
   <!-- Settings dialog -->
-  <dialog id="settingsDlg" class="kdlg kdlg--md kdlg--tall kdlg--flex">
+  <dialog id="settingsDlg" class="kdlg kdlg--md kdlg--tall settings-dlg" aria-labelledby="settingsTitle">
+    <nav data-i18n-attr="aria-label" class="settings-nav" aria-label="Settings sections">
+      <h3 data-i18n id="settingsTitle" class="k-dialog-title">Settings</h3>
+      <button data-i18n type="button" class="on" data-settings-section="general">General</button>
+      <button data-i18n type="button" data-settings-section="keyboard">Keyboard</button>
+      <button data-i18n type="button" data-settings-section="species">Species</button>
+      <button data-i18n type="button" data-settings-section="ratings">Star ratings</button>
+      <button data-i18n type="button" data-settings-section="metadata">Metadata export</button>
+      <button data-i18n type="button" data-settings-section="previews">Previews</button>
+      <button data-i18n type="button" data-settings-section="performance">Performance</button>
+      <button data-i18n type="button" data-settings-section="privacy">Privacy</button>
+      <button data-i18n type="button" data-settings-section="stats">Stats</button>
+      <button data-i18n type="button" data-settings-section="about">About</button>
+    </nav>
     <div class="settings-body">
-      <h3 style="margin:0">Settings</h3>
-      <!-- Analysis options (species identification, non-bird wildlife detection,
-           detection confidence, GPU) live in the Analyze dialog's "Review
-           settings" column, not here — they are chosen per analysis run. Users
-           reasonably look for them in Settings first, so point the way. -->
-      <div class="muted" style="font-size:12px;margin:6px 0 0">
-        Looking for analysis options — species identification, non-bird wildlife
-        detection, detection confidence, or GPU use? Those are chosen per run in
-        the <b>Analyze</b> dialog, under &ldquo;Review settings&rdquo;.
-      </div>
 
-      <h4 style="margin:12px 0 8px;padding-top:8px;border-top:1px solid #1d2230;color:#a0a8b8;font-size:13px;text-transform:uppercase;letter-spacing:0.5px">UI &amp; Editor</h4>
-
-      <div class="row">
-        <label for="editorChoice">Preferred Editor</label>
-        <select id="editorChoice">
-          <option value="system">System Default</option>
-          <option value="darktable" selected>Darktable</option>
-          <option value="lightroom">Adobe Lightroom Classic</option>
-          <option value="photoshop">Adobe Photoshop</option>
-          <option value="capture_one">Capture One</option>
-          <option value="affinity">Affinity Photo</option>
-          <option value="gimp">GIMP</option>
-          <option value="rawtherapee">RawTherapee</option>
-          <option value="luminar">Luminar Neo</option>
-          <option value="dxo">DxO PhotoLab</option>
-          <option value="on1">ON1 Photo RAW</option>
-          <option value="acdsee">ACDSee</option>
-          <option value="paintshop">PaintShop Pro</option>
-          <option value="faststone">FastStone Image Viewer</option>
-          <option value="xnview">XnView MP</option>
-          <option value="irfanview">IrfanView</option>
-          <option value="custom">Custom Application…</option>
-        </select>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:-6px;margin-bottom:8px">Choose which editor Kestrel should use
-        when opening originals. &ldquo;System Default&rdquo; will use your OS default application.</div>
-      <div class="row hidden" id="customEditorRow">
-        <label for="customEditorPath">Application Path</label>
-        <input id="customEditorPath" type="text" placeholder="Path to application executable…" style="flex:1" />
-        <button id="customEditorBrowse" style="flex-shrink:0" title="Browse for application">Browse…</button>
-      </div>
-      <div class="muted hidden" id="customEditorHint" style="font-size:12px;margin-top:-6px;margin-bottom:8px">
-        Full path to an application executable (e.g. C:\Program Files\MyEditor\editor.exe or /Applications/MyEditor.app).
-      </div>
-
-      <div class="row">
-        <label for="treeScanDepth">Tree scan depth</label>
-        <input id="treeScanDepth" type="number" min="1" max="6" step="1" value="3" style="width:80px"
-          title="How many folder levels to scan when building the folder tree (1–6)" />
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:-6px;margin-bottom:8px">How many subfolder levels to scan when
-        building the folder tree (1–6). Higher values may increase scan time.</div>
-
-      <h4 style="margin:12px 0 8px;padding-top:8px;border-top:1px solid #1d2230;color:#a0a8b8;font-size:13px;text-transform:uppercase;letter-spacing:0.5px">Species &amp; Region</h4>
-
-      <div class="row" style="align-items:flex-start">
-        <label for="birdRegionsPicker" style="flex:1">Bird Regions</label>
-        <div id="birdRegionsPicker" style="display:flex;flex-direction:column;gap:4px;min-width:280px;max-height:200px;overflow-y:auto;border:1px solid #1d2230;border-radius:6px;padding:6px 8px;background:#0e1117">
-          <!-- region checkboxes populated at runtime from get_bird_catalog_meta -->
-          <span class="muted" style="font-size:11px">Loading regions…</span>
+      <section class="settings-pane" data-settings-pane="general">
+        <h4 data-i18n class="settings-pane-title">General</h4>
+        <p data-i18n class="settings-pane-intro">How you browse and edit. Analysis options, such as species identification
+          and wildlife detection, are chosen each time you analyze a folder.</p>
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="settingsLanguage">Language
+            <span data-i18n class="k-row-hint">The language Kestrel's menus and messages use. Kestrel reloads to switch.</span></label>
+          <select id="settingsLanguage"></select>
         </div>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:-6px;margin-bottom:8px">
-        Selects which biogeographic regions to include in the species
-        autocomplete (Ctrl+Shift+R), and the default list of species Kestrel
-        identifies from when you analyze a folder (you can override it per
-        analysis). Multiple regions show their union. Species outside the
-        selected regions are hidden from the combobox.
-      </div>
-
-      <div class="row">
-        <label for="showScientificNames" style="flex:1">Show scientific names</label>
-        <label class="inline" style="gap:6px">
-          <input type="checkbox" id="showScientificNames" />
-          <span class="muted">Enable</span>
-        </label>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:-6px;margin-bottom:8px">
-        When on, the Latin binomial appears in italics under each species
-        pill (scene dialog and timeline cards), and family pills show the
-        scientific family name.
-      </div>
-
-      <h4 style="margin:12px 0 8px;padding-top:8px;border-top:1px solid #1d2230;color:#a0a8b8;font-size:13px;text-transform:uppercase;letter-spacing:0.5px">Star Rating System</h4>
-
-      <div class="row">
-        <label for="ratingProfile">Rating Profile</label>
-        <select id="ratingProfile">
-          <option value="very_strict">Very Strict &mdash; only the sharpest images reach 4&ndash;5 stars</option>
-          <option value="strict">Strict</option>
-          <option value="balanced" selected>Balanced &mdash; recommended for most photographers</option>
-          <option value="lenient">Lenient</option>
-          <option value="very_lenient">Very Lenient &mdash; most rewarding; lowest bar for 4&ndash;5 stars</option>
-          <option value="custom">Custom &mdash; set your own thresholds</option>
-        </select>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:-6px;margin-bottom:8px">Controls how quality scores are
-        converted to star ratings. Each profile uses fixed quality-score thresholds — stricter profiles require
-        a higher score to earn 4 or 5 stars. Changes take effect immediately for loaded folders.</div>
-
-      <!-- Custom thresholds editor. Only shown when the Custom profile is
-           selected; the same 0.00–1.00 number line the Culling Assistant
-           draws, except here the star markers are the draggable part. -->
-      <div class="rating-custom-editor hidden" id="ratingCustomEditor">
-        <div class="rating-custom-track" id="ratingCustomTrack" role="group"
-             aria-label="Custom star rating thresholds">
-          <div class="rating-custom-bands" id="ratingCustomBands" aria-hidden="true"></div>
-          <div class="rating-custom-handles" id="ratingCustomHandles"></div>
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="settingsBirdNameLanguage">Bird names
+            <span data-i18n class="k-row-hint">The language species names are shown in. Tags and searches keep the English names.</span></label>
+          <select id="settingsBirdNameLanguage"></select>
         </div>
-        <div class="rating-custom-axis" aria-hidden="true">
-          <span>0.00</span><span>0.25</span><span>0.50</span><span>0.75</span><span>1.00</span>
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="editorChoice">Photo editor
+            <span data-i18n class="k-row-hint">Opens your originals when you press Space. System default uses the app your computer opens the file with.</span></label>
+          <select id="editorChoice">
+            <option data-i18n value="system">System default</option>
+            <option data-i18n value="darktable" selected>darktable</option>
+            <option data-i18n value="lightroom">Adobe Lightroom Classic</option>
+            <option data-i18n value="photoshop">Adobe Photoshop</option>
+            <option data-i18n value="capture_one">Capture One</option>
+            <option data-i18n value="affinity">Affinity Photo</option>
+            <option data-i18n value="gimp">GIMP</option>
+            <option data-i18n value="rawtherapee">RawTherapee</option>
+            <option data-i18n value="luminar">Luminar Neo</option>
+            <option data-i18n value="dxo">DxO PhotoLab</option>
+            <option data-i18n value="on1">ON1 Photo RAW</option>
+            <option data-i18n value="acdsee">ACDSee</option>
+            <option data-i18n value="paintshop">PaintShop Pro</option>
+            <option data-i18n value="faststone">FastStone Image Viewer</option>
+            <option data-i18n value="xnview">XnView MP</option>
+            <option data-i18n value="irfanview">IrfanView</option>
+            <option data-i18n value="custom">Other app…</option>
+          </select>
         </div>
-        <div class="rating-custom-readout" id="ratingCustomReadout"></div>
-        <div class="rating-custom-actions">
-          <button type="button" class="btn" id="ratingCustomReset">Reset to Balanced</button>
-          <span class="muted" style="font-size:11.5px">Drag a star to move the score it needs. Arrow keys nudge by 0.01.</span>
+        <div class="k-row hidden" id="customEditorRow">
+          <label data-i18n class="k-row-label" for="customEditorPath">App location
+            <span data-i18n class="k-row-hint" id="customEditorHint">The app to open, for example C:\Program Files\MyEditor\editor.exe or /Applications/MyEditor.app.</span></label>
+          <input data-i18n-attr="placeholder" id="customEditorPath" type="text" class="settings-path" placeholder="Path to the app…" />
+          <button data-i18n id="customEditorBrowse" type="button" class="k-btn--sm">Browse…</button>
         </div>
-      </div>
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="settingsAutoSave">Save changes automatically
+            <span data-i18n class="k-row-hint">Star ratings, tags and scene changes are saved as you go. When off, Save and Revert buttons appear instead.</span></label>
+          <input type="checkbox" class="k-switch" id="settingsAutoSave" checked />
+        </div>
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="treeScanDepth">Folder levels to show
+            <span data-i18n class="k-row-hint">How many levels of subfolders Kestrel looks through when you add a folder (1–6). More levels take longer.</span></label>
+          <input id="treeScanDepth" type="number" class="settings-num" min="1" max="6" step="1" value="3" />
+        </div>
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="settingsSmartSearch">Search whole photos, not only birds
+            <span data-i18n class="k-row-hint">Bird crops are always searchable. This also indexes each whole photo, so searches like "bird on a wire" or "wide landscape" work. Applies to the next analysis and adds about 0.1–0.2 seconds per photo.</span></label>
+          <input type="checkbox" class="k-switch" id="settingsSmartSearch" checked />
+        </div>
+      </section>
 
+      <section class="settings-pane hidden" data-settings-pane="keyboard" id="keysPane"></section>
+      <section class="settings-pane hidden" data-settings-pane="metadata" id="metadataPane"></section>
+      <section class="settings-pane hidden" data-settings-pane="stats" id="statsPane"></section>
+      <section class="settings-pane hidden" data-settings-pane="species">
+        <h4 data-i18n class="settings-pane-title">Species</h4>
+        <p data-i18n class="settings-pane-intro">Where you photograph birds, and how species names are shown.</p>
+        <div class="k-row settings-row--top">
+          <div data-i18n class="k-row-label">Bird regions
+            <span data-i18n class="k-row-hint">The species Kestrel suggests when you tag a scene, and the default species list for new analyses. You can pick other regions each time you analyze. Several regions are combined.</span></div>
+          <div data-i18n-attr="aria-label" id="birdRegionsPicker" class="settings-regions" role="group" aria-label="Bird regions">
+            <span data-i18n class="k-row-hint">Loading regions…</span>
+          </div>
+        </div>
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="showScientificNames">Show scientific names
+            <span data-i18n class="k-row-hint">The Latin name appears in italics under each species and family name.</span></label>
+          <input type="checkbox" class="k-switch" id="showScientificNames" />
+        </div>
+      </section>
 
-      <h4 style="margin:12px 0 8px;padding-top:8px;border-top:1px solid #1d2230;color:#a0a8b8;font-size:13px;text-transform:uppercase;letter-spacing:0.5px">Data &amp; Preview</h4>
+      <section class="settings-pane hidden" data-settings-pane="ratings">
+        <h4 data-i18n class="settings-pane-title">Star ratings</h4>
+        <p data-i18n class="settings-pane-intro">How strict Kestrel is when it turns quality scores into stars. Stars you set yourself are never changed.</p>
+        <div class="k-row settings-row--stack">
+          <label data-i18n class="k-row-label" for="ratingProfile">Rating style
+            <span data-i18n class="k-row-hint" id="ratingProfileHint">Balanced suits most photographers.</span></label>
+          <select id="ratingProfile">
+            <option data-i18n value="very_strict">Very strict</option>
+            <option data-i18n value="strict">Strict</option>
+            <option data-i18n value="balanced" selected>Balanced (recommended)</option>
+            <option data-i18n value="lenient">Lenient</option>
+            <option data-i18n value="very_lenient">Very lenient</option>
+            <option data-i18n value="custom">Custom</option>
+          </select>
+          <div class="settings-bands" id="ratingProfileBands" aria-hidden="true"></div>
+        </div>
+        <div class="rating-custom-editor hidden" id="ratingCustomEditor">
+          <div data-i18n-attr="aria-label" class="rating-custom-track" id="ratingCustomTrack" role="group" aria-label="Custom star rating thresholds">
+            <div class="rating-custom-bands" id="ratingCustomBands" aria-hidden="true"></div>
+            <div class="rating-custom-handles" id="ratingCustomHandles"></div>
+          </div>
+          <div class="rating-custom-axis" aria-hidden="true">
+            <span>0.00</span><span>0.25</span><span>0.50</span><span>0.75</span><span>1.00</span>
+          </div>
+          <div class="rating-custom-readout" id="ratingCustomReadout"></div>
+          <div class="rating-custom-actions">
+            <button data-i18n type="button" class="k-btn--sm" id="ratingCustomReset">Reset to Balanced</button>
+            <span data-i18n class="k-row-hint">Drag a star to change the quality it needs. Arrow keys move it by 0.01.</span>
+          </div>
+        </div>
+      </section>
 
-      <div class="row">
-        <label for="rawPreviewCacheEnabled" style="flex:1">Cache RAW Preview Images</label>
-        <label class="inline" style="gap:6px">
-          <input type="checkbox" id="rawPreviewCacheEnabled" checked />
-          <span class="muted">Enable</span>
-        </label>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:-6px;margin-bottom:8px">Cache full-resolution RAW previews
-        in .kestrel/culling_TMP for faster subsequent loads. Disable to save disk space (previews will be generated fresh each time).</div>
+      <section class="settings-pane hidden" data-settings-pane="previews">
+        <h4 data-i18n class="settings-pane-title">Previews</h4>
+        <p data-i18n class="settings-pane-intro">How photos are shown while you browse. Nothing here changes your files or the analysis.</p>
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="settingsExpStrengthSlider">Exposure adjustment
+            <span data-i18n class="k-row-hint">How much of Kestrel's exposure adjustment previews get. 0% shows the photo as exported; 100% matches the bird crop. The scene viewer has the same slider.</span></label>
+          <div class="settings-slider"><input type="range" id="settingsExpStrengthSlider" min="0" max="100" value="70" step="5" />
+            <span id="settingsExpStrengthVal">70%</span></div>
+        </div>
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="rawPreviewCacheEnabled">Save RAW previews for faster loading
+            <span data-i18n class="k-row-hint">Keeps full-size RAW previews in each folder's .kestrel folder. Turn off to save disk space; previews are then made again each time.</span></label>
+          <input type="checkbox" class="k-switch" id="rawPreviewCacheEnabled" checked />
+        </div>
+      </section>
 
-      <div class="row">
-        <label for="settingsExpStrengthSlider" style="flex:1">Preview exposure compensation</label>
-        <label class="inline" style="gap:8px">
-          <input type="range" id="settingsExpStrengthSlider" min="0" max="100" value="70" step="5" style="width:130px">
-          <span class="muted" id="settingsExpStrengthVal" style="min-width:34px;text-align:right;font-variant-numeric:tabular-nums">70%</span>
-        </label>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:-6px;margin-bottom:8px">Display only: how strongly Kestrel's calculated exposure boost is applied to preview imagery (grid &amp; scene-dialog export thumbnails and the RAW zoom). 0% shows the uncorrected export; 100% matches the processed bird crop. The same slider is in the scene viewer. Does not affect analysis or the baked crop.</div>
-
-      <div class="row">
-        <label for="settingsAutoSave" style="flex:1">Auto-Save Changes</label>
-        <label class="inline" style="gap:6px">
-          <input type="checkbox" id="settingsAutoSave" checked />
-          <span class="muted">Enable</span>
-        </label>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:-6px;margin-bottom:8px">Automatically save ratings, tags, and scene changes. When disabled, you'll see a Save/Revert workflow.</div>
-
-      <div class="row">
-        <label for="settingsQualityModel" style="flex:1">Quality scorer</label>
-        <select id="settingsQualityModel">
-          <option value="siglip">SigLIP 2 sharpness (default)</option>
-          <option value="legacy">Legacy quality model</option>
-        </select>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:-6px;margin-bottom:8px">Both scores are computed during analysis (pipeline 3.0) and stored, so switching is instant &mdash; no re-analysis. Both judge focus/sharpness only, not whether a photo is "good". The SigLIP score is the new default; the legacy model is kept for this major version for comparison. Folders analysed before 3.0 only have the legacy score until upgraded.</div>
-
-      <div class="row">
-        <label for="settingsSmartSearch" style="flex:1">Smart search: index whole frames</label>
-        <label class="inline" style="gap:6px">
-          <input type="checkbox" id="settingsSmartSearch" checked />
-          <span class="muted">Enable</span>
-        </label>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:-6px;margin-bottom:8px">Bird crops are always indexed for smart search. This also indexes each photo's whole frame so scene queries work ("bird on a wire", "two birds", "wide landscape"). Adds one SigLIP pass per photo (~0.1&ndash;0.2 s on CPU).</div>
-
-      <div class="row">
-        <label for="settingsTowerDevice" style="flex:1">BioCLIP device (advanced)</label>
-        <select id="settingsTowerDevice">
-          <option value="auto">Auto</option>
-          <option value="cpu">CPU</option>
-          <option value="gpu">GPU</option>
-        </select>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:-6px;margin-bottom:8px">Where the species and search models run when GPU analysis is on. Auto: GPU on Windows (DirectML), CPU on macOS (their int8 layers don't run on Core ML and would bounce between devices). Applies to the next analysis.</div>
-
-      <h4 style="margin:12px 0 8px;padding-top:8px;border-top:1px solid #1d2230;color:#a0a8b8;font-size:13px;text-transform:uppercase;letter-spacing:0.5px">Analytics &amp; Privacy</h4>
-
-      <div class="row">
-        <label style="flex:1">Kestrel's Impact</label>
-        <span class="muted" id="settingsTotalImpact">—</span>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:-6px;margin-bottom:8px">Total number of photos analyzed by Kestrel
-        on this computer.</div>
-
-      <div style="border-top:1px solid #1d2230;margin:4px 0 2px"></div>
-      <div class="row">
-        <label for="settingsAnalyticsOptIn" style="flex:1">Share anonymous usage analytics</label>
-        <label class="inline" style="gap:6px">
-          <input type="checkbox" id="settingsAnalyticsOptIn" />
-          <span class="muted" id="settingsAnalyticsLabel">Opt in</span>
-        </label>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:-6px;margin-bottom:8px">Helps improve Kestrel. No filenames,
-        paths, or images are ever shared. You can change this at any time.</div>
-
-      <div class="row">
-        <label for="settingsCrashReports" style="flex:1">Send crash reports</label>
-        <label class="inline" style="gap:6px">
-          <input type="checkbox" id="settingsCrashReports" />
-        </label>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:-6px;margin-bottom:8px">Automatically send a report if Kestrel
-        crashes, so we can find and fix the problem. No filenames, paths, or images are ever shared.</div>
-
-      <div class="row">
-        <label for="settingsQualityFeedbackMode" style="flex:1">Quality feedback</label>
-        <select id="settingsQualityFeedbackMode">
-          <option value="ask">Always ask</option>
-          <option value="always">Always share</option>
-          <option value="never">Never</option>
-        </select>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:-6px;margin-bottom:8px">Sort a few bird crops by sharpness
-        to help improve Kestrel. Anonymous.
-        <a href="#" class="qf-link" id="settingsQfViewLog">View what I've shared</a> &middot;
-        <a href="#" class="qf-link" id="settingsQfForget">Forget my shared feedback</a></div>
+      <section class="settings-pane hidden" data-settings-pane="performance">
+        <h4 data-i18n class="settings-pane-title">Performance</h4>
+        <p data-i18n class="settings-pane-intro">How fast analysis runs on this computer. These apply to the next analysis you start.</p>
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="settingsRawEmbeddedPreview">Fast RAW analysis
+            <span data-i18n class="k-row-hint">Analyzes the JPEG your camera stores inside each RAW file. Much faster, and quality scores are largely the same, but highlight recovery is skipped and some older cameras store only a small JPEG. Cloud Compute always uses the full RAW.</span></label>
+          <input type="checkbox" class="k-switch" id="settingsRawEmbeddedPreview" />
+        </div>
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="settingsTowerDevice">Species and search models run on
+            <span data-i18n class="k-row-hint">Used when GPU analysis is on. Auto uses the GPU on Windows and the CPU on macOS, where the GPU can't run these models.</span></label>
+          <select id="settingsTowerDevice">
+            <option data-i18n value="auto">Auto</option>
+            <option data-i18n value="cpu">CPU</option>
+            <option data-i18n value="gpu">GPU</option>
+          </select>
+        </div>
+        <div id="egSection" class="settings-card">
+          <div class="k-row">
+            <label data-i18n class="k-row-label" for="settingsEnhancedGpu">Enhanced GPU performance <span data-i18n class="k-pill">Experimental</span>
+              <span data-i18n class="k-row-hint">Uses extra GPU software made for your graphics hardware to speed up analysis. Setup downloads it from Windows and tests Kestrel's models on this computer. If anything fails, Kestrel uses standard GPU acceleration.</span></label>
+            <input type="checkbox" class="k-switch" id="settingsEnhancedGpu" disabled />
+          </div>
+          <div class="settings-eg-status" id="egStatus" role="status"></div>
+          <div class="settings-eg-actions">
+            <button data-i18n id="egSetupBtn" type="button" class="k-btn--sm">Set up enhanced GPU performance</button>
+            <button data-i18n id="egCancelBtn" type="button" class="k-btn--quiet k-btn--sm hidden">Cancel</button>
+            <button data-i18n id="egReportNowBtn" type="button" class="k-btn--quiet k-btn--sm hidden">Report a problem</button>
+          </div>
+          <div data-i18n id="egReportRow" class="settings-eg-report hidden">
+            Setup did not finish. Send a bug report? It includes your recent log, which lists the GPU options Windows offered, so support for your hardware can be improved.
+            <div class="settings-eg-actions"><button data-i18n id="egReportBtn" type="button" class="k-btn--sm">Send bug report</button>
+              <button data-i18n id="egReportDismiss" class="k-btn--quiet k-btn--sm" type="button">Not now</button></div>
+          </div>
+        </div>
+      </section>
+      <section class="settings-pane hidden" data-settings-pane="privacy">
+        <h4 data-i18n class="settings-pane-title">Privacy</h4>
+        <p data-i18n class="settings-pane-intro">What Kestrel shares to help improve the app. File names, paths and photos are never shared.</p>
+        <div class="k-row">
+          <div data-i18n class="k-row-label">Photos analyzed
+            <span data-i18n class="k-row-hint">Photos Kestrel has analyzed on this computer.</span></div>
+          <span class="settings-value" id="settingsTotalImpact">—</span>
+        </div>
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="settingsAnalyticsOptIn">Share anonymous usage data
+            <span data-i18n class="k-row-hint">Which features are used and how long analysis takes. <span id="settingsAnalyticsLabel"></span></span></label>
+          <input type="checkbox" class="k-switch" id="settingsAnalyticsOptIn" />
+        </div>
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="settingsCrashReports">Send crash reports
+            <span data-i18n class="k-row-hint">Sends a report if Kestrel crashes, so the problem can be found and fixed.</span></label>
+          <input type="checkbox" class="k-switch" id="settingsCrashReports" />
+        </div>
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="settingsQualityFeedbackMode">Quality feedback
+            <span data-i18n-rich class="k-row-hint">Now and then the scene viewer asks you to sort a few bird crops by sharpness. Anonymous.
+              <a href="#" class="qf-link" id="settingsQfViewLog">View what I've shared</a> &middot;
+              <a href="#" class="qf-link" id="settingsQfForget">Forget my shared feedback</a></span></label>
+          <select id="settingsQualityFeedbackMode">
+            <option data-i18n value="ask">Always ask</option>
+            <option data-i18n value="always">Always share</option>
+            <option data-i18n value="never">Never</option>
+          </select>
+        </div>
+      </section>
     </div>
     <div class="settings-footer">
-      <button id="settingsCancel">Cancel</button>
-      <button id="settingsSave" class="primary">Save</button>
+      <span data-i18n class="settings-footer-note">Most changes apply when you press Save.</span>
+      <button data-i18n id="settingsCancel" type="button" class="k-btn--quiet">Cancel</button>
+      <button data-i18n id="settingsSave" type="button" class="primary">Save</button>
     </div>
   </dialog>
 
   <!-- Merge scenes dialog -->
   <dialog id="mergeDlg" class="kdlg kdlg--md kdlg--flex">
     <div class="settings">
-      <h3 style="margin:0">Merge Scenes</h3>
-      <div class="row" style="align-items:flex-start">
-        <label style="margin-top:6px">Select scenes</label>
-        <div
-          style="flex:1; max-height: 320px; overflow:auto; border:1px solid #1f2533; border-radius:10px; padding:8px; background:#10131a">
+      <h3 data-i18n>Merge Scenes</h3>
+      <div class="merge-pick-row row">
+        <label data-i18n>Select scenes</label>
+        <div class="merge-list-box">
           <!-- Adjust grid to include a thumbnail column -->
-          <div id="mergeList" style="display:grid; grid-template-columns: 120px 1fr auto; gap:6px; align-items:center">
+          <div id="mergeList">
           </div>
         </div>
       </div>
       <div class="row">
-        <label>Target</label>
-        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
-          <label class="inline"><input type="radio" name="mergeTargetMode" value="min" checked> <span
+        <label data-i18n>Target</label>
+        <div class="merge-target-opts">
+          <label class="inline"><input type="radio" name="mergeTargetMode" value="min" checked> <span data-i18n
               class="muted">Smallest selected ID</span></label>
-          <label class="inline"><input type="radio" name="mergeTargetMode" value="manual"> <span
+          <label class="inline"><input type="radio" name="mergeTargetMode" value="manual"> <span data-i18n
               class="muted">ID:</span>
-            <input id="mergeTargetId" type="number" style="width:120px" />
+            <input id="mergeTargetId" type="number" />
           </label>
         </div>
       </div>
-      <div class="detail" id="mergeSummary">Select at least two scenes to merge.</div>
-      <div class="row" style="justify-content:flex-end; margin-top: 4px; gap:8px">
-        <button id="mergeCancel">Cancel</button>
-        <button id="mergeApply" class="primary" disabled>Merge</button>
+      <div data-i18n class="detail" id="mergeSummary">Select at least two scenes to merge.</div>
+      <div class="merge-actions row">
+        <button data-i18n id="mergeCancel" class="k-btn--quiet">Cancel</button>
+        <button data-i18n id="mergeApply" class="primary" disabled>Merge</button>
       </div>
     </div>
   </dialog>
@@ -1048,76 +1029,77 @@
   <!-- Info dialog -->
   <dialog id="infoDlg" class="kdlg kdlg--md kdlg--flex">
     <div class="settings">
-      <h3 style="margin:0">Kestrel Database Info</h3>
-      <div id="infoNotice" class="notice hidden" style="margin:0 0 8px"></div>
-      <div id="infoContent" class="detail"
-        style="max-height:50vh;overflow:auto;font-family:monospace;font-size:12px;white-space:pre;">—</div>
+      <h3 data-i18n>Kestrel Database Info</h3>
+      <div id="infoNotice" class="notice hidden"></div>
+      <div id="infoContent" class="detail">—</div>
       <div class="footer">
-        <button id="infoClose">Close</button>
+        <button data-i18n id="infoClose">Close</button>
       </div>
     </div>
   </dialog>
 
   <!-- Regroup Scenes dialog — re-scene an already-analyzed folder from the
-       values the analysis already stored, with a live before/after preview.
+       values the analysis already stored, with a live thumbnail preview of the
+       current and proposed grouping side by side (one block per scene, boundary reasons shown).
        Body logic in js/scene-regroup.js; the grouping rules themselves live in
        kestrel_analyzer/regroup.py so they can be tested against the pipeline's
        own ladder. -->
   <dialog id="regroupDlg" class="kdlg kdlg--lg kdlg--flex" aria-labelledby="regroupDlgTitle">
     <div class="kdlg-body regroup-body">
-      <h3 style="margin:0" id="regroupDlgTitle">Regroup Scenes</h3>
-      <div class="muted" style="font-size:12px;word-break:break-all" id="regroupFolderName">—</div>
-      <div class="regroup-intro muted">
-        Rebuilds this folder's scenes from the analysis that already ran &mdash; no photos are
-        re-analyzed and nothing is re-uploaded. Your star ratings and Accept/Reject decisions are
-        kept; scene names and verified tags follow their photos where that is unambiguous.
+      <div class="regroup-titlebar">
+        <h3 data-i18n id="regroupDlgTitle">Regroup Scenes</h3>
+        <span class="regroup-folder muted" id="regroupFolderName">—</span>
+        <span class="regroup-summary" id="regroupSummary">—</span>
       </div>
 
       <div class="regroup-controls">
-        <div class="regroup-control">
-          <label for="regroupGroupWithin">Group photos taken within (seconds)</label>
+        <div data-i18n-attr="title" class="regroup-control" title="Photos taken this close together always share a scene.">
+          <label data-i18n for="regroupGroupWithin">Group photos within (seconds)</label>
           <input id="regroupGroupWithin" type="number" min="0" max="60" step="0.5" value="1" />
-          <div class="regroup-hint muted">
-            A burst shot inside this window always stays in one scene.
-          </div>
         </div>
-        <div class="regroup-control">
-          <label for="regroupSplitAfter">Start a new scene after a pause of</label>
+        <div data-i18n-attr="title" class="regroup-control" title="Splits a long session by elapsed time. Off at 0.">
+          <label data-i18n for="regroupSplitAfter">New scene after a pause of</label>
           <div class="regroup-slider-row">
             <input id="regroupSplitAfter" type="range" min="0" max="3600" step="15" value="0" />
-            <span class="regroup-val" id="regroupSplitAfterVal">off</span>
-          </div>
-          <div class="regroup-hint muted">
-            Splits a long session into separate scenes by elapsed time. 0 turns it off.
+            <span data-i18n class="regroup-val" id="regroupSplitAfterVal">off</span>
           </div>
         </div>
         <div class="regroup-control">
-          <label for="regroupSimilarity">How alike photos must look to share a scene</label>
+          <label data-i18n for="regroupSimilarity">How alike photos must look</label>
           <div class="regroup-slider-row">
             <input id="regroupSimilarity" type="range" min="0" max="1" step="0.01" value="0.5" />
             <span class="regroup-val" id="regroupSimilarityVal">0.50</span>
           </div>
           <div class="regroup-hint muted" id="regroupSimilarityNote"></div>
-          <div class="regroup-hint muted" id="regroupScoredNote"></div>
         </div>
       </div>
 
-      <div class="regroup-summary" id="regroupSummary">—</div>
+      <div class="regroup-preview-bar">
+        <label data-i18n class="regroup-filter">
+          <input type="checkbox" id="regroupChangedOnly" /> Changed scenes only
+        </label>
+        <div class="regroup-hint regroup-scored muted" id="regroupScoredNote"></div>
+        <div class="regroup-legend muted" id="regroupLegend"></div>
+      </div>
 
       <div class="regroup-compare">
         <div class="regroup-col">
-          <div class="regroup-col-head" id="regroupCurrentHead">Current</div>
-          <div class="regroup-col-list" id="regroupCurrentList"></div>
+          <div data-i18n class="regroup-col-head" id="regroupCurrentHead">Current grouping</div>
+          <div class="regroup-list" id="regroupCurrentList"></div>
         </div>
         <div class="regroup-col">
-          <div class="regroup-col-head" id="regroupProposedHead">After regrouping</div>
-          <div class="regroup-col-list" id="regroupProposedList"></div>
+          <div data-i18n class="regroup-col-head" id="regroupProposedHead">Proposed grouping</div>
+          <div class="regroup-list" id="regroupProposedList"></div>
         </div>
       </div>
     </div>
     <div class="kdlg-footer">
-      <button type="button" class="btn" id="regroupCancelBtn">Cancel</button>
-      <button type="button" class="btn primary" id="regroupApplyBtn" disabled>Apply Regrouping</button>
+      <span data-i18n class="regroup-footnote muted">
+        Nothing is re-analyzed or changed until you apply. Ratings and Accept/Reject are kept; scene
+        names and verified tags follow their photos where that is unambiguous.
+      </span>
+      <button data-i18n type="button" class="btn" id="regroupCancelBtn">Cancel</button>
+      <button data-i18n type="button" class="btn primary" id="regroupApplyBtn" disabled>Apply Regrouping</button>
     </div>
   </dialog>
 
@@ -1128,325 +1110,223 @@
        successfully (diff.scan_status === 'ok'). -->
   <dialog id="repairDlg" class="kdlg kdlg--md kdlg--flex" aria-labelledby="repairDlgTitle">
     <div class="settings">
-      <h3 style="margin:0" id="repairDlgTitle">Repair Kestrel Data</h3>
-      <div id="repairDlgFolder" class="muted" style="font-size:12px;word-break:break-all">—</div>
-      <div id="repairDlgBody" style="max-height:52vh;overflow:auto"></div>
-      <div class="footer" style="gap:8px">
-        <button id="repairDlgDismiss" title="Stop showing this folder's warning until the next time Kestrel starts">Dismiss for now</button>
-        <button id="repairDlgClose">Close</button>
+      <h3 data-i18n id="repairDlgTitle">Repair Kestrel Data</h3>
+      <div id="repairDlgFolder" class="muted">—</div>
+      <div id="repairDlgBody"></div>
+      <div class="footer">
+        <button data-i18n data-i18n-attr="title" id="repairDlgDismiss" title="Stop showing this folder's warning until the next time Kestrel starts">Dismiss for now</button>
+        <button data-i18n id="repairDlgClose">Close</button>
       </div>
     </div>
   </dialog>
 
-  <!-- Analyze Folders dialog (Phase 3: 3-column layout).
-       Col 1: Queue Builder — + Add Folders, recents chips, dialog-local tree, Clear.
-       Col 2: Settings — critical tier always visible + collapsed "More options".
-       Col 3: Queue Summary + Start — live counts, warnings, per-folder list, Start.
-       Dialog state is FULLY INDEPENDENT from the main sidebar tree. -->
-  <dialog id="analyzeQueueDlg" class="kdlg kdlg--lg kdlg--flex">
-    <div class="analyze-dlg">
-      <div class="analyze-dlg-header">
-        <h3 style="margin:0;flex:1;">🔬 Analyze Folders</h3>
-      </div>
-      <div class="analyze-dlg-grid">
+  <!-- Analyze folders: three steps (folders, settings, where to run). The
+       steps, footer and help tips are driven by js/analyze-steps.js; the
+       folder tree, job list and cloud card keep their ids for
+       analyze-dialog.js, cloud-compute.js and event-wiring.js. -->
+  <dialog id="analyzeQueueDlg" class="kdlg kdlg--lg kdlg--flex adlg" aria-labelledby="adlgTitle">
+    <div class="adlg-top">
+      <h3 data-i18n id="adlgTitle" class="k-dialog-title">Analyze folders</h3>
+      <nav data-i18n-attr="aria-label" class="adlg-steps" aria-label="Steps">
+        <button data-i18n type="button" class="adlg-step" data-step="1"><span class="adlg-step-num">1</span>Folders</button>
+        <span class="adlg-step-line"></span>
+        <button data-i18n type="button" class="adlg-step" data-step="2"><span class="adlg-step-num">2</span>Settings</button>
+        <span class="adlg-step-line"></span>
+        <button data-i18n type="button" class="adlg-step" data-step="3"><span class="adlg-step-num">3</span>Run</button>
+      </nav>
+      <button data-i18n-attr="aria-label" id="analyzeDlgCancel" type="button" class="k-btn--icon" aria-label="Close"><i class="k-icon k-icon--x" aria-hidden="true"></i></button>
+    </div>
 
-        <!-- ═══ Column 1: Select Which Folders to Analyze ═══ -->
-        <div class="analyze-dlg-col analyze-dlg-col-builder">
-          <div class="analyze-dlg-col-title">📂 Select which folders to analyze</div>
-          <!-- State pill legend (Phase 3 polish): the color/shape meanings.
-               Color = queue state (orange checked / gray not); shape = work
-               progress (solid done / half partial / outline not started). -->
-          <div class="analyze-dlg-pill-legend" aria-label="Folder status legend">
-            <span class="legend-item"><span class="state-pill state-pill--orange state-pill--solid"></span>Done</span>
-            <span class="legend-item"><span class="state-pill state-pill--orange state-pill--half"></span>Partial</span>
-            <span class="legend-item"><span class="state-pill state-pill--orange state-pill--outline"></span>Not started</span>
-            <span class="legend-item"><span class="state-pill state-pill--gray state-pill--outline"></span>Not queued</span>
-            <span class="legend-item"><span class="state-pill state-pill--red state-pill--warn"></span>Errored</span>
-            <span class="legend-item"><span class="state-pill state-pill--dim state-pill--dot"></span>No photos</span>
+    <div class="adlg-body">
+      <section data-i18n-attr="aria-label" class="adlg-pane adlg-pane--folders" data-step="1" aria-label="Folders">
+        <div class="adlg-tools">
+          <h4 data-i18n class="adlg-h">Which folders should Kestrel analyze?</h4>
+          <button data-i18n-attr="aria-label" id="adlgLegendBtn" type="button" class="k-btn--icon k-btn--sm" aria-label="What the dots mean" aria-expanded="false" aria-controls="adlgLegend"><i class="k-icon k-icon--info" aria-hidden="true"></i></button>
+          <span class="adlg-spacer"></span>
+          <span id="analyzeDlgFooter" class="hidden"><button data-i18n id="analyzeDlgClear" type="button" class="k-btn--sm k-btn--quiet">Clear list</button></span>
+          <button data-i18n id="analyzeDlgLoadFolders" type="button" class="k-btn--sm"><i class="k-icon k-icon--plus" aria-hidden="true"></i> Add folders…</button>
+        </div>
+        <div data-i18n-attr="aria-label" id="adlgLegend" class="adlg-legend hidden" role="note" aria-label="What the dots mean">
+          <span class="state-pill state-pill--orange state-pill--solid"></span><span data-i18n>Checked, already analyzed</span>
+          <span class="state-pill state-pill--orange state-pill--half"></span><span data-i18n>Checked, partly analyzed</span>
+          <span class="state-pill state-pill--orange state-pill--outline"></span><span data-i18n>Checked, not analyzed yet</span>
+          <span class="state-pill state-pill--gray state-pill--outline"></span><span data-i18n>Not checked (grey versions of the above)</span>
+          <span class="state-pill state-pill--red state-pill--warn"></span><span data-i18n>Some photos failed last time</span>
+          <span class="state-pill state-pill--dim state-pill--dot"></span><span data-i18n>No photos in this folder</span>
+        </div>
+        <div data-i18n-attr="aria-label" id="analyzeDlgRecentsRow" class="folder-recents-row hidden" aria-label="Recent folders"></div>
+        <div class="analyze-dlg-tree-wrap adlg-tree-wrap">
+          <button id="analyzeDlgTreeEmptyHint" type="button" class="adlg-empty">
+            <i class="k-icon k-icon--folder-plus" aria-hidden="true"></i>
+            <b data-i18n>No folders yet</b>
+            <span data-i18n>Click here to add a folder of photos. Kestrel finds every subfolder inside it.</span>
+          </button>
+          <div id="analyzeDlgTree"></div>
+        </div>
+        <div id="analyzeScanProgress" class="load-progress hidden">
+          <div data-i18n class="load-progress-label" id="analyzeScanLabel">Scanning folders…</div>
+          <div class="load-progress-track"><div id="analyzeScanFill" class="load-progress-fill"></div></div>
+        </div>
+      </section>
+
+      <section data-i18n-attr="aria-label" class="adlg-pane adlg-pane--settings hidden" data-step="2" aria-label="Settings">
+        <div class="adlg-tools">
+          <h4 data-i18n class="adlg-h">Check the settings for this run</h4>
+          <span class="adlg-spacer"></span>
+          <div data-i18n-attr="aria-label" class="k-seg" role="group" aria-label="Settings shown">
+            <button data-i18n id="adlgViewEssentials" type="button" class="on" aria-pressed="true">Essentials</button>
+            <button data-i18n id="adlgViewAll" type="button" aria-pressed="false">All settings</button>
           </div>
-          <div class="analyze-dlg-tree-wrap">
-            <button id="analyzeDlgLoadFolders" class="folder-load-btn" title="Add a folder to scan for analysis">
-              <span class="folder-load-btn-plus">+ 📂</span>
-              <span class="folder-load-btn-label">Add Folders…</span>
-            </button>
-            <div id="analyzeDlgRecentsRow" class="folder-recents-row hidden" aria-label="Recently queued folders"></div>
-            <div id="analyzeDlgTreeEmptyHint" class="folder-tree-empty-hint">
-              No folders added.<br />Click <b>+ 📂 Add Folders…</b> or pick a recent above.
-            </div>
-            <div id="analyzeDlgTree"></div>
-            <div id="analyzeDlgFooter" class="folder-tree-footer segmented-strip hidden">
-              <button id="analyzeDlgClear" class="segmented-strip-item danger-item tree-clear-btn" title="Unload all folders from the picker">Clear</button>
+        </div>
+        <div class="adlg-settings-scroll">
+          <!-- Asked about the shoot rather than as model settings. Each answer
+               pair mirrors onto the hidden checkbox after it, which is what the
+               Start handler in event-wiring.js reads. -->
+          <div class="adlg-question" id="adlgQSubjects">
+            <div data-i18n class="adlg-question-text">What subjects does this shoot contain?
+              <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about subjects" data-tip="Birds and other wildlife also names 1,200+ non-bird species, such as squirrels, deer and bears. This has a small impact on total processing time.">?</button></div>
+            <div data-i18n-attr="aria-label" class="adlg-answer-pair" role="radiogroup" aria-label="Subjects in this shoot">
+              <label class="adlg-answer"><input type="radio" name="adlgSubjectScope" id="adlgSubjectScopeBirds" value="birds" checked /><span data-i18n>Birds only</span></label>
+              <label class="adlg-answer"><input type="radio" name="adlgSubjectScope" id="adlgSubjectScopeWildlife" value="wildlife" /><span data-i18n>Birds and other wildlife</span></label>
             </div>
           </div>
-          <div id="analyzeScanProgress" class="load-progress hidden" style="margin:6px 0 0">
-            <div class="load-progress-label" id="analyzeScanLabel">Scanning folders…</div>
-            <div class="load-progress-track">
-              <div id="analyzeScanFill" class="load-progress-fill" style="width:0%"></div>
+          <input id="analyzeWildlife" type="checkbox" class="hidden" aria-hidden="true" tabindex="-1" />
+
+          <div class="adlg-question">
+            <div data-i18n class="adlg-question-text">Should Kestrel identify the bird species?
+              <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about species" data-tip="Kestrel names each bird from the world's ~11,000 bird species, narrowed to the region below. Skipping it makes analysis faster. Finding your subjects and scoring their quality work the same either way.">?</button></div>
+            <div data-i18n-attr="aria-label" class="adlg-answer-pair" role="radiogroup" aria-label="Bird species identification">
+              <label class="adlg-answer"><input type="radio" name="adlgSpeciesScope" id="adlgSpeciesScopeYes" value="yes" checked /><span data-i18n>Yes, identify species</span></label>
+              <label class="adlg-answer"><input type="radio" name="adlgSpeciesScope" id="adlgSpeciesScopeNo" value="no" /><span data-i18n>No, skip it</span></label>
+            </div>
+            <!-- Sent per item as per_item_options[path].species_regions;
+                 analyze-dialog.js fills the options from get_bird_catalog_meta. -->
+            <div id="adlgSpeciesRegionBlock" class="adlg-species-region">
+              <label data-i18n class="adlg-sub" for="adlgSpeciesRegionMode">Where were these photos taken?
+                <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about regions" data-tip="Kestrel only suggests species found in these regions, which makes identification more accurate. Change your default regions in Settings, under Species.">?</button></label>
+              <select id="adlgSpeciesRegionMode">
+                <option data-i18n value="default" selected>My default regions</option>
+                <option data-i18n value="global">Global, all world birds</option>
+              </select>
+              <div data-i18n-attr="aria-label" id="adlgSpeciesRegionCustom" class="adlg-species-region-custom hidden" role="group" aria-label="Species regions"></div>
+            </div>
+          </div>
+          <input id="analyzeSpeciesDetection" type="checkbox" class="hidden" aria-hidden="true" tabindex="-1" checked />
+
+          <div class="adlg-question">
+            <div data-i18n class="adlg-question-text">How many subjects should Kestrel analyze in each photo?
+              <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about subjects per photo" data-tip="Each extra subject adds processing time. Lower this for flock shots where only the closest few birds matter.">?</button></div>
+            <div class="adlg-sub"><label data-i18n for="adlgMaxBirdCrops">At most</label>
+              <input id="adlgMaxBirdCrops" type="number" min="1" max="20" step="1" value="10" class="adlg-num" />
+              <span data-i18n class="adlg-muted">subjects per photo</span></div>
+          </div>
+
+          <p class="adlg-more-line"><span id="adlgChangedText"></span>
+            <button data-i18n id="adlgShowAll" type="button" class="adlg-link">See all settings</button></p>
+
+          <!-- Every row carries data-rec, the recommended value, so the dialog
+               can mark rows that differ from it. -->
+          <div id="adlgAllSettings" class="adlg-all hidden">
+            <h5 data-i18n class="k-section-title">Speed</h5>
+            <div class="k-row"><label data-i18n class="k-row-label" for="analyzeUseGpu">Use the GPU when available
+              <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about the GPU" data-tip="Speeds up finding subjects and naming species. Turn it off if your graphics card is unstable.">?</button></label>
+              <input id="analyzeUseGpu" type="checkbox" class="k-switch" data-rec="on" checked /></div>
+            <div class="k-row"><label data-i18n class="k-row-label" for="adlgParallelPrefetch">Photos to load ahead
+              <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about loading ahead" data-tip="How many photos to read in advance so analysis keeps moving (1 to 5). Lower it if your computer slows down too much.">?</button></label>
+              <input id="adlgParallelPrefetch" type="number" min="1" max="5" step="1" value="3" class="adlg-num" data-rec="3" /></div>
+            <div class="k-row"><label data-i18n class="k-row-label" for="adlgRetryErrored">Retry failed photos
+              <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about failed photos" data-tip="In folders with photos that failed last time, try those again. Photos that already worked are not touched.">?</button></label>
+              <input id="adlgRetryErrored" type="checkbox" class="k-switch" data-rec="on" checked /></div>
+
+            <h5 data-i18n class="k-section-title">Finding subjects</h5>
+            <div class="k-row"><label data-i18n class="k-row-label" for="adlgWildlifeModelMode">Detection model
+              <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about the detection model" data-tip="Accurate is right for almost every shoot. Fast uses a smaller model that finishes sooner but misses distant and partly hidden birds.">?</button></label>
+              <select id="adlgWildlifeModelMode" data-rec="accurate">
+                <option data-i18n value="accurate" selected>Accurate (recommended)</option>
+                <option data-i18n value="fast">Fast</option>
+              </select></div>
+            <div class="k-row"><label data-i18n class="k-row-label" for="adlgDetectionThreshold">Detection confidence
+              <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about detection confidence" data-tip="How sure Kestrel must be that it found an animal before analyzing it (0.10 to 0.99). Lower values find more subjects.">?</button></label>
+              <input id="adlgDetectionThreshold" type="number" min="0.1" max="0.99" step="0.05" value="0.15" class="adlg-num" data-rec="0.15" /></div>
+            <div data-i18n id="adlgDetectionConfidenceWarning" class="adlg-inline-warning hidden">
+              <i class="k-icon k-icon--warning" aria-hidden="true"></i> Kestrel recommends 0.15. Higher values miss real subjects.
+            </div>
+
+            <h5 data-i18n class="k-section-title">Exposure and scenes</h5>
+            <div class="k-row"><label data-i18n class="k-row-label" for="adlgExposureQuality">Exposure correction
+              <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about exposure correction" data-tip="How strongly Kestrel corrects the exposure of each bird crop. Balanced suits most photos.">?</button></label>
+              <select id="adlgExposureQuality" data-rec="balanced">
+                <option data-i18n value="lenient">Lenient (±3 stops)</option>
+                <option data-i18n value="balanced" selected>Balanced (±5 stops)</option>
+                <option data-i18n value="aggressive">Aggressive (±8 stops)</option>
+              </select></div>
+            <div class="k-row"><label data-i18n class="k-row-label" for="adlgSceneTime">Seconds between shots in one scene
+              <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about scenes" data-tip="Photos taken within this many seconds of each other are grouped as one scene.">?</button></label>
+              <input id="adlgSceneTime" type="number" min="0" max="60" step="0.5" value="1.0" class="adlg-num" data-rec="1" /></div>
+            <div class="k-row"><label data-i18n class="k-row-label" for="adlgSceneBreakGap">Start a new scene after a pause of (seconds)
+              <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about scene breaks" data-tip="Forces a new scene whenever this much time passes between two shots, even if they look alike. Useful for long sessions against the same background. 0 turns it off.">?</button></label>
+              <input id="adlgSceneBreakGap" type="number" min="0" max="86400" step="1" value="0" class="adlg-num" data-rec="0" /></div>
+
+            <h5 data-i18n class="k-section-title">Thumbnails</h5>
+            <div class="k-row"><label data-i18n class="k-row-label" for="adlgThumbnailMaxWidth">Thumbnail size (px)
+              <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about thumbnail size" data-tip="Longest side of the saved previews, in pixels. Larger looks sharper but uses more space in the .kestrel folder.">?</button></label>
+              <input id="adlgThumbnailMaxWidth" type="number" min="400" max="2400" step="100" value="1200" class="adlg-num" data-rec="1200" /></div>
+            <div class="k-row"><label data-i18n class="k-row-label" for="adlgThumbnailJpegCompression">Thumbnail JPEG quality
+              <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about JPEG quality" data-tip="0.75 means 75% JPEG quality. Lower values make smaller files with more visible compression.">?</button></label>
+              <input id="adlgThumbnailJpegCompression" type="number" min="0.50" max="1.00" step="0.05" value="0.75" class="adlg-num" data-rec="0.75" /></div>
+            <p class="adlg-more-line"><button data-i18n id="adlgHideAll" type="button" class="adlg-link">Hide extra settings</button></p>
+          </div>
+        </div>
+      </section>
+
+      <section data-i18n-attr="aria-label" class="adlg-pane adlg-pane--run hidden" data-step="3" aria-label="Run">
+        <div class="adlg-run-col">
+          <h4 data-i18n class="adlg-h">Where should it run?</h4>
+          <div data-i18n-attr="aria-label" id="analyzeDlgDestinationRow" class="adlg-dest" role="radiogroup" aria-label="Where to run">
+            <div class="analyze-dlg-destination-card selected" id="analyzeDestLocal" data-destination="local" role="radio" aria-checked="true" tabindex="0">
+              <div data-i18n class="dest-card-title"><span class="adlg-radio" aria-hidden="true"></span><i class="k-icon k-icon--laptop" aria-hidden="true"></i> This computer</div>
+              <div class="dest-card-time" id="adlgLocalTime"></div>
+              <div data-i18n class="dest-card-desc">Your computer stays busy until it finishes.</div>
+            </div>
+            <div class="analyze-dlg-destination-card" id="analyzeDestCloud" data-destination="cloud" role="radio" aria-checked="false" tabindex="0">
+              <div data-i18n class="dest-card-title"><span class="adlg-radio" aria-hidden="true"></span><i class="k-icon k-icon--cloud" aria-hidden="true"></i> Cloud Compute</div>
+              <div class="dest-card-time"><span id="cloudDestFast" class="hidden"></span><span id="adlgCloudRegime"></span></div>
+              <div data-i18n class="dest-card-desc">Uploads your photos and frees up your computer. <span class="dest-card-usage" id="cloudDestUsage"></span></div>
+              <!-- Shown while Cloud is selected. Clicks inside don't re-select the card. -->
+              <div class="dest-card-actions" id="cloudDestActions">
+                <div class="adlg-speed-row">
+                  <button data-i18n data-i18n-attr="title" id="analyzeDlgRunSpeedTest" type="button" class="k-btn--sm" title="Uploads 10 sample photos to measure your upload speed.">
+                    <i class="k-icon k-icon--bolt" aria-hidden="true"></i> Test my upload speed</button>
+                  <span id="analyzeDlgCloudSpeedStatus" class="adlg-cloud-speed-status hidden"></span>
+                  <a data-i18n id="analyzeDlgCloudLearnMore" href="#" class="adlg-cloud-learn-more hidden">Learn more <i class="k-icon k-icon--external" aria-hidden="true"></i></a>
+                </div>
+                <!-- A signed-in user whose balance doesn't cover the run sees why,
+                     plus the service's prices (none on the Mac App Store build). -->
+                <div id="analyzeDlgCloudEstPanel" class="analyze-dlg-cloud-est-panel hidden">
+                  <div id="analyzeDlgCloudPricing" class="adlg-cloud-pricing hidden" aria-live="polite"></div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-
-        <!-- ═══ Column 2: Review Settings ═══ -->
-        <div class="analyze-dlg-col analyze-dlg-col-settings">
-          <div class="analyze-dlg-col-title">⚙ Review settings</div>
-          <!-- Phrased as questions about the shoot rather than as model
-               settings: the user knows what they photographed, not which
-               classifier that implies. Each answer pair mirrors to the hidden
-               input below it, which is what the Start handler in
-               event-wiring.js reads — the read path is unchanged. -->
-          <div class="analyze-dlg-settings-critical">
-
-            <div class="adlg-question">
-              <div class="adlg-question-text">What subjects does this shoot contain?</div>
-              <div class="adlg-answer-pair" role="radiogroup" aria-label="Subjects in this shoot">
-                <label class="adlg-radio-row adlg-radio-row-horiz">
-                  <input type="radio" name="adlgSubjectScope" id="adlgSubjectScopeBirds" value="birds" checked />
-                  <div class="adlg-radio-text">
-                    <span class="adlg-radio-name">Birds only</span>
-                  </div>
-                </label>
-                <label class="adlg-radio-row adlg-radio-row-horiz">
-                  <input type="radio" name="adlgSubjectScope" id="adlgSubjectScopeWildlife" value="wildlife" />
-                  <div class="adlg-radio-text">
-                    <span class="adlg-radio-name">Birds and other wildlife</span>
-                  </div>
-                </label>
-              </div>
-              <div class="adlg-question-help muted">Including other wildlife names 1,200+ non-bird species — squirrels, deer, bears and more. This has a small impact on total processing time.</div>
-            </div>
-            <input id="analyzeWildlife" type="checkbox" class="hidden" aria-hidden="true" tabindex="-1" />
-
-            <div class="adlg-question">
-              <div class="adlg-question-text">Should Kestrel identify the bird species?</div>
-              <div class="adlg-answer-pair" role="radiogroup" aria-label="Bird species identification">
-                <label class="adlg-radio-row adlg-radio-row-horiz">
-                  <input type="radio" name="adlgSpeciesScope" id="adlgSpeciesScopeYes" value="yes" checked />
-                  <div class="adlg-radio-text">
-                    <span class="adlg-radio-name">Yes, identify species</span>
-                  </div>
-                </label>
-                <label class="adlg-radio-row adlg-radio-row-horiz">
-                  <input type="radio" name="adlgSpeciesScope" id="adlgSpeciesScopeNo" value="no" />
-                  <div class="adlg-radio-text">
-                    <span class="adlg-radio-name">No, skip species identification</span>
-                  </div>
-                </label>
-              </div>
-              <div class="adlg-question-help muted">Kestrel names each bird with BioCLIP&nbsp;2, choosing from the world's ~11,000 bird species narrowed to the region below. Skipping it makes analysis faster; finding your subjects and scoring their quality work exactly the same either way.</div>
-              <!-- Species geofence for the folders being queued. Sent per item
-                   as per_item_options[path].species_regions; analyze-dialog.js
-                   populates the options from get_bird_catalog_meta. -->
-              <div id="adlgSpeciesRegionBlock" class="adlg-species-region">
-                <div class="adlg-setting-row" style="flex-wrap:wrap;gap:6px">
-                  <label for="adlgSpeciesRegionMode" style="flex:1 1 140px;min-width:0">Where were these photos taken?</label>
-                  <select id="adlgSpeciesRegionMode" style="flex:1 1 180px;min-width:0;max-width:100%">
-                    <option value="default" selected>My default regions</option>
-                    <option value="global">Global — all world birds</option>
-                  </select>
-                </div>
-                <div id="adlgSpeciesRegionCustom" class="adlg-species-region-custom hidden" role="group" aria-label="Species regions"></div>
-                <div id="adlgSpeciesRegionHint" class="adlg-hint muted">A narrower region list makes identification more accurate. Change your default regions in Settings → Species &amp; Region.</div>
-              </div>
-            </div>
-            <input id="analyzeSpeciesDetection" type="checkbox" class="hidden" aria-hidden="true" tabindex="-1" checked />
-
-            <div class="adlg-question">
-              <div class="adlg-question-text">How many subjects should Kestrel analyze in each image?</div>
-              <div class="adlg-setting-row">
-                <label for="adlgMaxBirdCrops">At most</label>
-                <input id="adlgMaxBirdCrops" type="number" min="1" max="20" step="1" value="10"
-                  style="width:80px" />
-              </div>
-              <div class="adlg-question-help muted">Every extra subject adds processing time. Lower this for flock shots where you only care about the closest few birds.</div>
-            </div>
-          </div>
-
-          <!-- "More options" expanded by default. Subheadings group settings
-               by category so power users can find them by topic. -->
-          <details class="analyze-dlg-more-options" open>
-            <summary>More options ▾</summary>
-            <div class="analyze-dlg-more-body">
-
-              <div class="adlg-subgroup">
-                <div class="adlg-subgroup-title">Performance &amp; behavior</div>
-                <label class="adlg-toggle-row" id="analyzeGpuLabel">
-                  <input id="analyzeUseGpu" type="checkbox" checked />
-                  <div class="adlg-toggle-text">
-                    <span class="adlg-toggle-label">Use GPU when available</span>
-                    <span class="adlg-toggle-hint muted">Accelerates detection &amp; classification via DirectML (Windows) or CoreML (macOS). Disable if your GPU is unstable.</span>
-                  </div>
-                </label>
-                <div class="adlg-setting-row">
-                  <label for="adlgParallelPrefetch">Parallel processing</label>
-                  <input id="adlgParallelPrefetch" type="number" min="1" max="5" step="1" value="3"
-                    style="width:80px" />
-                </div>
-                <div class="adlg-hint muted">Number of images to read ahead to sustain the processing queue (1–5). Lower this if your computer slows down too much during analysis.</div>
-                <label class="adlg-toggle-row" id="analyzeRetryErroredLabel">
-                  <input id="adlgRetryErrored" type="checkbox" checked />
-                  <div class="adlg-toggle-text">
-                    <span class="adlg-toggle-label">Re-attempt errored images</span>
-                    <span class="adlg-toggle-hint muted">For any queued folder containing images previously marked as errored, drop those rows and re-run analysis on them. Other already-analyzed images are not touched.</span>
-                  </div>
-                </label>
-                <!-- Hidden mirror retained for the dialog open code that sets
-                     both checkboxes' initial state; it just shadows
-                     #adlgRetryErrored above (same setting, synced). -->
-                <input id="adlgRetryErroredMore" type="checkbox" checked class="hidden" aria-hidden="true" />
-              </div>
-
-              <div class="adlg-subgroup">
-                <div class="adlg-subgroup-title">Finding subjects</div>
-                <!-- Was a prominent Fast/Accurate radio pair in the critical
-                     block. Accurate is right for essentially every shoot, so it
-                     is now the default and lives down here instead of asking
-                     every user to make the call up front. -->
-                <div class="adlg-setting-row">
-                  <label for="adlgWildlifeModelMode">Detection model</label>
-                  <select id="adlgWildlifeModelMode" style="flex:1;max-width:200px">
-                    <option value="accurate" selected>Accurate (recommended)</option>
-                    <option value="fast">Fast</option>
-                  </select>
-                </div>
-                <div class="adlg-hint muted">Accurate is the right choice for almost every shoot. Fast uses a smaller model that finishes sooner but misses distant and partly-hidden birds.</div>
-                <div class="adlg-setting-row">
-                  <label for="adlgDetectionThreshold">Detection confidence</label>
-                  <input id="adlgDetectionThreshold" type="number" min="0.1" max="0.99" step="0.05" value="0.15"
-                    style="width:80px" />
-                </div>
-                <div class="adlg-hint muted">How sure Kestrel must be that it found an animal before analyzing it (0.10–0.99). Lower values find more subjects.</div>
-                <!-- Live warning when the user picks a value much above the
-                     recommended baseline. Wildlife detection models are quite
-                     accurate, so high thresholds tend to miss real subjects. -->
-                <div id="adlgDetectionConfidenceWarning" class="adlg-inline-warning hidden">
-                  ⚠ Suggested value: <b>0.15</b>. Higher thresholds miss real subjects — modern wildlife detectors are calibrated for low values.
-                </div>
-              </div>
-
-              <div class="adlg-subgroup">
-                <div class="adlg-subgroup-title">Exposure &amp; grouping</div>
-                <div class="adlg-setting-row">
-                  <label for="adlgExposureQuality">Exposure correction</label>
-                  <select id="adlgExposureQuality" style="flex:1;max-width:200px">
-                    <option value="lenient">Lenient (±3 stops)</option>
-                    <option value="balanced" selected>Balanced (±5 stops)</option>
-                    <option value="aggressive">Aggressive (±8 stops)</option>
-                  </select>
-                </div>
-                <div class="adlg-hint muted">Controls how strongly Kestrel corrects bird exposure in the analyzed crops. Balanced is recommended for most images.</div>
-                <div class="adlg-setting-row">
-                  <label for="adlgSceneTime">Scene grouping time threshold (seconds)</label>
-                  <input id="adlgSceneTime" type="number" min="0" max="60" step="0.5" value="1.0"
-                    style="width:80px" />
-                </div>
-                <div class="adlg-hint muted">Images captured within this many seconds of each other are treated as the same burst/scene.</div>
-                <div class="adlg-setting-row">
-                  <label for="adlgSceneBreakGap">Start a new scene after a pause of (seconds)</label>
-                  <input id="adlgSceneBreakGap" type="number" min="0" max="86400" step="1" value="0"
-                    style="width:80px" />
-                </div>
-                <div class="adlg-hint muted">Forces a scene break whenever this much time passes between two shots, even if they look alike &mdash; useful when a long session against the same background would otherwise become one huge scene. 0 turns it off.</div>
-              </div>
-
-              <div class="adlg-subgroup">
-                <div class="adlg-subgroup-title">Thumbnails</div>
-                <div class="adlg-setting-row">
-                  <label for="adlgThumbnailMaxWidth">Thumbnail width (px)</label>
-                  <input id="adlgThumbnailMaxWidth" type="number" min="400" max="2400" step="100" value="1200"
-                    style="width:90px" />
-                </div>
-                <div class="adlg-hint muted">Long-edge pixel width for cached analysis thumbnails. Higher values look sharper but increase .kestrel storage.</div>
-                <div class="adlg-setting-row">
-                  <label for="adlgThumbnailJpegCompression">Thumbnail JPEG compression</label>
-                  <input id="adlgThumbnailJpegCompression" type="number" min="0.50" max="1.00" step="0.05" value="0.75"
-                    style="width:80px" />
-                </div>
-                <div class="adlg-hint muted">0.75 means 75% JPEG quality. Lower values reduce file size with more visible compression artifacts.</div>
-              </div>
-
-            </div>
-          </details>
+        <div class="adlg-run-col">
+          <h4 data-i18n class="adlg-h">What will happen</h4>
+          <div id="analyzeDlgQueuedList" class="adlg-job"></div>
+          <label id="analyzeDlgReanalyzeUnlockRow" class="adlg-unlock hidden">
+            <input id="analyzeDlgReanalyzeUnlock" type="checkbox" class="k-switch" />
+            <span data-i18n>Also analyze folders that are already done<span data-i18n class="k-row-hint">This erases their ratings, decisions and scene names.</span></span>
+          </label>
+          <div id="analyzeDlgWarnings" class="adlg-loss hidden" role="alert"></div>
         </div>
+      </section>
+    </div>
 
-        <!-- ═══ Column 3: Queued Folders (top) + Summary card (bottom) ═══
-             Reordered per Phase 3 polish: detailed per-folder cards live on
-             top (the actionable work view); a compact summary card at the
-             bottom is what you check just before Start Analysis. Compute
-             destination lives INSIDE the summary card because it affects
-             the total-time estimate. -->
-        <div class="analyze-dlg-col analyze-dlg-col-summary">
-          <div class="analyze-dlg-col-title">📋 Job preview</div>
-          <div class="analyze-dlg-summary-list-wrap">
-            <div id="analyzeDlgQueuedList" class="analyze-dlg-queued-list"></div>
-          </div>
-
-          <!-- Compact summary card: the headline numbers the user double-checks
-               before clicking Start. Sits between the folder list and the
-               action row so it's the last thing read top-to-bottom. -->
-          <div class="analyze-dlg-summary-card">
-            <div id="analyzeDlgSummaryHeadline" class="analyze-dlg-summary-headline">
-              <span class="analyze-dlg-summary-empty">Check folders in the queue builder to add them.</span>
-            </div>
-            <!-- Cloud-only affordances under the summary headline. Hidden when
-                 destination=local. The speed-test button is the gateway to
-                 turning the "?" est. time into a real number; the beta notice
-                 keeps the "?" qualifier visible even after the test completes. -->
-            <div id="analyzeDlgCloudEstPanel" class="analyze-dlg-cloud-est-panel hidden">
-              <button id="analyzeDlgRunSpeedTest" type="button" class="adlg-cloud-speed-btn"
-                      title="Upload 10 sample images to measure your upload throughput">
-                <span class="adlg-cloud-speed-btn-icon">⚡</span> Run Upload Speed Test
-              </button>
-              <div id="analyzeDlgCloudSpeedStatus" class="adlg-cloud-speed-status hidden"></div>
-              <div class="adlg-cloud-beta-note">
-                <span class="adlg-beta-badge">BETA</span>
-                Cloud Compute is in beta. Time estimates are approximate.
-                <a href="https://projectkestrel.org/cloud-compute" target="_blank" rel="noopener"
-                   class="adlg-cloud-learn-more">Learn more</a>
-              </div>
-            </div>
-            <div id="analyzeDlgWarnings" class="analyze-dlg-warnings hidden"></div>
-            <label id="analyzeDlgReanalyzeUnlockRow" class="adlg-toggle-row analyze-dlg-unlock-row hidden">
-              <input id="analyzeDlgReanalyzeUnlock" type="checkbox" />
-              <div class="adlg-toggle-text">
-                <span class="adlg-toggle-label">Re-analyze fully-analyzed folders</span>
-                <span class="adlg-toggle-hint muted">Will <b>erase user data</b> (ratings, decisions, scene names) for those folders.</span>
-              </div>
-            </label>
-            <!-- Destination cards. Default = Local. Selecting Cloud activates
-                 the speed-test / usage chrome and changes the Add button label.
-                 The full cloud-compute behaviour lives in cloud-compute.js;
-                 element IDs are referenced by id from there. -->
-            <div class="analyze-dlg-destination-row" id="analyzeDlgDestinationRow" role="radiogroup" aria-label="Destination">
-              <div class="analyze-dlg-destination-card selected" id="analyzeDestLocal"
-                   data-destination="local" role="radio" aria-checked="true" tabindex="0">
-                <div class="dest-card-title">💻 Local Analysis</div>
-                <div class="dest-card-desc">Run on this machine. Uses your GPU when available.</div>
-              </div>
-              <div class="analyze-dlg-destination-card" id="analyzeDestCloud"
-                   data-destination="cloud" role="radio" aria-checked="false" tabindex="0">
-                <div class="dest-card-title">☁ Cloud Analysis</div>
-                <div class="dest-card-desc">Upload to Project Kestrel's cloud. Slower per-image, but frees up your machine.</div>
-                <div class="dest-card-usage" id="cloudDestUsage">Loading usage…</div>
-                <div class="dest-card-signin-overlay hidden" id="cloudDestSignInOverlay">
-                  Sign in to Perch to use Cloud Compute.
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Compact action row. No more "1 folder selected" text — the
-               per-folder list above shows what's queued. Cancel becomes a
-               small X icon button so Start Analysis is the visual primary. -->
-          <div class="analyze-dlg-action-row">
-            <button id="analyzeDlgCancel" class="analyze-dlg-cancel-icon" title="Cancel and close">✕</button>
-            <button id="analyzeDlgAdd" class="primary analyze-dlg-start-btn" disabled><span class="start-btn-icon">▶</span><span class="start-btn-text">Start Analysis</span></button>
-          </div>
-          <!-- Hidden span retained as no-op so any code paths that still
-               reference #analyzeDlgCount don't NPE. -->
-          <span id="analyzeDlgCount" class="hidden" aria-hidden="true"></span>
-        </div>
-
-      </div>
+    <div class="adlg-foot">
+      <div class="adlg-tot" aria-live="polite"><span id="adlgTotLine1" class="adlg-tot-l1"></span><span id="adlgTotLine2" class="adlg-tot-l2"></span></div>
+      <div id="adlgEta" class="adlg-eta hidden"><i class="k-icon k-icon--clock" aria-hidden="true"></i><span><b id="adlgEtaTime"></b><span id="adlgEtaWhere"></span></span></div>
+      <button data-i18n id="adlgBack" type="button" class="k-btn--quiet">Cancel</button>
+      <button data-i18n id="adlgNext" type="button" class="primary" disabled>Next: check settings</button>
+      <button data-i18n id="analyzeDlgAdd" type="button" class="primary hidden" disabled>Analyze folders</button>
     </div>
   </dialog>
 
@@ -1457,15 +1337,15 @@
        the web/loopback sign-in. -->
   <dialog id="signInChooserDlg" class="kdlg signin-chooser-dlg" aria-labelledby="signInChooserTitle">
     <div class="signin-chooser-body">
-      <button id="signInChooserClose" class="cloud-account-close signin-chooser-close" title="Close" aria-label="Close">✕</button>
-      <h3 id="signInChooserTitle" class="signin-chooser-title">Sign in to Project Kestrel</h3>
-      <p class="signin-chooser-sub">Use Cloud Compute, Perch, and sync your account across devices.</p>
+      <button data-i18n-attr="title aria-label" id="signInChooserClose" class="cloud-account-close signin-chooser-close" title="Close" aria-label="Close">✕</button>
+      <h3 data-i18n id="signInChooserTitle" class="signin-chooser-title">Sign in to Project Kestrel</h3>
+      <p data-i18n class="signin-chooser-sub">Use Cloud Compute, Perch, and sync your account across devices.</p>
       <button id="signInAppleBtn" class="signin-apple-btn" type="button">
         <span class="signin-apple-logo" aria-hidden="true"></span>
-        <span class="signin-apple-text">Sign in with Apple</span>
+        <span data-i18n class="signin-apple-text">Sign in with Apple</span>
       </button>
-      <button id="signInWebBtn" class="signin-web-btn" type="button">Continue with Google or email</button>
-      <p class="signin-chooser-fineprint">Apple sign-in opens the system panel. Google &amp; email open a secure in-app sign-in sheet.</p>
+      <button data-i18n id="signInWebBtn" class="signin-web-btn" type="button">Continue with Google or email</button>
+      <p data-i18n class="signin-chooser-fineprint">Apple sign-in opens the system panel. Google &amp; email open a secure in-app sign-in sheet.</p>
     </div>
   </dialog>
 
@@ -1475,49 +1355,49 @@
   <dialog id="cloudAccountDlg" class="kdlg kdlg--lg kdlg--flex cloud-account-dlg" aria-labelledby="cloudAccountDlgTitle">
     <div class="cloud-account-dlg-body">
       <div class="cloud-account-header">
-        <h3 id="cloudAccountDlgTitle">Account</h3>
-        <button id="cloudAccountClose" class="cloud-account-close" title="Close" aria-label="Close">✕</button>
+        <h3 data-i18n id="cloudAccountDlgTitle">Account</h3>
+        <button data-i18n-attr="title aria-label" id="cloudAccountClose" class="cloud-account-close" title="Close" aria-label="Close">✕</button>
       </div>
 
       <div class="cloud-account-identity-bar">
         <div class="cloud-account-avatar" id="cloudAccountAvatar">·</div>
         <div class="cloud-account-identity-text">
-          <div class="cloud-account-name" id="cloudAccountName">Loading…</div>
+          <div data-i18n class="cloud-account-name" id="cloudAccountName">Loading…</div>
           <div class="cloud-account-meta" id="cloudAccountMeta">—</div>
         </div>
-        <button id="cloudAccountManageBtn" class="primary" type="button">Manage my account ↗</button>
-        <button id="cloudAccountSignOutBtn" class="cloud-account-signout" type="button">Sign out</button>
-        <button id="cloudAccountDeleteBtn" class="cloud-account-delete" type="button" title="Permanently delete your Project Kestrel account and data">Delete account</button>
+        <button data-i18n id="cloudAccountManageBtn" class="primary" type="button">Manage my account ↗</button>
+        <button data-i18n id="cloudAccountSignOutBtn" class="cloud-account-signout" type="button">Sign out</button>
+        <button data-i18n data-i18n-attr="title" id="cloudAccountDeleteBtn" class="cloud-account-delete" type="button" title="Permanently delete your Project Kestrel account and data">Delete account</button>
       </div>
 
       <div class="account-columns">
         <section class="account-col account-col--cc" aria-labelledby="accountCcHeading">
-          <h4 class="account-col-title" id="accountCcHeading">Cloud Compute</h4>
+          <h4 data-i18n class="account-col-title" id="accountCcHeading">Cloud Compute</h4>
           <div class="account-usage-card">
-            <div class="account-usage-card-title">Plan &amp; usage</div>
+            <div data-i18n class="account-usage-card-title">Plan &amp; usage</div>
             <div class="account-usage-tier" id="cloudAccountTier"></div>
             <div class="account-usage-line muted" id="cloudAccountPeriod"></div>
-            <div class="account-usage-hold" id="cloudAccountHold" hidden>
+            <div data-i18n class="account-usage-hold" id="cloudAccountHold" hidden>
               Account on hold — new analysis is paused.
             </div>
             <div class="account-stat-grid">
               <div class="account-stat">
                 <div class="account-stat-value" id="ccStatAnalyzed">&mdash;</div>
-                <div class="account-stat-label">Analyzed this period</div>
+                <div data-i18n class="account-stat-label">Analyzed this period</div>
               </div>
               <div class="account-stat">
                 <div class="account-stat-value" id="ccStatRemaining">&mdash;</div>
-                <div class="account-stat-label">Remaining</div>
+                <div data-i18n class="account-stat-label">Remaining</div>
               </div>
               <div class="account-stat">
                 <div class="account-stat-value" id="ccStatCredits">&mdash;</div>
-                <div class="account-stat-label">Credits</div>
+                <div data-i18n class="account-stat-label">Credits</div>
               </div>
             </div>
             <div class="account-storage-bar" id="ccQuotaBar" hidden>
-              <div class="account-storage-bar-heading">Monthly Plan</div>
+              <div data-i18n class="account-storage-bar-heading">Monthly Plan</div>
               <div class="account-storage-bar-meta account-quota-meta">
-                <span id="ccQuotaUsed">0 used</span>
+                <span data-i18n id="ccQuotaUsed">0 used</span>
                 <span id="ccQuotaCap"></span>
               </div>
               <div class="account-storage-bar-track">
@@ -1526,9 +1406,9 @@
               </div>
             </div>
             <div class="account-storage-bar" id="ccCreditsBar" hidden>
-              <div class="account-storage-bar-heading">Credits</div>
+              <div data-i18n class="account-storage-bar-heading">Credits</div>
               <div class="account-storage-bar-meta account-quota-meta">
-                <span id="ccCreditsUsed">0 used</span>
+                <span data-i18n id="ccCreditsUsed">0 used</span>
                 <span id="ccCreditsCap"></span>
               </div>
               <div class="account-storage-bar-track">
@@ -1537,24 +1417,24 @@
               </div>
             </div>
             <div class="account-usage-line muted" id="cloudAccountUsageConcurrent"></div>
-            <div class="account-usage-line muted account-usage-foot">
+            <div data-i18n class="account-usage-line muted account-usage-foot">
               Subscription quota resets each period; credits are a one-time stock
               that doesn’t reset.
             </div>
           </div>
           <div class="account-history-header">
-            <span class="account-history-title">Job history</span>
+            <span data-i18n class="account-history-title">Job history</span>
             <span class="cloud-account-history-hint" id="cloudAccountHistoryHint"></span>
           </div>
           <div class="cloud-account-history" id="cloudAccountHistory">
-            <div class="cloud-account-history-empty">Loading…</div>
+            <div data-i18n class="cloud-account-history-empty">Loading…</div>
           </div>
         </section>
 
         <section class="account-col account-col--perch" aria-labelledby="accountPerchHeading">
-          <h4 class="account-col-title" id="accountPerchHeading">Perch</h4>
+          <h4 data-i18n class="account-col-title" id="accountPerchHeading">Perch</h4>
           <div class="account-usage-card">
-            <div class="account-usage-card-title">Usage</div>
+            <div data-i18n class="account-usage-card-title">Usage</div>
             <div class="account-usage-line" id="perchAccountUsagePerches">—</div>
             <div class="account-usage-line" id="perchAccountUsageImages">—</div>
             <div class="account-usage-line" id="perchAccountUsageAssets">—</div>
@@ -1570,66 +1450,58 @@
             </div>
           </div>
           <div class="account-history-header">
-            <span class="account-history-title">Your perches</span>
+            <span data-i18n class="account-history-title">Your perches</span>
           </div>
           <div class="perch-account-list" id="perchAccountList">
-            <div class="cloud-account-history-empty">Loading…</div>
+            <div data-i18n class="cloud-account-history-empty">Loading…</div>
           </div>
         </section>
       </div>
     </div>
   </dialog>
 
-  <!-- Pre-queue confirmation modal (Phase 3H). Lives at top level — opened
+  <!-- Pre-queue confirmation modal. Lives at top level — opened
        AFTER the user clicks Start Analysis when at least one folder is
        flagged for destructive re-analysis. Lists affected folders and
        requires explicit confirmation before .kestrel deletion happens. -->
   <dialog id="analyzeConfirmDlg" class="kdlg kdlg--sm kdlg--flex analyze-confirm-dlg">
     <div class="analyze-confirm-body">
-      <h3 style="margin:0 0 8px;color:var(--warn);">⚠ Confirm destructive re-analysis</h3>
-      <p style="margin:0 0 10px;font-size:13px;line-height:1.45;">
-        The following folder<span id="analyzeConfirmFolderPlural">s</span> will have
-        <b>.kestrel data permanently deleted</b> before re-analysis. This wipes all
-        user-written data (ratings, accept/reject decisions, scene names) for
-        the affected folders.
-      </p>
+      <h3 data-i18n><i class="k-icon k-icon--warning" aria-hidden="true"></i> Confirm destructive re-analysis</h3>
+      <p id="analyzeConfirmLead" class="analyze-confirm-lead"></p>
       <ul id="analyzeConfirmFolderList" class="analyze-confirm-list"></ul>
-      <p style="margin:0 0 12px;font-size:12px;color:var(--muted);">
+      <p data-i18n class="analyze-confirm-note">
         This cannot be undone. Other queued folders (that don't need re-analysis) are unaffected.
       </p>
       <div class="analyze-confirm-actions">
-        <button id="analyzeConfirmCancel">Cancel</button>
-        <button id="analyzeConfirmProceed" class="analyze-confirm-danger">Erase data &amp; analyze</button>
+        <button data-i18n id="analyzeConfirmCancel" class="k-btn--quiet">Cancel</button>
+        <button data-i18n id="analyzeConfirmProceed" class="analyze-confirm-danger">Erase data &amp; analyze</button>
       </div>
     </div>
   </dialog>
 
-  <!-- Clear Kestrel Analysis Data confirmation dialog. Reached only via the
-       Folder Actions dropdown in the scene-grid folder header. Mirrors the
-       visual language of #analyzeConfirmDlg above so the destructive flow
-       feels consistent — explicit Cancel-default + red Delete button, no
-       auto-confirm-on-Enter. -->
+  <!-- Clear Kestrel analysis data (Folder Actions menu). Like #analyzeConfirmDlg:
+       Cancel is the default and Enter never confirms. -->
   <dialog id="clearKestrelConfirmDlg" class="kdlg kdlg--sm kdlg--flex analyze-confirm-dlg">
     <div class="analyze-confirm-body">
-      <h3 style="margin:0 0 8px;color:var(--warn);">⚠ Delete Kestrel analysis data?</h3>
-      <p style="margin:0 0 10px;font-size:13px;line-height:1.45;">
+      <h3 data-i18n><i class="k-icon k-icon--warning" aria-hidden="true"></i> Delete Kestrel analysis data?</h3>
+      <p data-i18n-rich class="analyze-confirm-lead">
         The following data will be permanently deleted from
         <b id="clearKestrelFolderName">this folder</b>'s
         <code>.kestrel/</code> directory:
       </p>
-      <ul class="analyze-confirm-list" style="margin:0 0 10px;">
-        <li>Star ratings</li>
-        <li>Accept / Reject culling decisions</li>
-        <li>Scene names</li>
-        <li>Exported derivatives and thumbnails</li>
+      <ul class="analyze-confirm-list--spaced analyze-confirm-list">
+        <li data-i18n>Star ratings</li>
+        <li data-i18n>Accept / Reject culling decisions</li>
+        <li data-i18n>Scene names</li>
+        <li data-i18n>Exported derivatives and thumbnails</li>
       </ul>
-      <p style="margin:0 0 10px;font-size:12px;color:var(--muted);" id="clearKestrelFolderPath"></p>
-      <p style="margin:0 0 12px;font-size:12px;color:var(--muted);">
+      <p class="analyze-confirm-note analyze-confirm-note--path" id="clearKestrelFolderPath"></p>
+      <p data-i18n class="analyze-confirm-note">
         This cannot be undone. Photos in the folder are not touched.
       </p>
       <div class="analyze-confirm-actions">
-        <button id="clearKestrelCancel">Cancel</button>
-        <button id="clearKestrelProceed" class="analyze-confirm-danger">Delete analysis data</button>
+        <button data-i18n id="clearKestrelCancel" class="k-btn--quiet">Cancel</button>
+        <button data-i18n id="clearKestrelProceed" class="analyze-confirm-danger">Delete analysis data</button>
       </div>
     </div>
   </dialog>
@@ -1638,7 +1510,7 @@
   <!-- Quality feedback: sort a burst's crops by sharpness (js/quality-feedback.js) -->
   <dialog id="qfDlg" class="kdlg kdlg--flex qf-dlg" aria-labelledby="qfTitle">
     <div class="kdlg-body">
-      <h3 class="qf-title" id="qfTitle">Help Kestrel learn</h3>
+      <h3 data-i18n class="qf-title" id="qfTitle">Help Kestrel learn</h3>
       <div class="qf-subtitle muted" id="qfSubtitle"></div>
       <div class="qf-body" id="qfBody"></div>
     </div>
@@ -1647,85 +1519,90 @@
 
   <dialog id="qfLogDlg" class="kdlg kdlg--md kdlg--flex" aria-labelledby="qfLogTitle">
     <div class="kdlg-body">
-      <h3 class="qf-title" id="qfLogTitle">Feedback you've shared</h3>
-      <div class="qf-subtitle muted">Stored on this computer only.</div>
+      <h3 data-i18n class="qf-title" id="qfLogTitle">Feedback you've shared</h3>
+      <div data-i18n class="qf-subtitle muted">Stored on this computer only.</div>
       <div class="qf-log-list" id="qfLogList"></div>
     </div>
     <div class="kdlg-footer">
-      <button type="button" id="qfLogClose">Close</button>
+      <button data-i18n type="button" id="qfLogClose">Close</button>
     </div>
   </dialog>
 
-  <dialog id="feedbackDlg" class="kdlg kdlg--md kdlg--flex">
-    <div class="feedback-dlg">
-      <h3>💬 Send Feedback</h3>
+  <dialog id="feedbackDlg" class="kdlg kdlg--md kdlg--flex" aria-labelledby="feedbackTitle">
+    <div class="kdlg-body feedback-dlg">
+      <h3 data-i18n id="feedbackTitle" class="k-dialog-title">Send feedback</h3>
       <div>
-        <label class="f-label" for="feedbackType">Type</label>
-        <select id="feedbackType">
-          <option value="bug">🐛 Bug Report</option>
-          <option value="suggestion">💡 Suggestion</option>
-          <option value="liked">❤️ Something I Liked</option>
-          <option value="general" selected>📝 General Feedback</option>
-        </select>
-      </div>
-      <div>
-        <label class="f-label" for="feedbackDesc">Description <span style="color:#e74c3c">*</span></label>
-        <textarea id="feedbackDesc"
-          placeholder="Describe your feedback, what happened, or what you'd like to see…"></textarea>
+        <div data-i18n class="f-label" id="feedbackTypeLabel">What is it about?</div>
+        <div class="feedback-types" role="radiogroup" aria-labelledby="feedbackTypeLabel">
+          <button data-i18n type="button" role="radio" data-feedback-type="bug"><i class="k-icon k-icon--bug" aria-hidden="true"></i>Something's wrong</button>
+          <button data-i18n type="button" role="radio" data-feedback-type="suggestion"><i class="k-icon k-icon--lightbulb" aria-hidden="true"></i>An idea</button>
+          <button data-i18n type="button" role="radio" data-feedback-type="liked"><i class="k-icon k-icon--heart" aria-hidden="true"></i>Something I like</button>
+          <button data-i18n type="button" role="radio" data-feedback-type="general"><i class="k-icon k-icon--message" aria-hidden="true"></i>Something else</button>
+          <button data-i18n type="button" role="radio" data-feedback-type="translation"><i class="k-icon k-icon--globe" aria-hidden="true"></i>A translation problem</button>
+        </div>
+        <input type="hidden" id="feedbackType" value="general" />
       </div>
       <div>
-        <label class="f-label" for="feedbackContact">Contact email (optional)</label>
-        <input type="email" id="feedbackContact" placeholder="your@email.com" />
+        <label data-i18n class="f-label" for="feedbackDesc">Tell us more</label>
+        <textarea data-i18n-attr="placeholder" id="feedbackDesc" placeholder="What happened, or what you'd like to see…"></textarea>
       </div>
-      <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap">
-        <label class="inline" style="font-size:13px">
-          <input type="checkbox" id="feedbackIncludeLogs" />
-          <span class="muted">Include recent analysis logs (last 3 runtime sessions)</span>
-        </label>
-        <label class="inline" style="font-size:13px">
-          <input type="checkbox" id="feedbackIncludeScreenshot" />
-          <span class="muted">Attach screenshot</span>
-        </label>
-        <input type="file" id="feedbackScreenshotFile" accept="image/*" style="display:none" />
+      <div class="feedback-group">
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="feedbackIncludeLogs">Include recent logs
+            <span data-i18n class="k-row-hint">The analysis logs from your last 3 sessions. They help track down bugs.</span></label>
+          <input type="checkbox" class="k-switch" id="feedbackIncludeLogs" />
+        </div>
+        <div class="k-row">
+          <label data-i18n class="k-row-label" for="feedbackIncludeScreenshot">Attach a screenshot
+            <span data-i18n class="k-row-hint">Choose an image file, up to 10 MB.</span></label>
+          <input type="checkbox" class="k-switch" id="feedbackIncludeScreenshot" />
+          <input type="file" id="feedbackScreenshotFile" accept="image/*" class="hidden" />
+        </div>
+        <img data-i18n-attr="alt" id="feedbackSsPreview" class="feedback-ss-preview" alt="Screenshot preview" />
+        <div class="k-row">
+          <label class="k-row-label" for="feedbackSendAsUser"><span data-i18n id="feedbackSendAsUserLabel">Send as my account</span>
+            <span class="k-row-hint feedback-signin-hint" id="feedbackSignInHint"></span></label>
+          <input type="checkbox" class="k-switch" id="feedbackSendAsUser" />
+        </div>
       </div>
-      <div>
-        <label class="inline" style="font-size:13px">
-          <input type="checkbox" id="feedbackSendAsUser" />
-          <span class="muted" id="feedbackSendAsUserLabel">Send as my account</span>
-        </label>
-      </div>
-      <img id="feedbackSsPreview" class="feedback-ss-preview" alt="screenshot preview" style="display:none" />
-      <div id="feedbackStatus" style="font-size:13px; color:var(--muted); min-height:18px"></div>
-      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px">
-        <button id="feedbackCancel">Cancel</button>
-        <button id="feedbackSend" class="primary">Send anonymously</button>
+      <div class="feedback-pair">
+        <div>
+          <label data-i18n class="f-label" for="feedbackContact">Email for a reply (optional)</label>
+          <input data-i18n-attr="placeholder" type="email" id="feedbackContact" placeholder="you@example.com" />
+        </div>
+        <div>
+          <label data-i18n class="f-label" for="feedbackCaseRef">Case reference, if any</label>
+          <input type="text" id="feedbackCaseRef" placeholder="K-1042" maxlength="20" autocomplete="off" spellcheck="false" />
+        </div>
       </div>
     </div>
+    <div class="kdlg-footer"><div id="feedbackStatus" class="feedback-status" role="status"></div>
+      <button data-i18n id="feedbackCancel" type="button" class="k-btn--quiet">Cancel</button><button data-i18n id="feedbackSend" type="button" class="primary">Send anonymously</button></div>
   </dialog>
 
   <!-- Analytics Consent dialog (shown once after first successful analysis) -->
   <dialog id="analyticsConsentDlg" class="kdlg kdlg--md kdlg--flex">
     <div class="analytics-dlg">
-      <h3>📊 Help Improve Project Kestrel</h3>
-      <p>Would you like to share anonymous usage data to help improve the app? This is completely optional and you can
+      <h3 data-i18n>Help Improve Project Kestrel</h3>
+      <p data-i18n>Would you like to share anonymous usage data to help improve the app? This is completely optional and you can
         change your mind at any time.</p>
-      <p><strong style="color:var(--text)">What would be shared (anonymously):</strong></p>
+      <p><strong data-i18n>What would be shared (anonymously):</strong></p>
       <ul>
-        <li>Number and size of images analyzed</li>
-        <li>File formats used (e.g. CR3, JPG)</li>
-        <li>Analysis duration</li>
-        <li>App version and OS type</li>
+        <li data-i18n>Number and size of images analyzed</li>
+        <li data-i18n>File formats used (e.g. CR3, JPG)</li>
+        <li data-i18n>Analysis duration</li>
+        <li data-i18n>App version and OS type</li>
       </ul>
-      <p><strong style="color:var(--text)">What is never shared:</strong></p>
+      <p><strong data-i18n>What is never shared:</strong></p>
       <ul>
-        <li>Filenames, folder paths, or image content</li>
-        <li>Any personally identifiable information</li>
+        <li data-i18n>Filenames, folder paths, or image content</li>
+        <li data-i18n>Any personally identifiable information</li>
       </ul>
-      <p class="analytics-note">Your machine is identified only by a random ID — no device name, username, or IP address
+      <p data-i18n class="analytics-note">Your machine is identified only by a random ID — no device name, username, or IP address
         is stored or sent.</p>
       <div class="analytics-btns">
-        <button id="analyticsDecline">No thanks</button>
-        <button id="analyticsAccept" class="primary">Yes, I'd like to help</button>
+        <button data-i18n id="analyticsDecline" class="k-btn--quiet">No thanks</button>
+        <button data-i18n id="analyticsAccept" class="primary">Yes, I'd like to help</button>
       </div>
     </div>
   </dialog>
@@ -1734,64 +1611,80 @@
   <dialog id="liveAnalysisDlg" class="kdlg kdlg--lg kdlg--flex">
     <div class="live-dlg">
       <div class="live-dlg-hdr">
-        <span class="live-dlg-title">👁 Live Analysis: <span id="liveDlgFolderName">–</span></span>
-        <span class="live-dlg-fname" id="liveDlgFilename"></span>
-        <button id="liveDlgClose">× Close</button>
+        <span data-i18n class="live-dlg-title">Live Analysis: <span id="liveDlgFolderName">–</span></span>
+        <button data-i18n-attr="title aria-label" id="liveDlgClose" class="live-dlg-close" type="button" title="Close" aria-label="Close">×</button>
       </div>
-      <div class="live-dlg-status-bar" id="liveDlgStatus"></div>
+      <div class="live-dlg-status-bar">
+        <span class="live-dlg-pulse" id="liveDlgPulse" aria-hidden="true"></span>
+        <span class="live-dlg-fname" id="liveDlgFilename"></span>
+        <span id="liveDlgStatus" role="status" aria-live="off"></span>
+      </div>
+      <div class="gpu-mode-strip hidden" data-gpu-mode-strip role="status" aria-live="polite">
+        <span class="gms-label"></span>
+        <span class="gms-detail"></span>
+        <span class="gms-actions"><button data-i18n type="button" class="gms-report hidden">Report a problem</button></span>
+      </div>
       <div class="live-dlg-preview-row">
         <div class="live-dlg-img-cell">
-          <span class="live-dlg-img-label">Thumbnail</span>
-          <img id="liveDlgThumb" class="live-dlg-img" alt="" />
+          <span data-i18n class="live-dlg-img-label">Thumbnail</span>
+          <div class="live-dlg-stage" id="liveDlgThumbStage">
+            <div class="live-dlg-wait"><span class="live-dlg-spin" aria-hidden="true"></span><span data-i18n class="live-dlg-wait-txt">Waiting for first frame…</span></div>
+            <img id="liveDlgThumb" class="live-dlg-img" alt="" />
+          </div>
         </div>
         <div class="live-dlg-img-cell">
-          <span class="live-dlg-img-label">Detections</span>
-          <img id="liveDlgOverlay" class="live-dlg-img" alt="" />
+          <span data-i18n class="live-dlg-img-label">Detections</span>
+          <div class="live-dlg-stage" id="liveDlgOverlayStage">
+            <div class="live-dlg-wait"><span class="live-dlg-spin" aria-hidden="true"></span><span data-i18n class="live-dlg-wait-txt">Waiting for first frame…</span></div>
+            <img id="liveDlgOverlay" class="live-dlg-img" alt="" />
+          </div>
         </div>
       </div>
       <div class="live-dlg-detections-section">
-        <span class="live-dlg-section-label">Top Detections</span>
+        <span data-i18n class="live-dlg-section-label">Top detections</span>
         <div class="live-dlg-crops-row" id="liveDlgCrops"></div>
+        <div data-i18n class="live-dlg-crops-empty" id="liveDlgCropsEmpty">No birds detected yet</div>
       </div>
     </div>
   </dialog>
-
 
   <!-- Donation / Support dialog -->
-  <dialog id="donateDlg" class="kdlg kdlg--sm kdlg--flex">
+  <dialog id="donateDlg" class="kdlg kdlg--md kdlg--flex">
     <div class="donate-dlg">
-      <div class="donate-dlg-icon"><img src="logo.png" alt="Kestrel Logo" /></div>
-      <h3>Kestrel has analyzed over <span id="donateCountDisplay">many</span> photos!</h3>
-      <p>Thank you for using Project Kestrel! I’m a solo student developer and birder who built Kestrel because I love taking wildlife photos — but not sorting through them. If Kestrel has been useful to you, please consider supporting its development, or share your thoughts and feedback!</p>
-      <p style="font-size:12px;color:#607080;">Project Kestrel is free &amp; open-source. Every <a href="https://github.com/SanjaySoniLV/ProjectKestrel" target="_blank">contribution</a> helps keep it growing.</p>
+      <button data-i18n-attr="title aria-label" id="donateDlgClose" type="button" class="k-btn--icon donate-dlg-x" title="Close" aria-label="Close"><i class="k-icon k-icon--x" aria-hidden="true"></i></button>
+      <div class="donate-dlg-icon"><img data-i18n-attr="alt" src="logo.png" alt="Kestrel Logo" /></div>
+      <!-- Heading, subline and the stats block are filled in by showDonatePrompt() (js/feedback-donate.js). -->
+      <h3 data-i18n id="donateDlgHeading">You’ve organized over 1,000 photos with Kestrel!</h3>
+      <p id="donateDlgSubline" class="donate-dlg-subline" hidden></p>
+      <div id="donateDlgStats" class="donate-dlg-stats" hidden></div>
+      <p data-i18n>I’m a student and a bird photographer. Kestrel is my passion project!</p>
       <div class="donate-dlg-btns">
-        <button class="donate-main-btn" id="donateDlgGoBtn">💛 Support Project Kestrel</button>
-        <button class="primary" id="donateDlgFeedbackBtn" style="font-size:13px;padding:13px 20px;height:auto;">💬 Send Feedback</button>
+        <button data-i18n class="primary" id="donateDlgShareBtn" hidden><i class="k-icon k-icon--chart" aria-hidden="true"></i> Share your stats</button>
+        <button data-i18n class="donate-main-btn" id="donateDlgGoBtn"><i class="k-icon k-icon--heart" aria-hidden="true"></i> Support Project Kestrel</button>
+        <button data-i18n class="donate-feedback-btn" id="donateDlgFeedbackBtn"><i class="k-icon k-icon--message" aria-hidden="true"></i> Feedback</button>
       </div>
-      <button id="donateDlgClose" class="donate-dlg-close-btn">Close</button>
     </div>
   </dialog>
-
   <!-- Version Update Toast Notification -->
-  <div id="versionUpdateToast" style="display:none;position:fixed;bottom:20px;right:20px;max-width:380px;background:#1a2a1a;border:2px solid #4a7a4a;border-radius:8px;padding:16px;box-shadow:0 4px 16px rgba(0,0,0,0.4);z-index:9999;font-family:var(--font-family);">
-    <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px;">
-      <h3 style="margin:0;display:flex;align-items:center;gap:8px;font-size:16px;color:#6ec16e;">
-        <span id="versionUpdatePriority" style="font-size:18px;"></span>
-        <span id="versionUpdateTitle" style="flex:1;">New Version Available</span>
+  <div id="versionUpdateToast">
+    <div class="vu-head">
+      <h3>
+        <span id="versionUpdatePriority"></span>
+        <span data-i18n id="versionUpdateTitle">New Version Available</span>
       </h3>
-      <button id="versionUpdateClose" style="background:none;border:none;color:#7ca3d9;cursor:pointer;font-size:18px;padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;">&times;</button>
+      <button id="versionUpdateClose">&times;</button>
     </div>
-    <ul id="versionUpdateNotes" style="margin:12px 0;padding-left:20px;font-size:13px;color:#c0c0c0;line-height:1.5;"></ul>
-    <div id="versionUpdateWindowsNote" style="font-size:12px;color:#999;margin:12px 0;padding:8px;background:rgba(255,255,255,0.05);border-radius:4px;display:none;"></div>
-    <button id="versionUpdateDownloadBtn" style="width:100%;padding:10px 16px;margin-top:12px;background:#1a4a1a;color:#6ec16e;border:1px solid #6ec16e;border-radius:6px;cursor:pointer;font-size:14px;font-weight:600;text-decoration:none;display:block;text-align:center;">Download Update</button>
+    <ul id="versionUpdateNotes"></ul>
+    <div id="versionUpdateWindowsNote"></div>
+    <button data-i18n id="versionUpdateDownloadBtn">Download Update</button>
   </div>
 
-  <!-- JS modules split by feature. Order matters: state/utils first, then leaf modules,
-       then features, then event-wiring/init. Each file is a classic <script> (not type=module)
-       so top-level let/const/function declarations are shared across the "Script" lexical
-       environment — equivalent to the old single visualizer.js, just split for readability. -->
+  <!-- Order matters: util/state, leaf modules, features, then init. Classic scripts share one scope. -->
+  <script src="js/util.js"></script>
   <script src="js/reviewed-tags.js"></script>
   <script src="js/state.js"></script>
+  <script src="js/k-dialog.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/image-loader.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/notify-markdown.js"></script>
@@ -1800,16 +1693,39 @@
   <script src="js/species.js"></script>
   <script src="js/crop-data.js"></script>
   <script src="js/scenes.js"></script>
+  <script src="js/scene-grid-parts.js"></script>
   <script src="js/scene-grid.js"></script>
   <script src="js/scene-zoom.js"></script>
   <script src="js/scene-regroup.js"></script>
-  <!-- settings.js MUST load before scene-dialog.js: scene-dialog's IIFE
-       (setupScenePreviewDivider) calls getSetting() at parse time. -->
+  <script src="js/folder-settings.js"></script>
+  <!-- settings.js before scene-dialog.js: its setupScenePreviewDivider calls getSetting() at parse time. -->
+  <script src="js/keybindings.js"></script>
   <script src="js/settings.js"></script>
+  <script src="js/settings-language.js"></script>
+  <script src="js/settings-keyboard.js"></script>
+  <script src="js/settings-metadata.js"></script>
+  <script src="js/settings-about.js"></script>
+  <script src="js/enhanced-gpu.js"></script>
   <script src="js/scene-dialog.js"></script>
+  <script src="js/custom-scene.js"></script>
+  <script src="js/primary-subject.js"></script>
+  <script src="js/folder-notes.js"></script>
+  <script src="js/favorites.js"></script>
+  <script src="js/videos.js"></script>
+  <script src="js/photo-stats.js"></script>
+  <script src="js/favorites-export.js"></script>
+  <script src="js/rewind.js"></script>
+  <script src="js/cull-logic.js"></script>
+  <script src="js/cull-stage.js"></script>
+  <script src="js/cull-flow.js"></script>
+  <script src="js/cull-mode.js"></script>
+  <script src="js/cull-tour.js"></script>
   <script src="js/feedback-donate.js"></script>
   <script src="js/quality-feedback.js"></script>
+  <script src="js/folder-access.js"></script>
   <script src="js/folder-tree.js"></script>
+  <script src="js/analyze-estimate.js"></script>
+  <script src="js/analyze-steps.js"></script>
   <script src="js/analyze-dialog.js"></script>
   <script src="js/queue.js"></script>
   <script src="js/raw-warn.js"></script>
@@ -1817,63 +1733,17 @@
   <script src="js/multi-folder.js"></script>
   <script src="js/smart-search.js"></script>
   <script src="js/csv-init.js"></script>
+  <script src="js/grid-density.js"></script>
   <script src="js/event-wiring.js"></script>
   <script src="js/perch.js"></script>
   <script src="js/cloud-compute.js"></script>
   <script src="js/culling.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/welcome.js"></script>
-
-  <!-- DevTools diagnostic: call window.__kestrelModuleCheck() in DevTools to verify
-       all modules loaded and key symbols are available. Prints a table of each
-       module's expected entry-point function and whether it's defined. -->
-  <script>
-    window.__kestrelModuleCheck = function () {
-      var checks = [
-        ['state.js',           'kdebug'],
-        ['image-loader.js',    'lazyLoadImg'],
-        ['auth.js',            'initPerchAuth'],
-        ['blob-zoom.js',       'getBlobUrlForPath'],
-        ['species.js',         'parseSecondarySpecies'],
-        ['crop-data.js',       'getRowCropRecords'],
-        ['scenes.js',          'aggregateScenes'],
-        ['scene-grid.js',      'renderScenes'],
-        ['scene-zoom.js',      'startSceneZoomPreview'],
-        ['scene-dialog.js',    'openSceneDialog'],
-        ['settings.js',        'loadSettings'],
-        ['feedback-donate.js', 'openFeedbackDialog'],
-        ['folder-tree.js',     'scanFolderTree'],
-        ['analyze-dialog.js',  'openAnalyzeDialog'],
-        ['queue.js',           'renderQueuePanel'],
-        ['multi-folder.js',    'loadMultipleFolders'],
-        ['perch.js',           '_perchOpenDialog'],
-        ['cloud-compute.js',   '_ccSubmitSelectedFolders'],
-        ['culling.js',         'openCullingAssistant'],
-        ['repair.js',          'openRepairDialog'],
-        ['scene-regroup.js',   'openRegroupDialog'],
-        ['tutorial.js',        'startMainTutorial'],
-        ['welcome.js',         'WELCOME_TIPS']
-      ];
-      var rows = checks.map(function (c) {
-        var name = c[0], sym = c[1];
-        var found = false;
-        try { found = typeof eval(sym) !== 'undefined'; } catch (e) { found = false; }
-        return { module: name, symbol: sym, loaded: found ? 'YES' : 'MISSING' };
-      });
-      var missing = rows.filter(function (r) { return r.loaded === 'MISSING'; });
-      console.table(rows);
-      if (missing.length === 0) {
-        console.log('%c[Kestrel] All ' + rows.length + ' modules loaded.', 'color:#6ec16e;font-weight:bold;');
-      } else {
-        console.warn('[Kestrel] ' + missing.length + ' module(s) failed to load:', missing.map(function (m) { return m.module; }));
-      }
-      return { total: rows.length, missing: missing.length, rows: rows };
-    };
-  </script>
-
+  <script src="js/quality-influence.js"></script>
+  <script src="js/module-check.js"></script>
   <!-- Scroll position indicator: shows current folder/time section while scrolling -->
   <div id="scrollPositionIndicator" aria-hidden="true"></div>
 
 </body>
-
 </html>

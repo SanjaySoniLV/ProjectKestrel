@@ -6,7 +6,7 @@
       analyzeQueueBtn.addEventListener('click', openAnalyzeDialog);
     }
 
-    // ── Phase 3 Analyze Folders dialog event wiring ─────────────────────────────
+    // ── Analyze Folders dialog event wiring ─────────────────────────────────────
     // The dialog has fully independent state (analyzeDlgRootNodes /
     // analyzeDlgCheckedPaths / analyzeDlgInspectionCache). All persistence and
     // .kestrel deletion happens in the queue worker (per-item flags).
@@ -16,10 +16,10 @@
       document.getElementById('analyzeQueueDlg').close();
     });
 
-    // + Add Folders: multi-select picker → addAnalyzeDlgRoot per pick →
+    // Add Folders: multi-select picker → addAnalyzeDlgRoot per pick →
     // persist each to analyze_recents → re-inspect + render.
     document.getElementById('analyzeDlgLoadFolders')?.addEventListener('click', async () => {
-      if (!hasPywebviewApi) { alert('Folder picker is only available in the desktop app.'); return; }
+      if (!hasPywebviewApi) { await KestrelDialog.notice('desktopOnlyPicker'); return; }
       let pickedPaths = [];
       try {
         if (window.pywebview?.api?.choose_directories) {
@@ -35,6 +35,7 @@
       for (const p of pickedPaths) {
         const r = await addAnalyzeDlgRoot(p);
         if (r && r.added) await _persistAnalyzeRecentsBump(p);
+        else if (r && r.reason) KestrelFolderAccess.explain(p, r.reason);
       }
       await renderAnalyzeDlgRecentsChips();
       await _inspectAndRenderAnalyzeDlg();
@@ -49,7 +50,7 @@
       renderAnalyzeDlgRecentsChips();
     });
 
-    // ── Start Analysis (Phase 3H) ────────────────────────────────────────────
+    // ── Start Analysis ───────────────────────────────────────────────────────
     // Compute per-item flags from the dialog state. If any folder will lose
     // user data, open the confirmation modal. Otherwise start immediately.
     const analyzeDlgAdd = document.getElementById('analyzeDlgAdd');
@@ -57,6 +58,8 @@
       analyzeDlgAdd.addEventListener('click', async () => {
         const checkedNorms = Array.from(analyzeDlgCheckedPaths);
         if (checkedNorms.length === 0) return;
+        // Cloud selected while signed out: open sign-in instead of starting.
+        if (typeof _ccBlockCloudStart === 'function' && await _ccBlockCloudStart()) return;
         const retryErrored = document.getElementById('adlgRetryErrored')?.checked ?? true;
         // Species geofence for every folder queued by this Start (per-item so
         // a later Start with a different region doesn't change these).
@@ -64,34 +67,48 @@
         const speciesRegions = (speciesOn && typeof getAnalyzeDlgSpeciesRegions === 'function')
           ? getAnalyzeDlgSpeciesRegions() : null;
 
+        // Pipeline-3 eligibility drives the per-folder upgrade choice; wait
+        // for any lookup still in flight so Start never re-analyzes a folder
+        // the user would have seen offered as an upgrade. A failed lookup
+        // leaves that folder on the normal path.
+        if (typeof _adlgEnsureUpgradeStatus === 'function') {
+          try { await _adlgEnsureUpgradeStatus(checkedNorms); } catch (_) { }
+        }
+
         // Compute per-item options and classify each folder.
         const perItemOptions = {};
         const destructive = []; // [{path, name, reason}]
+        const analysisNorms = [];
+        const upgradeNorms = []; // queued via upgrade_folders, not analysed
         for (const norm of checkedNorms) {
           const node = _adlgFindNode(norm);
           const info = analyzeDlgInspectionCache.get(norm);
           const name = node ? node.name : (norm.split('/').filter(Boolean).pop() || norm);
-          const total = (info && info.total) || 0;
-          const processed = (info && info.processed) || 0;
-          const errored = (info && info.errored) || 0;
           const outdated = node ? (typeof isVersionOutdated === 'function' && isVersionOutdated(node)) : false;
-          const isFullyAnalyzed = total > 0 && processed >= total && errored === 0;
-
+          const upgradeMode = (typeof analyzeDlgUpgradeModeFor === 'function')
+            ? analyzeDlgUpgradeModeFor(norm) : null;
+          const plan = window.KestrelAnalyzeEstimate.planFolder(
+            { total: info?.total, processed: info?.processed, errored: info?.errored, outdated, upgradeMode },
+            { reanalyzeUnlocked: analyzeDlgReanalyzeUnlocked, retryErrored });
+          if (plan.kind === 'upgrade') {
+            upgradeNorms.push(norm);
+            continue;
+          }
+          analysisNorms.push(norm);
           const opts = {};
-          if (outdated) {
-            // Outdated always wipes + re-analyzes (the user picked a folder
-            // analyzed on an older Kestrel; the new pipeline can't safely
-            // resume from old artifacts).
+          // An outdated folder can't be resumed from its old .kestrel data, so
+          // re-analysis always starts by erasing it.
+          if (plan.kind === 'reanalyze') {
             opts.delete_kestrel_on_start = true;
-            destructive.push({ path: norm, name, reason: `outdated (v${node.kestrel_version} → v${_appVersion})` });
-          } else if (isFullyAnalyzed) {
-            if (analyzeDlgReanalyzeUnlocked) {
-              opts.delete_kestrel_on_start = true;
-              destructive.push({ path: norm, name, reason: 'fully analyzed — will erase data' });
-            } else {
-              // Worker re-inspects + silently marks done with no .kestrel touch.
-              opts.skip_if_already_done = true;
-            }
+            const reason = plan.reason === 'chosen'
+              ? T('re-analyze from scratch instead of upgrading')
+              : plan.reason === 'outdated'
+                ? T('outdated (pipeline {from} → {to}.0)', { from: folderPipelineLabel(node), to: CURRENT_PIPELINE_MAJOR })
+                : T('fully analyzed — will erase data');
+            destructive.push({ path: norm, name, reason });
+          } else if (plan.kind === 'skip') {
+            // Worker re-inspects + silently marks done with no .kestrel touch.
+            opts.skip_if_already_done = true;
           }
           // Errored-only folders (partial + errored > 0) don't need wipe;
           // the pipeline's retry_errored logic handles them in-place.
@@ -102,18 +119,22 @@
         // If any destructive flags are set, open the confirmation modal.
         if (destructive.length > 0) {
           _openAnalyzeConfirmModal(destructive, async () => {
-            await _persistAnalyzeSettingsAndStart(checkedNorms, perItemOptions, retryErrored);
+            await _persistAnalyzeSettingsAndStart(analysisNorms, perItemOptions, retryErrored, upgradeNorms);
           });
           return;
         }
-        await _persistAnalyzeSettingsAndStart(checkedNorms, perItemOptions, retryErrored);
+        await _persistAnalyzeSettingsAndStart(analysisNorms, perItemOptions, retryErrored, upgradeNorms);
       });
     }
 
     // Persist advanced settings, then call start_analysis_queue. Used by
     // both the direct-start path (no destructive flags) and the post-
-    // confirmation path.
-    async function _persistAnalyzeSettingsAndStart(paths, perItemOptions, retryErrored) {
+    // confirmation path. `upgradePaths` are folders the user left on
+    // "Upgrade": they are queued as upgrade jobs (shown as
+    // upgrade rows in the queue panel) and never analysed. Upgrades always
+    // run locally, also when the destination is Cloud Compute — they only
+    // re-read stored crops, which the cloud service does not have.
+    async function _persistAnalyzeSettingsAndStart(paths, perItemOptions, retryErrored, upgradePaths = []) {
       // Read + persist advanced settings.
       const dtVal = Math.max(0.1, Math.min(0.99, parseFloat(document.getElementById('adlgDetectionThreshold')?.value) || 0.15));
       const mbcRaw = parseInt(document.getElementById('adlgMaxBirdCrops')?.value, 10);
@@ -161,6 +182,18 @@
       if (startBtn) startBtn.disabled = true;
       document.getElementById('analyzeQueueDlg').close();
       try {
+        let upgradesQueued = 0;
+        if (upgradePaths && upgradePaths.length) {
+          if (typeof smartSearchQueueUpgrades === 'function') {
+            try { upgradesQueued = await smartSearchQueueUpgrades(upgradePaths); } catch (e) {
+              console.warn('[analyzeDlg] queueing upgrades failed', e);
+            }
+          }
+          if (!paths.length) {
+            setStatus(T.n(upgradesQueued, '{n} folder queued for upgrade', '{n} folders queued for upgrade'));
+            return;
+          }
+        }
         // Cloud destination: clear .kestrel synchronously for any destructive
         // items (the cloud worker doesn't see local .kestrel state), then
         // submit each folder via the cloud-compute bridge. Local destination
@@ -198,43 +231,45 @@
           renderQueuePanel(status);
           const skipped = Array.isArray(result.skipped_paths) ? result.skipped_paths : [];
           const queued = result.added || (paths.length - skipped.length);
-          if (skipped.length) {
-            // Folders that vanished between being listed and being queued.
-            // Say so; the rest of the queue is running.
-            setStatus(`Analysis queue started — ${queued} folder(s) queued; ${skipped.length} skipped (no longer exist): ${skipped.join(', ')}`);
-          } else {
-            setStatus(`Analysis queue started — ${queued} folder(s) queued`);
-          }
+          const parts = [T.n(queued, 'Analysis queue started — {n} folder queued', 'Analysis queue started — {n} folders queued')];
+          if (upgradesQueued) parts.push(T('{n} queued for upgrade', { n: upgradesQueued }));
+          // Folders that vanished between being listed and being queued.
+          // Say so; the rest of the queue is running.
+          if (skipped.length) parts.push(T('{n} skipped (no longer exist): {names}', { n: skipped.length, names: skipped.join(', ') }));
+          setStatus(parts.join('; '));
           setTimeout(() => { try { hideLoadingAnalyzer(); } catch (e) { } }, 30000);
         } else {
           hideLoadingAnalyzer();
-          alert('Failed to start analysis queue:\n\n' + (result?.error || 'Unknown error'));
+          await KestrelDialog.notice('queueStartFailed', { error: result?.error || T('Unknown error') });
         }
       } catch (e) {
         hideLoadingAnalyzer();
-        alert('Failed to start analysis queue:\n\n' + (e.message || e));
+        await KestrelDialog.notice('queueStartFailed', { error: e.message || e });
       } finally {
         if (startBtn) startBtn.disabled = false;
       }
     }
 
-    // Pre-queue confirmation modal (Phase 3H). Lists destructive folders,
+    // Pre-queue confirmation modal. Lists destructive folders,
     // forces an explicit click before .kestrel deletion happens.
     function _openAnalyzeConfirmModal(destructive, onProceed) {
       const dlg = document.getElementById('analyzeConfirmDlg');
       const list = document.getElementById('analyzeConfirmFolderList');
-      const plural = document.getElementById('analyzeConfirmFolderPlural');
+      const lead = document.getElementById('analyzeConfirmLead');
       const cancelBtn = document.getElementById('analyzeConfirmCancel');
       const proceedBtn = document.getElementById('analyzeConfirmProceed');
       if (!dlg || !list || !proceedBtn || !cancelBtn) {
-        // Modal missing — fall back to a native confirm so the user isn't
-        // silently bypassed past the destructive gate.
-        const names = destructive.map(d => `  • ${d.name} (${d.reason})`).join('\n');
-        if (!confirm(`The following folder(s) will lose all user data:\n\n${names}\n\nContinue?`)) return;
-        onProceed();
+        // Modal missing: still ask, so nobody is silently past the destructive gate.
+        const names = destructive.map(d => `• ${d.name} (${d.reason})`).join('\n');
+        KestrelDialog.confirm('reanalyzeErasesData', { names }).then(ok => { if (ok) onProceed(); });
         return;
       }
-      if (plural) plural.textContent = destructive.length === 1 ? '' : 's';
+      // Shipped text with <b> markup only; folder names go in the list below as text.
+      if (lead) {
+        lead.innerHTML = T.n(destructive.length,
+          'The following folder will have <b>.kestrel data permanently deleted</b> before re-analysis. This wipes all user-written data (ratings, accept/reject decisions, scene names) for the affected folders.',
+          'The following folders will have <b>.kestrel data permanently deleted</b> before re-analysis. This wipes all user-written data (ratings, accept/reject decisions, scene names) for the affected folders.');
+      }
       list.innerHTML = '';
       for (const d of destructive) {
         const li = document.createElement('li');
@@ -290,9 +325,9 @@
       if (privacyLink) privacyLink.href = privacyUrl;
 
       if (status?.reason === 'terms_updated') {
-        msgEl.textContent = 'The Privacy Policy and/or Terms of Use have been updated. Please review and accept to continue using Project Kestrel.';
+        msgEl.textContent = T('The Privacy Policy and/or Terms of Use have been updated. Please review and accept to continue using Project Kestrel.');
       } else {
-        msgEl.textContent = 'By using Project Kestrel you agree to our Terms of Use and Privacy Policy.';
+        msgEl.textContent = T('By using Project Kestrel you agree to our Terms of Use and Privacy Policy.');
       }
       banner.classList.remove('hidden');
     }
@@ -325,7 +360,7 @@
             // The RAW warning stacks beneath the legal banner; with that gone
             // it should move back up to the top strip.
             try { refreshRawWarnBanner(); } catch (_) { }
-            showToast('Terms accepted. Welcome to Project Kestrel!', 4000);
+            showToast(T('Terms accepted. Welcome to Project Kestrel!'), 4000);
           }
         } catch (e) {
           console.error('Failed to agree to legal terms', e);
@@ -408,7 +443,7 @@
     const queueCancelBtn = document.getElementById('queueCancelBtn');
     if (queueCancelBtn) {
       queueCancelBtn.addEventListener('click', async () => {
-        if (!confirm('Cancel the analysis queue? Pending folders will not be analyzed.')) return;
+        if (!(await KestrelDialog.confirm('queueCancel'))) return;
         try { await apiQueueControl('cancel'); } catch (_) { }
       });
     }
@@ -435,32 +470,9 @@
       });
     }
 
-    // ---- Culling Assistant launcher ----
-    async function openCullingAssistant(rootPath) {
-      if (!window.pywebview?.api) {
-        showToast('Culling Assistant requires desktop mode', 4000);
-        return;
-      }
-      // Prompt to save unsaved changes before opening (using custom dialog)
-      if (dirty) {
-        const userChoice = await showCullingAssistantPrompt();
-        if (userChoice === 'cancel') {
-          return;
-        }
-        if (userChoice === 'save') {
-          await saveCsv();
-        }
-      }
-      try {
-        showToast('Opening Culling Assistant...', 2000);
-        const res = await window.pywebview.api.open_culling_window(rootPath);
-        if (res && !res.success) {
-          showToast('Failed to open Culling Assistant: ' + (res.error || 'Unknown error'), 5000);
-        }
-      } catch (e) {
-        console.error('openCullingAssistant error', e);
-        showToast('Error opening Culling Assistant', 4000);
-      }
+    // ---- Cull mode launcher (js/cull-mode.js) ----
+    function openCullMode(rootPath) {
+      window.KestrelCullMode.enter(rootPath);
     }
 
     // ── Timeline filter bar: "More" popover ───────────────────────────────────────

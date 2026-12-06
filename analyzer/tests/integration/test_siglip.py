@@ -69,15 +69,6 @@ def test_text_image_agreement(image_embedder, text_encoder, crop_rgb):
     assert bird > car
 
 
-@_skip
-def test_quality_score_in_range_and_prompt_asset_matches(image_embedder, text_encoder, crop_rgb):
-    q = siglip.SiglipQualityScorer()
-    s = q.score(image_embedder.embed(crop_rgb)[0])
-    assert 0.0 <= s <= 1.0
-    live = text_encoder.encode_texts([q.prompts["pos"], q.prompts["neg"]])
-    np.testing.assert_allclose(live[0] - live[1], q.direction, atol=1e-4)
-
-
 def test_gate_and_routing_on_a_real_crop(crop_rgb):
     from kestrel_analyzer.config import BIOCLIP_IMAGE_MODEL_PATH
     if not Path(BIOCLIP_IMAGE_MODEL_PATH).is_file() or Path(BIOCLIP_IMAGE_MODEL_PATH).stat().st_size < 1_000_000:

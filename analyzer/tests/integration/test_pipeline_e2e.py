@@ -7,7 +7,6 @@ to @integration because this is the slow, full-stack test.
 """
 
 import json
-import os
 import shutil
 import sys
 from pathlib import Path
@@ -22,7 +21,6 @@ from kestrel_analyzer.config import (
     DEFAULT_DETECTOR_NAME,
     DETECTOR_ONNX_PATHS,
     KESTREL_DIR_NAME,
-    QUALITYCLASSIFIER_PATH,
     SAM_DEC_ONNX_PATH,
     SAM_ENC_ONNX_PATH,
     BIOCLIP_IMAGE_MODEL_PATH,
@@ -31,8 +29,9 @@ from kestrel_analyzer.config import (
     SIGLIP_MODELS_DIR,
 )
 from kestrel_analyzer.bird_catalog import get_catalog
-from kestrel_analyzer.database import BASE_COLUMNS, load_database, load_scenedata
+from kestrel_analyzer.database import BASE_COLUMNS, load_database
 from kestrel_analyzer.embedding_store import load_embeddings
+from kestrel_analyzer.ml import quality_v5
 from kestrel_analyzer.pipeline import AnalysisPipeline
 
 
@@ -47,7 +46,7 @@ _REQUIRED_MODELS = [
     Path(SAM_ENC_ONNX_PATH),
     Path(SAM_DEC_ONNX_PATH),
     Path(BIOCLIP_IMAGE_MODEL_PATH),
-    Path(QUALITYCLASSIFIER_PATH),
+    Path(quality_v5.MODEL_PATH),
 ]
 
 _skip_no_models = pytest.mark.skipif(
@@ -257,20 +256,19 @@ class TestPipelineE2EOnCR3:
         res = smart_search.search_folder(str(kdir), "bird in flight")
         assert res["scenes"] and not res["needs_index"] and res["mode"] == "semantic"
 
-    def test_v3_quality_columns_and_metadata(self, pipeline_result_dir):
+    def test_quality_columns_and_metadata(self, pipeline_result_dir):
         work, _ = pipeline_result_dir
         kdir = work / KESTREL_DIR_NAME
         db, _ = load_database(str(kdir), "pytest_e2e")
         meta = json.loads((kdir / METADATA_FILENAME).read_text(encoding="utf-8"))
-        assert meta["pipeline_major"] == 3 and meta["schema_version"] == 3
+        assert meta["pipeline_major"] == 4 and meta["schema_version"] == 4
         assert meta["models"]["siglip"] == "siglip2-b16" and meta["models"]["species"] == "bioclip-2"
-        model = meta["quality_model"]
+        assert meta["models"]["quality"] == quality_v5.MODEL_ID and "fast_upgrade" not in meta
         for _, row in db.iterrows():
             for c in json.loads(row["crops_json"] or "[]"):
                 if int(c.get("detection_index", -1)) < 0:
                     continue
-                assert 0.0 <= c["quality_siglip"] <= 1.0 and 0.0 <= c["quality_legacy"] <= 1.0
-                assert c["quality"] == pytest.approx(c["quality_siglip" if model == "siglip" else "quality_legacy"])
+                assert 0.0 <= c["quality_v5"] <= 1.0 and 0.0 <= c["quality"] <= 1.0
                 assert 0.0 <= c["animal_score"] <= 1.0 and c["subject"] in ("bird", "wildlife")
 
     def test_export_thumbnails_created(self, pipeline_result_dir):

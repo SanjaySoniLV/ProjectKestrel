@@ -2,8 +2,8 @@
 
 The scene viewer asks "Did Kestrel sort this burst's sharpness well?". The
 user can then drag 2-5 bird crops of that burst into order from sharpest to
-blurriest. With the user's consent the crops, their ranking and both quality
-scorers' outputs are shared so Kestrel's quality sorting can be measured
+blurriest. With the user's consent the crops, their ranking and Kestrel's quality
+scores are shared so Kestrel's quality sorting can be measured
 against people (and, later, improved). This module is the pure part of that
 feature -- no network, no UI:
 
@@ -41,7 +41,8 @@ UPLOAD_JPEG_QUALITY = 90
 
 INSTALL_ID_RE = re.compile(r"^qfi_[0-9a-f]{32}$")
 THUMBS = ("up", "down")
-SCORERS = ("siglip", "legacy")
+# The server also accepts the pre-4.0 scorer names; this build only ever has quality v5.
+SCORERS = ("v5",)
 PLATFORMS = ("windows", "macos", "linux")
 
 
@@ -56,13 +57,14 @@ def _num(v) -> Optional[float]:
     return min(f, 1.0)
 
 
-def _effective(row: dict, active_scorer: str) -> Optional[float]:
+def has_v5_score(row: dict) -> bool:
+    """True when the row was scored by quality v5 (pipeline 4, or upgraded to it)."""
+    return _num(row.get("quality_v5")) is not None
+
+
+def _effective(row: dict) -> Optional[float]:
     q = _num(row.get("quality"))
-    if q is not None:
-        return q
-    s, l = _num(row.get("quality_siglip")), _num(row.get("quality_legacy"))
-    first, second = (s, l) if active_scorer == "siglip" else (l, s)
-    return first if first is not None else second
+    return q if q is not None else _num(row.get("quality_v5"))
 
 
 def _has_crop(row: dict) -> bool:
@@ -75,13 +77,13 @@ def _has_crop(row: dict) -> bool:
     return bool(s) and s.lower() not in ("nan", "none")
 
 
-def eligible_rows(rows: Iterable[dict], active_scorer: str = "siglip") -> list[dict]:
+def eligible_rows(rows: Iterable[dict]) -> list[dict]:
     """Rows that can be shown: a bird crop and at least one quality score."""
     out = []
     for r in rows or []:
         if not isinstance(r, dict) or not _has_crop(r):
             continue
-        if _effective(r, active_scorer) is None:
+        if _effective(r) is None:
             continue
         out.append(r)
     return out
@@ -96,28 +98,24 @@ def select_feedback_frames(
     rows: Sequence[dict],
     k: int = MAX_FRAMES,
     *,
-    active_scorer: str = "siglip",
     rng: Optional[random.Random] = None,
 ) -> dict:
     """Choose 2..k frames of one burst for the sort dialog.
 
     ``rows`` are database rows (dicts with ``filename``, ``crop_path``,
-    ``quality``, ``quality_siglip``, ``quality_legacy`` and optionally
-    ``culled``). Rows without a crop or without any quality score are
+    ``quality`` and optionally ``quality_v5`` and ``culled``). Rows without a crop or without any quality score are
     excluded.
 
     Priority (the frames most worth a human label):
 
-    1. **Disagreement** -- pairs the two scorers rank in opposite order
-       (strongest disagreement first).
-    2. **Uncertainty** -- neighbours whose effective scores are within
+    1. **Uncertainty** -- neighbours whose effective scores are within
        :data:`CLOSE_GAP`.
-    3. **The user's own decisions** -- an accepted and a rejected frame.
-    4. **Fill-in** -- frames spread across the burst's score range
+    2. **The user's own decisions** -- an accepted and a rejected frame.
+    3. **Fill-in** -- frames spread across the burst's score range
        (farthest-point on the effective score).
 
     When the burst has more eligible frames than ``k`` (and ``k > 2``), steps
-    1-3 take at most ``k - 1`` slots so at least one frame comes from the
+    1-2 take at most ``k - 1`` slots so at least one frame comes from the
     spread.
 
     Returns ``{"frames": [...], "shown_order": [...], "reasons": {...}}``.
@@ -128,14 +126,13 @@ def select_feedback_frames(
     order, so the user isn't anchored by it. Fewer than two eligible frames
     gives empty lists.
     """
-    active_scorer = active_scorer if active_scorer in SCORERS else "siglip"
     rng = rng or random.Random()
     k = max(MIN_FRAMES, min(MAX_FRAMES, int(k or MAX_FRAMES)))
-    pool = eligible_rows(rows, active_scorer)
+    pool = eligible_rows(rows)
     if len(pool) < MIN_FRAMES:
         return {"frames": [], "shown_order": [], "reasons": {}}
 
-    eff = [_effective(r, active_scorer) for r in pool]
+    eff = [_effective(r) for r in pool]
     names = [str(r.get("filename") or "") for r in pool]
     n = len(pool)
     chosen: list[int] = []
@@ -150,27 +147,7 @@ def select_feedback_frames(
         reasons[i] = why
         return True
 
-    # 1. Scorer disagreement.
-    pairs = []
-    for i in range(n):
-        si, li = _num(pool[i].get("quality_siglip")), _num(pool[i].get("quality_legacy"))
-        if si is None or li is None:
-            continue
-        for j in range(i + 1, n):
-            sj, lj = _num(pool[j].get("quality_siglip")), _num(pool[j].get("quality_legacy"))
-            if sj is None or lj is None:
-                continue
-            ds, dl = si - sj, li - lj
-            if ds * dl < 0:
-                pairs.append((abs(ds) + abs(dl), i, j))
-    pairs.sort(key=lambda p: (-p[0], names[p[1]], names[p[2]]))
-    for _, i, j in pairs:
-        if len(chosen) >= priority_cap:
-            break
-        take(i, "disagreement", priority_cap)
-        take(j, "disagreement", priority_cap)
-
-    # 2. Close effective scores (Kestrel unsure).
+    # 1. Close effective scores (Kestrel unsure).
     order = sorted(range(n), key=lambda i: (-eff[i], names[i]))
     close = []
     for a, b in zip(order, order[1:]):
@@ -184,14 +161,14 @@ def select_feedback_frames(
         take(a, "close", priority_cap)
         take(b, "close", priority_cap)
 
-    # 3. The user's accepted / rejected frames (one of each first).
+    # 2. The user's accepted / rejected frames (one of each first).
     accepted = [i for i in order if _cull(pool[i]) == "accept"]
     rejected = [i for i in order if _cull(pool[i]) == "reject"]
     for group in (accepted[:1], rejected[:1], accepted[1:], rejected[1:]):
         for i in group:
             take(i, "culled", priority_cap)
 
-    # 4. Fill-in: spread across the score range.
+    # 3. Fill-in: spread across the score range.
     remaining = [i for i in order if i not in reasons]
     if not chosen and remaining:
         # Start from both ends of the range.
@@ -217,8 +194,6 @@ def select_feedback_frames(
             "filename": names[i],
             "crop_path": str(r.get("crop_path")).strip(),
             "quality": eff[i],
-            "quality_siglip": _num(r.get("quality_siglip")),
-            "quality_legacy": _num(r.get("quality_legacy")),
             "culled": _cull(r),
         })
         out_reasons[idx] = reasons[i]
@@ -298,7 +273,7 @@ def build_submission_payload(
     species: Iterable[Any] = (),
     family: Iterable[Any] = (),
     app_version: str = "",
-    pipeline_version: int = 3,
+    pipeline_version: int = 4,
     platform: str = "",
 ) -> dict:
     """The ``POST /v1/feedback/quality`` body. Validated before returning."""
@@ -315,7 +290,7 @@ def build_submission_payload(
             "platform": platform if platform in PLATFORMS else "linux",
         },
         "thumbs": thumbs,
-        "active_scorer": active_scorer if active_scorer in SCORERS else "siglip",
+        "active_scorer": active_scorer if active_scorer in SCORERS else SCORERS[0],
         "shown_order": [int(i) for i in shown_order],
         "ranking": normalize_ranking(ranking, n),
         "duration_ms": max(0, min(dur, 24 * 3600 * 1000)),
@@ -326,8 +301,9 @@ def build_submission_payload(
                 "index": int(f["index"]),
                 "bytes": int(crop_sizes[i]),
                 "quality": _score(f.get("quality")),
-                "quality_siglip": _score(f.get("quality_siglip")),
-                "quality_legacy": _score(f.get("quality_legacy")),
+                # Pre-4.0 scorer outputs; the contract keeps the keys, always null now.
+                "quality_siglip": None,
+                "quality_legacy": None,
             }
             for i, f in enumerate(frames)
         ],

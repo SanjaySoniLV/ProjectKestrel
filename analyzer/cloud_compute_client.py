@@ -42,9 +42,9 @@ except ImportError:  # pragma: no cover - package-style import path
     from analyzer.net_tls import ssl_context as _ssl_context
 
 try:
-    from kestrel_analyzer.database import retry_on_file_lock
+    from kestrel_analyzer.atomic_io import write_atomic
 except ImportError:  # pragma: no cover - package-style import path
-    from analyzer.kestrel_analyzer.database import retry_on_file_lock
+    from analyzer.kestrel_analyzer.atomic_io import write_atomic
 
 
 _DEFAULT_API_BASE = "https://cloudcompute.projectkestrel.org"
@@ -370,7 +370,7 @@ class CloudComputeClient:
         try:
             return self._request("POST", "/api/jobs", body)
         except CloudComputeError as e:
-            # Stage 6 concurrency gate: Auth Worker rejects a second concurrent
+            # Concurrency gate: Auth Worker rejects a second concurrent
             # job per user. The cloud-compute Worker propagates this as a 403
             # with JSON body {error:'job_in_progress', activeJobId, message}.
             # Surface it as a typed exception so api_bridge can show a
@@ -484,9 +484,7 @@ class CloudComputeClient:
             body["failed"] = failed
         return self._request("POST", f"/api/jobs/{job_id}/complete", body)
 
-    # The cloud-compute pause feature was removed entirely — there are no
-    # /pause or /resume endpoints and the desktop no longer holds an upload
-    # pause. Cancel is the only client-driven job control.
+    # Cancel is the only client-driven job control (there is no pause/resume).
 
     def cancel_job_remote(self, job_id: str, *, origin: str = "user") -> dict:
         """POST /api/jobs/{jobId}/cancel — terminal cancellation. Worker marks
@@ -519,7 +517,7 @@ class CloudComputeClient:
         return self._request("POST", "/api/upload-test", body)
 
     def get_usage(self, period: str = "monthly") -> dict:
-        """GET /api/usage — Stage 5D. Returns the caller's aggregate cloud
+        """GET /api/usage. Returns the caller's aggregate cloud
         activity (totalJobs, totalImagesAnalyzed, byTerminalReason). Pass
         ``period='all'`` for lifetime totals; default is current UTC month.
 
@@ -536,7 +534,7 @@ class CloudComputeClient:
         limit: int | None = None,
         cursor: str | None = None,
     ) -> dict:
-        """GET /api/jobs — Stage 5C. Paginated list of the caller's jobs with
+        """GET /api/jobs. Paginated list of the caller's jobs with
         live counters baked in (uploaded/dispatched/downloaded/analyzed). For
         the dashboard's "my jobs" tab. ``status`` accepts a csv (`'running'`
         is shorthand for `'uploading,processing'`)."""
@@ -550,14 +548,14 @@ class CloudComputeClient:
         return self._request("GET", f"/api/jobs{suffix}")
 
     def get_job_events(self, job_id: str, *, order: str = "desc") -> dict:
-        """GET /api/jobs/:jobId/events — Stage 5C. Full audit timeline for one
+        """GET /api/jobs/:jobId/events. Full audit timeline for one
         job. ``order='asc'`` for chronological replay; default `'desc'`
         (newest first) for the dashboard's "recent activity" view."""
         suffix = "?order=asc" if order == "asc" else ""
         return self._request("GET", f"/api/jobs/{job_id}/events{suffix}")
 
     def get_job_timing_stats(self, job_id: str) -> dict:
-        """GET /api/jobs/:jobId/timing-stats — Stage 5C. Derived throughput +
+        """GET /api/jobs/:jobId/timing-stats. Derived throughput +
         latency aggregates (p50/p95) from job_images timestamps. Returns null
         fields when not enough samples exist (e.g. analyze stats mid-upload)."""
         return self._request("GET", f"/api/jobs/{job_id}/timing-stats")
@@ -1198,7 +1196,7 @@ def merge_pack_into_kestrel(
             # Some pack layouts place files at archive root.
             src_kestrel = tmp_path
 
-        # Copy crops + exports. Stage 4C: skip if a destination file already
+        # Copy crops + exports. Skip if a destination file already
         # exists — local artifacts are authoritative. This generalises the
         # protected_filenames check (which only covered anchor files) to all
         # local artifacts, matching the CSV append-only semantics from 4A.
@@ -1270,7 +1268,7 @@ def merge_pack_into_kestrel(
             shutil.copy2(src_metadata, target_kestrel / "kestrel_metadata.json")
         _stamp_pipeline_major(
             target_kestrel,
-            pack_is_v3=_csv_has_column(src_csv, "quality_siglip"),
+            pack_is_current=_csv_has_column(src_csv, "quality_v5"),
             prior_major=prior_major,
             prior_had_rows=prior_had_rows,
         )
@@ -1307,16 +1305,16 @@ def _csv_has_rows(path: Path) -> bool:
 
 
 def _stamp_pipeline_major(
-    target_kestrel: Path, *, pack_is_v3: bool, prior_major: int, prior_had_rows: bool
+    target_kestrel: Path, *, pack_is_current: bool, prior_major: int, prior_had_rows: bool
 ) -> None:
     """Set ``pipeline_major`` in the merged folder's metadata.
 
     The pack's metadata replaced the local one above, but Modal exits on the
     caught-up path before the pipeline's post-analysis step that stamps
     ``pipeline_major``, and a pack only describes its own images. So decide
-    from the folder as a whole: it is pipeline 3 when the pack is (its CSV has
-    ``quality_siglip``) and every row that was there before was too (prior
-    stamp >= 3, or no rows yet). A pre-3 pack landing in a pipeline-3 folder
+    from the folder as a whole: it is the current pipeline when the pack is (its
+    CSV has ``quality_v5``) and every row that was there before was too (prior
+    stamp current, or no rows yet). An older pack landing in a current folder
     drops the stamp, so the folder is offered the local upgrade again.
     """
     try:
@@ -1330,12 +1328,12 @@ def _stamp_pipeline_major(
             meta = json.load(f)
     except Exception:
         meta = {}
-    if pack_is_v3 and (prior_major >= PIPELINE_MAJOR or not prior_had_rows):
+    if pack_is_current and (prior_major >= PIPELINE_MAJOR or not prior_had_rows):
         major = PIPELINE_MAJOR
     elif not prior_had_rows:
         major = int(meta.get("pipeline_major") or 0)
     else:
-        major = 0  # mixed folder: some rows predate pipeline 3
+        major = 0  # mixed folder: some rows predate the current pipeline
     if int(meta.get("pipeline_major") or 0) == major and "pipeline_major" in meta:
         return
     meta["pipeline_major"] = major
@@ -1387,47 +1385,13 @@ def _merge_pack_embeddings(src_kestrel: Path, target_kestrel: Path, protected: s
             print(f"[cloud-compute] embedding merge failed for slot {slot!r}: {e}", file=sys.stderr)
 
 
-def _write_file_atomic(
-    path: Path,
-    write: Callable[[Any], None],
-    *,
-    newline: Optional[str] = None,
-) -> None:
-    """Write ``path`` via tempfile + fsync + ``os.replace``.
+def _write_file_atomic(path: Path, write: Callable[[Any], None], *, newline: Optional[str] = None) -> None:
+    """Atomically replace a ``.kestrel`` file during a pack merge.
 
-    Mirrors ``kestrel_analyzer.database._to_csv_atomic`` and
-    ``settings_utils.save_settings``: the destination is never opened with
-    ``"w"``, so a crash or ENOSPC cannot truncate a live ``.kestrel`` file.
-    ``write`` receives the open temp file. Failures propagate; the previous
-    destination is left intact. ``os.replace`` goes through
-    ``retry_on_file_lock`` so a Windows UI reader holding the CSV does not
-    abort the pack merge.
+    Temp files are named ``.kestrel_merge_*`` so a crashed merge's leftovers
+    are recognisable.
     """
-    directory = str(path.parent)
-    os.makedirs(directory, exist_ok=True)
-    tmp_fd, tmp = tempfile.mkstemp(
-        prefix=".kestrel_merge_",
-        suffix=".tmp",
-        dir=directory,
-    )
-    try:
-        open_kw: dict[str, Any] = {"encoding": "utf-8"}
-        if newline is not None:
-            open_kw["newline"] = newline
-        with os.fdopen(tmp_fd, "w", **open_kw) as f:
-            write(f)
-            try:
-                f.flush()
-                os.fsync(f.fileno())
-            except OSError:
-                pass
-        retry_on_file_lock(lambda: os.replace(tmp, path))
-    except BaseException:
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
-        raise
+    write_atomic(path, write, newline=newline, prefix=".kestrel_merge_")
 
 
 def _merge_database_csv(
@@ -1438,7 +1402,7 @@ def _merge_database_csv(
 ) -> None:
     """Merge ``src`` into ``dst``, deduping on the ``filename`` column.
 
-    **Append-new-rows-only semantics (Stage 4A).** Any filename already
+    **Append-new-rows-only semantics.** Any filename already
     present locally is preserved verbatim — the cloud row is dropped. This
     is stricter than the previous "protected_filenames only" gate: it
     protects every row from being clobbered by cloud-derived data, including
@@ -1681,7 +1645,7 @@ def _rebuild_scenedata_from_csv(
 
 
 def _merge_scenedata_additive(src: Path, dst: Path) -> None:
-    """Merge ``src`` scenedata JSON into ``dst`` additively (Stage 4B).
+    """Merge ``src`` scenedata JSON into ``dst`` additively.
 
     Mirrors the safety semantics of `database.update_scenedata_with_database`
     (line 265 in `kestrel_analyzer/database.py`) but operates JSON-to-JSON
