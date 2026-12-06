@@ -19,6 +19,11 @@ from __future__ import annotations
 import os
 import re
 import unittest
+from html.parser import HTMLParser
+
+import pytest
+
+pytestmark = pytest.mark.unit
 
 _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 _ANALYZER_DIR = os.path.dirname(os.path.dirname(_THIS_DIR))
@@ -44,6 +49,28 @@ START_HANDLER_IDS = ("analyzeWildlife", "analyzeSpeciesDetection", "adlgWildlife
 def _read(*parts: str) -> str:
     with open(os.path.join(_ANALYZER_DIR, *parts), "r", encoding="utf-8") as f:
         return f.read()
+
+
+def _options_by_select(html: str) -> dict:
+    """Option attributes keyed by select id. Attribute order is not significant."""
+    found: dict = {}
+    open_id = {"id": None}
+
+    class _Parser(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            parsed = dict(attrs)
+            if tag == "select":
+                open_id["id"] = parsed.get("id")
+                found.setdefault(open_id["id"], [])
+            elif tag == "option" and open_id["id"] is not None:
+                found[open_id["id"]].append(parsed)
+
+        def handle_endtag(self, tag):
+            if tag == "select":
+                open_id["id"] = None
+
+    _Parser().feed(html)
+    return found
 
 
 class TestQuestionMarkup(unittest.TestCase):
@@ -121,9 +148,11 @@ class TestDetectionModelIsBuried(unittest.TestCase):
                 self.assertNotIn(rid, self.html)
 
     def test_model_select_defaults_to_accurate(self):
-        sel = re.search(r'<select id="adlgWildlifeModelMode".*?</select>', self.html, re.S)
-        self.assertIsNotNone(sel, "model select not found")
-        self.assertRegex(sel.group(0), r'<option value="accurate"[^>]*selected')
+        opts = _options_by_select(self.html).get("adlgWildlifeModelMode")
+        self.assertTrue(opts, "model select not found")
+        accurate = [o for o in opts if o.get("value") == "accurate"]
+        self.assertTrue(accurate, "accurate option not found")
+        self.assertIn("selected", accurate[0])
 
     def test_model_select_is_visible_and_inside_all_settings(self):
         sel = re.search(r'<select id="adlgWildlifeModelMode"[^>]*>', self.html)

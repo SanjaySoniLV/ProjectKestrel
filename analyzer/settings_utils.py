@@ -65,19 +65,19 @@ _ALLOWED_RATING_PROFILES = {
 }
 _ALLOWED_EXPOSURE_QUALITY = {'lenient', 'balanced', 'aggressive'}
 _ALLOWED_WILDLIFE_MODEL_MODES = {'fast', 'accurate'}
-# Pipeline 3.0.0: which stored quality score is "the" quality (see
-# kestrel_analyzer/quality_model.py), and where the int8 BioCLIP / SigLIP
-# image towers run (kestrel_analyzer/ml/providers.py).
-_ALLOWED_QUALITY_MODELS = {'siglip', 'legacy'}
-# Keep in sync with kestrel_analyzer/quality_model.py (DEFAULT_QUALITY_MODEL).
-DEFAULT_QUALITY_MODEL = 'legacy'
-QUALITY_MODEL_MIGRATED_KEY = 'quality_model_legacy_migrated'
+# Where the int8 BioCLIP / SigLIP image towers run (kestrel_analyzer/ml/providers.py).
+# How much head visibility and occlusion move the effective quality score.
+# Keep in sync with kestrel_analyzer/quality_adjust.py (INFLUENCE_LEVELS, DEFAULT_INFLUENCE).
+_ALLOWED_QUALITY_INFLUENCE = {'none', 'slight', 'moderate', 'strong'}
+DEFAULT_QUALITY_INFLUENCE = 'slight'
 _ALLOWED_TOWER_DEVICES = {'auto', 'cpu', 'gpu'}
 # Quality feedback (scene viewer "sort these by sharpness" prompt): whether to
 # ask before sharing, always share, or never show the prompt. Default "ask";
 # nothing is ever sent without the user's say-so.
 _ALLOWED_QUALITY_FEEDBACK_MODES = {'ask', 'always', 'never'}
 _ALLOWED_SCENE_FILMSTRIP_ORDERS = {'quality', 'time'}
+# Main scene grid spacing (View menu → Layout); js/grid-density.js applies it.
+_ALLOWED_GRID_DENSITIES = {'relaxed', 'compact'}
 # Action ids the user can bind keys to; must match ACTIONS in js/keybindings.js.
 _ALLOWED_KEYBINDING_ACTIONS = {
     'prevPhoto', 'nextPhoto', 'firstPhoto', 'lastPhoto', 'nextScene', 'prevScene', 'prevBird', 'nextBird',
@@ -88,6 +88,9 @@ _ALLOWED_KEYBINDING_ACTIONS = {
 _MAX_KEYS_PER_ACTION = 2
 _KEY_ID_RE = re.compile(r'^[^\x00-\x1f]{1,16}$')
 _ALLOWED_ANALYZE_SETTINGS_VIEWS = {'essentials', 'all'}
+_ALLOWED_XMP_SPECIES_HIERARCHIES = {'separate', 'family'}
+_MAX_XMP_TOP_LEVEL_CHARS = 64
+_XMP_FIELD_KEYS = ('rating', 'label', 'species', 'family', 'quality', 'favorite')
 _QUALITY_FEEDBACK_INSTALL_ID_RE = re.compile(r'^qfi_[0-9a-f]{32}$')
 _ALLOWED_QUEUE_DETECTOR_NAMES = {'mdv5a', 'mdv1000-cedar'}
 # Biogeographic region codes for the species combobox. Sourced from the
@@ -102,6 +105,12 @@ except ImportError:  # pragma: no cover - import only fails in odd test sandboxe
         _BIRD_REGION_CODES = ('NA',)
 _ALLOWED_BIRD_REGIONS = set(_BIRD_REGION_CODES)
 _DEFAULT_BIRD_REGIONS: list[str] = ['NA']
+
+# Display languages. 'auto' follows the system language; a bird-name language
+# of 'same' follows the interface language. Codes have the shape the shipped
+# files use ('de', 'pt-pt'); the UI falls back to English for any code it lacks.
+_LANGUAGE_CODE_RE = re.compile(r'[a-z]{2}(-[a-z]{2})?')
+_LANGUAGE_DEFAULTS = {'language': 'auto', 'bird_name_language': 'same'}
 # Legacy detector names → current names. Applied silently at load to migrate
 # stored settings from older builds. UI semantics ("Fast"/"Accurate") are
 # preserved, so users never see a change.
@@ -470,6 +479,27 @@ def _merge_forward_compatible_keys(out: dict[str, Any], data: dict, emit_log: bo
         warn(f'[settings] Could not preserve {len(skipped)} key(s) (unsupported type): {sample}{suffix}')
 
 
+def _sanitize_xmp_top_level(value: Any) -> str:
+    """Normalize an XMP hierarchy top-level prefix (empty string means none)."""
+    if value is None:
+        return ''
+    cleaned = re.sub(r'[\x00-\x1f\x7f]+', '', str(value))
+    parts = [seg.strip() for seg in cleaned.split('|') if seg.strip()]
+    joined = '|'.join(parts)
+    if len(joined) > _MAX_XMP_TOP_LEVEL_CHARS:
+        joined = joined[:_MAX_XMP_TOP_LEVEL_CHARS].rstrip('|').strip()
+    return joined
+
+
+def _sanitize_xmp_fields(value: Any) -> dict[str, bool]:
+    out = {k: True for k in _XMP_FIELD_KEYS}
+    if isinstance(value, dict):
+        for k in _XMP_FIELD_KEYS:
+            if k in value:
+                out[k] = _coerce_bool(value.get(k), default=True)
+    return out
+
+
 def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     if not isinstance(data, dict):
         return {}
@@ -559,12 +589,9 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     # data (much cheaper; no highlight recovery). Desktop queue only: the CLI
     # (and so Cloud Compute) stays on RAW decode unless asked explicitly.
     _set_bool('raw_use_embedded_preview', default=False)
-    if 'quality_model' in data:
-        out['quality_model'] = _coerce_enum(data.get('quality_model'), _ALLOWED_QUALITY_MODELS, default=DEFAULT_QUALITY_MODEL)
-    # One-time marker: set when the default scorer was switched back to the legacy
-    # CNN for existing users (see ``_migrate_quality_model_default``). After it is
-    # set, a user's own choice of 'siglip' is kept.
-    _set_bool(QUALITY_MODEL_MIGRATED_KEY, default=False)
+    for key in ('quality_head_influence', 'quality_occlusion_influence'):
+        if key in data:
+            out[key] = _coerce_enum(data.get(key), _ALLOWED_QUALITY_INFLUENCE, default=DEFAULT_QUALITY_INFLUENCE)
     if 'tower_device' in data:
         out['tower_device'] = _coerce_enum(data.get('tower_device'), _ALLOWED_TOWER_DEVICES, default='auto')
     if 'quality_feedback_mode' in data:
@@ -637,11 +664,17 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
         else:
             out['bird_regions'] = list(_DEFAULT_BIRD_REGIONS)
     _set_bool('show_scientific_names', default=False)
+    for key, default in _LANGUAGE_DEFAULTS.items():
+        if key in data:
+            value = _coerce_string(data.get(key), default=default, max_len=16).strip().lower()
+            out[key] = value if value == default or _LANGUAGE_CODE_RE.fullmatch(value) else default
 
     _set_bool('includeSecondarySpecies', default=False)
     _set_bool('groupByFolder', default=True)
     _set_bool('groupByTime', default=True)
     _set_bool('showBirdThumbs', default=False)
+    if 'gridDensity' in data:
+        out['gridDensity'] = _coerce_enum(data.get('gridDensity'), _ALLOWED_GRID_DENSITIES, default='relaxed')
     _set_bool('onlyFavoriteScenes', default=False)
     _set_bool('onlyManualRatedScenes', default=False)
     _set_float('scene_preview_split_ratio', default=0.68, min_value=0.25, max_value=0.85, digits=4)
@@ -655,6 +688,14 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
         out['analyze_settings_view'] = _coerce_enum(
             data.get('analyze_settings_view'), _ALLOWED_ANALYZE_SETTINGS_VIEWS, default='essentials',
         )
+    if 'xmp_species_hierarchy' in data:
+        out['xmp_species_hierarchy'] = _coerce_enum(
+            data.get('xmp_species_hierarchy'), _ALLOWED_XMP_SPECIES_HIERARCHIES, default='separate',
+        )
+    if 'xmp_species_top_level' in data:
+        out['xmp_species_top_level'] = _sanitize_xmp_top_level(data.get('xmp_species_top_level'))
+    if 'xmp_fields' in data:
+        out['xmp_fields'] = _sanitize_xmp_fields(data.get('xmp_fields'))
 
     if 'sortBy' in data:
         sort_by = _coerce_string(data.get('sortBy'), default='captureTime', max_len=64)
@@ -683,6 +724,11 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     if 'perf_samples_cpu' in data:
         out['perf_samples_cpu'] = _sanitize_perf_samples(data.get('perf_samples_cpu'), max_items=50)
 
+    # Rewind's corner notice writes a year only when it is closed or Rewind is
+    # opened. Showing the notice does not, so it comes back on the next launch.
+    _set_str('rewind_prompt_dismissed_year', max_len=4)
+    _set_str('rewind_opened_year', max_len=4)
+
     _set_bool('main_tutorial_seen', default=False)
     if 'kestrel_donate_thresholds_shown' in data:
         out['kestrel_donate_thresholds_shown'] = _sanitize_int_list(
@@ -696,6 +742,7 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     _set_float('kestrel_impact_total_seconds', default=0.0, min_value=0.0, max_value=31_536_000_000.0, digits=1)
 
     _set_str('machine_id', max_len=128)
+    _set_str('stats_device_id', max_len=64)
     _set_str('version', max_len=64)
     _set_str('legal_agreed_version', max_len=64)
     _set_str('legal_agreed_date', max_len=32)
@@ -867,54 +914,13 @@ def load_persisted_settings() -> dict:
     """
     data, status = _load_settings_raw()
     if status == 'ok':
-        return _migrate_quality_model_default(_sanitize_settings_payload(data, emit_log=False))
+        return _sanitize_settings_payload(data, emit_log=False)
     if status == 'corrupt':
         bak_data = _load_backup_if_valid()
         if bak_data is not None:
             warn('[settings] Main settings file is corrupt; serving from .bak.')
-            return _migrate_quality_model_default(_sanitize_settings_payload(bak_data, emit_log=False))
+            return _sanitize_settings_payload(bak_data, emit_log=False)
     return {}
-
-
-_QM_MIGRATION_PERSIST_TRIED = False
-
-
-def _migrate_quality_model_default(settings: dict) -> dict:
-    """One-time switch of existing users to the legacy quality scorer.
-
-    The shipped 3.0 release defaulted to SigLIP and the settings dialog stored
-    ``quality_model`` on every save, so a stored ``siglip`` usually is not a
-    choice. The first time settings are loaded without the marker, set
-    ``quality_model='legacy'`` and the marker, in memory and (best effort, once
-    per process) on disk. Afterwards a deliberate switch back to SigLIP is kept.
-    Never raises; the in-memory result is returned even if the write fails.
-    A missing settings file (new install) needs no migration: the default is
-    already legacy and ``save_persisted_settings`` stamps the marker on the
-    first write.
-    """
-    global _QM_MIGRATION_PERSIST_TRIED
-    if settings.get(QUALITY_MODEL_MIGRATED_KEY):
-        return settings
-    out = dict(settings)
-    out['quality_model'] = DEFAULT_QUALITY_MODEL
-    out[QUALITY_MODEL_MIGRATED_KEY] = True
-    if _QM_MIGRATION_PERSIST_TRIED:
-        return out
-    _QM_MIGRATION_PERSIST_TRIED = True
-    try:
-        with _SAVE_LOCK:
-            raw, status = _load_settings_raw()
-            if status == 'corrupt':
-                raw = _load_backup_if_valid()
-            if isinstance(raw, dict) and not raw.get(QUALITY_MODEL_MIGRATED_KEY):
-                updated = dict(raw)
-                updated['quality_model'] = DEFAULT_QUALITY_MODEL
-                updated[QUALITY_MODEL_MIGRATED_KEY] = True
-                save_persisted_settings(updated)
-                info('[settings] quality_model set to legacy (one-time default change).')
-    except Exception as exc:
-        warn(f'[settings] quality_model migration not persisted: {exc}')
-    return out
 
 
 # A temp file younger than this may belong to a save that is still in flight
@@ -975,7 +981,6 @@ def save_persisted_settings(data: dict) -> None:
         path = _get_settings_path()
         directory = os.path.dirname(path)
         existing_raw, status = _load_settings_raw()
-        first_write = status == 'missing'
 
         if status == 'corrupt':
             bak_data = _load_backup_if_valid()
@@ -997,12 +1002,6 @@ def save_persisted_settings(data: dict) -> None:
             status = 'missing'
 
         data = _apply_monotonic_guard(data, existing_raw)
-
-        # The quality-model migration marker never regresses (a caller that omits
-        # it must not re-arm the migration), and a brand-new settings file is
-        # stamped as already migrated so the user's first choice is kept.
-        if first_write or (isinstance(existing_raw, dict) and existing_raw.get(QUALITY_MODEL_MIGRATED_KEY) is True):
-            data[QUALITY_MODEL_MIGRATED_KEY] = True
 
         # Re-sanitize while preserving forward-compatible keys so merges from the UI
         # cannot strip unknown keys that were loaded from disk.

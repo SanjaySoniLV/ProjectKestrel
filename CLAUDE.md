@@ -19,6 +19,8 @@ The rest of this file adds detail for working on the code.
        │            local-only HTTP server (127.0.0.1) that serves ONLY static
        │            files via GET (visualizer.html, analyzer/js/*.js, assets)
        │            under a strict CSP. The handler implements do_GET only.
+       │            /media/<token> streams one timeline video read-only; the
+       │            bridge issues tokens (video_bridge.py, media_server.py).
        │            The old HTTP control API (/settings, /queue/*, /open) was
        │            removed — do not add control routes back.
        ▼
@@ -39,9 +41,9 @@ The rest of this file adds detail for working on the code.
        ▼
   kestrel_analyzer/pipeline.py (AnalysisPipeline.process_folder)
        │   decode → detect (MegaDetector) → animal gate + species ID (BioCLIP 2)
-       │   → segment (SAM-HQ) → quality score (SigLIP 2, legacy CNN fallback)
+       │   → segment (SAM-HQ) → quality score (quality model: crop + mask ConvNeXt)
        │   → exposure solve → scene-cluster → crop/export → write .kestrel/
-       │   (pipeline 3.0; `upgrade_v3.py` backfills older folders in place)
+       │   (pipeline 4.0; `upgrade.py` fast-upgrades 2.x and 3.x folders in place)
        ▼
   kestrel_analyzer/ml/   ── ONNX Runtime sessions (DirectML on Windows, CoreML on
        │                     macOS, CPU everywhere). Lazy-loaded on first analysis.

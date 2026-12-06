@@ -206,7 +206,7 @@
         const targetMode = modeRadios.find(r => r.checked)?.value || 'min';
         const targetId = targetMode === 'manual' && targetInput.value ? String(targetInput.value) : (n ? String(ids.map(x => parseNumber(x)).sort((a, b) => a - b)[0]) : '');
         const totalImgs = sceneList.filter(s => ids.includes(String(s.id))).reduce((acc, s) => acc + s.imageCount, 0);
-        summary.textContent = n < 2 ? 'Select at least two scenes to merge.' : `Merging ${n} scenes into Scene ${targetId} (${totalImgs} images).`;
+        summary.textContent = n < 2 ? T('Select at least two scenes to merge.') : T('Merging {n} scenes into Scene {targetId} ({totalImgs} images).', { n: n, targetId: targetId, totalImgs: totalImgs });
         applyBtn.disabled = n < 2 || !targetId;
       }
 
@@ -218,7 +218,7 @@
         // Thumb cell
         const cThumb = document.createElement('div');
         const thumb = document.createElement('div'); thumb.className = 'thumb'; thumb.style.aspectRatio = '16/10';
-        const img = document.createElement('img'); img.alt = s.repFilename || 'No preview'; img.loading = 'lazy';
+        const img = document.createElement('img'); img.alt = s.repFilename || T('No preview'); img.loading = 'lazy';
         (async () => { const url = await getBlobUrlForPath(s.repPath); if (url) img.src = url; })();
         thumb.appendChild(img); cThumb.appendChild(thumb);
 
@@ -226,11 +226,11 @@
         const cTitle = document.createElement('div');
         const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.id = String(s.id); cb.style.marginRight = '8px';
         cb.addEventListener('change', () => { if (cb.checked) sel.add(cb.dataset.id); else sel.delete(cb.dataset.id); updateSummary(); });
-        const title = document.createElement('span'); title.textContent = `Scene ${s.id}${s.sceneName ? ` — ${s.sceneName}` : ''}`; title.title = title.textContent;
+        const title = document.createElement('span'); title.textContent = T('Scene {id}', { id: s.id }) + (s.sceneName ? ` — ${s.sceneName}` : ''); title.title = title.textContent;
         cTitle.appendChild(cb); cTitle.appendChild(title);
 
         // Count cell
-        const cCount = document.createElement('div'); cCount.className = 'muted'; cCount.style.textAlign = 'right'; cCount.textContent = `${s.imageCount} images`;
+        const cCount = document.createElement('div'); cCount.className = 'muted'; cCount.style.textAlign = 'right'; cCount.textContent = T('{imageCount} images', { imageCount: s.imageCount });
 
         row.appendChild(cThumb); row.appendChild(cTitle); row.appendChild(cCount);
         listEl.appendChild(row);
@@ -274,7 +274,7 @@
             }
           }
         }
-        if (changed) { markDirty(rpForMerge); setStatus(`Merged scenes into ${targetId}. ${changed} rows updated.`); }
+        if (changed) { markDirty(rpForMerge); setStatus(T('Merged scenes into {targetId}. {changed} rows updated.', { targetId: targetId, changed: changed })); }
         renderScenes();
         dlg.close();
       };
@@ -286,7 +286,7 @@
     // Init
     loadVersionBadge();
     initPerchAuth();
-    setStatus('Open your photo folder (the one that contains .kestrel) or select kestrel_database.csv');
+    setStatus(T('Open your photo folder (the one that contains .kestrel) or select kestrel_database.csv'));
     // Hydrate from backend, then re-render recents chips. Must waitForPywebview
     // first — at script-parse time the bridge isn't ready yet, so calling
     // hydrateSettingsFromServer() directly bails (its first guard checks
@@ -363,7 +363,7 @@
           if (typeof renderScenes === 'function') renderScenes();
           hideRawWarnBanner();
         } catch (e) { console.warn('[clear] renderScenes error', e); }
-        setStatus('Idle');
+        setStatus(T('Idle'));
       });
     }
 
@@ -438,7 +438,7 @@
       // "Recent" heading + a divider (CSS) separating the chips from the tree.
       const header = document.createElement('div');
       header.className = 'k-section-title folder-recents-header';
-      header.textContent = 'Recent';
+      header.textContent = T('Recent');
       row.appendChild(header);
       const chips = document.createElement('div');
       chips.className = 'folder-recents-chips';
@@ -478,8 +478,8 @@
       const row = document.getElementById('folderRecentsRow');
       const hasRecents = row && !row.classList.contains('hidden') && row.children.length > 0;
       hint.innerHTML = hasRecents
-        ? 'Click a recent folder above, or <b>Add folders…</b> to pick a new one.'
-        : 'No folders loaded.<br />Click <b>Add folders…</b> to get started.';
+        ? T('Click a recent folder above, or <b>Add folders…</b> to pick a new one.')
+        : T('No folders loaded.<br />Click <b>Add folders…</b> to get started.');
     }
 
     // Initial render of recents on startup.

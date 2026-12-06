@@ -35,6 +35,7 @@
       for (const p of pickedPaths) {
         const r = await addAnalyzeDlgRoot(p);
         if (r && r.added) await _persistAnalyzeRecentsBump(p);
+        else if (r && r.reason) KestrelFolderAccess.explain(p, r.reason);
       }
       await renderAnalyzeDlgRecentsChips();
       await _inspectAndRenderAnalyzeDlg();
@@ -78,7 +79,7 @@
         const perItemOptions = {};
         const destructive = []; // [{path, name, reason}]
         const analysisNorms = [];
-        const upgradeNorms = []; // queued via upgrade_folders_v3, not analysed
+        const upgradeNorms = []; // queued via upgrade_folders, not analysed
         for (const norm of checkedNorms) {
           const node = _adlgFindNode(norm);
           const info = analyzeDlgInspectionCache.get(norm);
@@ -100,10 +101,10 @@
           if (plan.kind === 'reanalyze') {
             opts.delete_kestrel_on_start = true;
             const reason = plan.reason === 'chosen'
-              ? 're-analyze from scratch instead of upgrading to analysis version 3.0'
+              ? T('re-analyze from scratch instead of upgrading')
               : plan.reason === 'outdated'
-                ? `outdated (pipeline ${folderPipelineLabel(node)} → ${CURRENT_PIPELINE_MAJOR}.0)`
-                : 'fully analyzed — will erase data';
+                ? T('outdated (pipeline {from} → {to}.0)', { from: folderPipelineLabel(node), to: CURRENT_PIPELINE_MAJOR })
+                : T('fully analyzed — will erase data');
             destructive.push({ path: norm, name, reason });
           } else if (plan.kind === 'skip') {
             // Worker re-inspects + silently marks done with no .kestrel touch.
@@ -129,7 +130,7 @@
     // Persist advanced settings, then call start_analysis_queue. Used by
     // both the direct-start path (no destructive flags) and the post-
     // confirmation path. `upgradePaths` are folders the user left on
-    // "Upgrade to pipeline 3.0": they are queued as upgrade jobs (shown as
+    // "Upgrade": they are queued as upgrade jobs (shown as
     // upgrade rows in the queue panel) and never analysed. Upgrades always
     // run locally, also when the destination is Cloud Compute — they only
     // re-read stored crops, which the cloud service does not have.
@@ -189,7 +190,7 @@
             }
           }
           if (!paths.length) {
-            setStatus(`${upgradesQueued} folder(s) queued for the analysis version 3.0 upgrade`);
+            setStatus(T.n(upgradesQueued, '{n} folder queued for upgrade', '{n} folders queued for upgrade'));
             return;
           }
         }
@@ -230,18 +231,16 @@
           renderQueuePanel(status);
           const skipped = Array.isArray(result.skipped_paths) ? result.skipped_paths : [];
           const queued = result.added || (paths.length - skipped.length);
-          const upgradeFrag = upgradesQueued ? `; ${upgradesQueued} queued for the analysis version 3.0 upgrade` : '';
-          if (skipped.length) {
-            // Folders that vanished between being listed and being queued.
-            // Say so; the rest of the queue is running.
-            setStatus(`Analysis queue started — ${queued} folder(s) queued${upgradeFrag}; ${skipped.length} skipped (no longer exist): ${skipped.join(', ')}`);
-          } else {
-            setStatus(`Analysis queue started — ${queued} folder(s) queued${upgradeFrag}`);
-          }
+          const parts = [T.n(queued, 'Analysis queue started — {n} folder queued', 'Analysis queue started — {n} folders queued')];
+          if (upgradesQueued) parts.push(T('{n} queued for upgrade', { n: upgradesQueued }));
+          // Folders that vanished between being listed and being queued.
+          // Say so; the rest of the queue is running.
+          if (skipped.length) parts.push(T('{n} skipped (no longer exist): {names}', { n: skipped.length, names: skipped.join(', ') }));
+          setStatus(parts.join('; '));
           setTimeout(() => { try { hideLoadingAnalyzer(); } catch (e) { } }, 30000);
         } else {
           hideLoadingAnalyzer();
-          await KestrelDialog.notice('queueStartFailed', { error: result?.error || 'Unknown error' });
+          await KestrelDialog.notice('queueStartFailed', { error: result?.error || T('Unknown error') });
         }
       } catch (e) {
         hideLoadingAnalyzer();
@@ -256,7 +255,7 @@
     function _openAnalyzeConfirmModal(destructive, onProceed) {
       const dlg = document.getElementById('analyzeConfirmDlg');
       const list = document.getElementById('analyzeConfirmFolderList');
-      const plural = document.getElementById('analyzeConfirmFolderPlural');
+      const lead = document.getElementById('analyzeConfirmLead');
       const cancelBtn = document.getElementById('analyzeConfirmCancel');
       const proceedBtn = document.getElementById('analyzeConfirmProceed');
       if (!dlg || !list || !proceedBtn || !cancelBtn) {
@@ -265,7 +264,12 @@
         KestrelDialog.confirm('reanalyzeErasesData', { names }).then(ok => { if (ok) onProceed(); });
         return;
       }
-      if (plural) plural.textContent = destructive.length === 1 ? '' : 's';
+      // Shipped text with <b> markup only; folder names go in the list below as text.
+      if (lead) {
+        lead.innerHTML = T.n(destructive.length,
+          'The following folder will have <b>.kestrel data permanently deleted</b> before re-analysis. This wipes all user-written data (ratings, accept/reject decisions, scene names) for the affected folders.',
+          'The following folders will have <b>.kestrel data permanently deleted</b> before re-analysis. This wipes all user-written data (ratings, accept/reject decisions, scene names) for the affected folders.');
+      }
       list.innerHTML = '';
       for (const d of destructive) {
         const li = document.createElement('li');
@@ -321,9 +325,9 @@
       if (privacyLink) privacyLink.href = privacyUrl;
 
       if (status?.reason === 'terms_updated') {
-        msgEl.textContent = 'The Privacy Policy and/or Terms of Use have been updated. Please review and accept to continue using Project Kestrel.';
+        msgEl.textContent = T('The Privacy Policy and/or Terms of Use have been updated. Please review and accept to continue using Project Kestrel.');
       } else {
-        msgEl.textContent = 'By using Project Kestrel you agree to our Terms of Use and Privacy Policy.';
+        msgEl.textContent = T('By using Project Kestrel you agree to our Terms of Use and Privacy Policy.');
       }
       banner.classList.remove('hidden');
     }
@@ -356,7 +360,7 @@
             // The RAW warning stacks beneath the legal banner; with that gone
             // it should move back up to the top strip.
             try { refreshRawWarnBanner(); } catch (_) { }
-            showToast('Terms accepted. Welcome to Project Kestrel!', 4000);
+            showToast(T('Terms accepted. Welcome to Project Kestrel!'), 4000);
           }
         } catch (e) {
           console.error('Failed to agree to legal terms', e);

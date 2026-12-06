@@ -85,12 +85,12 @@
     }
 
     const RATING_PROFILE_HINTS = {
-      very_strict: 'Only the sharpest photos reach 4 or 5 stars.',
-      strict: 'A higher bar than Balanced for 4 and 5 stars.',
-      balanced: 'Balanced suits most photographers.',
-      lenient: 'A lower bar than Balanced for 4 and 5 stars.',
-      very_lenient: 'The lowest bar for 4 and 5 stars.',
-      custom: 'Set the quality each star needs yourself.',
+      very_strict: T('Only the sharpest photos reach 4 or 5 stars.'),
+      strict: T('A higher bar than Balanced for 4 and 5 stars.'),
+      balanced: T('Balanced suits most photographers.'),
+      lenient: T('A lower bar than Balanced for 4 and 5 stars.'),
+      very_lenient: T('The lowest bar for 4 and 5 stars.'),
+      custom: T('Set the quality each star needs yourself.'),
     };
 
     // Hint and ★1–★5 strip for the selected rating style. Each band's width is
@@ -112,7 +112,7 @@
         band.dataset.star = String(star);
         band.style.flex = String(Math.max(0.001, edges[star] - edges[star - 1]));
         band.textContent = star === 1 ? '★1' : `★${star} ≥ ${Number(edges[star - 1]).toFixed(2)}`;
-        band.title = `${star} star${star === 1 ? '' : 's'}: quality ${Number(edges[star - 1]).toFixed(2)} to ${Number(edges[star]).toFixed(2)}`;
+        band.title = T.n(star, '{n} star: quality {from} to {to}', '{n} stars: quality {from} to {to}', { from: Number(edges[star - 1]).toFixed(2), to: Number(edges[star]).toFixed(2) });
         strip.appendChild(band);
       }
     }
@@ -150,11 +150,11 @@
         btn.dataset.thresholdKey = key;
         btn.style.left = (t[key] * 100) + '%';
         btn.setAttribute('role', 'slider');
-        btn.setAttribute('aria-label', `Minimum quality score for ${star} stars`);
+        btn.setAttribute('aria-label', T('Minimum quality score for {star} stars', { star: star }));
         btn.setAttribute('aria-valuemin', '0');
         btn.setAttribute('aria-valuemax', '1');
         btn.setAttribute('aria-valuenow', t[key].toFixed(2));
-        btn.title = `★${star} starts at ${t[key].toFixed(2)}`;
+        btn.title = T('★{star} starts at {value}', { star: star, value: t[key].toFixed(2) });
         const label = document.createElement('span');
         label.textContent = '★' + star;
         btn.appendChild(label);
@@ -300,7 +300,17 @@
       } catch (_) { }
     }
 
-    const SETTINGS_SECTIONS = ['general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy'];
+    const SETTINGS_SECTIONS = ['general', 'keyboard', 'species', 'ratings', 'metadata', 'previews', 'performance', 'privacy', 'stats', 'about'];
+
+    // Head visibility / occlusion influence on the quality score
+    // (kestrel_analyzer/quality_adjust.py): [select id, setting key].
+    const QUALITY_INFLUENCE_FIELDS = [
+      ['settingsHeadInfluence', 'quality_head_influence'],
+      ['settingsOcclusionInfluence', 'quality_occlusion_influence'],
+    ];
+    function _qualityInfluence(v) {
+      return ['none', 'slight', 'moderate', 'strong'].includes(v) ? v : 'slight';
+    }
 
     /** Show one Settings section (the nav on the left picks it). */
     function showSettingsSection(section) {
@@ -317,9 +327,10 @@
       });
       const body = dlg.querySelector('.settings-body');
       if (body) body.scrollTop = 0;
+      if (id === 'stats' && window.KestrelStats) void window.KestrelStats.open();
     }
 
-    /** Open Settings, optionally at one section ('general', 'keyboard', 'species', 'ratings', 'previews', 'performance', 'privacy'). */
+    /** Open Settings, optionally at one section ('general', 'keyboard', 'species', 'ratings', 'metadata', 'previews', 'performance', 'privacy', 'stats', 'about'). */
     async function showSettings(section = 'general') {
       showSettingsSection(typeof section === 'string' ? section : 'general');
       // Refresh local cache from persisted settings before rendering values.
@@ -347,7 +358,7 @@
           const path = await window.pywebview.api.choose_application();
           if (path) customPath.value = path;
         } else {
-          showToast('Browse is only available in the desktop app', 3000);
+          showToast(T('Browse is only available in the desktop app'), 3000);
         }
       };
       document.getElementById('treeScanDepth').value = getSetting('treeScanDepth', 3);
@@ -364,6 +375,8 @@
       wireCustomThresholdEditor();
       refreshRatingProfileEditor();
       window.KestrelKeyboardSettings?.open();
+      window.KestrelMetadataSettings?.open();
+      window.KestrelAboutSettings?.open().catch(e => console.warn('[about] render failed:', e));
       // RAW preview cache
       const rawCacheCb = document.getElementById('rawPreviewCacheEnabled');
       if (rawCacheCb) rawCacheCb.checked = getSetting('raw_preview_cache_enabled', true);
@@ -373,7 +386,7 @@
       const lbl = document.getElementById('settingsAnalyticsLabel');
       cb.checked = optedIn === true;
       // The switch already shows on/off; only say so when nothing was chosen yet.
-      lbl.textContent = consentShown ? '' : 'You have not chosen yet.';
+      lbl.textContent = consentShown ? '' : T('You have not chosen yet.');
 
       // Crash reports default ON (opt-out).
       const crashCb = document.getElementById('settingsCrashReports');
@@ -393,8 +406,10 @@
       if (smartSearchCb) smartSearchCb.checked = getSetting('smart_search_enabled', true) !== false;
       const rawPreviewCb = document.getElementById('settingsRawEmbeddedPreview');
       if (rawPreviewCb) rawPreviewCb.checked = getSetting('raw_use_embedded_preview', false) === true;
-      const qualityModelSel = document.getElementById('settingsQualityModel');
-      if (qualityModelSel) qualityModelSel.value = getSetting('quality_model', 'legacy') === 'siglip' ? 'siglip' : 'legacy';
+      for (const [id, key] of QUALITY_INFLUENCE_FIELDS) {
+        const sel = document.getElementById(id);
+        if (sel) sel.value = _qualityInfluence(getSetting(key, 'slight'));
+      }
       const qfModeSel = document.getElementById('settingsQualityFeedbackMode');
       if (qfModeSel) {
         const qm = String(getSetting('quality_feedback_mode', 'ask') || 'ask');
@@ -424,6 +439,8 @@
         }
       }
 
+      if (window.KestrelLanguageSettings) await KestrelLanguageSettings.fill();
+
       // ── Species & Region section ─────────────────────────────────────────
       const showSciCb = document.getElementById('showScientificNames');
       if (showSciCb) showSciCb.checked = !!getSetting('show_scientific_names', false);
@@ -436,7 +453,7 @@
         const meta = _birdCatalogMeta || { regions: [], default_regions: ['NA'] };
         const selected = new Set(_getCurrentBirdRegions());
         if (!Array.isArray(meta.regions) || meta.regions.length === 0) {
-          regionsPicker.innerHTML = '<span class="k-row-hint">Region list unavailable. Kestrel uses North America.</span>';
+          regionsPicker.innerHTML = '<span class="k-row-hint" data-i18n>Region list unavailable. Kestrel uses North America.</span>';
         } else {
           regionsPicker.innerHTML = meta.regions.map(r => {
             const checked = selected.has(r.code) ? 'checked' : '';
@@ -470,8 +487,11 @@
       const smartSearchEnabled = smartSearchCb2 ? smartSearchCb2.checked : true;
       const rawPreviewCb2 = document.getElementById('settingsRawEmbeddedPreview');
       const rawUseEmbeddedPreview = rawPreviewCb2 ? rawPreviewCb2.checked : getSetting('raw_use_embedded_preview', false) === true;
-      const qualityModelEl = document.getElementById('settingsQualityModel');
-      const qualityModel = qualityModelEl && qualityModelEl.value === 'siglip' ? 'siglip' : 'legacy';
+      const qualityInfluence = {};
+      for (const [id, key] of QUALITY_INFLUENCE_FIELDS) {
+        const sel = document.getElementById(id);
+        qualityInfluence[key] = _qualityInfluence(sel ? sel.value : getSetting(key, 'slight'));
+      }
       const qfModeEl = document.getElementById('settingsQualityFeedbackMode');
       const qualityFeedbackMode = qfModeEl && ['ask', 'always', 'never'].includes(qfModeEl.value) ? qfModeEl.value : 'ask';
       const towerEl = document.getElementById('settingsTowerDevice');
@@ -513,12 +533,14 @@
         auto_save_enabled: autoSaveEnabled,
         smart_search_enabled: smartSearchEnabled,
         raw_use_embedded_preview: rawUseEmbeddedPreview,
-        quality_model: qualityModel,
+        ...qualityInfluence,
         tower_device: towerDevice,
         enhanced_gpu_enabled: (() => { const el = document.getElementById('settingsEnhancedGpu'); return el && !el.disabled ? !!el.checked : !!existing.enhanced_gpu_enabled; })(),
         quality_feedback_mode: qualityFeedbackMode,
         bird_regions: finalRegions,
         show_scientific_names: showScientificNames,
+        ...(window.KestrelLanguageSettings ? KestrelLanguageSettings.read(existing) : {}),
+        ...(window.KestrelMetadataSettings ? KestrelMetadataSettings.read(existing) : {}),
         keybindings: window.KestrelKeyboardSettings ? KestrelKeyboardSettings.apply() : existing.keybindings,
       };
       _autoSaveEnabled = autoSaveEnabled;
@@ -533,21 +555,23 @@
         try { await window.pywebview.api.save_settings_data(settings); } catch (_) { }
       }
       document.getElementById('settingsDlg').close();
+      if (window.KestrelLanguageSettings) KestrelLanguageSettings.applyIfChanged(existing, settings);
       // If rating profile changed and folders are loaded, reapply immediately
       const thresholdsChanged =
         ratingProfile !== prevProfile ||
         (ratingProfile === 'custom' && nextCustom !== prevCustom);
-      // Quality scorer switch: the backend rewrites each folder's effective
+      // Head / occlusion influence: the backend rewrites each folder's effective
       // `quality` from the stored scores when its CSV is next read, so save
       // pending edits and reload what is open (no re-analysis).
-      const qualityModelChanged = (existing.quality_model === 'siglip' ? 'siglip' : 'legacy') !== qualityModel;
-      if (qualityModelChanged && rows.length > 0) {
+      const influenceChanged = QUALITY_INFLUENCE_FIELDS.some(([, key]) =>
+        _qualityInfluence(existing[key]) !== qualityInfluence[key]);
+      if (influenceChanged && rows.length > 0) {
         try {
           if (dirty && typeof saveCsv === 'function') await saveCsv();
           if (typeof reloadCurrentFolders === 'function') await reloadCurrentFolders();
-          showToast(`Quality scorer: ${qualityModel === 'legacy' ? 'older sharpness model' : 'newer sharpness model'}`, 3000);
+          showToast(T('Quality scores updated'), 3000);
         } catch (e) {
-          console.warn('[quality_model] reload failed', e);
+          console.warn('[quality influence] reload failed', e);
         }
       } else if (thresholdsChanged && rows.length > 0) {
         await reapplyNormalizationForLoadedFolders();

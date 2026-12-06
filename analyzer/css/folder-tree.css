@@ -503,7 +503,7 @@
   accent-color: var(--focus);
 }
 
-/* ── "Upgrade All to 3.0" row: sits directly above the Clear / Select strip.
+/* ── "Upgrade all" row: sits directly above the Clear / Select strip.
    Shown by syncUpgradeAllButton() only while a loaded folder can be upgraded. */
 .folder-tree-wrap.folder-tree-empty .tree-upgrade-all-row {
   display: none;

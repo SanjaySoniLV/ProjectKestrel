@@ -18,10 +18,10 @@
   function relTime(sec) {
     if (!sec) return '';
     const d = Math.floor(Date.now() / 1000) - sec;
-    if (d < 60) return 'just now';
-    if (d < 3600) return Math.floor(d / 60) + 'm ago';
-    if (d < 86400) return Math.floor(d / 3600) + 'h ago';
-    if (d < 2592000) return Math.floor(d / 86400) + 'd ago';
+    if (d < 60) return T('just now');
+    if (d < 3600) return T('{n}m ago', { n: Math.floor(d / 60) });
+    if (d < 86400) return T('{n}h ago', { n: Math.floor(d / 3600) });
+    if (d < 2592000) return T('{n}d ago', { n: Math.floor(d / 86400) });
     return new Date(sec * 1000).toLocaleDateString();
   }
 
@@ -50,7 +50,7 @@
     if (readAll) readAll.style.display = unread > 0 ? '' : 'none';
     if (!list) return;
     if (!items.length) {
-      list.innerHTML = '<div class="notif-empty">You’re all caught up.</div>';
+      list.innerHTML = '<div class="notif-empty" data-i18n>You’re all caught up.</div>';
       return;
     }
     const md = window.KestrelNotifyMarkdown;
@@ -63,14 +63,14 @@
       // the existing a[href] click handler opens it in the system browser.
       const action = (n.actionUrl && md && md.isAllowedHref(n.actionUrl)) ? String(n.actionUrl) : '';
       const cta = action
-        ? '<a class="notif-action" href="' + escapeHtml(action) + '">View &rarr;</a>'
+        ? '<a class="notif-action" href="' + escapeHtml(action) + '" data-i18n>View →</a>'
         : '';
       return '<div class="notif-item' + unreadCls + '" data-id="' + safeId + '">'
         + '<div class="notif-bodywrap"><div class="notif-body">' + body + '</div>'
         + '<div class="notif-time">' + relTime(n.createdAt) + '</div>'
         + cta
         + '</div>'
-        + '<button type="button" class="notif-hide" aria-label="Dismiss" title="Dismiss">×</button>'
+        + '<button type="button" class="notif-hide" aria-label="Dismiss" title="Dismiss" data-i18n-attr="aria-label title">×</button>'
         + '</div>';
     }).join('');
   }
@@ -176,7 +176,7 @@
         item.remove();
         if (wasUnread) bumpBadge(-1);
         if (!list.querySelector('.notif-item')) {
-          list.innerHTML = '<div class="notif-empty">You’re all caught up.</div>';
+          list.innerHTML = '<div class="notif-empty" data-i18n>You’re all caught up.</div>';
         }
         return;
       }

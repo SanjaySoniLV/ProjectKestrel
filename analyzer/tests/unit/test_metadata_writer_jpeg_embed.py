@@ -288,3 +288,86 @@ class TestEmbedNonJpegAndSafety:
         assert _scan_hash(outside) == outside_scan_before
         xmp = _read_xmp(outside)
         assert xmp.get("Xmp.xmp.Rating") != "5"
+
+
+class TestEmbedFavorite:
+    def test_favorite_embedded_and_removed_after_unfavoriting(self, jpeg_dir):
+        root, names = jpeg_dir
+        target = root / names[0]
+        write_xmp_metadata(str(root), [_entry(names[0], favorite=True)], embed_jpeg=True)
+        xmp = _read_xmp(target)
+        assert "Kestrel|Favorite" in xmp.get("Xmp.dc.subject", [])
+        assert xmp.get("Xmp.kestrel.Favorite") == "True"
+        assert xmp.get("Xmp.xmp.Rating") == "4"
+        write_xmp_metadata(str(root), [_entry(names[0], favorite=False)], embed_jpeg=True)
+        xmp = _read_xmp(target)
+        assert "Kestrel|Favorite" not in (xmp.get("Xmp.dc.subject") or [])
+        assert "Xmp.kestrel.Favorite" not in xmp
+        assert xmp.get("Xmp.xmp.Rating") == "4"
+
+    def test_unfavoriting_clears_keyword_when_no_other_keyword_is_written(self, jpeg_dir):
+        root, names = jpeg_dir
+        target = root / names[0]
+        only = {"rating": False, "label": False, "species": False, "family": False,
+                "quality": False, "favorite": True}
+        write_xmp_metadata(str(root), [_entry(names[0], favorite=True)], fields=only, embed_jpeg=True)
+        assert "Kestrel|Favorite" in _read_xmp(target).get("Xmp.dc.subject", [])
+        write_xmp_metadata(str(root), [_entry(names[0], favorite=False)], fields=only, embed_jpeg=True)
+        xmp = _read_xmp(target)
+        assert "Kestrel|Favorite" not in (xmp.get("Xmp.dc.subject") or [])
+        assert "Xmp.kestrel.Favorite" not in xmp
+
+
+class TestEmbedSpeciesHierarchy:
+    def test_default_keeps_separate_branches_and_no_lr_hierarchy(self, jpeg_dir):
+        root, names = jpeg_dir
+        target = root / names[0]
+        write_xmp_metadata(str(root), [_entry(names[0])], embed_jpeg=True)
+        xmp = _read_xmp(target)
+        subj = xmp.get("Xmp.dc.subject") or []
+        assert "Kestrel|Species|Atlantic Puffin" in subj
+        assert "Kestrel|Family|Alcidae" in subj
+        assert "Xmp.lr.hierarchicalSubject" not in xmp
+
+    def test_family_mode_embeds_lr_hierarchical_subject_and_flat_dc_subject(self, jpeg_dir):
+        root, names = jpeg_dir
+        target = root / names[0]
+        scan_before = _scan_hash(target)
+        write_xmp_metadata(
+            str(root),
+            [_entry(names[0], favorite=True)],
+            embed_jpeg=True,
+            species_hierarchy="family",
+            species_top_level="Birds",
+        )
+        assert _scan_hash(target) == scan_before
+        xmp = _read_xmp(target)
+        hier = xmp.get("Xmp.lr.hierarchicalSubject") or []
+        subj = xmp.get("Xmp.dc.subject") or []
+        assert "Birds|Alcidae|Atlantic Puffin" in hier
+        assert "Kestrel|Rating|4 Star" in hier
+        assert "Kestrel|Favorite" in hier
+        assert "Atlantic Puffin" in subj
+        assert "Alcidae" in subj
+        assert "Kestrel|Species|Atlantic Puffin" not in subj
+        assert "Kestrel|Family|Alcidae" not in subj
+
+    def test_family_mode_empty_top_level_and_unfavorite_cleanup(self, jpeg_dir):
+        root, names = jpeg_dir
+        target = root / names[0]
+        only_fav = {
+            "rating": False, "label": False, "species": False,
+            "family": False, "quality": False, "favorite": True,
+        }
+        write_xmp_metadata(
+            str(root), [_entry(names[0], favorite=True)],
+            embed_jpeg=True, species_hierarchy="family", species_top_level="",
+        )
+        assert "Alcidae|Atlantic Puffin" in (_read_xmp(target).get("Xmp.lr.hierarchicalSubject") or [])
+        write_xmp_metadata(
+            str(root), [_entry(names[0], favorite=False)],
+            fields=only_fav, embed_jpeg=True, species_hierarchy="family", species_top_level="",
+        )
+        xmp = _read_xmp(target)
+        assert "Kestrel|Favorite" not in (xmp.get("Xmp.dc.subject") or [])
+        assert "Kestrel|Favorite" not in (xmp.get("Xmp.lr.hierarchicalSubject") or [])

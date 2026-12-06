@@ -55,8 +55,12 @@ def _ort_emits_logs() -> bool:
     return b"onnxruntime" in tmp.read().replace(b"\x00", b"")
 
 
-requires_ort_log = pytest.mark.skipif(
-    not _ort_emits_logs(), reason="this ONNX Runtime build (onnxruntime-windowsml) writes no log text")
+@pytest.fixture(scope="module")
+def requires_ort_log():
+    # Evaluated when the tests run. Calling os.dup2 at import breaks collection
+    # where redirecting stderr is not allowed.
+    if not _ort_emits_logs():
+        pytest.skip("this ONNX Runtime build (onnxruntime-windowsml) writes no log text")
 
 
 @pytest.fixture
@@ -80,8 +84,7 @@ def _verbose_lines(capfd):
     return [ln for ln in err.splitlines() if "[V:onnxruntime" in ln]
 
 
-@requires_ort_log
-def test_model_logs_per_run_at_verbose(model, capfd):
+def test_model_logs_per_run_at_verbose(model, capfd, requires_ort_log):
     """Guard against a vacuous test: a VERBOSE session does log during run()."""
     so = ort.SessionOptions()
     so.log_severity_level = 0
@@ -91,8 +94,7 @@ def test_model_logs_per_run_at_verbose(model, capfd):
     assert _verbose_lines(capfd)
 
 
-@requires_ort_log
-def test_probed_session_keeps_placement_and_runs_quiet(model, capfd, monkeypatch):
+def test_probed_session_keeps_placement_and_runs_quiet(model, capfd, monkeypatch, requires_ort_log):
     monkeypatch.setattr(P, "_needs_probe", lambda providers: True)
     sess = P.build_session(model, CPU, kind="dyn")
     assert P.placement_summary()[-1]["nodes"] == {"CPUExecutionProvider": 3}
@@ -101,8 +103,7 @@ def test_probed_session_keeps_placement_and_runs_quiet(model, capfd, monkeypatch
     assert _verbose_lines(capfd) == []
 
 
-@requires_ort_log
-def test_placement_is_probed_once_per_model(model, monkeypatch):
+def test_placement_is_probed_once_per_model(model, monkeypatch, requires_ort_log):
     calls = []
     real = P._probe_placement
     monkeypatch.setattr(P, "_needs_probe", lambda providers: True)

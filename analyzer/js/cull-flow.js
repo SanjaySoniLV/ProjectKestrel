@@ -9,91 +9,101 @@
 // session file go through the bridge (cull_session.py).
 (function () {
   const TEXT = {
-    startTitle: 'Start pass {n}: confirm your starting picks',
-    picksTitle: 'Starting picks · pass {n}',
-    picksSub1: "Kestrel accepts photos at or above this Quality to start with. You'll confirm or change every one, scene by scene.",
-    picksSubN: 'Pass {n} looks again at the {kept} photos you kept, with a higher bar. Your own decisions stay.',
-    thrLine: 'Accept Quality <b>{t}</b> and up <span class="cm-muted">(inside the ★{star} band)</span>',
-    snapHint: 'Hold <kbd>Shift</kbd> to snap to a star edge',
-    projection: '<b>{a}</b> of {total} photos accepted ({pct}%)',
-    atLeast: 'Accept at least',
-    atLeastSub: 'per scene, sharpest first',
-    atMost: 'Keep at most',
-    atMostSub: 'per scene; favorites are always kept',
-    noLimit: 'No limit',
-    noBird: 'Photos with no bird found',
-    noBirdSub: '{n} in this folder. They stay marked so you can check them.',
-    accept: 'Accept',
-    reject: 'Reject',
-    startPass: 'Start pass {n}',
-    done: 'Done',
-    backToLibrary: 'Back to the library',
-    started: 'Pass {n} started. Enter confirms a scene; Tab skips it.',
-    unconfirmedNotice: "{n} scene{s} still {have} suggestions you haven't confirmed. They're listed here; go through them to finish.",
-    confirmAll: 'Confirm all as suggested',
-    dismiss: 'Dismiss',
-    finishTitle: 'Finish pass {n}',
-    finishSub: '{folder} · every scene confirmed',
+    startTitle: T('Start pass {n}: confirm your starting picks'),
+    picksTitle: T('Starting picks · pass {n}'),
+    picksSub1: T('Kestrel accepts photos at or above this Quality to start with. You\'ll confirm or change every one, scene by scene.'),
+    picksSubN: T('Pass {n} looks again at the {kept} photos you kept, with a higher bar. Your own decisions stay.'),
+    thrLine: T('Accept Quality <b>{t}</b> and up <span class="cm-muted">(inside the ★{star} band)</span>'),
+    snapHint: T('Hold <kbd>Shift</kbd> to snap to a star edge'),
+    projection: T('<b>{a}</b> of {total} photos accepted ({pct}%)'),
+    factorsTitle: T('What counts besides sharpness'),
+    factorsSub: T('For this pass only. Drag to see the photos move.'),
+    headFactor: T('Visible head and face'),
+    occFactor: T('Leaves or branches in front'),
+    levelNone: T('None'),
+    levelSlight: T('Slight'),
+    levelModerate: T('Moderate'),
+    levelStrong: T('Strong'),
+    atLeast: T('Accept at least'),
+    atLeastSub: T('per scene, sharpest first'),
+    atMost: T('Keep at most'),
+    atMostSub: T('per scene; favorites are always kept'),
+    noLimit: T('No limit'),
+    noBird: T('Photos with no bird found'),
+    noBirdSub: (n) => T.n(n, "{n} in this folder. It stays marked so you can check it.", "{n} in this folder. They stay marked so you can check them."),
+    accept: T('Accept'),
+    reject: T('Reject'),
+    startPass: T('Start pass {n}'),
+    done: T('Done'),
+    backToLibrary: T('Back to the library'),
+    started: T('Pass {n} started. Enter confirms a scene; Tab skips it.'),
+    unconfirmedNotice: (n) => T.n(n, "{n} scene still has suggestions you haven't confirmed. It's listed here; go through it to finish.", "{n} scenes still have suggestions you haven't confirmed. They're listed here; go through them to finish."),
+    confirmAll: T('Confirm all as suggested'),
+    dismiss: T('Dismiss'),
+    finishTitle: T('Finish pass {n}'),
+    finishSub: T('{folder} · every scene confirmed'),
     accepted: 'accepted',
     rejectedThisPass: 'rejected in this pass',
     favorites: 'favorites',
-    moveRejects: 'Move rejected photos to _KESTREL_Rejects',
-    moveRejectsSub: 'Undo it any time from Culling history.',
-    writeMeta: 'Write photo metadata',
-    writeMetaSub: 'Accept / reject labels and star ratings',
-    anotherPass: '<b>Another pass?</b> Pass {next} looks again at the {a} photos you kept, with stricter starting picks. You can also start it later.',
-    nothingDeleted: 'Nothing is deleted.',
-    keepCulling: 'Keep culling',
-    finishCulling: 'Finish culling',
-    working: 'Working…',
-    savingStep: 'Saving decisions',
-    metaStep: 'Writing photo metadata',
-    moveStep: 'Moving rejects to _KESTREL_Rejects',
-    metaSkipped: '{n} photos already had metadata from another app and were skipped. Use Write photo metadata to overwrite them.',
-    moveFailed: 'Some rejects could not be moved: {error}',
-    finishFailed: 'Finishing the pass failed: {error}',
-    endedTitle: 'Pass {n} finished',
-    history: 'Culling history',
-    historySub: '{folder} · what each pass did',
-    historyEmpty: 'No finished passes yet.',
-    passFinished: 'finished {time}',
+    moveRejects: T('Move rejected photos to _KESTREL_Rejects'),
+    moveRejectsSub: T('Undo it any time from Culling history.'),
+    writeMeta: T('Write photo metadata'),
+    writeMetaSub: T('Accept / reject labels and star ratings'),
+    anotherPass: T('<b>Another pass?</b> Pass {next} looks again at the {a} photos you kept, with stricter starting picks. You can also start it later.'),
+    nothingDeleted: T('Nothing is deleted.'),
+    keepCulling: T('Keep culling'),
+    finishCulling: T('Finish culling'),
+    working: T('Working…'),
+    savingStep: T('Saving decisions'),
+    metaStep: T('Writing photo metadata'),
+    moveStep: T('Moving rejects to _KESTREL_Rejects'),
+    metaSkipped: (n) => T.n(n, "{n} photo already had metadata from another app and was skipped. Use Write photo metadata to overwrite it.", "{n} photos already had metadata from another app and were skipped. Use Write photo metadata to overwrite them."),
+    moveFailed: T('Some rejects could not be moved: {error}'),
+    finishFailed: T('Finishing the pass failed: {error}'),
+    endedTitle: T('Pass {n} finished'),
+    history: T('Culling history'),
+    historySub: T('{folder} · what each pass did'),
+    historyEmpty: T('No finished passes yet.'),
+    passFinished: T('finished {time}'),
     inProgress: 'in progress',
-    scenesConfirmed: '{d} of {t} scenes confirmed',
-    passLine: '{a} accepted · {r} rejected',
-    movedThere: '{n} rejects in _KESTREL_Rejects · all {n} still there',
-    movedMissing: '{n} rejects in _KESTREL_Rejects · some are no longer on disk',
-    movedBack: '{n} rejects moved back into the folder',
-    leftInPlace: 'Rejects left in place',
-    metaWritten: 'metadata written to {n} photos',
+    scenesConfirmed: T('{d} of {t} scenes confirmed'),
+    passLine: T('{a} accepted · {r} rejected'),
+    inRejects: (n) => T.n(n, "{n} in _KESTREL_Rejects", "{n} in _KESTREL_Rejects"),
+    movedThere: (n) => T.n(n, "{n} reject in _KESTREL_Rejects · still there", "{n} rejects in _KESTREL_Rejects · all {n} still there"),
+    movedMissing: (n) => T.n(n, "{n} reject in _KESTREL_Rejects · no longer on disk", "{n} rejects in _KESTREL_Rejects · some are no longer on disk"),
+    movedBack: (n) => T.n(n, "{n} reject moved back into the folder", "{n} rejects moved back into the folder"),
+    leftInPlace: T('Rejects left in place'),
+    metaWritten: (n) => T.n(n, "metadata written to {n} photo", "metadata written to {n} photos"),
     noMeta: 'no metadata written',
-    viewPass: 'View pass',
-    undoMove: 'Undo move',
-    revert: 'Revert to this pass',
-    revertTitle: 'Offered while every photo from this pass is still in the folder or in _KESTREL_Rejects',
-    reset: 'Reset folder',
-    close: 'Close',
-    cancel: 'Cancel',
-    resetTitle: 'Reset this folder?',
-    resetBody: 'Moves all {n} photos back from _KESTREL_Rejects and clears every culling decision. Favorites stay. You start again from pass 1\'s starting picks.',
-    resetBodyNone: 'Clears every culling decision. Favorites stay. You start again from pass 1\'s starting picks.',
-    revertTitleQ: 'Revert to pass {k}?',
-    revertMoves: 'Moves the {n} photos that later passes put in _KESTREL_Rejects back into the folder, and sets every decision to where pass {k} ended.',
-    revertNoMoves: 'Sets every decision to where pass {k} ended.',
-    revertDiscard: 'The work in {what} is discarded.',
-    reverted: 'Reverted to the end of pass {k}',
-    resetDone: 'Folder reset. Every photo is back and no decisions are left.',
-    undoDone: 'Moved {n} photos back from _KESTREL_Rejects. Their reject decisions stay.',
-    failed: 'That did not work: {error}',
-    menuFinished: 'Finished {time} · {line}',
-    menuView: 'View, read-only',
-    menuCurrent: 'In progress · {d} of {t} scenes done',
-    menuNone: 'Finished passes appear here.',
-    menuHistory: 'Culling history…',
-    viewing: '<b>Viewing pass {n}</b> · read-only. {where}',
-    viewingMoved: 'Its {n} rejects are in _KESTREL_Rejects.',
-    viewingBack: 'Its rejects were moved back.',
-    viewingLeft: 'Its rejects were left in place.',
-    backToPass: 'Back to pass {n}',
+    viewPass: T('View pass'),
+    undoMove: T('Undo move'),
+    revert: T('Revert to this pass'),
+    revertTitle: T('Offered while every photo from this pass is still in the folder or in _KESTREL_Rejects'),
+    reset: T('Reset folder'),
+    close: T('Close'),
+    cancel: T('Cancel'),
+    resetTitle: T('Reset this folder?'),
+    resetBody: (n) => T.n(n, "Moves {n} photo back from _KESTREL_Rejects and clears every culling decision. Favorites stay. You start again from pass 1's starting picks.", "Moves all {n} photos back from _KESTREL_Rejects and clears every culling decision. Favorites stay. You start again from pass 1's starting picks."),
+    resetBodyNone: T('Clears every culling decision. Favorites stay. You start again from pass 1\'s starting picks.'),
+    revertTitleQ: T('Revert to pass {k}?'),
+    revertMoves: (n) => T.n(n, "Moves the {n} photo that later passes put in _KESTREL_Rejects back into the folder, and sets every decision to where pass {k} ended.", "Moves the {n} photos that later passes put in _KESTREL_Rejects back into the folder, and sets every decision to where pass {k} ended."),
+    revertNoMoves: T('Sets every decision to where pass {k} ended.'),
+    revertDiscard: T('The work in {what} is discarded.'),
+    reverted: T('Reverted to the end of pass {k}'),
+    resetDone: T('Folder reset. Every photo is back and no decisions are left.'),
+    undoDone: (n) => T.n(n, "Moved {n} photo back from _KESTREL_Rejects. Its reject decision stays.", "Moved {n} photos back from _KESTREL_Rejects. Their reject decisions stay."),
+    failed: T('That did not work: {error}'),
+    menuFinished: T('Finished {time} · {line}'),
+    menuView: T('View, read-only'),
+    menuCurrent: T('In progress · {d} of {t} scenes done'),
+    menuNone: T('Finished passes appear here.'),
+    menuHistory: T('Culling history…'),
+    viewing: T('<b>Viewing pass {n}</b> · read-only. {where}'),
+    viewingMoved: (n) => T.n(n, "Its {n} reject is in _KESTREL_Rejects.", "Its {n} rejects are in _KESTREL_Rejects."),
+    viewingBack: T('Its rejects were moved back.'),
+    viewingLeft: T('Its rejects were left in place.'),
+    passN: T('Pass {n}'),
+    backToPass: T('Back to pass {n}'),
   };
   const fill = (s, p) => String(s).replace(/\{(\w+)\}/g, (_, k) => (p && k in p ? escapeHtml(String(p[k])) : ''));
   const L = window.KestrelCullLogic;
@@ -109,7 +119,7 @@
   function newSession(edges) {
     return {
       version: 1, current: 1, ended: false, started: false,
-      rules: { threshold: Number(edges?.three ?? 0.4), min_per_scene: 1, max_per_scene: 0, no_bird: 'reject' },
+      rules: { threshold: Number(edges?.three ?? 0.4), min_per_scene: 1, max_per_scene: 0, no_bird: 'reject', ...influenceRules() },
       cuts: {}, confirmed: [], passes: [],
     };
   }
@@ -118,8 +128,9 @@
     const d = new Date(iso || '');
     if (!Number.isFinite(d.getTime())) return '';
     const sameDay = d.toDateString() === new Date().toDateString();
-    const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    return sameDay ? `at ${t}` : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${t}`;
+    const time = d.toLocaleTimeString(T.lang, { hour: 'numeric', minute: '2-digit' });
+    return sameDay ? T('at {time}', { time })
+      : T('{date}, {time}', { date: d.toLocaleDateString(T.lang, { month: 'short', day: 'numeric' }), time });
   }
 
   function decisionCode(r) {
@@ -159,7 +170,36 @@
   // ── Starting picks ─────────────────────────────────────────────────────────
 
   function inScopeBirdQs() {
-    return CM().shownRows().filter(r => !CM().isNoBird(r)).map(r => parseNumber(r.quality));
+    return CM().shownRows().filter(r => !CM().isNoBird(r)).map(r => CM().qualityOf(r));
+  }
+
+  // ── Quality factors (head and occlusion influence for this pass) ──────────
+  // A pass starts from the Settings influence; the sliders change only the
+  // pass's own rules, so one pass can punish cover and the next reward a
+  // visible head. Kestrel's levels sit on a 0 to Strong scale.
+  const QI = () => window.KestrelQualityInfluence;
+  const INFL_MAX = 1.6;
+
+  function influenceRules() {
+    const s = QI().settingsInfluence();
+    return { head_influence: s.head, occlusion_influence: s.occ };
+  }
+
+  function influenceSlider(key, label, value) {
+    const lv = QI().LEVELS;
+    const ticks = [['none', TEXT.levelNone], ['slight', TEXT.levelSlight], ['moderate', TEXT.levelModerate], ['strong', TEXT.levelStrong]]
+      .map(([k, txt]) => `<span style="left:${(100 * lv[k]) / INFL_MAX}%">${escapeHtml(txt)}</span>`).join('');
+    return `<div class="cmd-infl-row"><span class="cmd-infl-name">${escapeHtml(label)}</span>
+      <div class="cmd-infl-track"><input type="range" data-infl="${key}" min="0" max="${INFL_MAX}" step="0.05" value="${value}" aria-label="${escapeHtml(label)}">
+      <div class="cmd-infl-ticks">${ticks}</div></div></div>`;
+  }
+
+  function influenceHtml(rules) {
+    return `<div class="cmd-infl cmd-keep">
+      <div class="cmd-infl-head">${escapeHtml(TEXT.factorsTitle)} <span class="k-row-hint">${escapeHtml(TEXT.factorsSub)}</span></div>
+      ${influenceSlider('head_influence', TEXT.headFactor, rules.head_influence)}
+      ${influenceSlider('occlusion_influence', TEXT.occFactor, rules.occlusion_influence)}
+    </div>`;
   }
 
   function histogramSvg(thr, edges) {
@@ -189,9 +229,10 @@
       <div class="cmd-body">
         <h3 class="k-dialog-title">${fill(start ? TEXT.startTitle : TEXT.picksTitle, { n })}</h3>
         <p class="cmd-sub">${n === 1 ? escapeHtml(TEXT.picksSub1) : fill(TEXT.picksSubN, { n, kept: total })}</p>
+        ${influenceHtml(ses.rules)}
         <div class="cmd-histo-wrap">${histogramSvg(t, st.edges)}</div>
         <div class="cmd-bands">${bands}</div>
-        <input type="range" class="cmd-thr-range" min="0.05" max="0.95" step="0.01" value="${t}" aria-label="Quality threshold">
+        <input type="range" class="cmd-thr-range cmd-keep" min="0.05" max="0.95" step="0.01" value="${t}" aria-label="Quality threshold">
         <div class="cmd-thrline"><span>${TEXT.thrLine.replace('{t}', t.toFixed(2)).replace('{star}', L.starFor(t, st.edges))}</span>
           <span class="cmd-hint">${TEXT.snapHint}</span></div>
         <div class="cmd-proj">${TEXT.projection.replace('{a}', c.a).replace('{total}', total).replace('{pct}', total ? Math.round((100 * c.a) / total) : 0)}</div>
@@ -201,7 +242,7 @@
         <div class="k-row"><div class="k-row-label">${escapeHtml(TEXT.atMost)}<span class="k-row-hint">${escapeHtml(TEXT.atMostSub)}</span></div>
           <div class="cmd-stepper"><button type="button" class="k-btn--sm" data-do="max" data-v="-1" aria-label="Fewer">−</button>
           <span>${ses.rules.max_per_scene ? ses.rules.max_per_scene : escapeHtml(TEXT.noLimit)}</span><button type="button" class="k-btn--sm" data-do="max" data-v="1" aria-label="More">+</button></div></div>
-        <div class="k-row"><div class="k-row-label">${KestrelIcon('warning')} ${escapeHtml(TEXT.noBird)}<span class="k-row-hint">${fill(TEXT.noBirdSub, { n: nb })}</span></div>
+        <div class="k-row"><div class="k-row-label">${KestrelIcon('warning')} ${escapeHtml(TEXT.noBird)}<span class="k-row-hint">${escapeHtml(TEXT.noBirdSub(nb))}</span></div>
           <div class="k-seg" role="group">${seg('accept')}${seg('reject')}</div></div>
       </div>
       <div class="kdlg-footer">
@@ -223,8 +264,9 @@
   }
 
   /**
-   * Swap in the re-rendered dialog piece by piece, leaving the range input in
-   * the DOM: detaching it, even briefly, ends a drag after its first step.
+   * Swap in the re-rendered dialog piece by piece, leaving the range inputs
+   * (.cmd-keep) in the DOM: detaching one, even briefly, ends a drag after its
+   * first step.
    */
   function patchPicks(start) {
     const tmp = document.createElement('div');
@@ -232,7 +274,7 @@
     const oldKids = [...(dlg.querySelector('.cmd-body')?.children || [])];
     const newKids = [...tmp.querySelector('.cmd-body').children];
     if (oldKids.length !== newKids.length) { dlg.innerHTML = tmp.innerHTML; wirePicks(start); return; }
-    oldKids.forEach((o, i) => { if (!o.classList.contains('cmd-thr-range')) o.replaceWith(newKids[i]); });
+    oldKids.forEach((o, i) => { if (!o.classList.contains('cmd-keep')) o.replaceWith(newKids[i]); });
     dlg.querySelector('.kdlg-footer')?.replaceWith(tmp.querySelector('.kdlg-footer'));
   }
 
@@ -248,6 +290,13 @@
       S().session.rules.threshold = Math.round(v * 100) / 100;
       S().session.cuts = {};
       refreshPicks(start);
+    });
+    dlg.querySelectorAll('input[data-infl]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        S().session.rules[inp.dataset.infl] = Math.round(Number(inp.value) * 100) / 100;
+        S().session.cuts = {};
+        refreshPicks(start);
+      });
     });
   }
 
@@ -270,6 +319,8 @@
   }
 
   function openPicks(start) {
+    const ru = S().session.rules;
+    if (ru.head_influence == null || ru.occlusion_influence == null) Object.assign(ru, influenceRules());
     openDialog('md', picksHtml(start), (act, a) => {
       const ses = S().session;
       if (act === 'min' || act === 'max') { stepLimit(ses.rules, act, Number(a.dataset.v)); refreshPicks(start); }
@@ -315,7 +366,7 @@
     const open = CM().openScenes();
     if (open.length) {
       st.filter = 'open';
-      st.notice = fill(TEXT.unconfirmedNotice, { n: open.length, s: open.length > 1 ? 's' : '', have: open.length > 1 ? 'have' : 'has' });
+      st.notice = TEXT.unconfirmedNotice(open.length);
       CM().go(open[0]);
       return;
     }
@@ -382,7 +433,8 @@
     return list.map(r => {
       const t = window.KestrelReviewedTags.resolveRowTags(tags, r);
       return { filename: r.filename, rating: getRating(r), culled: r.culled || '', culled_origin: normalizeCullOrigin(r),
-        species: t.species, family: t.family, quality: r.quality != null ? r.quality : null };
+        species: t.species, family: t.family, quality: r.quality != null ? r.quality : null,
+        favorite: KestrelFavorites.isFavorite(r) };
     });
   }
 
@@ -424,10 +476,15 @@
       if (doMeta) {
         const s2 = step(TEXT.metaStep, 'running');
         const fields = getSetting('xmp_fields', null) || undefined;
-        const res = await api.write_xmp_metadata(st.root, xmpPayload(all), false, false, fields, false);
+        const speciesHierarchy = getSetting('xmp_species_hierarchy', 'separate') === 'family' ? 'family' : 'separate';
+        const rawTopLevel = getSetting('xmp_species_top_level', 'Birds');
+        const speciesTopLevel = typeof rawTopLevel === 'string' ? rawTopLevel : 'Birds';
+        const res = await api.write_xmp_metadata(
+          st.root, xmpPayload(all), false, false, fields, false, speciesHierarchy, speciesTopLevel,
+        );
         setStep(s2, res?.success ? 'done' : 'failed');
         record.metadata_written = !!res?.success;
-        if (res?.skipped_conflicts?.length) showToast(fill(TEXT.metaSkipped, { n: res.skipped_conflicts.length }), 6000);
+        if (res?.skipped_conflicts?.length) showToast(TEXT.metaSkipped(res.skipped_conflicts.length), 6000);
       }
       if (doMove) {
         const rejects = all.filter(r => r.culled === 'reject').map(r => r.filename);
@@ -500,7 +557,7 @@
 
   function passLine(p) {
     let s = fill(TEXT.passLine, { a: p.accepted, r: p.rejected });
-    if (p.moved) s += ` · ${p.move_undone ? fill(TEXT.movedBack, { n: p.moved }) : `${p.moved} in _KESTREL_Rejects`}`;
+    if (p.moved) s += ` · ${escapeHtml(p.move_undone ? TEXT.movedBack(p.moved) : TEXT.inRejects(p.moved))}`;
     return s;
   }
 
@@ -549,11 +606,11 @@
       return b;
     };
     ses.passes.forEach((p, i) => {
-      menu.appendChild(item(i + 1, `Pass ${i + 1}`,
+      menu.appendChild(item(i + 1, fill(TEXT.passN, { n: i + 1 }),
         fill(TEXT.menuFinished, { time: formatTime(p.finished_at), line: passLine(p) }), TEXT.menuView, st.view === i + 1));
     });
     if (!ses.ended) {
-      menu.appendChild(item('cur', `Pass ${ses.current}`,
+      menu.appendChild(item('cur', fill(TEXT.passN, { n: ses.current }),
         fill(TEXT.menuCurrent, { d: ses.confirmed.length, t: st.scenes.length }), '', !st.view));
     }
     if (!ses.passes.length) {
@@ -578,7 +635,7 @@
   }
 
   function fillViewBar(bar, p, n, cur) {
-    const where = p.moved ? (p.move_undone ? TEXT.viewingBack : fill(TEXT.viewingMoved, { n: p.moved })) : TEXT.viewingLeft;
+    const where = p.moved ? (p.move_undone ? TEXT.viewingBack : TEXT.viewingMoved(p.moved)) : TEXT.viewingLeft;
     const back = `<button type="button" class="k-btn--sm" data-act="viewpass" data-v="cur">${fill(TEXT.backToPass, { n: cur })}</button>`;
     bar.innerHTML = `<span>${TEXT.viewing.replace('{n}', n).replace('{where}', escapeHtml(where))}</span>${back}`;
   }
@@ -599,12 +656,12 @@
   function historyRow(p, i, newestMoved, ses) {
     const n = i + 1;
     let detail = !p.moved ? TEXT.leftInPlace
-      : p.move_undone ? fill(TEXT.movedBack, { n: p.moved })
-        : (p.on_disk === false ? fill(TEXT.movedMissing, { n: p.moved }) : fill(TEXT.movedThere, { n: p.moved }));
-    detail += ` · ${p.metadata_written ? fill(TEXT.metaWritten, { n: p.file_count ?? Object.keys(p.decisions || {}).length }) : escapeHtml(TEXT.noMeta)}`;
+      : p.move_undone ? escapeHtml(TEXT.movedBack(p.moved))
+        : (p.on_disk === false ? escapeHtml(TEXT.movedMissing(p.moved)) : escapeHtml(TEXT.movedThere(p.moved)));
+    detail += ` · ${p.metadata_written ? escapeHtml(TEXT.metaWritten(p.file_count ?? Object.keys(p.decisions || {}).length)) : escapeHtml(TEXT.noMeta)}`;
     const canRevert = p.on_disk !== false && (n < ses.passes.length || !ses.ended);
     return `<div class="cmd-hrow">
-        <div class="cmd-hl"><b>Pass ${n}</b> <span class="cm-muted">${fill(TEXT.passFinished, { time: formatTime(p.finished_at) })}</span>
+        <div class="cmd-hl"><b>${fill(TEXT.passN, { n })}</b> <span class="cm-muted">${fill(TEXT.passFinished, { time: formatTime(p.finished_at) })}</span>
           <div>${fill(TEXT.passLine, { a: p.accepted, r: p.rejected })}</div><div class="cm-muted">${detail}</div></div>
         <div class="cmd-ha">
           <button type="button" class="k-btn--sm k-btn--quiet" data-do="view" data-v="${n}">${escapeHtml(TEXT.viewPass)}</button>
@@ -620,7 +677,7 @@
     ses.passes.forEach((p, i) => { if (p.history_id && !p.move_undone) newestMoved = i; });
     const rowsHtml = ses.passes.map((p, i) => historyRow(p, i, newestMoved, ses)).join('')
       || `<div class="cm-muted cmd-pad">${escapeHtml(TEXT.historyEmpty)}</div>`;
-    const cur = ses.ended ? '' : `<div class="cmd-hrow is-cur"><div class="cmd-hl"><b>Pass ${ses.current}</b> <span class="cm-muted">${escapeHtml(TEXT.inProgress)}</span>
+    const cur = ses.ended ? '' : `<div class="cmd-hrow is-cur"><div class="cmd-hl"><b>${fill(TEXT.passN, { n: ses.current })}</b> <span class="cm-muted">${escapeHtml(TEXT.inProgress)}</span>
       <div>${fill(TEXT.scenesConfirmed, { d: ses.confirmed.length, t: st.scenes.length })}</div></div></div>`;
     return `
       <div class="cmd-body">
@@ -641,16 +698,16 @@
       const n = live(ses.passes);
       return `<div class="cmd-body"><h3 class="k-dialog-title">${escapeHtml(TEXT.resetTitle)}</h3>
         <p class="cmd-sub">${escapeHtml(folderBaseName(S().root))}</p>
-        <p>${n ? fill(TEXT.resetBody, { n }) : escapeHtml(TEXT.resetBodyNone)}</p></div>
+        <p>${n ? escapeHtml(TEXT.resetBody(n)) : escapeHtml(TEXT.resetBodyNone)}</p></div>
         <div class="kdlg-footer"><button type="button" class="k-btn--quiet" data-do="history">${escapeHtml(TEXT.cancel)}</button>
         <button type="button" class="k-btn--danger-solid" data-do="revert">${escapeHtml(TEXT.reset)}</button></div>`;
     }
     const mv = live(ses.passes.slice(k));
     const last = ses.ended ? ses.passes.length : ses.current;
-    const what = last > k + 1 ? `passes ${k + 1} to ${last}` : `pass ${k + 1}`;
+    const what = last > k + 1 ? T('passes {from} to {to}', { from: k + 1, to: last }) : T('pass {n}', { n: k + 1 });
     return `<div class="cmd-body"><h3 class="k-dialog-title">${fill(TEXT.revertTitleQ, { k })}</h3>
       <p class="cmd-sub">${escapeHtml(folderBaseName(S().root))}</p>
-      <p>${mv ? fill(TEXT.revertMoves, { n: mv, k }) : fill(TEXT.revertNoMoves, { k })} ${fill(TEXT.revertDiscard, { what })}</p></div>
+      <p>${mv ? fill(TEXT.revertMoves(mv), { k }) : fill(TEXT.revertNoMoves, { k })} ${fill(TEXT.revertDiscard, { what })}</p></div>
       <div class="kdlg-footer"><button type="button" class="k-btn--quiet" data-do="history">${escapeHtml(TEXT.cancel)}</button>
       <button type="button" class="primary" data-do="revert">${fill(TEXT.revertTitleQ, { k }).replace('?', '')}</button></div>`;
   }
@@ -676,7 +733,7 @@
     const res = await window.pywebview.api.undo_cull_move(S().root);
     if (!res?.success) { showToast(fill(TEXT.failed, { error: res?.error || '' }), 5000); closeDialog(); return; }
     await CM().reload();
-    showToast(fill(TEXT.undoDone, { n: res.restored || 0 }), 4000);
+    showToast(TEXT.undoDone(res.restored || 0), 4000);
     await freshSession();
     if (dlg) dlg.innerHTML = historyHtml();
   }

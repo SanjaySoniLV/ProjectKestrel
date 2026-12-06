@@ -106,6 +106,7 @@ body.cull-mode-on { overflow: hidden; }
 .cm-head { flex: none; display: flex; align-items: center; gap: 10px; height: 46px; }
 .cm-h { font-size: var(--fs-xl); font-weight: 600; }
 .cm-s { color: var(--muted); font-size: var(--fs-md); }
+.cm-head [data-act="favcopy"] { margin-left: auto; }
 .cm-stage { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.45fr 1fr; gap: 10px; }
 .cm-pv { position: relative; overflow: hidden; min-height: 0; border: 1px solid var(--card-border); border-radius: var(--radius-md); background: var(--bg); }
 .cm-pv > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -194,6 +195,13 @@ dialog.cmd .cmd-body { padding: 20px 22px 6px; overflow-y: auto; }
 dialog.cmd .cmd-sub { margin: 2px 0 var(--space-3); color: var(--muted); font-size: var(--fs-md); line-height: 1.45; }
 dialog.cmd .kdlg-footer { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); padding: 12px 22px 18px; }
 dialog.cmd .cmd-left, dialog.cmd .cmd-footnote { margin-right: auto; }
+.cmd-infl { margin: 0 0 var(--space-3); padding: 10px 14px 4px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.cmd-infl-head { margin-bottom: var(--space-1); font-size: var(--fs-md); font-weight: 600; }
+.cmd-infl-row { display: grid; grid-template-columns: 190px 1fr; align-items: center; gap: var(--space-3); font-size: var(--fs-md); }
+.cmd-infl-track { padding: 2px 10px 0; }
+.cmd-infl-track input { width: 100%; margin: 0; }
+.cmd-infl-ticks { position: relative; height: 18px; font-size: var(--fs-2xs); color: var(--muted); }
+.cmd-infl-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .cmd-histo-wrap { height: 120px; }
 .cmd-histo { width: 100%; height: 100%; }
 .cmd-bar-on { fill: var(--accept); opacity: .85; }

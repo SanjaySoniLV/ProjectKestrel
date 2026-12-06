@@ -10,6 +10,17 @@
   --card: #161922;
   --card-border: #222634;
   --chip: #1d2230;
+  /* Kestrel Rewind share cards: a gradient (a → b) and an accent per card. */
+  --rewind-intro-a: #ff7a45; --rewind-intro-b: #a8285f; --rewind-intro-accent: #ffe08a;
+  --rewind-species-a: #1f8a5b; --rewind-species-b: #0c3a2c; --rewind-species-accent: #c4f56f;
+  --rewind-months-a: #2f6bff; --rewind-months-b: #18246e; --rewind-months-accent: #8ae9ff;
+  --rewind-days-a: #7b3fe4; --rewind-days-b: #26125a; --rewind-days-accent: #ffcf5c;
+  --rewind-culling-a: #0f9b9b; --rewind-culling-b: #0a3547; --rewind-culling-accent: #ffd166;
+  --rewind-summary-a: #f2a23a; --rewind-summary-b: #b83a2a; --rewind-summary-accent: #fff1bf;
+  --rewind-tile: rgba(255, 255, 255, 0.14);
+  --rewind-text: #ffffff;
+  --rewind-text-2: rgba(255, 255, 255, 0.86);
+  --rewind-muted: rgba(255, 255, 255, 0.72);
   /* Dialog column sizing */
   --right-w: 510px;
   --divider-w: 8px;
@@ -77,6 +88,48 @@
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
+}
+
+/* Scene grid density, picked in the View menu (js/grid-density.js puts
+   .density-relaxed or .density-compact on #sceneGrid). Relaxed is the default,
+   so :root carries its values too. Card width + gap stays 250px in both modes,
+   so a row holds as many scenes as before: the space saved goes to the
+   thumbnails and to more rows on screen. */
+:root,
+.density-relaxed {
+  --grid-card-min: 240px;         /* narrowest card before a column drops */
+  --grid-pad: 12px;               /* around each card grid */
+  --grid-gap: 10px;               /* between cards */
+  --card-radius: 12px;
+  --card-body-pad: 6px 10px 7px;  /* label band under the thumbnails */
+  --card-chip-pad: 2px 8px;
+  --thumb-row-gap: 4px;           /* photo ↔ bird crop */
+  --thumb-crop-border: 2px;
+  --tl-rail-w: 40px;              /* timeline rail column */
+  --tl-dot-top: 10px;
+  --tl-header-pad: 6px 0;         /* "6:12 AM · 7 scenes" row */
+  --tl-header-gap: 2px;           /* header → its cards */
+  --tl-node-pad-bottom: 8px;      /* after a time cluster */
+  --tl-banner-pad: 8px 16px 5px;  /* day header */
+  --tl-banner-gap: 2px;
+}
+
+.density-compact {
+  --grid-card-min: 244px;
+  --grid-pad: 6px;
+  --grid-gap: 6px;
+  --card-radius: var(--radius-md);
+  --card-body-pad: 3px 8px 4px;
+  --card-chip-pad: 1px 7px;
+  --thumb-row-gap: 2px;
+  --thumb-crop-border: 1px;
+  --tl-rail-w: 28px;
+  --tl-dot-top: 6px;
+  --tl-header-pad: 2px 0;
+  --tl-header-gap: 0px;
+  --tl-node-pad-bottom: 2px;
+  --tl-banner-pad: 4px 12px 3px;
+  --tl-banner-gap: 0px;
 }
 
 * {

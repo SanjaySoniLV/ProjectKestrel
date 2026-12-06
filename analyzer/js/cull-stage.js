@@ -6,17 +6,17 @@
 // scene viewer's, pointed at Cull mode's own preview box.
 (function () {
   const TEXT = {
-    noBird: 'No bird found',
-    noBirdBody: "Kestrel didn't detect a bird here, so it has no Quality or stars. Your starting picks {rule} these; check it and decide.",
-    noPreview: 'No preview',
-    birdOf: 'Bird crop · bird {i} of {n}',
-    crop: 'Bird crop',
-    exposure: 'Exposure Adjustment ({ev} EV)',
-    clipped: '{pct}% clipped',
-    rawLabel: 'RAW ({ev} EV)',
-    rawEmbedded: 'RAW (embedded preview)',
+    noBird: T('No bird found'),
+    noBirdBody: T('Kestrel didn\'t detect a bird here, so it has no Quality or stars. Your starting picks {rule} these; check it and decide.'),
+    noPreview: T('No preview'),
+    birdOf: T('Bird crop · bird {i} of {n}'),
+    crop: T('Bird crop'),
+    exposure: T('Exposure Adjustment ({ev} EV)'),
+    clipped: T('{pct}% clipped'),
+    rawLabel: T('RAW ({ev} EV)'),
+    rawEmbedded: T('RAW (embedded preview)'),
     birdLabel: '#{i}',
-    birdsHint: 'Click a bird to pick it · S focuses the scene on it',
+    birdsHint: T('Click a bird to pick it · S focuses the scene on it'),
   };
   const CLICK_MS = 250;
   const fill = (s, p) => String(s).replace(/\{(\w+)\}/g, (_, k) => (p && k in p ? String(p[k]) : ''));

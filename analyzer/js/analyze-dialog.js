@@ -22,10 +22,8 @@
     }
 
     function _buildUncertainBadge(sampledImgs) {
-      const tip =
-        'Estimate is based on average hardware. Kestrel will refine this once ' +
-        `you've analyzed ~${_EST_MIN_SAMPLED_IMAGES_FOR_LOCAL} images on this ` +
-        `machine (currently: ${sampledImgs}).`;
+      const tip = T("Estimate is based on average hardware. Kestrel will refine this once you've analyzed ~{min} images on this machine (currently: {count}).",
+        { min: _EST_MIN_SAMPLED_IMAGES_FOR_LOCAL, count: sampledImgs });
       const el = document.createElement('span');
       el.className = 'est-time-uncertain';
       el.setAttribute('title', tip);
@@ -46,9 +44,9 @@
     }
 
     const _CLOUD_REGIME_TEXT = {
-      upload:   { label: 'Limited by your upload speed',  cls: 'upload' },
-      balanced: { label: 'Balanced',                      cls: 'balanced' },
-      compute:  { label: 'Limited by Cloud Compute speed', cls: 'compute' },
+      upload:   { label: T('Limited by your upload speed'),  cls: 'upload' },
+      balanced: { label: T('Balanced'),                 cls: 'balanced' },
+      compute:  { label: T('Limited by Cloud Compute speed'), cls: 'compute' },
     };
 
     function _buildCloudRegimeChip(regime, uploadSecs, computeSecs) {
@@ -57,15 +55,12 @@
       const el = document.createElement('span');
       el.className = `adlg-cloud-regime adlg-cloud-regime--${spec.cls}`;
       el.textContent = spec.label;
+      const times = { upload: KestrelUtil.formatDuration(uploadSecs), compute: KestrelUtil.formatDuration(computeSecs) };
       const tip = regime === 'upload'
-        ? `Your connection needs ~${KestrelUtil.formatDuration(uploadSecs)} to send these images; `
-          + `Cloud Compute could analyze them in ~${KestrelUtil.formatDuration(computeSecs)}. `
-          + 'A faster upload would finish sooner.'
+        ? T('Your connection needs ~{upload} to send these images; Cloud Compute could analyze them in ~{compute}. A faster upload would finish sooner.', times)
         : regime === 'compute'
-          ? `These images upload in ~${KestrelUtil.formatDuration(uploadSecs)} but take `
-            + `~${KestrelUtil.formatDuration(computeSecs)} to analyze — Cloud Compute is the bottleneck.`
-          : `Upload (~${KestrelUtil.formatDuration(uploadSecs)}) and analysis `
-            + `(~${KestrelUtil.formatDuration(computeSecs)}) take about the same time.`;
+          ? T('These images upload in ~{upload} but take ~{compute} to analyze — Cloud Compute is the bottleneck.', times)
+          : T('Upload (~{upload}) and analysis (~{compute}) take about the same time.', times);
       el.setAttribute('title', tip);
       el.setAttribute('aria-label', tip);
       return el;
@@ -76,12 +71,8 @@
     // depends on transfer speed + worker availability.
     function _buildCloudUncertainBadge() {
       const p = _cloudPipelineParams();
-      const tip =
-        'The estimate models your upload speed (once measured) against Cloud ' +
-        'Compute analyzing roughly ' +
-        `${p.containerImagesPerSec} images per second per cloud machine, using up to ` +
-        `${p.maxContainers} machines as the queue grows. Actual time ` +
-        'depends on upload speed and how many machines are free.';
+      const tip = T('The estimate models your upload speed (once measured) against Cloud Compute analyzing roughly {rate} images per second per cloud machine, using up to {machines} machines as the queue grows. Actual time depends on upload speed and how many machines are free.',
+        { rate: p.containerImagesPerSec, machines: p.maxContainers });
       const el = document.createElement('span');
       el.className = 'est-time-uncertain est-time-uncertain--cloud';
       el.setAttribute('title', tip);
@@ -103,11 +94,11 @@
     let analyzeDlgInspectionCache = new Map();// Map<path, {total, processed, errored, has_kestrel, pipeline_major}>
     let analyzeDlgReanalyzeUnlocked = false;  // gates the "re-analyze fully-analyzed" path
     let _analyzeDlgInspectionVersion = 0;     // bumped on each scan to cancel stale callbacks
-    // Pipeline-3 upgrade eligibility for checked, fully analysed folders
-    // (upgrade_v3.eligibility via smart_search_status). A folder whose status
-    // is 'upgradable' gets a per-folder "Upgrade to 3.0 / Re-analyze" choice in
-    // the queued list, defaulting to the upgrade. Unknown or failed lookups keep
-    // the dialog's pre-3.0 behaviour for that folder.
+    // Upgrade eligibility for checked, fully analysed folders
+    // (upgrade.eligibility via smart_search_status). A folder whose status
+    // is 'upgradable' gets a per-folder "Upgrade / Re-analyze" choice in
+    // the queued list, defaulting to the upgrade. Unknown or failed lookups
+    // fall back to re-analysis for that folder.
     let analyzeDlgUpgradeStatus = new Map();  // Map<norm, eligibility|null>
     let analyzeDlgUpgradeChoice = new Map();  // Map<norm, 'upgrade'|'reanalyze'>
     const _adlgUpgradePending = new Map();    // Map<norm, Promise>
@@ -153,8 +144,8 @@
       return Promise.all(waits).then(() => undefined);
     }
 
-    /** 'upgrade' | 'reanalyze' for a folder that can be upgraded to pipeline
-     *  3.0, or null when the choice does not apply (not upgradable, not fully
+    /** 'upgrade' | 'reanalyze' for a folder that can be upgraded to the current
+     *  pipeline, or null when the choice does not apply (not upgradable, not fully
      *  analysed, or eligibility unknown). */
     function analyzeDlgUpgradeModeFor(norm) {
       if (!_adlgIsUpgradeCandidate(norm)) return null;
@@ -241,14 +232,14 @@
       // Show the scanning progress IMMEDIATELY (before the slow bridge call)
       // so the user never sees a dead-UI gap after clicking Add Folders.
       const folderName = norm.split('/').filter(Boolean).pop() || norm;
-      _adlgShowProgress(`Scanning ${folderName}…`, 15);
+      _adlgShowProgress(T('Scanning {folder}…', { folder: folderName }), 15);
       try {
         const result = await window.pywebview.api.list_subfolders(norm, depth);
         if (!result || !result.success) {
           _adlgHideProgress();
-          return { added: false, error: (result && result.error) || 'scan-failed' };
+          return { added: false, error: (result && result.error) || 'scan-failed', reason: (result && result.reason) || null };
         }
-        _adlgShowProgress(`Scanning ${folderName}…`, 45);
+        _adlgShowProgress(T('Scanning {folder}…', { folder: folderName }), 45);
         const rootHasKestrel = !!result.root_has_kestrel;
         const rootName = norm.split('/').filter(Boolean).pop() || norm;
         const node = {
@@ -372,7 +363,7 @@
       row.className = cls;
       row.dataset.path = node.path;
       row.title = outdated
-        ? `Analyzed with analysis version ${folderPipelineLabel(node)} (current: ${CURRENT_PIPELINE_MAJOR}.0) — re-analyze to update.\n${node.path}`
+        ? `${T('Analyzed with analysis version {version} (current: {current}.0) — re-analyze to update.', { version: folderPipelineLabel(node), current: CURRENT_PIPELINE_MAJOR })}\n${node.path}`
         : (folderPipelineNote(node) ? `${folderPipelineNote(node)}
 ${node.path}` : node.path);
 
@@ -413,7 +404,7 @@ ${node.path}` : node.path);
       const countSpan = document.createElement('span');
       countSpan.className = 'tree-count';
       if (info && info.total > 0) {
-        const erroredFrag = info.errored > 0 ? ` · ${info.errored} failed` : '';
+        const erroredFrag = info.errored > 0 ? ` · ${T.n(info.errored, '{n} failed', '{n} failed')}` : '';
         countSpan.textContent = ` ${info.processed}/${info.total}${erroredFrag}`;
       } else {
         countSpan.textContent = '';
@@ -428,8 +419,8 @@ ${node.path}` : node.path);
           + (isChecked ? (upgradeMode === 'upgrade' ? ' upgrade' : ' warning') : '');
         outdatedBadge.textContent = `v↑ ${folderPipelineLabel(node)}`.trim();
         outdatedBadge.title = upgradeMode
-          ? `Analyzed with analysis version ${folderPipelineLabel(node)}; current is ${CURRENT_PIPELINE_MAJOR}.0. Can be upgraded to analysis version 3.0 (keeps your culls) — choose in the queued folders list.`
-          : `Analyzed with analysis version ${folderPipelineLabel(node)}; current is ${CURRENT_PIPELINE_MAJOR}.0. Will re-analyze (destructive) if checked.`;
+          ? T('Analyzed with analysis version {version}; current is {current}.0. Can be upgraded (keeps your culls) — choose in the queued folders list.', { version: folderPipelineLabel(node), current: CURRENT_PIPELINE_MAJOR })
+          : T('Analyzed with analysis version {version}; current is {current}.0. Will re-analyze (destructive) if checked.', { version: folderPipelineLabel(node), current: CURRENT_PIPELINE_MAJOR });
       }
 
       // ── Right-side checkbox column (mirrors the main tree) ──────────────────
@@ -443,7 +434,7 @@ ${node.path}` : node.path);
       cb.checked = isChecked;
       if (noPhotosDeep) {
         cb.disabled = true;
-        cb.title = 'No photos in this folder or any subfolder.';
+        cb.title = T('No photos in this folder or any subfolder.');
       }
       cb.addEventListener('change', (e) => {
         e.stopPropagation();
@@ -469,7 +460,7 @@ ${node.path}` : node.path);
           e.preventDefault();
           e.stopPropagation();
           showContextMenu(e.clientX, e.clientY, [{
-            label: 'Clear Kestrel Analysis Data',
+            label: T('Clear Kestrel analysis data'),
             danger: true,
             action: () => {
               clearKestrelDataForFolder(node.path, node.name, () => {
@@ -565,7 +556,7 @@ ${node.path}` : node.path);
       }
       for (const root of _adlgGetAllRoots()) walk(root);
       if (paths.length === 0) { _adlgHideProgress(); return; }
-      _adlgShowProgress(`Inspecting ${paths.length} folder${paths.length === 1 ? '' : 's'}…`, 60);
+      _adlgShowProgress(T.n(paths.length, 'Inspecting {n} folder…', 'Inspecting {n} folders…'), 60);
       try {
         const res = await window.pywebview.api.inspect_folders(paths);
         if (myVer !== _analyzeDlgInspectionVersion) return; // cancelled
@@ -584,7 +575,7 @@ ${node.path}` : node.path);
             if (info !== undefined) analyzeDlgInspectionCache.set(inputNorm, info);
           }
         }
-        _adlgShowProgress('Done.', 100);
+        _adlgShowProgress(T('Done.'), 100);
         renderAnalyzeDlgTree();
         _adlgAutoCheckRootsWithDirectWork();
         renderAnalyzeDlgTree();
@@ -759,13 +750,13 @@ ${node.path}` : node.path);
           warningKind = 'warn';
           if (plan.reason === 'unlocked') t.unlockable++;
           warningMsg = plan.reason === 'outdated'
-            ? `Analyzed with analysis version ${folderPipelineLabel(node)} (current: ${CURRENT_PIPELINE_MAJOR}.0). Kestrel data will be erased and all ${all} photos analyzed again.`
-            : `Kestrel data (ratings, decisions, scene names) will be erased and all ${all} photos analyzed again.`;
+            ? T.n(all, 'Analyzed with analysis version {version} (current: {current}.0). Kestrel data will be erased and the photo analyzed again.', 'Analyzed with analysis version {version} (current: {current}.0). Kestrel data will be erased and all {n} photos analyzed again.', { version: folderPipelineLabel(node), current: CURRENT_PIPELINE_MAJOR })
+            : T.n(all, 'Kestrel data (ratings, decisions, scene names) will be erased and the photo analyzed again.', 'Kestrel data (ratings, decisions, scene names) will be erased and all {n} photos analyzed again.');
         } else if (plan.retriedErrored) {
-          warningMsg = `Retrying ${errored} failed ${errored === 1 ? 'photo' : 'photos'}.`;
+          warningMsg = T.n(errored, 'Retrying {n} failed photo.', 'Retrying {n} failed photos.');
           warningKind = 'error';
         } else if (plan.skippedErrored) {
-          warningMsg = `${errored} ${errored === 1 ? 'photo' : 'photos'} failed last time. Turn on "Retry failed photos" in All settings to try again.`;
+          warningMsg = T.n(errored, '{n} photo failed last time. Turn on "Retry failed photos" in All settings to try again.', '{n} photos failed last time. Turn on "Retry failed photos" in All settings to try again.');
           warningKind = 'error';
         }
         perFolder.push({
@@ -803,7 +794,7 @@ ${node.path}` : node.path);
       if (f.plan.kind === 'skip') {
         const skip = document.createElement('span');
         skip.className = 'adlg-job-skip';
-        skip.append(KestrelIcon.el('ban'), 'Will be skipped');
+        skip.append(KestrelIcon.el('ban'), T('Will be skipped'));
         sub.appendChild(skip);
       }
       if (f.upgradeMode) sub.appendChild(_adlgBuildUpgradeChoice(f));
@@ -822,13 +813,13 @@ ${node.path}` : node.path);
       const el = document.getElementById('adlgLocalTime');
       if (!el) return null;
       el.textContent = '';
-      if (images === 0) { el.textContent = 'Nothing to analyze'; return null; }
+      if (images === 0) { el.textContent = T('Nothing to analyze'); return null; }
       if (images < _EST_MIN_IMAGES_TO_ESTIMATE) return null;
       const { rate, source, sampledImgs } = _getEstRate(useGpu);
       const secs = images * rate;
       const big = document.createElement('b');
-      big.textContent = `about ${KestrelUtil.formatDuration(secs)}`;
-      el.append(big, ` ${useGpu ? 'on your GPU' : 'on the CPU'}`);
+      big.textContent = T('about {time}', { time: KestrelUtil.formatDuration(secs) });
+      el.append(big, ` ${useGpu ? T('on your GPU') : T('on the CPU')}`);
       if (source === 'baseline') el.appendChild(_buildUncertainBadge(sampledImgs));
       return secs;
     }
@@ -867,10 +858,10 @@ ${node.path}` : node.path);
       const test = _cloudSpeedTest();
       if (runBtn) {
         runBtn.disabled = t.folders === 0;
-        runBtn.replaceChildren(KestrelIcon.el('bolt'), test ? ' Test again' : ' Test my upload speed');
+        runBtn.replaceChildren(KestrelIcon.el('bolt'), ' ' + (test ? T('Test again') : T('Test my upload speed')));
       }
       if (statusEl && test) {
-        statusEl.textContent = `Measured upload: ${Number(test.mbps || 0).toFixed(1)} MB/s`;
+        statusEl.textContent = T('Measured upload: {speed} MB/s', { speed: Number(test.mbps || 0).toFixed(1) });
         statusEl.classList.remove('hidden', 'error');
         statusEl.classList.add('success');
       }
@@ -879,7 +870,7 @@ ${node.path}` : node.path);
       if (warningsEl) {
         warningsEl.textContent = '';
         if (t.loss > 0) {
-          warningsEl.append(KestrelIcon.el('warning'), ` ${t.loss} ${t.loss === 1 ? 'folder' : 'folders'} will lose ratings, decisions and scene names. You'll be asked to confirm.`);
+          warningsEl.append(KestrelIcon.el('warning'), ' ' + T.n(t.loss, "{n} folder will lose ratings, decisions and scene names. You'll be asked to confirm.", "{n} folders will lose ratings, decisions and scene names. You'll be asked to confirm."));
         }
         warningsEl.classList.toggle('hidden', t.loss === 0);
       }
@@ -892,8 +883,8 @@ ${node.path}` : node.path);
       window.KestrelAnalyzeSteps.setSummary({ folders: t.folders, images: t.images, upgrade: t.upgrade, skip: t.skip, eta });
     }
 
-    /** Per-folder "Upgrade to 3.0 / Re-analyze" dropdown for a folder that
-     *  was analysed on pipeline 2.x. The upgrade always runs on this
+    /** Per-folder "Upgrade / Re-analyze" dropdown for a folder analysed on an
+     *  older pipeline. The upgrade always runs on this
      *  computer (it re-reads the stored crops), even with Cloud Compute as
      *  the destination; only "Re-analyze" goes to the chosen destination. */
     function _adlgBuildUpgradeChoice(f) {
@@ -901,13 +892,13 @@ ${node.path}` : node.path);
       wrap.className = 'adlg-upgrade-choice';
       const sel = document.createElement('select');
       sel.className = 'adlg-upgrade-mode';
-      sel.setAttribute('aria-label', `What to do with ${f.name}`);
+      sel.setAttribute('aria-label', T('What to do with {name}', { name: f.name }));
       const cloud = _isCloudDestination();
       const opts = [
-        ['upgrade', 'Upgrade to analysis version 3.0 (fast, keeps your culls)'],
+        ['upgrade', T('Upgrade to analysis version {current}.0 (fast, keeps your culls)', { current: CURRENT_PIPELINE_MAJOR })],
         ['reanalyze', cloud
-          ? 'Analyze again from scratch on Cloud Compute (erases Kestrel data)'
-          : 'Analyze again from scratch (erases Kestrel data)'],
+          ? T('Analyze again from scratch on Cloud Compute (erases Kestrel data)')
+          : T('Analyze again from scratch (erases Kestrel data)')],
       ];
       for (const [value, text] of opts) {
         const o = document.createElement('option');
@@ -925,9 +916,9 @@ ${node.path}` : node.path);
       if (f.upgradeMode === 'upgrade') {
         const hint = document.createElement('div');
         hint.className = 'adlg-upgrade-hint';
-        hint.textContent = 'Re-reads the saved crops to update species IDs, add the sharpness score '
-          + 'and smart search. Ratings, decisions and edited tags are kept.'
-          + (cloud ? ' Runs on this computer; upgrades don\u2019t use Cloud Compute.' : '');
+        hint.textContent = cloud
+          ? T('Re-reads the saved crops to rescore sharpness with the new quality model and update species IDs and smart search. Sharpness scored from saved crops can differ a little from a full analysis. Ratings, decisions and edited tags are kept. Runs on this computer; upgrades don’t use Cloud Compute.')
+          : T('Re-reads the saved crops to rescore sharpness with the new quality model and update species IDs and smart search. Sharpness scored from saved crops can differ a little from a full analysis. Ratings, decisions and edited tags are kept.');
         wrap.appendChild(hint);
       }
       return wrap;
@@ -1015,19 +1006,19 @@ ${node.path}` : node.path);
       // included in any region's list, so it is not offered as a choice.
       const regions = (Array.isArray(meta.regions) ? meta.regions : []).filter(r => r && r.code && r.code !== 'Worldwide');
       const defaults = _adlgDefaultRegions();
-      const defaultLabel = defaults.map(_adlgRegionLabel).join(', ') || 'North America';
-      let html = `<option value="default">My default regions (${escapeHtml(defaultLabel)})</option>`;
+      const defaultLabel = defaults.map(_adlgRegionLabel).join(', ') || T('North America');
+      let html = `<option value="default">${escapeHtml(T('My default regions ({regions})', { regions: defaultLabel }))}</option>`;
       if (regions.length) {
-        html += '<optgroup label="One region">';
+        html += `<optgroup label="${escapeHtml(T('One region'))}">`;
         for (const r of regions) {
           const c = _adlgFmtCount(counts[r.code]);
-          html += `<option value="region:${escapeHtml(r.code)}">${escapeHtml(r.label)}${c ? ` — ${c} species` : ''}</option>`;
+          html += `<option value="region:${escapeHtml(r.code)}">${escapeHtml(c ? T('{region} — {count} species', { region: r.label, count: c }) : r.label)}</option>`;
         }
         html += '</optgroup>';
-        html += '<option value="custom">Several regions…</option>';
+        html += `<option value="custom">${escapeHtml(T('Several regions…'))}</option>`;
       }
       const total = _adlgFmtCount(meta.total_species);
-      html += `<option value="global">Global — all world birds${total ? ` (${total})` : ''}</option>`;
+      html += `<option value="global">${escapeHtml(total ? T('Global — all world birds ({count})', { count: total }) : T('Global — all world birds'))}</option>`;
       sel.innerHTML = html;
       sel.value = 'default';
       const defaultSet = new Set(defaults);

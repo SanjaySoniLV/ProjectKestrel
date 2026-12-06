@@ -24,7 +24,7 @@ _HARNESS = r"""
 const vm = require('vm'), fs = require('fs');
 const [utilPath, path, channel] = process.argv.slice(1);
 const banner = { innerHTML: '', classList: { remove() {}, add() {} }, querySelector: () => null };
-const ctx = vm.createContext({
+const ctx = vm.createContext({ T: globalThis.T, 
   console,
   hasPywebviewApi: true,
   window: { pywebview: { api: {
@@ -54,7 +54,7 @@ def _render(channel):
     out = subprocess.run([NODE, "-e", _HARNESS, UTIL_JS, WELCOME_JS, channel],
                          capture_output=True, text=True, check=True, encoding="utf-8")
     html = json.loads(out.stdout)["html"]
-    assert "analysis version 3.0" in html  # the note rendered
+    assert "analysis version 4.0" in html  # the note rendered
     return html
 
 

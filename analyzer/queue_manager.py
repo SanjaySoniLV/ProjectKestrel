@@ -6,6 +6,7 @@ for folder analysis, and the _QueueItem dataclass used internally.
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import os
 import shutil
@@ -74,6 +75,16 @@ def _wipe_kestrel_dir(folder_path: str) -> None:
     kestrel_dir = os.path.join(folder_path, ".kestrel")
     if os.path.isdir(kestrel_dir):
         shutil.rmtree(kestrel_dir)
+
+
+def _collect_photo_stats(folder_path: str) -> None:
+    """Refresh the folder's lifetime-stats entry before the run reports 'done',
+    so the milestone check that follows already counts these photos."""
+    try:
+        import photo_stats
+        photo_stats.collect_folder(folder_path, os.path.join(folder_path, '.kestrel'))
+    except Exception as e:  # worker thread: stats must never fail an analysis
+        warn(f'[queue] photo stats not updated: {e}')
 
 
 def _count_folder_scenes(folder_path: str) -> int | None:
@@ -165,6 +176,9 @@ try:
     from kestrel_analyzer.config import DEFAULT_MAX_CONSECUTIVE_ERRORS as _DEFAULT_MAX_CONSECUTIVE_ERRORS
 except Exception:  # pragma: no cover - config import must never block the queue
     _DEFAULT_MAX_CONSECUTIVE_ERRORS = 10
+
+_PIPELINE_WAIT_POLL_S = 0.5
+_WAITING_FOR_UPGRADE_MSG = 'Waiting for a folder upgrade to finish'
 
 _GPU_LOST_MESSAGE = (
     'The GPU stopped responding. Progress is saved. '
@@ -311,6 +325,10 @@ class QueueManager:
         # True while a worker that has already seen an empty queue is exiting.
         self._worker_claimed = False
         self._pipeline = None
+        # Held by whoever is using the shared pipeline's models: an analysis run (for the whole run)
+        # or one pipeline-3 folder upgrade. load_models() can rebuild the wrapper and classifiers, so
+        # two users at once can leave one with a None classifier or a session torn down under it.
+        self._pipeline_use = threading.Lock()
         self._use_gpu = True
         self._wildlife_enabled = True
         self._species_detection_enabled = True
@@ -355,7 +373,7 @@ class QueueManager:
         """The manager-lifetime ``AnalysisPipeline`` (created on demand).
 
         Local jobs that need the analysis models outside the queue -- the
-        pipeline-3 folder upgrade -- borrow it so the process keeps exactly
+        in-place folder upgrade -- borrow it so the process keeps exactly
         one ONNX session per model (and one ProviderCoordinator) instead of
         loading a second BioCLIP / SigLIP next to the queue's.
         """
@@ -365,7 +383,42 @@ class QueueManager:
                 if cls is None:
                     raise RuntimeError(f"Analysis could not start: {_pipeline_import_error}")
                 self._pipeline = cls(use_gpu=bool(use_gpu), detector_name=self._detector_name)
+            else:
+                # load_models rebuilds sessions only when this flag changes, so a
+                # later borrow (the folder upgrade) must record the requested device.
+                self._pipeline.use_gpu = bool(use_gpu)
             return self._pipeline
+
+    @contextlib.contextmanager
+    def pipeline_turn(self, cancel_event=None, on_wait=None):
+        """Exclusive use of the shared pipeline's models, waiting for the current user to finish.
+
+        Yields True once held, or False if ``cancel_event`` is set by the time it is. ``on_wait`` is
+        called once if the models are busy when this starts.
+        """
+        got = self._pipeline_use.acquire(blocking=False)
+        if not got and on_wait is not None:
+            on_wait()
+        while not got:
+            if cancel_event is not None and cancel_event.is_set():
+                yield False
+                return
+            got = self._pipeline_use.acquire(timeout=_PIPELINE_WAIT_POLL_S)
+        # A cancel can land between the last check and acquire() succeeding.
+        if cancel_event is not None and cancel_event.is_set():
+            self._pipeline_use.release()
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            self._pipeline_use.release()
+
+    def _set_pending_msg(self, msg: str) -> None:
+        with self._lock:
+            for it in self._items:
+                if it.status == 'pending':
+                    it.current_status_msg = msg
 
     def get_status(self) -> dict:
         with self._lock:
@@ -586,7 +639,11 @@ class QueueManager:
 
     def _run(self):
         try:
-            self._run_loop()
+            with self.pipeline_turn(self._cancel_event,
+                                    lambda: self._set_pending_msg(_WAITING_FOR_UPGRADE_MSG)) as ok:
+                if ok:
+                    self._set_pending_msg('')
+                    self._run_loop()
         finally:
             with self._lock:
                 if self._thread is threading.current_thread():
@@ -868,6 +925,10 @@ class QueueManager:
                 # Counted before the item flips to 'done' so the first status
                 # poll that sees 'done' already carries it.
                 scene_total = None
+                if fatal_error['exc'] is None:
+                    # A cancelled run still summarises what it analysed; resuming
+                    # it later summarises the folder again.
+                    _collect_photo_stats(item.path)
                 if not self._cancel_event.is_set() and fatal_error['exc'] is None:
                     scene_total = _count_folder_scenes(item.path)
                 with self._lock:

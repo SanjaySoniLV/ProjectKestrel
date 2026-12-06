@@ -19,6 +19,7 @@ and NPUs are never used (see the benchmark: crashes and slower than the GPU).
 from __future__ import annotations
 
 import atexit
+import hashlib
 import json
 import os
 import re
@@ -34,6 +35,11 @@ from ..atomic_io import write_json_atomic
 
 # Models that may run on the vendor EP when they pass validation.
 ROUTABLE_KINDS = ("detector", "sam_enc", "bird_species")
+# Models routed to the vendor EP whenever the mode is active, without the setup validation: the
+# quality model, whose OpenVINO output was checked against the CPU by hand (logit
+# difference under 0.01, rank order identical). A runtime failure still falls back to DirectML.
+# Must name the quality module's SESSION_KIND.
+HAND_VALIDATED_KINDS = ("quality_v5",)
 # Validation thresholds (ML time only, steady state after warm-up).
 MIN_COSINE = 0.9999
 MIN_SPEEDUP = 1.0  # any speed-up counts: the vendor EP is the better-supported path
@@ -369,10 +375,200 @@ def reset_cache() -> None:
         _disabled_kinds.clear()
 
 
+# Bytes read from each end of a validated model. The detector weights are hundreds
+# of MB; size plus these slices identifies a file without reading it all. A file
+# no larger than both slices is hashed whole, and the result is cached by path,
+# size and mtime.
+_FINGERPRINT_EDGE_BYTES = 4 * 1024 * 1024
+# A saved state with no fingerprint and one of these pipeline majors stays current.
+# Those majors share the routable model files. The hand-validated quality model is
+# not compared for them: setup did not validate a quality file. The fingerprint
+# stored afterwards includes that file, so a later change to it makes the setup stale.
+_LEGACY_PIPELINE_MAJORS = (3, 4)
+_fp_cache: Dict[tuple, str] = {}
+_ONNX_DATA_REF = re.compile(rb"[A-Za-z0-9_./\\-]{1,120}\.data")
+
+
+def _quality_model_path() -> Optional[Path]:
+    """``MODEL_PATH`` from the quality module (``quality`` or ``quality_v5``)."""
+    import importlib
+    for name in ("quality", "quality_v5"):
+        try:
+            mod = importlib.import_module(f".{name}", __package__)
+        except ImportError:
+            continue
+        except Exception as e:
+            _log("warn", f"could not import {name}: {type(e).__name__}: {e}")
+            continue
+        path = getattr(mod, "MODEL_PATH", None)
+        if path:
+            return Path(path)
+    _log("warn", "quality model path is unavailable; the fingerprint omits it")
+    return None
+
+
+def _external_data_paths(onnx_path: Path) -> List[Path]:
+    """Weight files named inside this ONNX graph that sit beside it."""
+    if not onnx_path.is_file():
+        return []
+    try:
+        with onnx_path.open("rb") as handle:
+            blob = handle.read(_FINGERPRINT_EDGE_BYTES)
+    except OSError as e:
+        _log("warn", f"could not read {onnx_path.name} for external data: {e}")
+        return []
+    out: List[Path] = []
+    seen = set()
+    for raw in _ONNX_DATA_REF.findall(blob):
+        name = raw.decode("ascii", "ignore").replace("\\", "/").split("/")[-1]
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        candidate = onnx_path.parent / name
+        try:
+            if candidate.is_file() and candidate.resolve() != onnx_path.resolve():
+                out.append(candidate)
+        except OSError:
+            continue
+    return out
+
+
+def _dedupe_key(path: Path) -> str:
+    try:
+        return str(path.resolve())
+    except OSError:
+        return str(path)
+
+
+def _fingerprinted_model_paths() -> List[Path]:
+    """Files a saved setup depends on.
+
+    Routable kinds are the files ``enhanced_validate`` loads. The quality model
+    is that module's ``MODEL_PATH``. External-data sidecars named by those graphs
+    are included because ORT reads the weights from them.
+    """
+    from ..config import MODELS_DIR
+    from .enhanced_validate import _MODELS
+    paths: List[Path] = [Path(MODELS_DIR) / _MODELS[kind]["file"] for kind in ROUTABLE_KINDS]
+    quality = _quality_model_path()
+    if quality is not None:
+        paths.append(quality)
+    out: List[Path] = []
+    seen = set()
+    for path in paths:
+        key = _dedupe_key(path)
+        if key not in seen:
+            seen.add(key)
+            out.append(path)
+        for extra in _external_data_paths(path):
+            extra_key = _dedupe_key(extra)
+            if extra_key in seen:
+                continue
+            seen.add(extra_key)
+            out.append(extra)
+    return out
+
+
+def _path_key(path: Path) -> str:
+    try:
+        from ..config import MODELS_DIR
+        return path.resolve().relative_to(Path(MODELS_DIR).resolve()).as_posix()
+    except (ValueError, OSError):
+        return path.name
+
+
+def _file_token(path: Path) -> Optional[str]:
+    """Size plus a hash of the ends of ``path``. None if it exists but cannot be read."""
+    try:
+        st = path.stat()
+    except OSError:
+        return "missing"
+    key = (str(path), st.st_size, getattr(st, "st_mtime_ns", int(st.st_mtime * 1e9)))
+    cached = _fp_cache.get(key)
+    if cached is not None:
+        return cached
+    try:
+        with path.open("rb") as handle:
+            digest = hashlib.sha256()
+            if st.st_size <= _FINGERPRINT_EDGE_BYTES * 2:
+                digest.update(handle.read())
+            else:
+                digest.update(handle.read(_FINGERPRINT_EDGE_BYTES))
+                handle.seek(st.st_size - _FINGERPRINT_EDGE_BYTES)
+                digest.update(handle.read(_FINGERPRINT_EDGE_BYTES))
+    except OSError as e:
+        _log("warn", f"could not fingerprint {path.name}: {e}")
+        return None
+    token = f"{st.st_size}:{digest.hexdigest()}"
+    _fp_cache[key] = token
+    return token
+
+
+def _model_fingerprint() -> Optional[str]:
+    """Identity of the fingerprinted model files. None when one cannot be read."""
+    try:
+        paths = _fingerprinted_model_paths()
+    except Exception as e:
+        # A listing failure must not take down startup; the caller keeps the old decision.
+        _log("warn", f"could not list validated models: {type(e).__name__}: {e}")
+        return None
+    if not paths:
+        return None
+    digest = hashlib.sha256()
+    for path in paths:
+        token = _file_token(path)
+        if token is None:
+            return None
+        digest.update(_path_key(path).encode())
+        digest.update(b"\0")
+        digest.update(token.encode())
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def _pipeline_major(version: object) -> Optional[int]:
+    head = str(version or "").split(".", 1)[0]
+    return int(head) if head.isdigit() else None
+
+
+def _store_model_fingerprint(state: dict, fp: str) -> None:
+    """Write ``fp`` into a state that has none, without clobbering a newer save."""
+    if not fp or state.get("model_fingerprint"):
+        return
+    fresh = load_state()
+    if not fresh or fresh.get("model_fingerprint"):
+        if fresh and fresh.get("model_fingerprint"):
+            state["model_fingerprint"] = fresh["model_fingerprint"]
+        return
+    fresh["model_fingerprint"] = fp
+    save_state(fresh)
+    state["model_fingerprint"] = fp
+
+
 def _state_is_current(state: dict) -> bool:
-    return (state.get("ort_version") == _ort_version()
-            and state.get("pipeline_version") == _pipeline_version()
-            and state.get("platform_build_ok", True))
+    """True when this saved setup still matches the files and runtime it was checked on.
+
+    Pipeline version is not part of that: it tracks the data a folder holds. A state
+    with no fingerprint and pipeline major 3 or 4 is current when the other checks
+    pass, including when the quality model file changed, and the fingerprint is
+    written into it. The recorded vendor EP version is compared in ``_load_spec``.
+    """
+    if state.get("ort_version") != _ort_version():
+        return False
+    if not state.get("platform_build_ok", True):
+        return False
+    current = _model_fingerprint()
+    saved = state.get("model_fingerprint")
+    if isinstance(saved, str) and saved:
+        # A file that cannot be read is not treated as a different file.
+        if current is None:
+            return True
+        return saved == current
+    if _pipeline_major(state.get("pipeline_version")) in _LEGACY_PIPELINE_MAJORS:
+        if current:
+            _store_model_fingerprint(state, current)
+        return True
+    return False
 
 
 def _load_spec() -> Optional[VendorSpec]:
@@ -382,7 +578,7 @@ def _load_spec() -> Optional[VendorSpec]:
     if not state or not state.get("ok") or state.get("disabled"):
         return None
     if not _state_is_current(state):
-        _log("info", "validation is stale (ORT or pipeline version changed); using DirectML until setup is re-run")
+        _log("info", "validation is stale (validated model files or ONNX Runtime changed); using DirectML until setup is re-run")
         return None
     if not platform_status().get("available"):
         return None
@@ -398,6 +594,8 @@ def _load_spec() -> Optional[VendorSpec]:
         _log("warn", f"{state['ep_name']} is not installed any more; using DirectML")
         return None
     now_ver = ep_version_from_path(reg[state["ep_name"]])
+    # The recorded vendor package version is part of setup validity. Its path is
+    # only known once this runtime is registered, so the comparison lives here.
     if state.get("ep_version") and now_ver and now_ver != state["ep_version"]:
         _log("info", f"{state['ep_name']} changed ({state['ep_version']} -> {now_ver}); using DirectML until setup is re-run")
         return None
@@ -426,6 +624,8 @@ def vendor_spec_for(kind: str, model_name: str = "") -> Optional[VendorSpec]:
     """The vendor spec when ``kind`` should currently run on the vendor EP, else None.
     ``model_name`` (file name) must be the one that was validated (e.g. only ``mdv5a.onnx``,
     not the other detector)."""
+    if kind in HAND_VALIDATED_KINDS and kind not in _disabled_kinds:
+        return current_spec()
     if kind not in ROUTABLE_KINDS or kind in _disabled_kinds:
         return None
     spec = current_spec()
@@ -744,6 +944,9 @@ def _cancelled(state: dict) -> dict:
 
 
 def _finish(state: dict) -> dict:
+    fp = _model_fingerprint()
+    if fp:
+        state["model_fingerprint"] = fp
     state["finished"] = int(time.time())
     state.pop("disabled", None)
     state["unclean_exits"] = 0
@@ -762,7 +965,7 @@ def status() -> Dict[str, Any]:
         "enabled": user_enabled(), "set_up": bool(st.get("ok")), "disabled": bool(st.get("disabled")),
         "disabled_reason": st.get("disabled_reason", ""), "reason": st.get("reason", ""),
         "no_provider": bool(st.get("no_provider")),
-        "stale": bool(st) and not _state_is_current(st),
+        "stale": bool(st.get("ok")) and not _state_is_current(st),
         "ep": st.get("ep_name", ""), "ep_label": _VENDOR_LABELS.get(st.get("ep_name", ""), st.get("ep_name", "")),
         "measured": bool(st.get("measured", False)), "finished": st.get("finished"),
         "runtime_failures": int(st.get("runtime_failures", 0) or 0), "last_failure": st.get("last_failure") or {},
@@ -868,9 +1071,40 @@ def gpu_mode(use_gpu: bool, coord=None, gpu_lost: bool = False) -> Optional[dict
     return dict(base, mode="standard", label="Standard GPU Acceleration", detail="")
 
 
-def report_text(cpu_fallbacks: Optional[list] = None) -> str:
+_ADAPTER_QUERY = ("Get-CimInstance Win32_VideoController | "
+                  "Select-Object Name,AdapterCompatibility,DriverVersion | ConvertTo-Json -Compress")
+_ADAPTER_QUERY_TIMEOUT_S = 8
+
+
+def gpu_adapters(runner: Optional[Callable[..., Any]] = None, platform: Optional[str] = None) -> List[Dict[str, str]]:
+    """The display adapters Windows reports, with their driver versions (never raises).
+
+    A GPU-mode report needs the GPU model and driver even when enhanced setup has never run, which is
+    the only other place hardware is recorded. ORT's device list has no driver version, so this asks
+    WMI. Returns ``[{"error": ...}]`` when the query fails and ``[]`` off Windows."""
+    if (platform or sys.platform) != "win32":
+        return []
+    run = runner or subprocess.run
+    try:
+        proc = run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _ADAPTER_QUERY],
+                   capture_output=True, text=True, timeout=_ADAPTER_QUERY_TIMEOUT_S,
+                   creationflags=0x08000000)  # CREATE_NO_WINDOW
+        rows = json.loads(proc.stdout or "null")
+    except Exception as e:
+        return [{"error": f"{type(e).__name__}: {e}"[:200]}]
+    if isinstance(rows, dict):  # ConvertTo-Json gives a bare object for a single adapter
+        rows = [rows]
+    if not isinstance(rows, list):
+        return [{"error": f"adapter query returned nothing (exit {getattr(proc, 'returncode', '?')})"}]
+    return [{"name": str(r.get("Name") or ""), "vendor": str(r.get("AdapterCompatibility") or ""),
+             "driver": str(r.get("DriverVersion") or "")}
+            for r in rows if isinstance(r, dict)]
+
+
+def report_text(cpu_fallbacks: Optional[list] = None, adapters: Optional[list] = None) -> str:
     """Plain-text description for a bug report about the GPU mode (the log tail is attached separately).
-    ``cpu_fallbacks`` is the coordinator's list of components that fell back to the CPU."""
+    ``cpu_fallbacks`` is the coordinator's list of components that fell back to the CPU; ``adapters``
+    overrides the :func:`gpu_adapters` lookup (tests)."""
     cpu_fallbacks = cpu_fallbacks or []
     st = load_state() or {}
     rt = runtime_summary()
@@ -881,5 +1115,6 @@ def report_text(cpu_fallbacks: Optional[list] = None) -> str:
              f"Setup result: {st.get('reason') or 'ok'}; failures: {st.get('runtime_failures', 0)}; "
              f"unclean exits: {st.get('unclean_exits', 0)}; disabled: {st.get('disabled_reason', '') or 'no'}.",
              f"Per-model validation: {json.dumps(st.get('models', {}))}",
+             f"GPU adapters: {json.dumps(gpu_adapters() if adapters is None else adapters)}",
              f"Hardware: {json.dumps(st.get('hardware', {}))}"]
     return "\n".join(lines)[:6000]

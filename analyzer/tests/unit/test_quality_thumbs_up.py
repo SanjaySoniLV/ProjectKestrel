@@ -41,13 +41,13 @@ class TestSendQualityThumbsUp:
         return calls
 
     def test_payload_is_aggregate_only(self, posted):
-        assert kestrel_telemetry.send_quality_thumbs_up(7, 5, "siglip", machine_id="m-1", version="v") is True
+        assert kestrel_telemetry.send_quality_thumbs_up(7, 5, "v5", machine_id="m-1", version="v") is True
         assert len(posted) == 1
         endpoint, payload = posted[0]
         assert endpoint == "/api/ui_event"
         assert payload["event"] == "quality_thumbs_up"
         assert payload["scene_images"] == 7 and payload["scene_crops"] == 5
-        assert payload["scorer"] == "siglip"
+        assert payload["scorer"] == "v5"
         assert set(payload) == {"machine_id", "version", "os", "build", "event",
                                 "scene_images", "scene_crops", "scorer"}
 
@@ -67,7 +67,7 @@ class TestSendQualityThumbsUp:
         def boom(*a, **k):
             raise RuntimeError("x")
         monkeypatch.setattr(kestrel_telemetry, "_post_json_async", boom)
-        assert kestrel_telemetry.send_quality_thumbs_up(3, 2, "legacy") is False
+        assert kestrel_telemetry.send_quality_thumbs_up(3, 2, "v5") is False
 
 
 # -- Python: bridge consent gate ----------------------------------------------
@@ -86,21 +86,16 @@ class TestRecordQualityThumbsUpBridge:
         monkeypatch.setattr(settings_bridge, "load_persisted_settings", lambda: dict(settings))
 
     def test_opted_in_sends_one_event(self, monkeypatch, sent):
-        self._settings(monkeypatch, {"analytics_opted_in": True, "quality_model": "siglip"})
+        self._settings(monkeypatch, {"analytics_opted_in": True})
         res = api_bridge.Api.record_quality_thumbs_up(
-            None, {"scene_images": 6, "scene_crops": 4, "has_siglip": True})
+            None, {"scene_images": 6, "scene_crops": 4, "has_v5": True})
         assert res == {"success": True, "sent": True}
-        assert sent == [{"scene_images": 6, "scene_crops": 4, "scorer": "siglip", "machine_id": "m-1"}]
+        assert sent == [{"scene_images": 6, "scene_crops": 4, "scorer": "v5", "machine_id": "m-1"}]
 
-    def test_scene_without_siglip_scores_reports_legacy(self, monkeypatch, sent):
-        self._settings(monkeypatch, {"analytics_opted_in": True, "quality_model": "siglip"})
-        api_bridge.Api.record_quality_thumbs_up(None, {"scene_images": 3, "scene_crops": 3, "has_siglip": False})
-        assert sent[0]["scorer"] == "legacy"
-
-    def test_legacy_setting_reports_legacy(self, monkeypatch, sent):
-        self._settings(monkeypatch, {"analytics_opted_in": True, "quality_model": "legacy"})
-        api_bridge.Api.record_quality_thumbs_up(None, {"scene_images": 3, "scene_crops": 3, "has_siglip": True})
-        assert sent[0]["scorer"] == "legacy"
+    def test_scene_without_v5_scores_reports_no_scorer(self, monkeypatch, sent):
+        self._settings(monkeypatch, {"analytics_opted_in": True})
+        api_bridge.Api.record_quality_thumbs_up(None, {"scene_images": 3, "scene_crops": 3, "has_v5": False})
+        assert sent[0]["scorer"] == ""
 
     @pytest.mark.parametrize("settings", [{"analytics_opted_in": False}, {}, {"analytics_opted_in": "yes"}])
     def test_opt_out_or_never_asked_sends_nothing(self, monkeypatch, sent, settings):
@@ -160,14 +155,14 @@ const api = {
     if (apiRejects) return Promise.reject(new Error('rejected'));
   },
 };
-const ctx = vm.createContext({
+const ctx = vm.createContext({ T: globalThis.T, 
   document: { getElementById: () => box, createElement: (t) => new El(t) },
   window: { pywebview: { api } },
   getSetting: () => mode,
   KestrelIcon: { el: (name) => new El('i:' + name) },
   Promise, Set, Number, String, console,
 });
-const row = (n, extra) => Object.assign({ filename: n, crop_path: '.kestrel/crop/' + n + '.jpg', quality: 0.5, quality_siglip: 0.4 }, extra);
+const row = (n, extra) => Object.assign({ filename: n, crop_path: '.kestrel/crop/' + n + '.jpg', quality: 0.5, quality_v5: 0.4 }, extra);
 const scene = { id: 's1', images: [row('a.jpg'), row('b.jpg'), row('c.jpg', { crop_path: '' })] };
 vm.runInContext(src + '\nthis.__render = qfRenderSceneControl;', ctx);
 ctx.__render(scene);
@@ -193,7 +188,7 @@ class TestThumbsUpClick:
     def test_click_sends_one_aggregate_event_and_says_thanks(self):
         res = _click()
         assert res["hasThumbsUp"] and res["clickError"] is None
-        assert res["calls"] == [{"scene_images": 3, "scene_crops": 2, "has_siglip": True}]
+        assert res["calls"] == [{"scene_images": 3, "scene_crops": 2, "has_v5": True}]
         assert res["after"] == ["Thanks!"]
 
     def test_bridge_exception_still_says_thanks(self):

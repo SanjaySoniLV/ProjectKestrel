@@ -69,4 +69,4 @@ def test_info_bar_appends_capture_time_to_position():
 
 
 def test_both_filmstrip_tooltips_show_capture_time():
-    assert SCENE_DIALOG_JS.count("`Captured: ${formatCaptureTime(r.capture_time)}`") == 2
+    assert SCENE_DIALOG_JS.count("T('Captured: {time}', { time: formatCaptureTime(r.capture_time) })") == 2
