@@ -305,3 +305,40 @@ def test_scene_quality_chips_share_one_slot_and_keep_the_tooltip():
         assert chip["title"] == chip["aria"]
         assert "qf" not in chip["cls"]
     assert out["opened"] == ["ratings"]
+
+
+_SETTINGS_JS = Path(__file__).resolve().parents[2] / "js" / "settings.js"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node is not installed")
+def test_open_scene_viewer_is_reopened_on_the_same_photo_after_a_rescore():
+    """Saving the influence settings reloads the folders; an open scene viewer
+    must switch to the reloaded rows (new Quality) and stay on the same photo."""
+    src = _SETTINGS_JS.read_text(encoding="utf-8")
+    start = src.index("async function _reopenSceneOnSamePhoto")
+    fn = src[start:src.index("/** Recompute normalized_rating", start)]
+    script = fn + """
+    const calls = [];
+    const run = async (open) => {
+      globalThis.sceneDlg = { open, close() { this.open = false; } };
+      globalThis._currentScene = { id: '0:3', images: [{ filename: 'a', quality: 0.4 }, { filename: 'b', quality: 0.6 }] };
+      globalThis.currentSceneId = '0:3';
+      globalThis.currentImageIndex = 1;
+      globalThis.scenes = [{ id: '0:3', images: [{ filename: 'b', quality: 0.3 }, { filename: 'a', quality: 0.7 }] }];
+      globalThis.getSceneFilmstripOrder = () => 'quality';
+      globalThis.sortSceneImages = (rows) => rows.slice().sort((x, y) => y.quality - x.quality);
+      globalThis.openSceneDialog = async (id, idx) => { calls.push([id, idx]); };
+      await _reopenSceneOnSamePhoto();
+    };
+    (async () => {
+      await run(true);
+      await run(false);
+      console.log(JSON.stringify(calls));
+    })();
+    """
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    # Photo 'b' was shown; after the reload it sorts second (0.3 < 0.7).
+    # A closed viewer is left alone.
+    assert json.loads(out.stdout) == [["0:3", 1]]
+

@@ -569,6 +569,7 @@
         try {
           if (dirty && typeof saveCsv === 'function') await saveCsv();
           if (typeof reloadCurrentFolders === 'function') await reloadCurrentFolders();
+          await _reopenSceneOnSamePhoto();
           showToast(T('Quality scores updated'), 3000);
         } catch (e) {
           console.warn('[quality influence] reload failed', e);
@@ -589,6 +590,23 @@
           renderTopbarTags(_currentScene);
         }
       }
+    }
+
+    /**
+     * Reloading the folders replaces every row object, but an open scene
+     * viewer keeps showing the old ones (the old Quality). Reopen it on the
+     * same photo from the reloaded scene.
+     */
+    async function _reopenSceneOnSamePhoto() {
+      if (!sceneDlg?.open || !_currentScene || _currentScene.custom || currentSceneId == null) return;
+      const name = _currentScene.images?.[currentImageIndex]?.filename;
+      const id = currentSceneId;
+      const scene = scenes.find(s => String(s.id) === String(id));
+      if (!scene) return;
+      const ordered = sortSceneImages(scene.images, getSceneFilmstripOrder());
+      const idx = Math.max(0, ordered.findIndex(r => r.filename === name));
+      sceneDlg.close();
+      await openSceneDialog(id, idx);
     }
 
     /** Recompute normalized_rating for every currently-loaded folder and refresh the view. */
