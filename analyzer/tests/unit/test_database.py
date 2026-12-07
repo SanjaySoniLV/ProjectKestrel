@@ -93,6 +93,22 @@ class TestDatabaseSave:
         assert int(reloaded.loc[0, 'favorite']) == 1
 
 
+    def test_save_database_writes_favorite_as_one(self, temp_kestrel_dir):
+        """A float-typed favorite column (as pandas reads "1" and blanks) is
+        written back as "1" / blank; an earlier "1.0" is repaired."""
+        csv_path = temp_kestrel_dir / "kestrel_database.csv"
+        frame = pd.DataFrame({"filename": ["A.CR3", "B.CR3", "C.CR3"],
+                              "favorite": [1.0, float("nan"), 0.0]})
+        save_database(frame, str(csv_path))
+        raw = pd.read_csv(csv_path, dtype=str, keep_default_na=False)
+        assert raw["favorite"].tolist() == ["1", "", ""]
+
+        csv_path.write_text("filename,favorite\nA.CR3,1.0\nB.CR3,true\n", encoding="utf-8")
+        save_database(pd.read_csv(csv_path), str(csv_path))
+        raw = pd.read_csv(csv_path, dtype=str, keep_default_na=False)
+        assert raw["favorite"].tolist() == ["1", "1"]
+
+
 class TestScenedata:
     """Tests for scenedata JSON read/write."""
 

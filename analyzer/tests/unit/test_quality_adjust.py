@@ -102,6 +102,21 @@ def test_apply_moves_scores_by_head_visibility(tmp_path):
     assert meta[qa.METADATA_KEY]["head"] == "moderate"
 
 
+def test_changing_the_influence_keeps_favorites(tmp_path):
+    """Re-scoring rewrites the CSV through pandas; a favorite ("1") must come
+    back as "1", not the float "1.0" the UI does not read as a favorite."""
+    kdir = _folder(tmp_path)
+    csv = kdir / "kestrel_database.csv"
+    df = pd.read_csv(csv, dtype=str, keep_default_na=False)
+    df["favorite"] = ["1", ""]
+    df.to_csv(csv, index=False)
+    qm.apply_influence(str(kdir), levels=("slight", "slight"))
+    assert qm.apply_influence(str(kdir), levels=("strong", "moderate"))
+    raw = pd.read_csv(csv, dtype=str, keep_default_na=False).set_index("filename")
+    assert raw.at["A.JPG", "favorite"] == "1"
+    assert raw.at["B.JPG", "favorite"] == ""
+
+
 def test_needs_apply_tracks_settings_and_unapplied_rows(tmp_path):
     kdir = _folder(tmp_path)
     qm.apply_influence(str(kdir), levels=("slight", "slight"))
