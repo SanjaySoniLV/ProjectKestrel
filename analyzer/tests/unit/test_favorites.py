@@ -64,6 +64,25 @@ def test_toggle_writes_the_column_and_marks_the_folder_dirty():
     assert out["cleared"] == ""
 
 
+@pytest.mark.skipif(_NODE is None, reason="no node runtime available")
+def test_a_float_written_favorite_still_counts():
+    """A folder saved with the column as a float holds "1.0"; it is still a favorite."""
+    script = textwrap.dedent(
+        """
+        const fs = require('fs');
+        global.window = global;
+        global.KestrelIcon = { el: (name) => ({ icon: name }) };
+        eval(fs.readFileSync(process.argv[1], 'utf8'));
+        const F = window.KestrelFavorites;
+        console.log(JSON.stringify([F.isFavorite({ favorite: '1.0' }), F.isFavorite({ favorite: '0.0' }),
+                                    F.isFavorite({ favorite: '' })]));
+        """
+    )
+    res = subprocess.run([_NODE, "-e", script, _FAVORITES], capture_output=True, text=True, timeout=30)
+    assert res.returncode == 0, res.stderr
+    assert json.loads(res.stdout) == [True, False, False]
+
+
 _SCENES = os.path.join(_ANALYZER_DIR, "js", "scenes.js")
 
 _STRIP_HARNESS = textwrap.dedent(

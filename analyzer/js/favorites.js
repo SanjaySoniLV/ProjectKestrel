@@ -27,7 +27,8 @@
 
   function isFavorite(row) {
     const v = String(row?.[COL] ?? '').trim().toLowerCase();
-    return v === '1' || v === 'true' || v === 'yes';
+    // "1.0": a folder rewritten by an older build that saved this column as a float.
+    return v === '1' || v === '1.0' || v === 'true' || v === 'yes';
   }
 
   function ensureColumn() {

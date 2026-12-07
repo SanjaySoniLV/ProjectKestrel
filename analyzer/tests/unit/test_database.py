@@ -92,6 +92,27 @@ class TestDatabaseSave:
         reloaded = pd.read_csv(csv_path)
         assert int(reloaded.loc[0, 'favorite']) == 1
 
+    @pytest.mark.parametrize("caller_has_column", [True, False])
+    def test_save_database_keeps_favorite_text_when_some_rows_are_blank(
+            self, temp_kestrel_dir, caller_has_column):
+        """pandas reads "1"/blank as float; a save must still write "1", not "1.0".
+
+        The UI only treats "1" as a favorite, so "1.0" made every favorite in a
+        folder disappear after a rewrite such as a quality-influence change.
+        """
+        csv_path = temp_kestrel_dir / "kestrel_database.csv"
+        csv_path.write_text("filename,quality,favorite,culled\n"
+                            "A.CR3,0.6,1,accept\nB.CR3,0.5,,\n", encoding="utf-8")
+
+        df = pd.read_csv(csv_path)
+        if not caller_has_column:
+            df = df.drop(columns=['favorite'])
+        save_database(df, str(csv_path))
+
+        rows = pd.read_csv(csv_path, dtype=str, keep_default_na=False)
+        assert rows['favorite'].tolist() == ['1', '']
+        assert rows['culled'].tolist() == ['accept', '']
+
 
 class TestScenedata:
     """Tests for scenedata JSON read/write."""

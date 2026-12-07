@@ -679,4 +679,22 @@ def save_database(database: pd.DataFrame, db_path: str) -> None:
             )
             raise
 
+    for col in _UI_PRESERVE_COLUMNS:
+        if col in database.columns:
+            database[col] = database[col].map(_ui_cell_text)
+
     _to_csv_atomic(database, db_path)
+
+
+def _ui_cell_text(value) -> str:
+    """A UI column's cell as the text the UI wrote.
+
+    pandas reads a column holding only "1" and blanks (``favorite``) as float,
+    so writing it back unchanged turns "1" into "1.0", which the UI does not
+    treat as set. Whole numbers go back to integer text and blanks stay blank.
+    """
+    if value is None or (isinstance(value, float) and pd.isna(value)):
+        return ""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
