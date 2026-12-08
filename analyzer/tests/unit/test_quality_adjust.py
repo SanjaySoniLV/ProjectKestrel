@@ -320,3 +320,36 @@ def test_scene_quality_chips_share_one_slot_and_keep_the_tooltip():
         assert chip["title"] == chip["aria"]
         assert "qf" not in chip["cls"]
     assert out["opened"] == ["ratings"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node is not installed")
+def test_influence_reload_shows_the_open_photo_again_from_the_new_rows():
+    """Saving a new influence reloads every row; the open scene viewer must show
+    the same photo again from the reloaded rows, not keep the old score."""
+    script = (
+        "global.window = {}; global.T = s => s;"
+        "global.document = { getElementById: () => null };"
+        "global.getSetting = (k, d) => d;"
+        f"eval(require('fs').readFileSync({json.dumps(str(_INFLUENCE_JS))}, 'utf8'));"
+        "const QI = window.KestrelQualityInfluence;"
+        "async function run(open, split) {"
+        "  const calls = [];"
+        "  global.sceneDlg = { open };"
+        "  global._splitMode = split;"
+        "  global._currentScene = { id: '0:3', images: [{ filename: 'a' }, { filename: 'b', quality: 0.5 }] };"
+        "  global.currentImageIndex = 1;"
+        "  global._resortAndFocusSceneImage = async (row, overlay) => { calls.push(['focus', row.filename, overlay]); };"
+        "  await QI.reloadKeepingSceneViewer(async () => {"
+        "    calls.push(['reload']);"
+        "    global._currentScene = { id: '0:3', images: [{ filename: 'b', quality: 0.7 }, { filename: 'a' }] };"
+        "  });"
+        "  return calls;"
+        "}"
+        "(async () => console.log(JSON.stringify({"
+        "  open: await run(true, false), closed: await run(false, false), split: await run(true, true),"
+        "})))();"
+    )
+    out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert out["open"] == [["reload"], ["focus", "b", False]]
+    assert out["closed"] == [["reload"]]
+    assert out["split"] == [["reload"]]
