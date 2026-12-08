@@ -40,6 +40,8 @@ _HARNESS = textwrap.dedent(
     out.setSameIsNoop = F.set(row, true);
     out.dirtyCalls = dirty.length;
     out.count = F.count([row, { favorite: '' }, { favorite: 'true' }]);
+    out.floatOne = F.isFavorite({ favorite: '1.0' });
+    out.zero = F.isFavorite({ favorite: '0.0' });
     F.toggle(row);
     out.after = F.isFavorite(row);
     out.cleared = row.favorite;
@@ -60,6 +62,8 @@ def test_toggle_writes_the_column_and_marks_the_folder_dirty():
     assert out["setSameIsNoop"] is False
     assert out["dirtyCalls"] == 1
     assert out["count"] == 2
+    assert out["floatOne"] is True  # "1" after a pandas float round trip
+    assert out["zero"] is False
     assert out["after"] is False
     assert out["cleared"] == ""
 

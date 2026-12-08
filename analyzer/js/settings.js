@@ -568,7 +568,9 @@
       if (influenceChanged && rows.length > 0) {
         try {
           if (dirty && typeof saveCsv === 'function') await saveCsv();
-          if (typeof reloadCurrentFolders === 'function') await reloadCurrentFolders();
+          if (typeof reloadCurrentFolders === 'function') {
+            await KestrelQualityInfluence.reloadKeepingSceneViewer(reloadCurrentFolders);
+          }
           showToast(T('Quality scores updated'), 3000);
         } catch (e) {
           console.warn('[quality influence] reload failed', e);

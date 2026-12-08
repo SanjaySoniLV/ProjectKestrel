@@ -27,7 +27,9 @@
 
   function isFavorite(row) {
     const v = String(row?.[COL] ?? '').trim().toLowerCase();
-    return v === '1' || v === 'true' || v === 'yes';
+    // '1.0' is '1' after a float round trip in pandas; accept it so a folder
+    // saved that way keeps its favorites.
+    return v === '1' || v === '1.0' || v === 'true' || v === 'yes';
   }
 
   function ensureColumn() {

@@ -87,7 +87,10 @@
    * Order 'quality': [your accepts][Kestrel's accepts] | [Kestrel's rejects]
    * [your rejects][no bird found]. Order 'time': capture order, no divider.
    * ``divider`` is the index of the first photo right of the cut, or null
-   * when the scene has nothing for Kestrel to decide.
+   * when the scene has nothing for Kestrel to decide. ``bands`` names each
+   * non-empty group of the quality order ({ id, start, count }, ids 'yours-accept',
+   * 'kestrel', 'yours-reject', 'no-bird') so the strip can label why a sharp
+   * Kestrel pick sits after a softer photo the user accepted; null for 'time'.
    */
   function planScene(photos, rules, cut, order) {
     const pl = pool(photos);
@@ -99,15 +102,21 @@
 
     const userA = photos.filter(p => p.manual === 'accept').sort(byQ);
     const userR = photos.filter(p => p.manual === 'reject').sort(byQ);
-    let list, divider = null;
+    let list, divider = null, bands = null;
     if (order === 'time') {
       list = photos.slice().sort(byTime);
     } else {
       const left = [...userA, ...pl.slice(0, k)];
       list = [...left, ...pl.slice(k), ...userR, ...noBird];
       if (pl.length) divider = left.length;
+      bands = [];
+      let start = 0;
+      for (const [id, n] of [['yours-accept', userA.length], ['kestrel', pl.length], ['yours-reject', userR.length], ['no-bird', noBird.length]]) {
+        if (n) bands.push({ id, start, count: n });
+        start += n;
+      }
     }
-    return { decisions, order: list.map(p => p.key), divider, accepted: k, poolSize: pl.length };
+    return { decisions, order: list.map(p => p.key), divider, bands, accepted: k, poolSize: pl.length };
   }
 
   /** Cut value for the pool photo keys left of a drop point, in pool order. */
