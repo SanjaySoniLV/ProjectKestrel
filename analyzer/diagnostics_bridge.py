@@ -33,10 +33,21 @@ def _summary(report: dict | None) -> dict:
             'finished_at': report.get('finished_at'), 'cancelled': bool(report.get('cancelled'))}
 
 
+KEEP_REPORT_FILES = 10
+
+
 def _save_report(report: dict) -> str:
-    path = os.path.join(resolve_log_dir(None), f"kestrel_diagnostics_{time.strftime('%Y%m%dT%H%M%S')}.json")
+    """Write the report beside the logs and keep only the newest few."""
+    log_dir = resolve_log_dir(None)
+    path = os.path.join(log_dir, f"kestrel_diagnostics_{time.strftime('%Y%m%dT%H%M%S')}.json")
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(report, f, indent=1, default=str)
+    old = sorted(n for n in os.listdir(log_dir) if n.startswith('kestrel_diagnostics_') and n.endswith('.json'))
+    for name in old[:-KEEP_REPORT_FILES]:
+        try:
+            os.remove(os.path.join(log_dir, name))
+        except OSError as e:
+            info(f'[diagnostics] could not remove an old report: {e}')
     return path
 
 
@@ -49,10 +60,14 @@ def _worker(app_version: str, cancel: threading.Event) -> None:
     try:
         report = advanced_diagnostics.run_diagnostics(load_persisted_settings() or {}, app_version,
                                                       progress=progress, cancel_event=cancel)
-        info(f"[diagnostics] finished: {report.get('verdict')} ({_save_report(report)})")
     except Exception as e:  # worker-thread boundary: the UI shows the error
         err = f'{type(e).__name__}: {e}'
         error(f'[diagnostics] run failed: {err}')
+    if report is not None:
+        try:
+            info(f"[diagnostics] finished: {report.get('verdict')} ({_save_report(report)})")
+        except OSError as e:  # the report is still shown and can still be sent
+            error(f'[diagnostics] could not save the report: {e}')
     with _lock:
         _state.update(running=False, progress=1.0, report=report, error=err,
                       finished_monotonic=time.monotonic(), cancel=None)
@@ -62,9 +77,14 @@ def latest_report_text() -> str:
     """The last finished report as text, or '' when there is none recent enough to attach."""
     with _lock:
         report, done = _state['report'], _state['finished_monotonic']
-    if not report or done is None or time.monotonic() - done > REPORT_MAX_AGE_SEC:
+    if not _attachable(report, done):
         return ''
     return advanced_diagnostics.report_text(report)
+
+
+def _attachable(report, done) -> bool:
+    return bool(report) and not report.get('cancelled') and done is not None \
+        and time.monotonic() - done <= REPORT_MAX_AGE_SEC
 
 
 def is_running() -> bool:
@@ -106,7 +126,9 @@ class DiagnosticsBridgeMixin:
     def get_advanced_diagnostics_status(self):
         with _lock:
             return {'success': True, 'running': _state['running'], 'progress': _state['progress'],
-                    'message': _state['message'], 'error': _state['error'], **_summary(_state['report'])}
+                    'message': _state['message'], 'error': _state['error'],
+                    'attachable': _attachable(_state['report'], _state['finished_monotonic']),
+                    **_summary(_state['report'])}
 
     def cancel_advanced_diagnostics(self):
         with _lock:
