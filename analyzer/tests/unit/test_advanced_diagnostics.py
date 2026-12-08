@@ -129,3 +129,25 @@ def test_bundled_reference_matches_the_photo_and_the_pipeline_version():
     for det in analysis_options.DETECTORS:
         for preview in (False, True):
             assert ref["results"][diag.reference_key(det, preview)]["detections"]
+
+
+def test_a_cancelled_run_is_not_graded_and_a_damaged_photo_fails(monkeypatch, tmp_path):
+    def fake_analyse(work_root, *, use_gpu, detector, settings, cancel_event=None):
+        return {"device": "cpu", "detector": detector, "cancelled": True, "result": {"rows": 0}}
+
+    (tmp_path / "reference.CR3").write_bytes(b"stub")
+    (tmp_path / "reference.json").write_text(json.dumps({"photo_sha256": "0" * 64, "results": {}}))
+    monkeypatch.setattr(diag, "REFERENCE_DIR", tmp_path)
+    monkeypatch.setattr(diag, "analyse_reference", fake_analyse)
+    monkeypatch.setattr(diag, "_available_providers", lambda: ["CPUExecutionProvider"])
+    monkeypatch.setattr(diag, "_gpu_hardware", lambda: {})
+
+    report = diag.run_diagnostics({}, "7.4.0")
+
+    assert report["cancelled"] is True
+    assert [c["step"] for c in report["checks"]] == ["Reference files"]
+    assert report["runs"] == []
+    report["finished_monotonic"] = None
+    monkeypatch.setitem(diagnostics_bridge._state, "report", report)
+    monkeypatch.setitem(diagnostics_bridge._state, "finished_monotonic", time.monotonic())
+    assert diagnostics_bridge.latest_report_text() == ""

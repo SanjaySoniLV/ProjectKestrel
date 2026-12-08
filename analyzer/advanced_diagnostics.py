@@ -13,10 +13,10 @@ code. The point is to see *which* model goes wrong on a user's machine (the
 detector finding nothing, a GPU graph drifting, a decode failure), not to
 re-test the pipeline in a second implementation.
 
-Two analysis options are pinned so a run can be compared with the
-reference: species regions are ``global`` (a regional filter can change the
-species a reference photo gets) and the scene and exposure options don't
-matter for one photo. The user's regions are still listed in the report.
+A few options that change the numbers but not the code path are pinned so a
+run can be compared with the reference (``PINNED_OPTIONS``: species regions,
+mask threshold, crop count, exposure quality, smart search). The user's own
+values are still listed in the report.
 
 The report carries no machine id, account or photo paths: the temporary
 folder is replaced with ``<diagnostics>`` before anything leaves the run.
@@ -55,7 +55,13 @@ SETTING_KEYS = (
     "species_detection_enabled", "wildlife_enabled", "exposure_quality", "thumbnail_max_width",
     "thumbnail_jpeg_compression", "rating_profile", "rating_thresholds_custom",
     "quality_head_influence", "quality_occlusion_influence", "ui_language",
+    "gpu", "enhanced_gpu_enabled", "gpu_resilience_enabled", "gpu_aggressive_recreate",
 )
+# Options that change a reference photo's numbers but not which code runs: pinned to the
+# values the reference was built with, so a healthy machine with non-default settings
+# still matches. The user's own values stay in the report's settings block.
+PINNED_OPTIONS = {"mask_threshold": 0.5, "max_bird_crops": 10, "exposure_quality": "balanced",
+                  "smart_search_enabled": True, "species_regions": ["global"]}
 
 # (ok tolerance, still-usable tolerance). Past the second the step has failed.
 TOL_SCORE = (0.05, 0.2)
@@ -139,9 +145,6 @@ def describe_system(app_version: str) -> Dict[str, Any]:
 
 def relevant_settings(settings: dict) -> Dict[str, Any]:
     out = {k: settings[k] for k in SETTING_KEYS if k in settings}
-    for k, v in settings.items():
-        if "gpu" in k and not k.startswith("perf_samples"):
-            out[k] = v
     out["effective_analysis_options"] = options_from_settings(settings)
     return out
 
@@ -256,7 +259,7 @@ def analyse_reference(work_root: Path, *, use_gpu: bool, detector: str, settings
     folder = work_root / f"{'gpu' if use_gpu else 'cpu'}-{detector}"
     folder.mkdir(parents=True, exist_ok=True)
     shutil.copy2(REFERENCE_DIR / REFERENCE_PHOTO, folder / REFERENCE_PHOTO)
-    options = options_from_settings(settings)
+    options = dict(options_from_settings(settings), **PINNED_OPTIONS)
     options.pop("detector_name")
     callback_msgs: List[str] = []
     fatal: Dict[str, str] = {}
@@ -275,7 +278,7 @@ def analyse_reference(work_root: Path, *, use_gpu: bool, detector: str, settings
         pipeline.process_folder(
             str(folder), cancel_event=cancel_event, analyzer_name="advanced-diagnostics",
             callbacks={"on_error": on_error, "on_warning": lambda m: callback_msgs.append(f"warning: {m}")},
-            species_regions=["global"], raw_use_embedded_preview=run["embedded_preview"],
+            raw_use_embedded_preview=run["embedded_preview"],
             stop_on_gpu_loss=use_gpu, **options)
         run["error_count"] = int(getattr(pipeline, "error_count", 0) or 0)
         run["model_seconds"] = {k: round(v, 3) for k, v in (getattr(pipeline, "stage_times", None) or {}).items()}
@@ -296,6 +299,8 @@ def analyse_reference(work_root: Path, *, use_gpu: bool, detector: str, settings
     run["messages"] = callback_msgs[:50]
     if fatal:
         run["fatal"] = fatal["error"]
+    if cancel_event is not None and cancel_event.is_set():
+        run["cancelled"] = True
     try:
         run["result"] = _extract_result(kestrel_dir) if kestrel_dir.is_dir() else {"rows": 0}
     except Exception as e:
@@ -424,7 +429,11 @@ def _plan(gpu_available: bool) -> List[tuple]:
 def _scrub(obj: Any, folder: str) -> Any:
     """Replace the temporary folder (which holds the user name on most systems) everywhere."""
     text = json.dumps(obj, default=str)
-    for form in {folder, folder.replace("\\", "/"), json.dumps(folder)[1:-1]}:
+    forms = set()
+    for base in {folder, os.path.realpath(folder)}:
+        for f in (base, base.replace("\\", "/")):
+            forms.update({f, json.dumps(f)[1:-1]})
+    for form in sorted(forms, key=len, reverse=True):
         text = text.replace(form, "<diagnostics>")
     return json.loads(text)
 
@@ -447,7 +456,7 @@ def run_diagnostics(settings: dict, app_version: str, *, progress: Optional[Prog
     except (OSError, ValueError) as e:
         report.update(finished_at=_now(), verdict="failed",
                       checks=[_check("Reference files", "bundle", "failed", f"{type(e).__name__}: {e}")])
-        return report
+        return _scrub(report, str(REFERENCE_DIR))
     report["reference"] = {"photo": REFERENCE_PHOTO, "photo_intact": sha_ok,
                            "built_with": reference.get("built_with")}
     gpu_ep = report["system"]["gpu_ep"]
@@ -456,6 +465,9 @@ def run_diagnostics(settings: dict, app_version: str, *, progress: Optional[Prog
     preview = bool(settings.get("raw_use_embedded_preview", False))
     work_root = Path(tempfile.mkdtemp(prefix="kestrel_diagnostics_"))
     checks: List[Dict[str, str]] = []
+    if not sha_ok:
+        checks.append(_check("Reference files", "bundle", "failed",
+                             "the bundled reference photo is missing or damaged; reinstall Kestrel"))
     try:
         for i, (use_gpu, det) in enumerate(plan):
             if cancel_event is not None and cancel_event.is_set():
@@ -466,13 +478,16 @@ def run_diagnostics(settings: dict, app_version: str, *, progress: Optional[Prog
             run = analyse_reference(work_root, use_gpu=use_gpu, detector=det, settings=settings,
                                     cancel_event=cancel_event)
             ref = (reference.get("results") or {}).get(reference_key(det, preview)) or {}
+            if run.get("cancelled"):
+                report["cancelled"] = True
+                break
             run["checks"] = compare(run, ref, threshold)
             for c in run["checks"]:
                 checks.append(dict(c, device=device, detector=det))
             if run.get("result"):
                 run["result"].pop("embeddings", None)
             report["runs"].append(run)
-        if not any(use_gpu for use_gpu, _ in plan):
+        if not report.get("cancelled") and not any(use_gpu for use_gpu, _ in plan):
             checks.append(_check("GPU analysis", gpu_ep, "skipped",
                                  f"ONNX Runtime offers no {gpu_ep} here, so only the CPU was tested"))
     finally:

@@ -50,6 +50,7 @@
   const api = () => window.pywebview?.api;
   const $ = id => document.getElementById(id);
   let _reuseReport = false;
+  let _reportRun = false; // a run the bug report started (closing the dialog cancels it)
 
   function _insert(anchor, html, where) {
     if (!anchor) return;
@@ -117,7 +118,7 @@
       else if (st.cancelled) { $('diagStatus').textContent = T('Diagnostics cancelled.'); }
       else { $('diagStatus').textContent = VERDICT()[st.verdict] || ''; }
       _renderResults(st);
-      reportBtn.classList.toggle('hidden', !st.verdict && !st.error);
+      reportBtn.classList.toggle('hidden', !st.attachable);
     } finally {
       runBtn.disabled = false;
       cancelBtn.classList.add('hidden');
@@ -130,10 +131,15 @@
    * in an error is still reported, with the error in place of the results.
    */
   async function runForReport(setStatus) {
-    if (_reuseReport) return true;
-    const st = await _run(s => setStatus(_progressText(s)));
-    if (st.startError) { setStatus(st.startError); return false; }
-    return !st.cancelled;
+    if (_reuseReport && (await api()?.get_advanced_diagnostics_status?.())?.attachable) return true;
+    _reportRun = true;
+    try {
+      const st = await _run(s => setStatus(_progressText(s)));
+      if (st.startError) { setStatus(st.startError); return false; }
+      return !st.cancelled && $('feedbackDlg')?.open;
+    } finally {
+      _reportRun = false;
+    }
   }
 
   function _openReport() {
@@ -151,8 +157,9 @@
   $('diagReportBtn')?.addEventListener('click', _openReport);
   // A fresh run is needed once the user changes the switch themselves.
   $('feedbackIncludeDiagnostics')?.addEventListener('change', () => { _reuseReport = false; });
-  $('feedbackCancel')?.addEventListener('click', () => {
-    if ($('feedbackIncludeDiagnostics')?.checked) api()?.cancel_advanced_diagnostics?.();
+  // Covers Cancel and Escape. A run started from Settings is left alone.
+  $('feedbackDlg')?.addEventListener('close', () => {
+    if (_reportRun) api()?.cancel_advanced_diagnostics?.();
   });
 
   window.KestrelDiagnostics = {
