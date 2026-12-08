@@ -65,6 +65,14 @@
     focusOff: T('Focus on Bird {bird} undone'),
     mainBird: T('Main bird set to {i} of {n}'),
     unknownSpecies: T('Unknown species'),
+    bands: {
+      'yours-accept': T('Previously accepted'),
+      kestrel: T('Kestrel\'s suggestions'),
+      'yours-reject': T('Previously rejected'),
+      'no-bird': T('No bird found'),
+    },
+    bandItem: T('{label} · {n}'),
+    bandsTitle: T('Photos you decided earlier stay first, so they don\'t move while you work. Each group is sorted sharpest first.'),
     keys: {
       photo: T('photo'), firstLast: T('first / last'), flip: T('accept / reject'), fav: T('favorite'),
       prevScene: T('previous scene'), all: T('whole scene'), switchBird: T('switch bird'), focus: T('focus bird'),
@@ -197,7 +205,7 @@
     const old = S.snaps.get(scene.id);
     if (old && old.key === key && old.n === scene.rows.length) return old;
     const plan = L.planScene(scene.rows.map(photoOf), rules(), cut ?? null, S.order);
-    const snap = { key, n: scene.rows.length, order: plan.order, divider: plan.divider };
+    const snap = { key, n: scene.rows.length, order: plan.order, divider: plan.divider, bands: plan.bands };
     S.snaps.set(scene.id, snap);
     return snap;
   }
@@ -512,6 +520,7 @@
         </span>
       </div>
       <div class="cm-strip"></div>
+      <div class="cm-bands"></div>
     </div>
     <footer class="cm-foot"><div class="cm-keys"></div><span class="cm-saved"></span><span class="cm-footact"></span></footer>`;
 
@@ -788,6 +797,7 @@
       m.className = 'cm-muted cm-pad';
       m.textContent = S.favView ? TEXT.favoritesEmpty : '';
       strip.appendChild(m);
+      renderBands(strip);
       return;
     }
     const width = Math.max(320, (strip.clientWidth || (S.el.clientWidth - 320)) - 22);
@@ -797,6 +807,7 @@
     const cardH = (S.thumb === 'frame' ? Math.round((lay.w * 2) / 3) : lay.w) + 22;
     strip.style.maxHeight = `${3 * cardH + 2 * STRIP_GAP + 25}px`;
     for (const r of list) strip.appendChild(buildCard(r, lay.w));
+    renderBands(strip);
     if (!S.favView && !viewPass() && S.cur && snapshot(S.cur).divider != null) {
       const div = document.createElement('div');
       div.className = 'cm-divider';
@@ -805,6 +816,33 @@
       requestAnimationFrame(placeDivider);
     }
     strip.scrollTop = top;
+  }
+
+  /**
+   * "Sharpest first" keeps the user's earlier decisions ahead of Kestrel's
+   * suggestions, so a sharp Kestrel pick can follow a softer photo the user
+   * accepted. When the scene has such photos, mark each card with its group
+   * and name the groups under the strip. The groups come from the cached
+   * snapshot, so they describe the order on screen and only change when it
+   * does (entering Cull mode, a new pass, a starting-picks change), not on
+   * every click or scene change.
+   */
+  function renderBands(strip) {
+    const box = el('.cm-bands');
+    box.replaceChildren();
+    const bands = !S.favView && !viewPass() && S.cur ? snapshot(S.cur).bands : null;
+    if (!bands || !bands.some(b => b.id.startsWith('yours-'))) { box.hidden = true; return; }
+    const cards = strip.querySelectorAll('.cm-card');
+    for (const b of bands) {
+      for (let i = b.start; i < b.start + b.count && i < cards.length; i += 1) cards[i].dataset.band = b.id;
+      const item = document.createElement('span');
+      item.className = 'cm-band';
+      item.dataset.band = b.id;
+      item.textContent = fill(TEXT.bandItem, { label: TEXT.bands[b.id], n: b.count });
+      box.appendChild(item);
+    }
+    box.title = TEXT.bandsTitle;
+    box.hidden = false;
   }
 
   /** The divider sits in the gap between two cards, so the grid never shifts. */
