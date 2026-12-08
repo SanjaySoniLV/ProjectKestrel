@@ -9,3 +9,4 @@ analyzer/models/bioclip/*.txt.gz filter=lfs diff=lfs merge=lfs -text
 analyzer/models/siglip/*.json.gz filter=lfs diff=lfs merge=lfs -text
 analyzer/models/siglip/*.npz filter=lfs diff=lfs merge=lfs -text
 analyzer/sample_sets/**/*.f16 binary
+analyzer/models/diagnostics/*.CR3 filter=lfs diff=lfs merge=lfs -text
