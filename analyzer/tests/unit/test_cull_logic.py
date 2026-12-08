@@ -105,3 +105,24 @@ def test_strip_layout_fits_three_rows_then_scrolls():
     out = _run("return [L.stripLayout(6, 900, 80, 140, 8), L.stripLayout(60, 900, 80, 140, 8)];")
     assert out[0]["rows"] == 1 and out[0]["scroll"] is False and out[0]["w"] == 140
     assert out[1]["scroll"] is True and out[1]["w"] == 80
+
+
+def test_bands_name_the_groups_of_the_quality_order():
+    out = _run(f"""
+        return plan([P('a', 0.44, {{ manual: 'accept' }}), P('b', 0.93), P('c', 0.2),
+                     P('d', 0.95, {{ manual: 'reject' }}), P('e', null)], {RULES}, null, 'quality');
+    """)
+    assert out["order"] == ["a", "b", "c", "d", "e"]
+    assert out["bands"] == [
+        {"id": "yours-accept", "start": 0, "count": 1},
+        {"id": "kestrel", "start": 1, "count": 2},
+        {"id": "yours-reject", "start": 3, "count": 1},
+        {"id": "no-bird", "start": 4, "count": 1},
+    ]
+
+
+def test_bands_skip_empty_groups_and_capture_order_has_none():
+    out = _run(f"return plan([P('a', 0.3), P('b', 0.9)], {RULES}, null, 'quality');")
+    assert out["bands"] == [{"id": "kestrel", "start": 0, "count": 2}]
+    out = _run(f"return plan([P('a', 0.3, {{ manual: 'accept' }})], {RULES}, null, 'time');")
+    assert out["bands"] is None
