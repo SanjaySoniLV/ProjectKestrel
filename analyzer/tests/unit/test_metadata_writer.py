@@ -375,12 +375,12 @@ class TestFavoriteMapping:
         assert 'Kestrel|Favorite' not in xmp
         assert 'kestrel:Favorite' not in xmp
 
-    @pytest.mark.parametrize('value', ['1', 'true', True])
+    @pytest.mark.parametrize('value', ['1', '1.0', 'true', True])
     def test_csv_style_values_count_as_favorite(self, tmp_path, value):
         (tmp_path / 'IMG_001.CR3').touch()
         assert 'Kestrel|Favorite' in self._write(tmp_path, favorite=value)
 
-    @pytest.mark.parametrize('value', ['', '0', None, False])
+    @pytest.mark.parametrize('value', ['', '0', '0.0', None, False])
     def test_non_favorites_get_no_keyword(self, tmp_path, value):
         (tmp_path / 'IMG_001.CR3').touch()
         assert 'Favorite' not in self._write(tmp_path, favorite=value)

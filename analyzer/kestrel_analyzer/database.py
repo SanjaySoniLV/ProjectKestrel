@@ -546,6 +546,23 @@ def ensure_columns(database: pd.DataFrame) -> pd.DataFrame:
 # These are NOT in BASE_COLUMNS but may be added by the UI's saveCsv().
 _UI_PRESERVE_COLUMNS = ["culled", "culled_origin", "favorite"]
 
+
+def _favorite_text(value) -> str:
+    """``"1"`` for a favorite, ``""`` otherwise.
+
+    pandas reads a ``favorite`` column holding only ``1`` and blanks as float,
+    so a backend round trip (influence re-score, region re-score, upgrade)
+    would write ``1.0``, which the UI and the metadata writer do not read as a
+    favorite. Every save writes the canonical form instead.
+    """
+    if isinstance(value, str):
+        return "1" if value.strip().lower() in ("1", "1.0", "true", "yes") else ""
+    try:
+        return "1" if float(value) == 1.0 else ""
+    except (TypeError, ValueError):
+        return ""
+
+
 # Retry ceiling for the preserve-read inside ``save_database``.
 #
 # ``retry_on_file_lock`` escalates its backoff (delay * (attempt + 1)), so the
@@ -678,5 +695,8 @@ def save_database(database: pd.DataFrame, db_path: str) -> None:
                 f"before save; leaving existing CSV unchanged: {e}"
             )
             raise
+
+    if "favorite" in database.columns:
+        database["favorite"] = database["favorite"].map(_favorite_text)
 
     _to_csv_atomic(database, db_path)

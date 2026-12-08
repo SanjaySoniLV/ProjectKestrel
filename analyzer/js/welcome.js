@@ -7,8 +7,8 @@
     // dismissed per-version via the `last_seen_whats_new_version` setting. It
     // is never fetched from the network.
     const WHATS_NEW = {
-      version: 'arctic-tern-fp-4',
-      eyebrow: T('v(Arctic Tern (FP 4))'),
+      version: 'arctic-tern-fp-5',
+      eyebrow: T('v(Arctic Tern (FP 5))'),
       // The release's namesake bird. `whatsnew-bird.jpg` is a STABLE filename
       // whose contents are replaced each release, so the three PyInstaller
       // specs list it once and never need touching again. Update `heroAlt`
@@ -22,8 +22,9 @@
           // Desktop app logo — bundled at the static-server root (see .spec datas).
           iconImg: 'logo.png',
           name: T('Project Kestrel'),
-          tag: T('New in v(Arctic Tern (FP 4))'),
+          tag: T('New in v(Arctic Tern (FP 5))'),
           bullets: [
+            T('<b>FP 5</b> fixes bugs with favorites disappearing after a quality setting change or folder upgrade and with stale quality scores in the scene viewer, names the groups in Cull mode’s Sharpest first order, and adds <b>Advanced diagnostics</b> in <b>Settings → Performance</b>.'),
             T('<b>Analysis version 4.0</b> brings a new sharpness model trained for Kestrel, optional head-visibility and foliage-cover influence in Settings and Cull mode, and fast folder upgrades from saved crops.'),
             T('<b>15 interface languages and translated bird names</b>: switch the interface language and bird names in <b>Settings → General</b>.'),
             T('<b>More ways to use Favorites</b>: browse favorites in the new <b>Favorites</b> strip above each folder, copy or move them (with RAWs and sidecars) to another folder, and export favorites into photo metadata.'),
@@ -58,7 +59,7 @@
       ],
       note: T('Thank you for supporting the solo dev of Project Kestrel.'),
       sign: T('— Sanjay'),
-      blogLink: { label: T('Read the full v(Arctic Tern (FP 4)) release notes →'), href: 'https://projectkestrel.org/notes/arctic-tern-fp-4/' },
+      blogLink: { label: T('Read the full v(Arctic Tern (FP 5)) release notes →'), href: 'https://projectkestrel.org/notes/arctic-tern-fp-5/' },
     };
 
     const WELCOME_TIPS = [

@@ -103,6 +103,7 @@
       document.getElementById('feedbackCaseRef').value = '';
       document.getElementById('feedbackStatus').textContent = '';
       document.getElementById('feedbackIncludeLogs').checked = false;
+      window.KestrelDiagnostics?.reset();
       document.getElementById('feedbackIncludeScreenshot').checked = false;
       document.getElementById('feedbackScreenshotFile').value = '';
       document.getElementById('feedbackSendAsUser').checked = false;
@@ -174,12 +175,18 @@
       }
       const sendBtn = document.getElementById('feedbackSend');
       sendBtn.disabled = true;
+      const diagnostics = !!window.KestrelDiagnostics?.wanted();
+      if (diagnostics) {
+        const setStatus = msg => { document.getElementById('feedbackStatus').textContent = msg; };
+        if (!await window.KestrelDiagnostics.runForReport(setStatus)) { sendBtn.disabled = false; return; }
+      }
       document.getElementById('feedbackStatus').textContent = T('Sending…');
       const data = {
         ..._feedbackPayloadText(document.getElementById('feedbackType').value, desc),
         contact: document.getElementById('feedbackContact').value.trim(),
         case_ref: caseRef,
-        include_logs: document.getElementById('feedbackIncludeLogs').checked,
+        include_logs: document.getElementById('feedbackIncludeLogs').checked || diagnostics,
+        include_diagnostics: diagnostics,
         screenshot_b64: document.getElementById('feedbackSsPreview').dataset.b64 || '',
         send_as_user: document.getElementById('feedbackSendAsUser').checked
           && !document.getElementById('feedbackSendAsUser').disabled,

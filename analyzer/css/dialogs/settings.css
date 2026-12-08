@@ -140,6 +140,14 @@ dialog.kdlg.settings-dlg[open] {
 }
 .settings-eg-status:empty { display: none; }
 .settings-eg-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+/* Advanced diagnostics results (js/diagnostics.js) */
+.diag-results { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.diag-result { font-size: var(--fs-sm); line-height: 1.4; }
+.diag-pill { margin-right: var(--space-2); }
+.diag-result--ok .diag-pill { color: var(--ok); }
+.diag-result--differs .diag-pill { color: var(--warn); }
+.diag-result--failed .diag-pill { color: var(--danger-text); }
+.diag-detail { color: var(--muted); overflow-wrap: anywhere; }
 .settings-eg-report {
   margin-top: var(--space-3);
   font-size: var(--fs-sm);

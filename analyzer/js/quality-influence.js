@@ -206,8 +206,21 @@
     el.replaceChildren(score, box);
   }
 
+  /**
+   * Run ``reload`` (which replaces every loaded row), then show the open scene
+   * viewer's photo again from the new rows. Without this the viewer keeps the
+   * old rows' scores and order until it is reopened.
+   */
+  async function reloadKeepingSceneViewer(reload) {
+    const viewerOpen = () => !!(sceneDlg?.open && _currentScene && !_splitMode);
+    const openRow = viewerOpen() ? _currentScene.images?.[currentImageIndex] : null;
+    await reload();
+    if (openRow && viewerOpen()) await _resortAndFocusSceneImage(openRow, false);
+  }
+
   addSettingsRows();
   window.KestrelQualityInfluence = {
     renderSceneQuality, breakdown, factors, addSettingsRows, scoreWith, rowQualityWith, settingsInfluence, LEVELS,
+    reloadKeepingSceneViewer,
   };
 })();

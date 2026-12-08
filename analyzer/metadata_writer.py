@@ -220,7 +220,8 @@ def _build_keywords(
 def _is_truthy(value) -> bool:
     if isinstance(value, bool):
         return value
-    return str(value or '').strip().lower() in ('1', 'true', 'yes')
+    # '1.0': a float round trip of the database's "1" (see database._favorite_text).
+    return str(value or '').strip().lower() in ('1', '1.0', 'true', 'yes')
 
 
 from settings_utils import info, warn, error

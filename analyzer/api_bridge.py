@@ -39,6 +39,9 @@ from video_bridge import VideoBridgeMixin
 from stats_bridge import StatsBridgeMixin
 from folder_inspector import root_access_problem
 from favorites_bridge import FavoritesBridgeMixin
+import diagnostics_bridge
+from diagnostics_bridge import DiagnosticsBridgeMixin
+from analysis_options import options_from_settings
 
 try:
     from kestrel_analyzer.exposure_compensation import preserve_highlights_for_stops as _preserve_highlights_for_stops
@@ -499,7 +502,7 @@ _FOLDER_PICKER_PROMPTS = {
 }
 
 
-class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, EditorBridgeMixin, VideoBridgeMixin, StatsBridgeMixin, FavoritesBridgeMixin):
+class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, EditorBridgeMixin, VideoBridgeMixin, StatsBridgeMixin, FavoritesBridgeMixin, DiagnosticsBridgeMixin):
     """JavaScript API exposed to webview for native file/folder operations."""
 
     # Extension → MIME type map used by read_image_file (avoids mimetypes.guess_type overhead)
@@ -3111,6 +3114,12 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                 active_folder = str(settings.get('active_analysis_path', '') or '').strip()
                 log_tail = _telemetry.get_recent_log_tail(folder=active_folder or None, runtime_log_files=3)
 
+            include_diagnostics = bool(data.get('include_diagnostics', False))
+            diagnostics = diagnostics_bridge.latest_report_text() if include_diagnostics else ''
+            if diagnostics:
+                # Last, because a log tail over the size cap keeps its end.
+                log_tail = f'{log_tail}\n{diagnostics}' if log_tail else diagnostics
+
             raw_type = data.get('type', 'general')
             description = data.get('description', '')
             contact = str(data.get('contact', '') or '').strip()
@@ -3135,6 +3144,11 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                         sc = self._support_import()
                         shot, shot_drop = sc.prepare_screenshot(screenshot_b64)
                         extra = {'logs_requested': include_logs}
+                        if include_diagnostics:
+                            summary = diagnostics_bridge.latest_report_summary()
+                            extra['diagnostics'] = {'verdict': summary.get('verdict') if diagnostics else 'missing',
+                                                    'failed': [c.get('step') for c in summary.get('checks', [])
+                                                               if c.get('status') == 'failed'][:20]}
                         if shot_drop:
                             extra['screenshot_dropped'] = shot_drop
                         resp = client.post_report(
@@ -3883,56 +3897,15 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                             'species_regions': self._sanitize_species_regions(opts.get('species_regions')),
                         }
 
-            sett = load_persisted_settings()
-            detection_threshold = float(sett.get('detection_threshold', 0.15))
-            detection_threshold = max(0.1, min(0.99, detection_threshold))
-            scene_time_threshold = float(sett.get('scene_time_threshold', 1.0))
-            scene_time_threshold = max(0.0, scene_time_threshold)
-            try:
-                scene_break_gap_seconds = float(sett.get('scene_break_gap_seconds', 0.0))
-            except (TypeError, ValueError):
-                scene_break_gap_seconds = 0.0
-            scene_break_gap_seconds = max(0.0, min(86400.0, scene_break_gap_seconds))
-            detector_name = 'mdv5a'
-            mode_raw = str(sett.get('wildlife_model_mode', '') or '').strip().lower()
-            if mode_raw == 'accurate':
-                detector_name = 'mdv5a'
-            elif mode_raw == 'fast':
-                detector_name = 'mdv1000-cedar'
-            else:
-                # Belt-and-braces: settings_utils._migrate_legacy_detector_name
-                # has already remapped 'mdv6-e' on load, but if a raw stored value
-                # still gets here we accept it and migrate again.
-                from settings_utils import _migrate_legacy_detector_name
-                legacy_detector = _migrate_legacy_detector_name(
-                    str(sett.get('detector_name', '') or '').strip().lower()
-                )
-                if legacy_detector in {'mdv5a', 'mdv1000-cedar'}:
-                    detector_name = legacy_detector
-            mask_threshold = float(sett.get('mask_threshold', 0.5))
-            mask_threshold = max(0.5, min(0.95, mask_threshold))
-            try:
-                max_bird_crops = int(float(sett.get('max_bird_crops', 10)))
-            except (TypeError, ValueError):
-                max_bird_crops = 10
-            max_bird_crops = max(1, min(20, max_bird_crops))
-            try:
-                parallel_prefetch = int(float(sett.get('parallel_prefetch', 3)))
-            except (TypeError, ValueError):
-                parallel_prefetch = 3
-            parallel_prefetch = max(1, min(5, parallel_prefetch))
+            if diagnostics_bridge.is_running():
+                return {'success': False, 'error': 'Advanced diagnostics are running. Try again when they finish.'}
+            options = options_from_settings(load_persisted_settings())
             result = _queue_manager.enqueue(validated_paths, use_gpu=bool(use_gpu),
                                             wildlife_enabled=bool(wildlife_enabled),
                                             species_detection_enabled=bool(species_detection_enabled),
-                                            detection_threshold=detection_threshold,
-                                            scene_time_threshold=scene_time_threshold,
-                                            scene_break_gap_seconds=scene_break_gap_seconds,
-                                            mask_threshold=mask_threshold,
-                                            max_bird_crops=max_bird_crops,
-                                            parallel_prefetch=parallel_prefetch,
-                                            detector_name=detector_name,
                                             retry_errored=bool(retry_errored),
-                                            per_item_options=validated_per_item_options)
+                                            per_item_options=validated_per_item_options,
+                                            **options)
             if isinstance(result, dict) and skipped_paths:
                 result = dict(result, skipped_paths=skipped_paths)
             return result
