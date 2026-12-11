@@ -161,6 +161,14 @@ def _normalize_top_level(value) -> str:
     return joined
 
 
+def _species_name_map(language) -> dict[str, str]:
+    """``{english: translated}`` species names for keywords; ``{}`` means English."""
+    code = str(language or '').strip().lower()
+    if not code or code == 'en':
+        return {}
+    return load_names(code)
+
+
 def _build_keywords(
     rating: int,
     write_rating: bool,
@@ -230,6 +238,7 @@ from settings_utils import info, warn, error
 # pulls in pandas.
 from kestrel_analyzer.atomic_io import write_json_atomic, write_text_atomic
 from kestrel_analyzer.path_jail import regular_file_in_root
+from kestrel_analyzer.bird_names import load_names
 
 
 def _default_file_mode():
@@ -334,6 +343,7 @@ def _build_xmp_packet(
     favorite: bool = False,
     species_hierarchy: str = 'separate',
     species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
+    species_label: str = '',
 ) -> str:
     """Build a complete XMP packet string with rating, label, and Kestrel metadata.
 
@@ -411,7 +421,7 @@ def _build_xmp_packet(
         write_rating=write_rating,
         write_favorite=write_favorite,
         has_species=has_species,
-        species=species,
+        species=species_label or species,
         has_family=has_family,
         family=family,
         species_hierarchy=species_hierarchy,
@@ -622,6 +632,7 @@ def _build_embed_xmp_dict(
     favorite: bool = False,
     species_hierarchy: str = 'separate',
     species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
+    species_label: str = '',
 ) -> dict:
     """Build the ``{Xmp.* : value}`` dict written into a JPEG's XMP segment.
 
@@ -661,7 +672,7 @@ def _build_embed_xmp_dict(
         write_rating=write_rating,
         write_favorite=write_favorite,
         has_species=has_species,
-        species=species,
+        species=species_label or species,
         has_family=has_family,
         family=family,
         species_hierarchy=species_hierarchy,
@@ -712,6 +723,7 @@ def _embed_xmp_in_jpeg(
     favorite: bool = False,
     species_hierarchy: str = 'separate',
     species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
+    species_label: str = '',
 ) -> None:
     """Embed Kestrel XMP fields directly into a JPEG's APP1 XMP segment.
 
@@ -727,6 +739,7 @@ def _embed_xmp_in_jpeg(
         favorite=favorite,
         species_hierarchy=species_hierarchy,
         species_top_level=species_top_level,
+        species_label=species_label,
     )
     img = pyexiv2.Image(image_path)
     try:
@@ -780,6 +793,7 @@ def write_xmp_metadata(
     embed_jpeg: bool = False,
     species_hierarchy: str = 'separate',
     species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
+    species_language: str = '',
 ):
     """Write XMP sidecar files for each image, embedding star rating, culling
     label, and analysis metadata (species, family, quality score).
@@ -833,6 +847,10 @@ def write_xmp_metadata(
                 ratings visible to Adobe Lightroom, which ignores .xmp sidecars
                 for JPEGs. Non-JPEG files are unaffected. Pixel data is left
                 untouched. Off by default.
+        species_language: Bird-name language code (e.g. ``"zh"``) for the
+                species keywords. Blank or ``"en"`` writes English. Names the
+                language lacks stay English, and ``kestrel:Species`` always
+                stays English because it is Kestrel's own stored value.
 
     Returns:
         { success, written, skipped_conflicts: [filenames], errors,
@@ -866,6 +884,7 @@ def write_xmp_metadata(
         # Hashes of sidecars as Kestrel last wrote them; used to tell "ours and
         # unchanged" (safe to overwrite) from "ours but edited externally".
         fingerprints = _load_xmp_fingerprints(root_real)
+        species_names = _species_name_map(species_language)
 
         for entry in (image_data or []):
             try:
@@ -889,6 +908,7 @@ def write_xmp_metadata(
 
                 species = str(entry.get('species', '') or '').strip()
                 family = str(entry.get('family', '') or '').strip()
+                species_label = species_names.get(species, '')
                 favorite = _is_truthy(entry.get('favorite'))
 
                 quality_raw = entry.get('quality', None)
@@ -961,6 +981,7 @@ def write_xmp_metadata(
                             favorite=favorite,
                             species_hierarchy=species_hierarchy,
                             species_top_level=species_top_level,
+                            species_label=species_label,
                         )
                         embedded += 1
                         info(f'[metadata] embed_jpeg: embedded XMP into {filename}')
@@ -980,6 +1001,7 @@ def write_xmp_metadata(
                     favorite=favorite,
                     species_hierarchy=species_hierarchy,
                     species_top_level=species_top_level,
+                    species_label=species_label,
                 )
 
                 _write_text_atomic(xmp_path, xmp_content)

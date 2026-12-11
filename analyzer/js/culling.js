@@ -296,6 +296,7 @@
       const speciesHierarchy = getSetting('xmp_species_hierarchy', 'separate') === 'family' ? 'family' : 'separate';
       const rawTopLevel = getSetting('xmp_species_top_level', 'Birds');
       const speciesTopLevel = typeof rawTopLevel === 'string' ? rawTopLevel : 'Birds';
+      const speciesLanguage = window.KestrelMetadataSettings?.speciesLanguage?.() || '';
       const hierarchyNote = speciesHierarchy === 'family'
         ? `<div style="font-size:11px;color:#7a90b8;margin-top:6px;">${escapeHtml(
           speciesTopLevel
@@ -478,7 +479,7 @@
         addStep('write', embedJpeg ? T('Writing XMP sidecars + embedding into JPEGs') : T('Writing XMP sidecar files'), 'running');
         try {
           const res = await window.pywebview.api.write_xmp_metadata(
-            rootPath, payload, false, false, fieldSelection, embedJpeg, speciesHierarchy, speciesTopLevel,
+            rootPath, payload, false, false, fieldSelection, embedJpeg, speciesHierarchy, speciesTopLevel, speciesLanguage,
           );
           if (!res.success) {
             setStep('write', 'failed', res.error || T('Unknown error'));
@@ -514,7 +515,7 @@
               addStep('overwrite', T('Overwriting conflicting XMP files'), 'running');
               try {
                 const res2 = await window.pywebview.api.write_xmp_metadata(
-                  rootPath, payload, true, false, fieldSelection, embedJpeg, speciesHierarchy, speciesTopLevel,
+                  rootPath, payload, true, false, fieldSelection, embedJpeg, speciesHierarchy, speciesTopLevel, speciesLanguage,
                 );
                 if (!res2.success) {
                   setStep('overwrite', 'failed', res2.error || T('Unknown error'));

@@ -33,6 +33,10 @@
     topLevelPlaceholder: T('None (start with family)'),
     fieldsHeading: T('Default fields to write'),
     fieldsHint: T('Preselected in Write Photo Metadata and used when finishing a Cull mode pass.'),
+    languageLabel: T('Species name language'),
+    languageHint: T('Language for species keywords. Family names and Kestrel\'s own species field stay in English.'),
+    optEnglish: T('English (default)'),
+    optSameAsApp: T('Same as bird names in the app'),
     exampleSeparate: T('Example: {path}', { path: 'Kestrel|Species|Atlantic Puffin, Kestrel|Family|Alcidae' }),
   };
 
@@ -79,6 +83,13 @@
     opt.value = value;
     opt.textContent = label;
     return opt;
+  }
+
+  // Bird-name language code for species keywords, or '' for English.
+  function speciesLanguage() {
+    if (getSetting('xmp_species_language', 'en') !== 'app') return '';
+    const code = typeof T.birdNameLanguage === 'function' ? T.birdNameLanguage() : 'en';
+    return code && code !== 'en' ? code : '';
   }
 
   function buildLabelWithHint(forId, title, hint) {
@@ -129,6 +140,16 @@
     topRow.appendChild(topInput);
     pane.appendChild(topRow);
 
+    const langRow = el('div', 'k-row');
+    langRow.appendChild(buildLabelWithHint('xmpSpeciesLanguage', TEXT.languageLabel, TEXT.languageHint));
+    const langSel = document.createElement('select');
+    langSel.id = 'xmpSpeciesLanguage';
+    langSel.appendChild(buildOption('en', TEXT.optEnglish));
+    langSel.appendChild(buildOption('app', TEXT.optSameAsApp));
+    langSel.value = getSetting('xmp_species_language', 'en') === 'app' ? 'app' : 'en';
+    langRow.appendChild(langSel);
+    pane.appendChild(langRow);
+
     const preview = el('div', 'settings-metadata-preview', '');
     preview.id = 'xmpHierarchyPreview';
     pane.appendChild(preview);
@@ -162,11 +183,13 @@
     const base = existing && typeof existing === 'object' ? existing : {};
     const sel = document.getElementById('xmpSpeciesHierarchy');
     const topInput = document.getElementById('xmpSpeciesTopLevel');
+    const langSel = document.getElementById('xmpSpeciesLanguage');
     const pane = document.getElementById('metadataPane');
     if (!sel || !pane || !pane.hasChildNodes()) {
       return {
         xmp_species_hierarchy: base.xmp_species_hierarchy === 'family' ? 'family' : 'separate',
         xmp_species_top_level: typeof base.xmp_species_top_level === 'string' ? base.xmp_species_top_level : 'Birds',
+        xmp_species_language: base.xmp_species_language === 'app' ? 'app' : 'en',
         xmp_fields: { ...DEFAULT_FIELDS, ...(base.xmp_fields || {}) },
       };
     }
@@ -177,9 +200,10 @@
     return {
       xmp_species_hierarchy: sel.value === 'family' ? 'family' : 'separate',
       xmp_species_top_level: topInput ? cleanTopLevel(topInput.value) : 'Birds',
+      xmp_species_language: langSel && langSel.value === 'app' ? 'app' : 'en',
       xmp_fields: xmpFields,
     };
   }
 
-  window.KestrelMetadataSettings = { open, read };
+  window.KestrelMetadataSettings = { open, read, speciesLanguage };
 })();

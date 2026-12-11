@@ -89,6 +89,7 @@ _MAX_KEYS_PER_ACTION = 2
 _KEY_ID_RE = re.compile(r'^[^\x00-\x1f]{1,16}$')
 _ALLOWED_ANALYZE_SETTINGS_VIEWS = {'essentials', 'all'}
 _ALLOWED_XMP_SPECIES_HIERARCHIES = {'separate', 'family'}
+_ALLOWED_XMP_SPECIES_LANGUAGES = {'en', 'app'}
 _MAX_XMP_TOP_LEVEL_CHARS = 64
 _XMP_FIELD_KEYS = ('rating', 'label', 'species', 'family', 'quality', 'favorite')
 _QUALITY_FEEDBACK_INSTALL_ID_RE = re.compile(r'^qfi_[0-9a-f]{32}$')
@@ -694,6 +695,10 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
         )
     if 'xmp_species_top_level' in data:
         out['xmp_species_top_level'] = _sanitize_xmp_top_level(data.get('xmp_species_top_level'))
+    if 'xmp_species_language' in data:
+        out['xmp_species_language'] = _coerce_enum(
+            data.get('xmp_species_language'), _ALLOWED_XMP_SPECIES_LANGUAGES, default='en',
+        )
     if 'xmp_fields' in data:
         out['xmp_fields'] = _sanitize_xmp_fields(data.get('xmp_fields'))
 
