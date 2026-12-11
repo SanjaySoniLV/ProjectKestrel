@@ -16,14 +16,19 @@
   function el(id) { return document.getElementById(id); }
   function sentence(t) { t = String(t || '').trim(); return t && !/[.!?]$/.test(t) ? t + '.' : t; }
 
-  // ── Report a problem (opens the feedback dialog with the GPU details and logs attached) ──
+  // ── Report a problem ──
+  // The GPU details go into the log the report attaches; the text box starts empty, so the person
+  // can add what they saw or send it as it is. If the details could not be logged, a short line
+  // in the box says what the report is about.
   async function reportProblem(setupFailed) {
-    let text = T('GPU mode problem.');
+    let logged = false;
     try {
-      const r = setupFailed ? await api().enhanced_gpu_report_text() : await api().gpu_mode_report_text();
-      if (r && r.text) text = r.text;
-    } catch (_) { /* fall back to the short text */ }
-    if (window.openFeedbackWithPrefill) window.openFeedbackWithPrefill('bug', text, true);
+      const r = await api().log_gpu_report(!!setupFailed);
+      logged = !!(r && r.success);
+    } catch (_) { /* the short line below says what the report is about */ }
+    if (window.openFeedbackWithPrefill) {
+      window.openFeedbackWithPrefill('bug', logged ? '' : T('GPU mode problem.'), true, { logsOnly: true });
+    }
   }
 
   // ── Live strip (queue panel + Live Analysis dialog) ──
