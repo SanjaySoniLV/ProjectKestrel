@@ -254,6 +254,19 @@ class TestCrashReportsSetting:
         assert "crash_reports_enabled" not in result
 
 
+class TestAnalysisUseGpuSetting:
+    """``analysis_use_gpu``: the Analyze folders GPU switch, remembered across launches."""
+
+    def test_false_round_trips(self):
+        assert _sanitize_settings_payload({"analysis_use_gpu": False})["analysis_use_gpu"] is False
+
+    def test_coerced_to_bool(self):
+        assert _sanitize_settings_payload({"analysis_use_gpu": "no"})["analysis_use_gpu"] is False
+
+    def test_absent_key_omitted(self):
+        assert "analysis_use_gpu" not in _sanitize_settings_payload({})
+
+
 class TestAnalyzeRecentsSetting:
     """Tests for ``analyze_recents`` — the Phase 3 Analyze Folders dialog
     recents chip row. List of dicts ``{path, timestamp}``, cap 8."""
