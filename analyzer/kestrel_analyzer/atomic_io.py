@@ -13,6 +13,7 @@ these names.
 """
 from __future__ import annotations
 
+import filecmp
 import json
 import os
 import shutil
@@ -246,3 +247,37 @@ def move_no_overwrite(src: str, dst: str) -> None:
     except OSError:
         copy_no_overwrite(src, dst)
     _unlink_src_or_rollback(src, dst)
+
+
+def _holds_same_bytes(src: str, dst: str) -> bool:
+    """True when ``dst`` is a regular file (not a link) with exactly ``src``'s bytes."""
+    try:
+        if os.path.islink(dst) or not os.path.isfile(dst):
+            return False
+        if os.path.samefile(src, dst):
+            return True
+        if os.path.getsize(src) != os.path.getsize(dst):
+            return False
+        return filecmp.cmp(src, dst, shallow=False)
+    except OSError:
+        return False
+
+
+def move_unless_conflict(src: str, dst: str) -> None:
+    """Move ``src`` to ``dst`` like :func:`move_no_overwrite`, accepting an identical ``dst``.
+
+    When ``dst`` already holds exactly ``src``'s bytes the move has in effect
+    already happened, so only ``src`` is removed. On Windows a file that another
+    program holds open cannot be deleted under any of its names: the hard-link
+    path can then create ``dst``, fail to unlink ``src`` and fail to roll ``dst``
+    back, leaving the photo under both names. A folder copied together with its
+    reject folder ends up the same way. Without this, every later move of that
+    name is refused as a conflict. Anything else at ``dst`` still raises
+    ``FileExistsError`` and is never touched.
+    """
+    try:
+        move_no_overwrite(src, dst)
+    except FileExistsError:
+        if not _holds_same_bytes(src, dst):
+            raise
+        os.unlink(src)
