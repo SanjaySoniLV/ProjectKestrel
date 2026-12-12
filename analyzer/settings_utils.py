@@ -581,6 +581,9 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     # pass them as runtime parameters.
     _set_bool('wildlife_enabled', default=True)
     _set_bool('species_detection_enabled', default=True)
+    # Analyze folders' "Use the GPU when available", remembered so a user whose
+    # GPU gives wrong results doesn't have to untick it on every launch.
+    _set_bool('analysis_use_gpu', default=True)
     # Smart search: also embed each image's downscaled whole frame with SigLIP
     # at analysis time (one extra tower run per photo) for context queries.
     # The per-crop SigLIP embedding always runs (smart search and the optional siglip scorer).
