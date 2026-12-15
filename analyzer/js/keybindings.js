@@ -41,6 +41,7 @@
     { id: 'confirmNext', kind: 'action', group: 'cull', ctx: CULL, keys: ['Enter'], label: T('Confirm and next scene'), note: T('Shift makes the bird the main bird') },
     { id: 'acceptAll', kind: 'action', group: 'cull', ctx: CULL, keys: [], fixedLabel: T('Shift+Accept'), label: T('Accept whole scene') },
     { id: 'rejectAll', kind: 'action', group: 'cull', ctx: CULL, keys: [], fixedLabel: T('Shift+Reject'), label: T('Reject whole scene') },
+    { id: 'rejectUndecided', kind: 'action', group: 'cull', ctx: CULL, keys: ['v'], label: T('Reject undecided photos in the scene'), note: T('Keeps your own decisions and favorites') },
     { id: 'cullMainBird', kind: 'action', group: 'cull', ctx: CULL, keys: [], fixedLabel: T('Shift+Enter'), label: T('Make this the main bird') },
 
     { id: 'clear', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['x', '8'], label: T('Undecided') },

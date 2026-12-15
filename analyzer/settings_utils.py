@@ -82,7 +82,7 @@ _ALLOWED_GRID_DENSITIES = {'relaxed', 'compact'}
 _ALLOWED_KEYBINDING_ACTIONS = {
     'prevPhoto', 'nextPhoto', 'firstPhoto', 'lastPhoto', 'nextScene', 'prevScene', 'prevBird', 'nextBird',
     'close', 'accept', 'reject', 'favorite', 'focusBird', 'flip', 'confirmNext', 'acceptAll', 'rejectAll',
-    'cullMainBird', 'clear', 'rate1', 'rate2', 'rate3', 'rate4', 'rate5', 'openEditor', 'mainBird',
+    'rejectUndecided', 'cullMainBird', 'clear', 'rate1', 'rate2', 'rate3', 'rate4', 'rate5', 'openEditor', 'mainBird',
     'birdNumbers', 'confirmSpecies', 'speciesTag', 'familyTag', 'clearTags', 'resetTags',
 }
 _MAX_KEYS_PER_ACTION = 2
