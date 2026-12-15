@@ -431,6 +431,35 @@
       }
     }
 
+    function _syncFilmstripCard(card, r) {
+      const cull = getCullStatus(r);
+      const cullOrigin = normalizeCullOrigin(r);
+      card.classList.toggle('accepted', cull === 'accept');
+      card.classList.toggle('rejected', cull === 'reject');
+      for (const origin of ['manual', 'verified', 'auto']) {
+        card.classList.toggle(origin + '-cull', cullOrigin === origin);
+      }
+      const meta = card.querySelector('.filmstrip-meta');
+      const tip = card.querySelector('.filmstrip-tooltip');
+      const rating = getRating(r);
+      const origin = getOrigin(r);
+      let starHtml = '';
+      for (let s = 1; s <= 5; s++) {
+        const filled = s <= rating;
+        const cls = filled ? (origin === 'manual' ? 'filled manual' : 'filled auto') : '';
+        starHtml += `<span class="${cls}">${filled ? '★' : '☆'}</span>`;
+      }
+      meta.innerHTML = `<span class="filmstrip-stars">${starHtml}</span><span title="${escapeHtml(T('Quality'))}">${fmt3(r.quality)}</span>`;
+      tip.innerHTML = [
+        `<b>${escapeHtml(r.filename || '')}</b>`,
+        _sceneTooltipSpeciesLine(r),
+        formatCaptureTime(r.capture_time) ? T('Captured: {time}', { time: formatCaptureTime(r.capture_time) }) : '',
+        T('Quality {score}', { score: fmt3(r.quality) }),
+        T('Rating: {stars} {source}', { stars: '★'.repeat(rating) + '☆'.repeat(5 - rating), source: origin ? `(${origin})` : '' }).trim(),
+        cull ? (cull === 'accept' ? T('Status: ✓ Accepted') : T('Status: ✗ Rejected')) : '',
+      ].filter(Boolean).join('<br>');
+    }
+
     function renderFilmstrip(scene) {
       const grid = el('#imageGrid');
       grid.innerHTML = '';
@@ -442,13 +471,6 @@
         const card = document.createElement('div');
         card.className = 'filmstrip-card';
         card.dataset.idx = idx;
-        const cull = getCullStatus(r);
-        const cullOrigin = normalizeCullOrigin(r);
-        if (cull === 'accept') card.classList.add('accepted');
-        if (cull === 'reject') card.classList.add('rejected');
-        if (cullOrigin === 'manual') card.classList.add('manual-cull');
-        if (cullOrigin === 'verified') card.classList.add('verified-cull');
-        if (cullOrigin === 'auto') card.classList.add('auto-cull');
         if (idx === currentImageIndex) card.classList.add('active');
         // Smart search: highlight the photos of this scene that matched.
         if (typeof smartSearchImageScore === 'function' && smartSearchImageScore(r) !== undefined) {
@@ -475,44 +497,29 @@
         info.appendChild(fn);
         const meta = document.createElement('div');
         meta.className = 'filmstrip-meta';
-        const rating = getRating(r);
-        const origin = getOrigin(r);
-        let starHtml = '';
-        for (let s = 1; s <= 5; s++) {
-          const filled = s <= rating;
-          const cls = filled ? (origin === 'manual' ? 'filled manual' : 'filled auto') : '';
-          starHtml += `<span class="${cls}">${filled ? '★' : '☆'}</span>`;
-        }
-        meta.innerHTML = `<span class="filmstrip-stars">${starHtml}</span><span title="${escapeHtml(T('Quality'))}">${fmt3(r.quality)}</span>`;
         info.appendChild(meta);
         card.appendChild(info);
 
         // Tooltip with detailed metadata
         const tip = document.createElement('div');
         tip.className = 'filmstrip-tooltip';
-        tip.innerHTML = [
-          `<b>${escapeHtml(r.filename || '')}</b>`,
-          _sceneTooltipSpeciesLine(r),
-          formatCaptureTime(r.capture_time) ? T('Captured: {time}', { time: formatCaptureTime(r.capture_time) }) : '',
-          T('Quality {score}', { score: fmt3(r.quality) }),
-          T('Rating: {stars} {source}', { stars: '★'.repeat(rating) + '☆'.repeat(5 - rating), source: origin ? `(${origin})` : '' }).trim(),
-          cull ? (cull === 'accept' ? T('Status: ✓ Accepted') : T('Status: ✗ Rejected')) : '',
-        ].filter(Boolean).join('<br>');
         card.appendChild(tip);
+        _syncFilmstripCard(card, r);
 
         // Click to select
         card.addEventListener('click', () => {
           if (_splitMode) return; // handled by split mode
+          _filmstripKeyboardPreview = false;
           selectFilmstripImage(idx, scene);
         });
 
         // Hover to temporarily preview
         card.addEventListener('mouseenter', () => {
-          if (_splitMode) return;
+          if (_splitMode || _filmstripKeyboardPreview) return;
           selectFilmstripImage(idx, scene, true);
         });
         card.addEventListener('mouseleave', () => {
-          if (_splitMode) return;
+          if (_splitMode || _filmstripKeyboardPreview) return;
           selectFilmstripImage(currentImageIndex, scene, true);
         });
 
@@ -558,6 +565,24 @@
     // could each append an <img> to the preview boxes, producing a
     // "split in half" rendering as flex layout shrinks both side-by-side.
     let _filmstripPreviewToken = 0;
+    let _filmstripPreviewRow = null;
+    let _filmstripKeyboardPreview = false;
+    let _filmstripPointer = null;
+
+    // Compare both pointer positions against the current layout. Scroll and DOM
+    // changes under a stationary pointer should leave the keyboard preview active.
+    function _onFilmstripPointerMove(event) {
+      const previous = _filmstripPointer;
+      _filmstripPointer = [event.clientX, event.clientY];
+      if (!_filmstripKeyboardPreview || !_currentScene || _splitMode) return;
+      if (previous && previous[0] === event.clientX && previous[1] === event.clientY) return;
+      const card = event.target.closest?.('#imageGrid .filmstrip-card');
+      if (!card || !card.isConnected) return;
+      if (previous && document.elementFromPoint(...previous)?.closest('#imageGrid .filmstrip-card') === card) return;
+      _filmstripKeyboardPreview = false;
+      const idx = Number(card.dataset.idx);
+      if (idx !== currentImageIndex) selectFilmstripImage(idx, _currentScene, true);
+    }
 
     // keepExportPreview: leave the full-image panel as is (crop-only change,
     // e.g. hover-select on the full image) so it doesn't flicker under the pointer.
@@ -573,6 +598,7 @@
       }
       const myToken = ++_filmstripPreviewToken;
       const r = scene.images[idx];
+      _filmstripPreviewRow = r;
       const cropState = getRowActiveCropState(r);
       const activeCrop = cropState.activeCrop;
       // "Ignore wildlife": a row whose only crops are wildlife shows the full
@@ -677,16 +703,7 @@
         };
       }
 
-      // Update preview panel accept/reject glow
-      const exportPanel = el('#scenePreviewExport');
-      const cropPanel = el('#scenePreviewCrop');
-      const cull = getCullStatus(r);
-      [exportPanel, cropPanel].forEach(p => {
-        if (!p) return;
-        p.classList.remove('scene-accepted', 'scene-rejected');
-        if (cull === 'accept') p.classList.add('scene-accepted');
-        if (cull === 'reject') p.classList.add('scene-rejected');
-      });
+      _syncSceneCullControls(r);
 
       // Update info bar
       const fnEl = el('#sceneInfoFilename');
@@ -695,26 +712,6 @@
       KestrelFavorites.syncSceneViewerButton();
       const qEl = el('#sceneInfoQuality');
       if (qEl) KestrelQualityInfluence.renderSceneQuality(qEl, activeCrop || r, activeQuality);
-
-      const cullToggle = el('#sceneCullToggle');
-      if (cullToggle) {
-        cullToggle.querySelectorAll('.cull-btn').forEach(btn => {
-          const btnCull = btn.dataset.cull;
-          btn.classList.toggle('active', btnCull === cull || (btnCull === 'none' && !cull));
-          btn.onclick = (ev) => {
-            ev.stopPropagation();
-            const newCull = btnCull === 'none' ? null : btnCull;
-            const currentRaw = getRawCullStatus(r);
-            const currentNormalized = currentRaw || null;
-            const forceClearAuto = newCull === null && normalizeCullOrigin(r) === 'auto' && currentRaw;
-            if (currentNormalized !== newCull || forceClearAuto) {
-              setCullStatus(r, newCull);
-              _refreshCurrentFilmstripCard(); // re-renders card classes (borders) + info bar
-              renderScenes(); // refresh timeline
-            }
-          };
-        });
-      }
 
       const metaTextEl = el('#sceneInfoMetaText');
       if (metaTextEl) {
@@ -775,11 +772,7 @@
       }
 
       // Render star bar in info bar
-      const starsEl = el('#sceneInfoStars');
-      if (starsEl) {
-        starsEl.innerHTML = '';
-        starsEl.appendChild(createStarBar(r));
-      }
+      _syncSceneStarBar(r);
 
       if (overlayActiveCrop) {
         _showSceneCropOverlay(r, cropState.activeIndex, 2200);
@@ -795,22 +788,21 @@
     // closes and reopens it, so the flag is only cleared once the dialog is
     // actually gone.
     sceneDlg?.addEventListener('close', () => {
-      if (!_sceneCullDecisionsChanged) return;
       // Scene-to-scene navigation closes and immediately reopens the dialog.
       // The close event is queued, so by the time it runs the next scene may
       // already be showing -- leave the flag set and refresh on the real close.
       if (sceneDlg.open) return;
+      _filmstripKeyboardPreview = false;
+      _filmstripPreviewRow = null;
+      _filmstripPointer = null;
+      document.removeEventListener('pointermove', _onFilmstripPointerMove);
+      ++_filmstripPreviewToken;
+      if (!_sceneCullDecisionsChanged) return;
       _sceneCullDecisionsChanged = false;
       renderScenes();
     });
 
-    // Allow other code to refresh the scene images when filter or ratings change
-    window.refreshSceneFilter = function () {
-      if (currentSceneId != null && _currentScene) {
-        renderFilmstrip(_currentScene);
-        selectFilmstripImage(currentImageIndex, _currentScene);
-      }
-    };
+    window.refreshSceneFilter = (row) => _refreshCurrentFilmstripCard(row, true);
 
     // Render: Scene dialog
     let _splitMode = false;
@@ -1997,6 +1989,7 @@
 
       // ── Show dialog and select start image ──
       sceneDlg.showModal();
+      document.addEventListener('pointermove', _onFilmstripPointerMove);
       if (typeof psOnSceneOpen === 'function') void psOnSceneOpen(scene);
       await selectFilmstripImage(startIndex, scene);
     }
@@ -2150,8 +2143,16 @@
       const go = (i) => selectFilmstripImage(i, _currentScene);
       const toFirst = () => (currentImageIndex > 0 ? go(0) : navigateToScene(-1, 0));
       const toLast = () => (currentImageIndex < len - 1 ? go(len - 1) : navigateToScene(1, 0));
-      const cull = (v) => { if (row) { setCullStatus(row, v); _refreshCurrentFilmstripCard(); } };
-      const rate = (n) => { if (row) { setRating(row, n, 'manual'); _refreshCurrentFilmstripCard(); } };
+      const cull = (v) => {
+        if (!row) return;
+        setCullStatus(row, v);
+        _refreshCurrentFilmstripCard(row);
+        if (_filmstripPreviewRow !== row) {
+          _filmstripKeyboardPreview = true;
+          selectFilmstripImage(currentImageIndex, _currentScene, true);
+        }
+      };
+      const rate = (n) => { if (row) setRating(row, n, 'manual'); };
       const run = {
         // At either end of a scene the arrows run on into the next or previous
         // scene (-1 = that scene's last photo, which can skip filtered scenes).
@@ -2178,6 +2179,9 @@
         resetTags: () => { _clearAllTagsForCurrentScene(); _openInlineTagInputForCurrentScene('species'); },
       }[hit.id];
       if (!run) return;
+      if (['nextPhoto', 'prevPhoto', 'firstPhoto', 'lastPhoto', 'nextScene', 'prevScene'].includes(hit.id)) {
+        _filmstripKeyboardPreview = true;
+      }
       e.preventDefault();
       e.stopPropagation();
       run();
@@ -2208,13 +2212,65 @@
       showToast(T('Primary crop set to {index}/{count}', { index: stateBefore.activeIndex + 1, count: stateBefore.crops.length }), 1800);
     }
 
-    // Refresh the current filmstrip card + info bar after a status/rating change
-    function _refreshCurrentFilmstripCard() {
+    function _syncSceneCullControls(r) {
+      // Update preview panel accept/reject glow
+      const exportPanel = el('#scenePreviewExport');
+      const cropPanel = el('#scenePreviewCrop');
+      const cull = getCullStatus(r);
+      [exportPanel, cropPanel].forEach(p => {
+        if (!p) return;
+        p.classList.remove('scene-accepted', 'scene-rejected');
+        if (cull === 'accept') p.classList.add('scene-accepted');
+        if (cull === 'reject') p.classList.add('scene-rejected');
+      });
+
+      const cullToggle = el('#sceneCullToggle');
+      if (cullToggle) {
+        cullToggle.querySelectorAll('.cull-btn').forEach(btn => {
+          const btnCull = btn.dataset.cull;
+          btn.classList.toggle('active', btnCull === cull || (btnCull === 'none' && !cull));
+          btn.onclick = (ev) => {
+            ev.stopPropagation();
+            const newCull = btnCull === 'none' ? null : btnCull;
+            const currentRaw = getRawCullStatus(r);
+            const currentNormalized = currentRaw || null;
+            const forceClearAuto = newCull === null && normalizeCullOrigin(r) === 'auto' && currentRaw;
+            if (currentNormalized !== newCull || forceClearAuto) {
+              setCullStatus(r, newCull);
+              _refreshCurrentFilmstripCard(r);
+            }
+          };
+        });
+      }
+    }
+
+    function _syncSceneStarBar(r) {
+      const starsEl = el('#sceneInfoStars');
+      if (starsEl) {
+        starsEl.innerHTML = '';
+        starsEl.appendChild(createStarBar(r));
+      }
+    }
+
+    function _refreshCurrentFilmstripCard(row = null, ratingChanged = false) {
       if (!_currentScene) return;
-      // Re-render the filmstrip to update card classes
-      renderFilmstrip(_currentScene);
-      // Re-select the current image to update previews and info bar
-      selectFilmstripImage(currentImageIndex, _currentScene);
+      const images = _currentScene.images;
+      const grid = el('#imageGrid');
+      if (!_splitMode && row) {
+        const card = grid?.children[images.indexOf(row)];
+        if (card) _syncFilmstripCard(card, row);
+      } else if (!_splitMode) {
+        for (const card of grid?.children || []) {
+          const r = images[Number(card.dataset.idx)];
+          if (r) _syncFilmstripCard(card, r);
+        }
+      } else if (ratingChanged) {
+        renderSceneImagesWithSplit(_currentScene);
+      }
+      if (_filmstripPreviewRow && (!row || row === _filmstripPreviewRow)) {
+        if (ratingChanged) _syncSceneStarBar(_filmstripPreviewRow);
+        else _syncSceneCullControls(_filmstripPreviewRow);
+      }
     }
 
     // ── Filmstrip order toggle (Best quality first / Capture order) ──

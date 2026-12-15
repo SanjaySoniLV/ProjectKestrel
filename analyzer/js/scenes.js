@@ -230,7 +230,7 @@
         row.rating_origin = origin;
       }
       markDirty(row);
-      if (typeof window.refreshSceneFilter === 'function') window.refreshSceneFilter();
+      if (typeof window.refreshSceneFilter === 'function') window.refreshSceneFilter(row);
     }
     function createStarBar(row) {
       const wrap = document.createElement('div');
