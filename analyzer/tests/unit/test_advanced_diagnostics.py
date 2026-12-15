@@ -151,3 +151,43 @@ def test_a_cancelled_run_is_not_graded_and_a_damaged_photo_fails(monkeypatch, tm
     monkeypatch.setitem(diagnostics_bridge._state, "report", report)
     monkeypatch.setitem(diagnostics_bridge._state, "finished_monotonic", time.monotonic())
     assert diagnostics_bridge.latest_report_text() == ""
+
+
+# ── Settings card: offer to turn off the GPU (js/diagnostics.js, under node) ──
+
+def _gpu_only_failure(checks):
+    import os
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("no node runtime available")
+    js = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "js", "diagnostics.js")
+    script = (
+        "const fs = require('fs'); global.window = global; global.T = (s) => s;"
+        "global.document = { getElementById: () => null, createElement: () => ({}) };"
+        "eval(fs.readFileSync(process.argv[1], 'utf8'));"
+        "console.log(JSON.stringify(window.KestrelDiagnostics.gpuOnlyFailure(JSON.parse(process.argv[2]))));"
+    )
+    res = subprocess.run([node, "-e", script, js, json.dumps(checks)], capture_output=True, text=True, timeout=30)
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout)
+
+
+def _c(device, status):
+    return {"step": "Find subjects", "model": "MegaDetector", "device": device, "status": status}
+
+
+def test_gpu_off_is_offered_when_only_the_gpu_fails():
+    assert _gpu_only_failure([_c("CPU", "ok"), _c("CPU", "differs"), _c("GPU", "failed"), _c("GPU", "ok")]) is True
+
+
+@pytest.mark.parametrize("checks", [
+    [_c("CPU", "ok"), _c("GPU", "ok")],
+    [_c("CPU", "ok"), _c("GPU", "differs")],
+    [_c("CPU", "failed"), _c("GPU", "failed")],
+    [_c("GPU", "failed")],
+    [{"step": "GPU analysis", "model": "DmlExecutionProvider", "status": "skipped"}, _c("CPU", "ok")],
+])
+def test_gpu_off_is_not_offered_otherwise(checks):
+    assert _gpu_only_failure(checks) is False

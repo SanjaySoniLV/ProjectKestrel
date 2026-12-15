@@ -1125,6 +1125,8 @@ ${node.path}` : node.path);
       if (_adlgWildlife) _adlgWildlife.checked = !!getSetting('wildlife_enabled', true);
       const _adlgSpecies = document.getElementById('analyzeSpeciesDetection');
       if (_adlgSpecies) _adlgSpecies.checked = getSetting('species_detection_enabled') !== false;
+      const _adlgGpu = document.getElementById('analyzeUseGpu');
+      if (_adlgGpu) _adlgGpu.checked = getSetting('analysis_use_gpu') !== false;
 
       // Point the visible answers at the freshly-hydrated checkbox state.
       syncAnalyzeAnswersFromSettings();
