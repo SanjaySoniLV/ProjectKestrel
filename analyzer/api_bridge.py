@@ -127,7 +127,7 @@ from kestrel_analyzer.config import (
     RAW_EXTENSIONS as _RAW_EXTENSIONS,
 )
 from kestrel_analyzer.database import copy_file_atomic
-from kestrel_analyzer.atomic_io import move_no_overwrite as _move_no_overwrite
+from kestrel_analyzer.atomic_io import move_unless_conflict as _move_unless_conflict
 import cull_session
 from kestrel_analyzer.pipeline_version import folder_pipeline_major, read_app_version, scan_summary
 from kestrel_analyzer.path_jail import UNJAILED_REASON, regular_file_in_root
@@ -7688,19 +7688,12 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
             if not regular_file_in_root(src, root_path):
                 warn(f'[reject] skipped symlink or out-of-folder file: {real_name}')
                 return False, moved_files, [{'filename': filename, 'reason': UNJAILED_REASON}]
-            if os.path.exists(dst):
-                # Never overwrite a file already in the reject folder.
-                # shutil.move() falls through to os.rename(), which on POSIX
-                # (Linux/macOS) silently replaces the destination -- so a stale
-                # reject with a recurring camera filename (common after an
-                # SD-card reformat, e.g. a second IMG_0001.CR3) would be
-                # destroyed with no warning. Refuse rather than lose data.
-                warn(f'[reject] destination already exists, not overwriting: {dst}')
-                return False, moved_files, [{'filename': filename, 'reason': _REJECT_DEST_EXISTS_REASON}]
-            _move_no_overwrite(src, dst)
+            # Never overwrite a file already in the reject folder: camera
+            # filenames recur (a second IMG_0001.CR3 after an SD-card reformat).
+            # An identical copy already there only completes the move.
+            _move_unless_conflict(src, dst)
             moved_files.append(real_name)
         except FileExistsError:
-            # Dest appeared between the exists() check and the exclusive create.
             warn(f'[reject] destination already exists, not overwriting: {dst}')
             return False, moved_files, [{'filename': filename, 'reason': _REJECT_DEST_EXISTS_REASON}]
         except Exception as e:
@@ -7721,11 +7714,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                         warn(f'[reject] skipped symlink or out-of-folder companion: {companion}')
                         skipped.append({'filename': companion, 'reason': UNJAILED_REASON})
                         continue
-                    if os.path.exists(companion_dst):
-                        warn(f'[reject] companion destination already exists, not overwriting: {companion_dst}')
-                        skipped.append({'filename': companion, 'reason': _REJECT_DEST_EXISTS_REASON})
-                        continue
-                    _move_no_overwrite(companion_src, companion_dst)
+                    _move_unless_conflict(companion_src, companion_dst)
                     moved_files.append(companion)
                 except FileExistsError:
                     warn(f'[reject] companion destination already exists, not overwriting: {companion_dst}')
@@ -7955,12 +7944,8 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
         try:
             if not os.path.exists(src):
                 return False, restored_files, [{'filename': filename, 'reason': 'not found in rejects'}]
-            if os.path.exists(dst):
-                # Don't overwrite a file the user re-added to the shoot folder;
-                # shutil.move would silently replace it on POSIX. Refuse instead.
-                warn(f'[reject-undo] destination already exists, not overwriting: {dst}')
-                return False, restored_files, [{'filename': filename, 'reason': _SHOOT_DEST_EXISTS_REASON}]
-            _move_no_overwrite(src, dst)
+            # Never overwrite a file the user re-added to the shoot folder.
+            _move_unless_conflict(src, dst)
             restored_files.append(real_name)
         except FileExistsError:
             warn(f'[reject-undo] destination already exists, not overwriting: {dst}')
@@ -7979,11 +7964,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                         warn(f'[reject-undo] companion detected but not found at: {companion_src}')
                         skipped.append({'filename': companion, 'reason': 'companion not found on disk'})
                         continue
-                    if os.path.exists(companion_dst):
-                        warn(f'[reject-undo] companion destination already exists, not overwriting: {companion_dst}')
-                        skipped.append({'filename': companion, 'reason': _SHOOT_DEST_EXISTS_REASON})
-                        continue
-                    _move_no_overwrite(companion_src, companion_dst)
+                    _move_unless_conflict(companion_src, companion_dst)
                     restored_files.append(companion)
                 except FileExistsError:
                     warn(f'[reject-undo] companion destination already exists, not overwriting: {companion_dst}')
