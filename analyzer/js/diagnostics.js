@@ -19,6 +19,12 @@
         <button data-i18n id="diagCancelBtn" type="button" class="k-btn--quiet k-btn--sm hidden">Cancel</button>
         <button data-i18n id="diagReportBtn" type="button" class="k-btn--quiet k-btn--sm hidden">Send in a bug report</button>
       </div>
+      <div class="hidden" id="diagGpuOff">
+        <div data-i18n class="k-row-hint">The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.</div>
+        <div class="settings-eg-actions">
+          <button data-i18n id="diagGpuOffBtn" type="button" class="k-btn--sm">Turn off the GPU for analysis</button>
+        </div>
+      </div>
     </div>`;
   const FEEDBACK_ROW_HTML = `<div class="k-row">
       <label data-i18n class="k-row-label" for="feedbackIncludeDiagnostics">Run advanced diagnostics and include the report
@@ -46,6 +52,34 @@
     failed: T('Some steps failed. Sending the report in a bug report will help find out why.'),
   });
   const POLL_MS = 700;
+  const GPU_SETTING = 'analysis_use_gpu';
+
+  /**
+   * True when a GPU step failed while every CPU step passed: the GPU (or its
+   * driver) gives wrong answers, often with no error during analysis, and the
+   * CPU is a safe fallback. Not offered when the CPU fails too, since then
+   * turning off the GPU would not help.
+   */
+  function gpuOnlyFailure(checks) {
+    const cpu = (checks || []).filter(c => c.device === 'CPU');
+    return cpu.length > 0 && !cpu.some(c => c.status === 'failed')
+      && (checks || []).some(c => c.device === 'GPU' && c.status === 'failed');
+  }
+
+  function _gpuOn() { return typeof getSetting !== 'function' || getSetting(GPU_SETTING) !== false; }
+
+  function _showGpuOff(st) {
+    const box = $('diagGpuOff');
+    if (box) box.classList.toggle('hidden', !(gpuOnlyFailure(st.checks) && _gpuOn()));
+  }
+
+  function _turnOffGpu() {
+    if (typeof mergeSetting === 'function') mergeSetting(GPU_SETTING, false);
+    const sw = $('analyzeUseGpu');
+    if (sw) { sw.checked = false; sw.dispatchEvent(new Event('change', { bubbles: true })); }
+    $('diagGpuOff')?.classList.add('hidden');
+    $('diagStatus').textContent = T('The GPU is off for analysis. You can turn it back on in Analyze folders.');
+  }
 
   const api = () => window.pywebview?.api;
   const $ = id => document.getElementById(id);
@@ -110,6 +144,7 @@
     runBtn.disabled = true;
     cancelBtn.classList.remove('hidden');
     reportBtn.classList.add('hidden');
+    $('diagGpuOff')?.classList.add('hidden');
     $('diagResults').classList.add('hidden');
     try {
       const st = await _run(s => { $('diagStatus').textContent = _progressText(s); });
@@ -119,6 +154,7 @@
       else { $('diagStatus').textContent = VERDICT()[st.verdict] || ''; }
       _renderResults(st);
       reportBtn.classList.toggle('hidden', !st.attachable);
+      if (!st.error && !st.cancelled) _showGpuOff(st);
     } finally {
       runBtn.disabled = false;
       cancelBtn.classList.add('hidden');
@@ -155,6 +191,7 @@
   $('diagRunBtn')?.addEventListener('click', runFromSettings);
   $('diagCancelBtn')?.addEventListener('click', () => api()?.cancel_advanced_diagnostics?.());
   $('diagReportBtn')?.addEventListener('click', _openReport);
+  $('diagGpuOffBtn')?.addEventListener('click', _turnOffGpu);
   // A fresh run is needed once the user changes the switch themselves.
   $('feedbackIncludeDiagnostics')?.addEventListener('change', () => { _reuseReport = false; });
   // Covers Cancel and Escape. A run started from Settings is left alone.
@@ -164,6 +201,7 @@
 
   window.KestrelDiagnostics = {
     runForReport,
+    gpuOnlyFailure,
     reset() { _reuseReport = false; const box = $('feedbackIncludeDiagnostics'); if (box) box.checked = false; },
     wanted() { return !!$('feedbackIncludeDiagnostics')?.checked; },
   };
