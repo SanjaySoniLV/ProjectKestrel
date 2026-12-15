@@ -1069,3 +1069,124 @@ class TestMoveNoOverwrite:
 
         assert not src.exists()
         assert dst.read_bytes() == b"PAYLOAD"
+
+
+@pytest.fixture
+def windows_read_only_rules(monkeypatch):
+    """Make unlink behave like Windows: a file without the write bit can't be deleted.
+
+    Also returns a set of names to treat as locked by another program, which
+    refuse deletion whatever their mode.
+    """
+    import stat as _stat
+
+    locked: set[str] = set()
+    real_unlink = os.unlink
+
+    def windows_unlink(path, *args, **kwargs):
+        name = os.path.basename(os.fspath(path))
+        if name in locked:
+            raise PermissionError(32, "The process cannot access the file", os.fspath(path))
+        if not os.stat(path).st_mode & _stat.S_IWRITE:
+            raise PermissionError(13, "Access is denied", os.fspath(path))
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(atomic_io, "_IS_WINDOWS", True, raising=False)
+    monkeypatch.setattr(atomic_io.os, "unlink", windows_unlink)
+    return locked
+
+
+def _make_read_only(path: Path) -> None:
+    os.chmod(path, 0o444)
+
+
+def _is_read_only(path: Path) -> bool:
+    import stat as _stat
+    return not os.stat(path).st_mode & _stat.S_IWRITE
+
+
+class TestReadOnlyPhotos:
+    """Photos with the read-only attribute (camera protect, some importers) on Windows."""
+
+    def test_read_only_photo_moves_to_rejects(self, api, tmp_path, windows_read_only_rules):
+        workdir = tmp_path / "workdir"
+        workdir.mkdir()
+        photo = workdir / "DSC0001.ARW"
+        photo.write_bytes(b"RAW")
+        _make_read_only(photo)
+
+        result = api.move_rejects_to_folder(str(workdir), ["DSC0001.ARW"])
+
+        assert result["all_moved"] is True, result
+        assert not photo.exists()
+        moved = workdir / "_KESTREL_Rejects" / "DSC0001.ARW"
+        assert moved.read_bytes() == b"RAW"
+        assert _is_read_only(moved)
+
+    def test_read_only_photo_and_leftover_copy_completes_the_move(
+        self, api, tmp_path, windows_read_only_rules
+    ):
+        """The state an earlier failed move leaves: read-only photo in both places."""
+        workdir = tmp_path / "workdir"
+        reject_dir = workdir / "_KESTREL_Rejects"
+        reject_dir.mkdir(parents=True)
+        photo = workdir / "DSC0002.ARW"
+        photo.write_bytes(b"RAW")
+        try:
+            os.link(photo, reject_dir / "DSC0002.ARW")
+        except OSError:
+            pytest.skip("filesystem has no hard links")
+        _make_read_only(photo)
+
+        result = api.move_rejects_to_folder(str(workdir), ["DSC0002.ARW"])
+
+        assert result["all_moved"] is True, result
+        assert not photo.exists()
+        assert _is_read_only(reject_dir / "DSC0002.ARW")
+
+    def test_undo_restores_read_only_photo(self, api, tmp_path, windows_read_only_rules):
+        workdir = tmp_path / "workdir"
+        reject_dir = workdir / "_KESTREL_Rejects"
+        reject_dir.mkdir(parents=True)
+        rejected = reject_dir / "DSC0003.ARW"
+        rejected.write_bytes(b"RAW")
+        _make_read_only(rejected)
+
+        result = api.undo_reject_move(str(workdir), ["DSC0003.ARW"])
+
+        assert result["all_restored"] is True, result
+        assert not rejected.exists()
+        assert (workdir / "DSC0003.ARW").read_bytes() == b"RAW"
+
+    def test_locked_photo_fails_then_moves_once_released(
+        self, api, tmp_path, windows_read_only_rules
+    ):
+        """A lock is not the read-only attribute: that move still fails, and works later."""
+        workdir = tmp_path / "workdir"
+        workdir.mkdir()
+        photo = workdir / "DSC0004.ARW"
+        photo.write_bytes(b"RAW")
+        windows_read_only_rules.add("DSC0004.ARW")
+
+        result = api.move_rejects_to_folder(str(workdir), ["DSC0004.ARW"])
+        assert result["all_moved"] is False
+        assert photo.read_bytes() == b"RAW"
+
+        windows_read_only_rules.clear()
+        result = api.move_rejects_to_folder(str(workdir), ["DSC0004.ARW"])
+        assert result["all_moved"] is True, result
+        assert not photo.exists()
+
+    def test_read_only_attribute_is_not_cleared_off_windows(self, tmp_path, monkeypatch):
+        target = tmp_path / "f.bin"
+        target.write_bytes(b"x")
+        _make_read_only(target)
+
+        def refuse(_path, *_a, **_k):
+            raise PermissionError(13, "Access is denied")
+
+        monkeypatch.setattr(atomic_io, "_IS_WINDOWS", False, raising=False)
+        monkeypatch.setattr(atomic_io.os, "unlink", refuse)
+        with pytest.raises(PermissionError):
+            atomic_io.unlink_even_if_read_only(str(target))
+        assert _is_read_only(target)
