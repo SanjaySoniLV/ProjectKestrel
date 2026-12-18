@@ -7897,6 +7897,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
         embed_jpeg: bool = False,
         species_hierarchy: str = 'separate',
         species_top_level: str | None = 'Birds',
+        species_language: str = '',  # bird-name language code for species keywords; '' = English
     ):
         """Write XMP sidecar files for each image, embedding star rating and culling label.
 
@@ -7928,6 +7929,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
             embed_jpeg=bool(embed_jpeg),
             species_hierarchy=species_hierarchy,
             species_top_level=species_top_level,
+            species_language=str(species_language or ''),
         )
 
     def _restore_file_with_sidecars(self, reject_dir: str, root_path: str, filename: str,

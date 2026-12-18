@@ -573,6 +573,8 @@ class TestXmpExportSettings:
         assert "xmp_species_hierarchy" not in _sanitize_settings_payload({})
         assert _sanitize_settings_payload({"xmp_species_hierarchy": "family"})["xmp_species_hierarchy"] == "family"
         assert _sanitize_settings_payload({"xmp_species_hierarchy": "separate"})["xmp_species_hierarchy"] == "separate"
+        assert _sanitize_settings_payload({"xmp_species_language": "app"})["xmp_species_language"] == "app"
+        assert _sanitize_settings_payload({"xmp_species_language": "../zh"})["xmp_species_language"] == "en"
         assert _sanitize_settings_payload({"xmp_species_hierarchy": "bogus"})["xmp_species_hierarchy"] == "separate"
 
     def test_top_level_preserves_blank_and_cleans_pipes_and_control_chars(self):
