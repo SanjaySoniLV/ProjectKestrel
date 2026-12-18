@@ -42,6 +42,10 @@
     reject: T('Reject'),
     acceptAll: T('Accept all'),
     rejectAll: T('Reject all'),
+    rejectUndecided: T('Reject undecided'),
+    rejectUndecidedTitle: T('Reject every photo in this scene that you haven’t decided yourself. Your own accepts and rejects, and your favorites, stay as they are.'),
+    rejectedUndecided: (n) => T.n(n, 'Rejected {n} undecided photo', 'Rejected {n} undecided photos'),
+    noneUndecided: T('No undecided photos in this scene'),
     favorite: T('Favorite'),
     savedAsYouGo: T('Saved as you go'),
     skip: T('Skip'),
@@ -310,6 +314,24 @@
     queueSave();
     render();
   }
+  /** V: reject what the user hasn't decided in the current scene (favorites stay). */
+  function rejectUndecided() {
+    if (S.favView || !S.cur) return;
+    if (viewPass()) { showToast(fill(TEXT.readOnlyToast, { n: S.view, cur: S.session.current }), 2600); return; }
+    const live = stripRows(S.cur).filter(r => !r.__moved);
+    const byKey = new Map(live.map(r => [r.filename, r]));
+    const keys = L.undecidedKeys(live.map(r => ({ key: r.filename, manual: isFirm(r) ? decisionOf(r) || null : null, fav: KestrelFavorites.isFavorite(r) })));
+    if (!keys.length) { showToast(TEXT.noneUndecided, 2200); return; }
+    ensureRatingColumns();
+    for (const k of keys) {
+      const r = byKey.get(k);
+      r.culled = 'reject';
+      r.culled_origin = 'manual';
+    }
+    queueSave();
+    render();
+    showToast(TEXT.rejectedUndecided(keys.length), 2200);
+  }
   function flip(r) { if (r) setDecision(r, decisionOf(r) === 'accept' ? 'reject' : 'accept'); }
 
   function toggleFavorite(r) {
@@ -513,7 +535,7 @@
       </div>
       <div class="cm-info"></div>
       <div class="cm-stripbar"><span class="cm-stripcount"></span>
-        <span class="cm-allbtns"><button type="button" class="k-btn--quiet" data-act="all" data-v="accept"></button><button type="button" class="k-btn--quiet" data-act="all" data-v="reject"></button></span>
+        <span class="cm-allbtns"><button type="button" class="k-btn--quiet" data-act="all" data-v="accept"></button><button type="button" class="k-btn--quiet" data-act="all" data-v="reject"></button><button type="button" class="k-btn--quiet" data-act="all" data-v="undecided"></button></span>
         <span class="cm-stripctl">
           <div class="k-seg" role="group" data-seg="order"><button type="button" data-v="quality"></button><button type="button" data-v="time"></button></div>
           <div class="k-seg" role="group" data-seg="thumb"><button type="button" data-v="frame"></button><button type="button" data-v="bird"></button></div>
@@ -550,6 +572,8 @@
     el('.cm-saved').textContent = TEXT.savedAsYouGo;
     el('[data-act="all"][data-v="accept"]').innerHTML = `${escapeHtml(TEXT.acceptAll)} <span data-keys="accept" data-keys-prefix="Shift" data-keys-first></span>`;
     el('[data-act="all"][data-v="reject"]').innerHTML = `${escapeHtml(TEXT.rejectAll)} <span data-keys="reject" data-keys-prefix="Shift" data-keys-first></span>`;
+    el('[data-act="all"][data-v="undecided"]').innerHTML = `${escapeHtml(TEXT.rejectUndecided)} <span data-keys="rejectUndecided" data-keys-first></span>`;
+    el('[data-act="all"][data-v="undecided"]').title = TEXT.rejectUndecidedTitle;
     KestrelKeys.paint(root);
     document.body.appendChild(root);
     wireEvents();
@@ -1010,7 +1034,7 @@
     else if (act === 'skip') step(1);
     else if (act === 'exit') exit();
     else if (act === 'set') setDecision(S.sel, a.dataset.v);
-    else if (act === 'all') setScene(a.dataset.v);
+    else if (act === 'all') (a.dataset.v === 'undecided' ? rejectUndecided() : setScene(a.dataset.v));
     else if (act === 'favview') {
       S.favView = !S.favView;
       S.sel = currentList()[0] || (S.favView ? null : S.sel);
@@ -1047,7 +1071,7 @@
       flip: () => flip(r),
       accept: () => (sh ? setScene('accept') : setDecision(r, 'accept')),
       reject: () => (sh ? setScene('reject') : setDecision(r, 'reject')),
-      acceptAll: () => setScene('accept'), rejectAll: () => setScene('reject'),
+      acceptAll: () => setScene('accept'), rejectAll: () => setScene('reject'), rejectUndecided: () => rejectUndecided(),
       favorite: () => toggleFavorite(r), focusBird: () => { focusBird(); },
       confirmNext: () => (sh ? makeMainBird() : confirmNext()), cullMainBird: () => makeMainBird(),
       nextScene: () => step(sh || hit.ctrl ? -1 : 1), prevScene: () => step(-1),
