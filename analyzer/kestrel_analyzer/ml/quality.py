@@ -20,6 +20,9 @@ from .resilient_session import ResilientOnnxSession
 
 IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+# (x / 255 - mean) / std folded into one multiply-add per pixel.
+_RGB_SCALE = (1.0 / (255.0 * IMAGENET_STD)).astype(np.float32)
+_RGB_OFFSET = (-IMAGENET_MEAN / IMAGENET_STD).astype(np.float32)
 
 MODEL_DIR = MODELS_DIR / "quality"
 MODEL_PATH = MODEL_DIR / "model.onnx"
@@ -45,9 +48,18 @@ def preprocess(cropped_rgb: np.ndarray, cropped_mask: np.ndarray, size: int) -> 
         rgb = cv2.resize(rgb, (size, size), interpolation=cv2.INTER_AREA)
     if m.shape[0] != size or m.shape[1] != size:
         m = cv2.resize(m, (size, size), interpolation=cv2.INTER_LINEAR)
-    rgb_norm = (rgb.astype(np.float32) / 255.0 - IMAGENET_MEAN) / IMAGENET_STD
-    hwc = np.concatenate([rgb_norm, (m - 0.5)[..., None]], axis=-1)
-    return np.ascontiguousarray(hwc.transpose(2, 0, 1), dtype=np.float32)[None, ...]
+    # Written channel by channel into one preallocated CHW array, scaling in place: at 1024 px
+    # the float HWC temporaries, concatenate and transpose copy cost ~40 ms per crop, about as
+    # much as the model itself on a GPU.
+    out = np.empty((1, 4, size, size), dtype=np.float32)
+    for c in range(3):
+        plane = out[0, c]
+        plane[...] = rgb[..., c]
+        plane *= _RGB_SCALE[c]
+        plane += _RGB_OFFSET[c]
+    out[0, 3] = m
+    out[0, 3] -= 0.5
+    return out
 
 
 def load_percentile_curve(path: str):
