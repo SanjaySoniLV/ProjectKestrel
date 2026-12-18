@@ -431,35 +431,6 @@
       }
     }
 
-    function _syncFilmstripCard(card, r) {
-      const cull = getCullStatus(r);
-      const cullOrigin = normalizeCullOrigin(r);
-      card.classList.toggle('accepted', cull === 'accept');
-      card.classList.toggle('rejected', cull === 'reject');
-      for (const origin of ['manual', 'verified', 'auto']) {
-        card.classList.toggle(origin + '-cull', cullOrigin === origin);
-      }
-      const meta = card.querySelector('.filmstrip-meta');
-      const tip = card.querySelector('.filmstrip-tooltip');
-      const rating = getRating(r);
-      const origin = getOrigin(r);
-      let starHtml = '';
-      for (let s = 1; s <= 5; s++) {
-        const filled = s <= rating;
-        const cls = filled ? (origin === 'manual' ? 'filled manual' : 'filled auto') : '';
-        starHtml += `<span class="${cls}">${filled ? '★' : '☆'}</span>`;
-      }
-      meta.innerHTML = `<span class="filmstrip-stars">${starHtml}</span><span title="${escapeHtml(T('Quality'))}">${fmt3(r.quality)}</span>`;
-      tip.innerHTML = [
-        `<b>${escapeHtml(r.filename || '')}</b>`,
-        _sceneTooltipSpeciesLine(r),
-        formatCaptureTime(r.capture_time) ? T('Captured: {time}', { time: formatCaptureTime(r.capture_time) }) : '',
-        T('Quality {score}', { score: fmt3(r.quality) }),
-        T('Rating: {stars} {source}', { stars: '★'.repeat(rating) + '☆'.repeat(5 - rating), source: origin ? `(${origin})` : '' }).trim(),
-        cull ? (cull === 'accept' ? T('Status: ✓ Accepted') : T('Status: ✗ Rejected')) : '',
-      ].filter(Boolean).join('<br>');
-    }
-
     function renderFilmstrip(scene) {
       const grid = el('#imageGrid');
       grid.innerHTML = '';
@@ -504,7 +475,7 @@
         const tip = document.createElement('div');
         tip.className = 'filmstrip-tooltip';
         card.appendChild(tip);
-        _syncFilmstripCard(card, r);
+        KestrelFilmstripCard.syncCard(card, r);
 
         // Click to select
         card.addEventListener('click', () => {
@@ -703,7 +674,7 @@
         };
       }
 
-      _syncSceneCullControls(r);
+      KestrelFilmstripCard.syncCullControls(r);
 
       // Update info bar
       const fnEl = el('#sceneInfoFilename');
@@ -772,7 +743,7 @@
       }
 
       // Render star bar in info bar
-      _syncSceneStarBar(r);
+      KestrelFilmstripCard.syncStarBar(r);
 
       if (overlayActiveCrop) {
         _showSceneCropOverlay(r, cropState.activeIndex, 2200);
@@ -2212,64 +2183,24 @@
       showToast(T('Primary crop set to {index}/{count}', { index: stateBefore.activeIndex + 1, count: stateBefore.crops.length }), 1800);
     }
 
-    function _syncSceneCullControls(r) {
-      // Update preview panel accept/reject glow
-      const exportPanel = el('#scenePreviewExport');
-      const cropPanel = el('#scenePreviewCrop');
-      const cull = getCullStatus(r);
-      [exportPanel, cropPanel].forEach(p => {
-        if (!p) return;
-        p.classList.remove('scene-accepted', 'scene-rejected');
-        if (cull === 'accept') p.classList.add('scene-accepted');
-        if (cull === 'reject') p.classList.add('scene-rejected');
-      });
-
-      const cullToggle = el('#sceneCullToggle');
-      if (cullToggle) {
-        cullToggle.querySelectorAll('.cull-btn').forEach(btn => {
-          const btnCull = btn.dataset.cull;
-          btn.classList.toggle('active', btnCull === cull || (btnCull === 'none' && !cull));
-          btn.onclick = (ev) => {
-            ev.stopPropagation();
-            const newCull = btnCull === 'none' ? null : btnCull;
-            const currentRaw = getRawCullStatus(r);
-            const currentNormalized = currentRaw || null;
-            const forceClearAuto = newCull === null && normalizeCullOrigin(r) === 'auto' && currentRaw;
-            if (currentNormalized !== newCull || forceClearAuto) {
-              setCullStatus(r, newCull);
-              _refreshCurrentFilmstripCard(r);
-            }
-          };
-        });
-      }
-    }
-
-    function _syncSceneStarBar(r) {
-      const starsEl = el('#sceneInfoStars');
-      if (starsEl) {
-        starsEl.innerHTML = '';
-        starsEl.appendChild(createStarBar(r));
-      }
-    }
-
     function _refreshCurrentFilmstripCard(row = null, ratingChanged = false) {
       if (!_currentScene) return;
       const images = _currentScene.images;
       const grid = el('#imageGrid');
       if (!_splitMode && row) {
         const card = grid?.children[images.indexOf(row)];
-        if (card) _syncFilmstripCard(card, row);
+        if (card) KestrelFilmstripCard.syncCard(card, row);
       } else if (!_splitMode) {
         for (const card of grid?.children || []) {
           const r = images[Number(card.dataset.idx)];
-          if (r) _syncFilmstripCard(card, r);
+          if (r) KestrelFilmstripCard.syncCard(card, r);
         }
       } else if (ratingChanged) {
         renderSceneImagesWithSplit(_currentScene);
       }
       if (_filmstripPreviewRow && (!row || row === _filmstripPreviewRow)) {
-        if (ratingChanged) _syncSceneStarBar(_filmstripPreviewRow);
-        else _syncSceneCullControls(_filmstripPreviewRow);
+        if (ratingChanged) KestrelFilmstripCard.syncStarBar(_filmstripPreviewRow);
+        else KestrelFilmstripCard.syncCullControls(_filmstripPreviewRow);
       }
     }
 

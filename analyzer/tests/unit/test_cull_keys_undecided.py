@@ -23,6 +23,7 @@ import pytest
 
 ANALYZER = Path(__file__).resolve().parents[2]
 SCENE_DIALOG = ANALYZER / "js" / "scene-dialog.js"
+FILMSTRIP_CARD = ANALYZER / "js" / "filmstrip-card.js"
 
 
 pytestmark = pytest.mark.unit
@@ -104,7 +105,10 @@ def test_clearing_cull_is_a_manual_origin():
 def test_scene_decisions_keep_thumbnails_and_keyboard_owns_preview():
     script = r"""
 const assert = require('node:assert/strict');
-const source = require('node:fs').readFileSync(process.argv[1], 'utf8');
+const fs = require('node:fs');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const cardSource = fs.readFileSync(process.argv[2], 'utf8');
+const window = {};
 const part = (start, end) => source.slice(source.indexOf(start), source.indexOf(end));
 function element() {
   const classes = new Set();
@@ -151,15 +155,17 @@ const _splitMode = false;
 const key = id => _sceneKeyHandler({id, target: {}, preventDefault() {}, stopPropagation() {}});
 eval([
   part('    let currentImageIndex', '    async function _blobUrlToBlob'),
-  part('    function _syncFilmstripCard', '    function scrollFilmstripToCenter'),
+  cardSource,
+  'const KestrelFilmstripCard = window.KestrelFilmstripCard;',
+  part('    function renderFilmstrip', '    function scrollFilmstripToCenter'),
   part('    let _filmstripPreviewToken', '    // keepExportPreview'),
   part('    function _sceneKeyHandler', '    function _stepActiveCrop'),
-  part('    function _syncSceneCullControls', '    // ── Filmstrip order toggle'),
+  part('    function _refreshCurrentFilmstripCard', '    // ── Filmstrip order toggle'),
   `
     function selectFilmstripImage(idx, scene, hover) {
       if (!hover) currentImageIndex = idx;
       _filmstripPreviewRow = scene.images[idx];
-      _syncSceneCullControls(_filmstripPreviewRow);
+      KestrelFilmstripCard.syncCullControls(_filmstripPreviewRow);
     }
     _currentScene = scene;
     renderFilmstrip(scene);
@@ -206,5 +212,5 @@ eval([
   `,
 ].join('\n'));
 """
-    res = subprocess.run([_NODE, "-e", script, str(SCENE_DIALOG)], capture_output=True, text=True, timeout=30)
+    res = subprocess.run([_NODE, "-e", script, str(SCENE_DIALOG), str(FILMSTRIP_CARD)], capture_output=True, text=True, timeout=30)
     assert res.returncode == 0, res.stderr
