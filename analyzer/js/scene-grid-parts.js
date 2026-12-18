@@ -326,6 +326,7 @@
     card.className = 'card';
     card.dataset.sceneId = String(s.id);
     if (selectedSceneIds.has(String(s.id))) card.classList.add('selected');
+    if (typeof _focusedCardId !== 'undefined' && _focusedCardId === String(s.id)) card.classList.add('focused');
 
     const th = buildCardThumb(s, ctx);
     if (ctx.showBirdThumbs && s.representative?.crop_path && s.representative?.export_path) {
@@ -501,10 +502,9 @@
       }
 
       const gridEl = buildTimelineNode(cluster, isLast, maxImgCountInFolder, timelineEl);
-      if (!appendCards(gridEl, cluster.scenes, ctx)) return false;
+      KestrelGridLazy.attach(gridEl, cluster.scenes, (g, sc) => appendCards(g, sc, ctx), ctx);
     }
     containerEl.appendChild(timelineEl);
-    return true;
   }
 
   // ---- Folder group header ----
@@ -613,7 +613,7 @@
     // Async-populate linked-state from disk; flip class + label if linked.
     (async () => {
       try {
-        const res = await window.pywebview?.api?.read_perch_link?.(folderPath);
+        const res = await folderPerchLink(folderPath);
         if (res && res.present && res.link) {
           perchBtn.classList.add('is-linked');
           const lbl = perchBtn.querySelector('.folder-perch-btn-label');

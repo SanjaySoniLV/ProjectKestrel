@@ -97,25 +97,63 @@
     }
 
     // Per-folder pipeline status for the folder headers (version label + the
-    // Upgrade button). smart_search_status reads the folder's CSV, so results
-    // are cached briefly; an upgrade finishing clears the cache.
-    const _PIPELINE_STATUS_TTL_MS = 30000;
-    const _pipelineStatusCache = new Map(); // folderPath -> {at, promise}
+    // Upgrade button) and Perch link state. smart_search_status reads the
+    // folder's CSV and search index, so with a big library re-reading them on
+    // every render swamped the disk. Results are kept until something that can
+    // change them happens: a folder load, an analysis or upgrade finishing, or
+    // the Analyze dialog opening. Status reads run two at a time so a slow
+    // external disk isn't hit with one read per folder at once.
+    const _pipelineStatusCache = new Map(); // folderPath -> promise
+    const _STATUS_READS_AT_ONCE = 2;
+    let _statusReadsActive = 0;
+    const _statusReadQueue = [];
+
+    function _runStatusRead(fn) {
+      return new Promise((resolve) => {
+        const start = () => {
+          _statusReadsActive++;
+          Promise.resolve().then(fn).catch(() => null).then((v) => {
+            _statusReadsActive--;
+            if (_statusReadQueue.length) _statusReadQueue.shift()();
+            resolve(v);
+          });
+        };
+        if (_statusReadsActive < _STATUS_READS_AT_ONCE) start(); else _statusReadQueue.push(start);
+      });
+    }
 
     function folderPipelineStatus(folderPath) {
       const api = window.pywebview?.api;
       if (!api?.smart_search_status || !folderPath) return Promise.resolve(null);
       const hit = _pipelineStatusCache.get(folderPath);
-      if (hit && Date.now() - hit.at < _PIPELINE_STATUS_TTL_MS) return hit.promise;
-      const promise = Promise.resolve(api.smart_search_status(folderPath))
-        .then(st => (st?.success ? st.upgrade || null : null))
-        .catch(() => null);
-      _pipelineStatusCache.set(folderPath, { at: Date.now(), promise });
+      if (hit) return hit;
+      const promise = _runStatusRead(() => api.smart_search_status(folderPath))
+        .then(st => (st?.success ? st.upgrade || null : null));
+      _pipelineStatusCache.set(folderPath, promise);
       return promise;
     }
 
     function invalidateFolderPipelineStatus() { _pipelineStatusCache.clear(); }
     window.invalidateFolderPipelineStatus = invalidateFolderPipelineStatus;
+
+    const _perchLinkCache = new Map(); // folderPath -> promise of read_perch_link
+
+    function folderPerchLink(folderPath) {
+      const api = window.pywebview?.api;
+      if (!api?.read_perch_link || !folderPath) return Promise.resolve(null);
+      let p = _perchLinkCache.get(folderPath);
+      if (!p) {
+        p = Promise.resolve(api.read_perch_link(folderPath)).catch(() => null);
+        _perchLinkCache.set(folderPath, p);
+      }
+      return p;
+    }
+
+    /** Forget cached Perch link state for one folder, or all with no argument. */
+    function invalidatePerchLinkCache(folderPath) {
+      if (folderPath) _perchLinkCache.delete(folderPath); else _perchLinkCache.clear();
+    }
+    window.invalidatePerchLinkCache = invalidatePerchLinkCache;
 
     /** Header label for a folder's analysis pipeline ("Pipeline 2.0.4"). */
     function _pipelineVersionLabel(up) {
@@ -126,8 +164,16 @@
 
     /** Show/hide every header Upgrade button from its folder's status and the
      *  queue panel's queued/running upgrades. Called after render and whenever
-     *  the set of queued/running upgrades changes. */
+     *  the set of queued/running upgrades changes. Every folder header calls it
+     *  when its status arrives, so calls in the same moment are run once: one
+     *  pass per header was quadratic in a library of hundreds of folders. */
+    let _upgradeSyncTimer = null;
     function syncFolderUpgradeButtons() {
+      if (_upgradeSyncTimer) return;
+      _upgradeSyncTimer = setTimeout(() => { _upgradeSyncTimer = null; _syncFolderUpgradeButtonsNow(); }, 16);
+    }
+
+    function _syncFolderUpgradeButtonsNow() {
       let busy = new Set();
       try { busy = window.queueUpgradeRunningPaths?.() || new Set(); } catch (_) { }
       for (const btn of document.querySelectorAll('.folder-upgrade-btn[data-folder-path]')) {
@@ -226,6 +272,7 @@
       if (currentHeight > 0) {
         sceneGrid.style.minHeight = currentHeight + 'px';
       }
+      KestrelGridLazy.reset(mainEl);
       sceneGrid.innerHTML = '';
 
       if (_searchOn && window.KestrelFolderNotes) {
@@ -257,6 +304,14 @@
         folderMap.get(fk).scenes.push(s);
       }
 
+      // Every scene of each folder (not only the visible ones) for the Favorites strip.
+      const scenesByRoot = new Map();
+      for (const s of scenes) {
+        const rp = s.representative?.__rootPath || '';
+        if (!scenesByRoot.has(rp)) scenesByRoot.set(rp, []);
+        scenesByRoot.get(rp).push(s);
+      }
+
       const ctx = {
         smartActive: _smartActive,
         searchOn: _searchOn,
@@ -264,6 +319,29 @@
         showFolderHeaders: groupByFolder,
         showSciOnCards: _showSciOnCards,
         isStale: () => myVer !== _renderScenesVersion,
+      };
+      // Inline folder notes + Favorites strip above the timeline. Hidden while searching:
+      // matching folders sit in the top panel and search results are a ranked list.
+      const listed = !_searchOn && !_smartActive;
+      const fillFolderBody = (bodyEl, fd) => {
+        if (listed && ctx.showFolderHeaders && fd.folderPath && window.KestrelFolderNotes) {
+          bodyEl.appendChild(KestrelFolderNotes.buildBar(fd.folderPath));
+        }
+        if (listed) {
+          const folderScenes = fd.folderPath ? (scenesByRoot.get(fd.folderPath) || []) : scenes;
+          const strip = KestrelFavorites.buildStrip(folderScenes, fd.folderPath, KestrelVideos.favoritesFor(fd));
+          if (strip) bodyEl.appendChild(strip);
+        }
+        // Videos beside the photos join the timeline, or a capture-time grid.
+        const shown = listed ? KestrelVideos.withVideos(fd, { groupByTime, sortBy }) : fd.scenes;
+        if (groupByTime) {
+          SceneGridParts.buildTimeline({ ...fd, scenes: shown }, bodyEl, ctx);
+        } else {
+          const gridEl = document.createElement('div');
+          gridEl.className = 'folder-group-grid grid';
+          bodyEl.appendChild(gridEl);
+          KestrelGridLazy.attach(gridEl, shown, (g, sc) => SceneGridParts.appendCards(g, sc, ctx), ctx, true);
+        }
       };
       for (const fk of folderOrder) {
         const fd = folderMap.get(fk);
@@ -277,32 +355,9 @@
           sceneGrid.appendChild(bodyEl);
         }
 
-        // Inline folder notes + Favorites strip above the timeline. Hidden while searching:
-        // matching folders sit in the top panel and search results are a ranked list.
-        const listed = !_searchOn && !_smartActive;
-        if (listed && ctx.showFolderHeaders && fd.folderPath && window.KestrelFolderNotes) {
-          bodyEl.appendChild(KestrelFolderNotes.buildBar(fd.folderPath));
-        }
-        if (listed) {
-          const folderScenes = fd.folderPath
-            ? scenes.filter(s => (s.representative?.__rootPath || '') === fd.folderPath)
-            : scenes;
-          const strip = KestrelFavorites.buildStrip(folderScenes, fd.folderPath, KestrelVideos.favoritesFor(fd));
-          if (strip) bodyEl.appendChild(strip);
-        }
-        // Videos beside the photos join the timeline, or a capture-time grid.
-        const shown = listed ? KestrelVideos.withVideos(fd, { groupByTime, sortBy }) : fd.scenes;
-
-        let finished;
-        if (groupByTime) {
-          finished = SceneGridParts.buildTimeline({ ...fd, scenes: shown }, bodyEl, ctx);
-        } else {
-          const gridEl = document.createElement('div');
-          gridEl.className = 'folder-group-grid grid';
-          bodyEl.appendChild(gridEl);
-          finished = SceneGridParts.appendCards(gridEl, shown, ctx);
-        }
-        if (!finished) { sceneGrid.style.minHeight = ''; return; }
+        // The body (notes, Favorites strip, timeline) is built only near the view;
+        // see js/grid-lazy.js.
+        KestrelGridLazy.attachBlock(bodyEl, fd.scenes, (el) => fillFolderBody(el, fd), ctx);
       }
 
       // Restore scroll position and release the minimum-height lock now that
@@ -311,6 +366,7 @@
       if (mainEl && savedScrollTop > 0) {
         mainEl.scrollTop = savedScrollTop;
       }
+      KestrelGridLazy.buildVisible();
 
       // Folder headers were just rebuilt with their Repair buttons hidden;
       // re-apply whatever the last diff found. Cheap DOM toggle, no rescan.
@@ -338,10 +394,21 @@
     function _focusGridCard(sceneId) {
       _focusedCardId = String(sceneId);
       document.querySelectorAll('.card.focused').forEach(c => c.classList.remove('focused'));
+      KestrelGridLazy.reveal(_focusedCardId);
       const card = sceneGrid.querySelector(`.card[data-scene-id="${CSS.escape(_focusedCardId)}"]`);
-      if (card) {
-        card.classList.add('focused');
-        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (!card) return;
+      card.classList.add('focused');
+      // Far-off folders are placeholder boxes whose heights are estimates, and
+      // they change size as a smooth scroll passes through and builds them, so a
+      // long smooth scroll would stop short. Jump instead, then re-centre once
+      // the grids around the card have been built.
+      const main = document.querySelector('main');
+      const far = main && Math.abs(card.getBoundingClientRect().top - main.getBoundingClientRect().top) > 2 * main.clientHeight;
+      card.scrollIntoView({ behavior: far ? 'auto' : 'smooth', block: 'center' });
+      if (far) {
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (card.isConnected) card.scrollIntoView({ behavior: 'auto', block: 'center' });
+        }));
       }
     }
 
@@ -393,6 +460,7 @@
       const input = el('#search');
       if (input) input.value = '';
       if (typeof smartSearchOnInput === 'function') await smartSearchOnInput(); else await renderScenes();
+      KestrelGridLazy.reveal(sid);
       const card = sceneGrid.querySelector(`.card[data-scene-id="${CSS.escape(sid)}"]`);
       if (!card) {
         showToast(T('That scene is hidden by the review-state filter.'), 4000);
@@ -560,6 +628,7 @@
       updateSelectionUI();
       await renderScenes();
       // Scroll to the merged scene card; fall back to current scroll position
+      KestrelGridLazy.reveal(mergedSceneId);
       const mergedCard = document.querySelector(`.card[data-scene-id="${CSS.escape(mergedSceneId)}"]`);
       if (mergedCard) mergedCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
