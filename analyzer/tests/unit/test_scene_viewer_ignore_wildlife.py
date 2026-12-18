@@ -45,7 +45,7 @@ def test_selected_image_labels_come_from_the_shared_helper():
 def test_tooltips_thumbnails_and_suggestions_do_not_read_row_labels_directly():
     assert "escapeHtml(r.species" not in SCENE_DIALOG_JS
     assert "r.export_path || r.crop_path" not in SCENE_DIALOG_JS
-    assert SCENE_DIALOG_JS.count("          _sceneTooltipSpeciesLine(r),") == 2
+    assert SCENE_DIALOG_JS.count("_sceneTooltipSpeciesLine(r),") == 2
     body = _body(SCENE_DIALOG_JS, "function _computeConfidenceWeightedSuggestion(", "function _computeSceneTagSuggestions(")
     assert "getRowDisplayLabels(row)" in body
     assert "row.species" not in body and "row.family" not in body
