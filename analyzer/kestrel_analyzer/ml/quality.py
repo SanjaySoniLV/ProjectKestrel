@@ -30,8 +30,8 @@ CURVE_PATH = MODEL_DIR / "quality_normalization_data.csv"
 MODEL_ID = "kestrel-quality-v4-exp07e1"
 COLUMN = "quality_v5"  # Stable .kestrel/ storage key shared with Cloud Compute and Perch.
 INPUT_SIZE = 1024
-# Routed to the enhanced-GPU vendor EP when that mode is active (see
-# enhanced_gpu.HAND_VALIDATED_KINDS), else DirectML / CoreML / CPU.
+# Routed to the enhanced-GPU vendor EP when that mode is active and this model passed its setup
+# validation (enhanced_gpu.ROUTABLE_KINDS), else DirectML / CoreML / CPU.
 SESSION_KIND = "quality_v5"
 
 
