@@ -518,6 +518,27 @@ class TestSpeciesHierarchy:
         assert '<Fam>' not in xmp
         assert '<Root>' not in xmp
 
+    def test_species_language_translates_keywords_only(self, tmp_path, monkeypatch):
+        import metadata_writer
+        monkeypatch.setattr(metadata_writer, 'load_names', lambda code: {'Atlantic Puffin': '北极海鹦'} if code == 'zh' else {})
+        (tmp_path / 'IMG_001.CR3').touch()
+        xmp = self._write(tmp_path, species_language='zh')
+        assert '<rdf:li>Kestrel|Species|北极海鹦</rdf:li>' in xmp
+        assert 'kestrel:Species="Atlantic Puffin"' in xmp
+        assert '<rdf:li>Kestrel|Family|Alcidae</rdf:li>' in xmp
+        grouped = self._write(tmp_path, species_language='zh', species_hierarchy='family')
+        assert '<rdf:li>Birds|Alcidae|北极海鹦</rdf:li>' in grouped
+
+    def test_species_language_falls_back_to_english(self, tmp_path, monkeypatch):
+        import metadata_writer
+        calls = []
+        monkeypatch.setattr(metadata_writer, 'load_names', lambda code: calls.append(code) or {})
+        (tmp_path / 'IMG_001.CR3').touch()
+        assert '<rdf:li>Kestrel|Species|Atlantic Puffin</rdf:li>' in self._write(tmp_path, species_language='zh')
+        assert '<rdf:li>Kestrel|Species|Atlantic Puffin</rdf:li>' in self._write(tmp_path, species_language='en')
+        assert '<rdf:li>Kestrel|Species|Atlantic Puffin</rdf:li>' in self._write(tmp_path)
+        assert calls == ['zh']
+
 
 def test_xml_escape_strips_characters_xml_1_0_forbids(tmp_path):
     """XML 1.0 forbids most C0 controls, U+FFFE, U+FFFF and lone surrogates."""
@@ -545,3 +566,13 @@ def test_xml_escape_strips_characters_xml_1_0_forbids(tmp_path):
     assert "\ufffe" not in content
     assert "\ud800" not in content
     assert "Owl &amp; &lt;hawk&gt;" in content
+
+
+def test_embed_dict_uses_species_label_for_keywords_only():
+    from metadata_writer import _build_embed_xmp_dict
+    xd = _build_embed_xmp_dict(
+        3, "", "accept", "a.jpg", "Atlantic Puffin", "Alcidae", 0.5, None,
+        species_label="北极海鹦",
+    )
+    assert xd["Xmp.kestrel.Species"] == "Atlantic Puffin"
+    assert "Kestrel|Species|北极海鹦" in xd["Xmp.dc.subject"]

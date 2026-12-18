@@ -82,13 +82,14 @@ _ALLOWED_GRID_DENSITIES = {'relaxed', 'compact'}
 _ALLOWED_KEYBINDING_ACTIONS = {
     'prevPhoto', 'nextPhoto', 'firstPhoto', 'lastPhoto', 'nextScene', 'prevScene', 'prevBird', 'nextBird',
     'close', 'accept', 'reject', 'favorite', 'focusBird', 'flip', 'confirmNext', 'acceptAll', 'rejectAll',
-    'cullMainBird', 'clear', 'rate1', 'rate2', 'rate3', 'rate4', 'rate5', 'openEditor', 'mainBird',
+    'rejectUndecided', 'cullMainBird', 'clear', 'rate1', 'rate2', 'rate3', 'rate4', 'rate5', 'openEditor', 'mainBird',
     'birdNumbers', 'confirmSpecies', 'speciesTag', 'familyTag', 'clearTags', 'resetTags',
 }
 _MAX_KEYS_PER_ACTION = 2
 _KEY_ID_RE = re.compile(r'^[^\x00-\x1f]{1,16}$')
 _ALLOWED_ANALYZE_SETTINGS_VIEWS = {'essentials', 'all'}
 _ALLOWED_XMP_SPECIES_HIERARCHIES = {'separate', 'family'}
+_ALLOWED_XMP_SPECIES_LANGUAGES = {'en', 'app'}
 _MAX_XMP_TOP_LEVEL_CHARS = 64
 _XMP_FIELD_KEYS = ('rating', 'label', 'species', 'family', 'quality', 'favorite')
 _QUALITY_FEEDBACK_INSTALL_ID_RE = re.compile(r'^qfi_[0-9a-f]{32}$')
@@ -581,6 +582,9 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     # pass them as runtime parameters.
     _set_bool('wildlife_enabled', default=True)
     _set_bool('species_detection_enabled', default=True)
+    # Analyze folders' "Use the GPU when available", remembered so a user whose
+    # GPU gives wrong results doesn't have to untick it on every launch.
+    _set_bool('analysis_use_gpu', default=True)
     # Smart search: also embed each image's downscaled whole frame with SigLIP
     # at analysis time (one extra tower run per photo) for context queries.
     # The per-crop SigLIP embedding always runs (smart search and the optional siglip scorer).
@@ -694,6 +698,10 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
         )
     if 'xmp_species_top_level' in data:
         out['xmp_species_top_level'] = _sanitize_xmp_top_level(data.get('xmp_species_top_level'))
+    if 'xmp_species_language' in data:
+        out['xmp_species_language'] = _coerce_enum(
+            data.get('xmp_species_language'), _ALLOWED_XMP_SPECIES_LANGUAGES, default='en',
+        )
     if 'xmp_fields' in data:
         out['xmp_fields'] = _sanitize_xmp_fields(data.get('xmp_fields'))
 

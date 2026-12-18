@@ -63,6 +63,15 @@
       translation: T('Which text is wrong or unclear, and what should it say? A screenshot helps.'),
     };
     let _feedbackScreen = '';
+    // Set when a diagnostics button (GPU mode, advanced diagnostics) opened the dialog: the detail
+    // is in the attached log, so the report may go without words.
+    let _feedbackLogsOnly = false;
+
+    /** True when the report can't be sent yet because it needs a description. */
+    function _feedbackNeedsDescription(desc, type, logsAttached) {
+      if (desc) return false;
+      return !(_feedbackLogsOnly && type === 'bug' && logsAttached);
+    }
 
     /** Where the user was when they opened Feedback: the top open dialog, or the main mode. */
     function _currentScreen() {
@@ -97,6 +106,7 @@
 
     function openFeedbackDialog() {
       _feedbackScreen = _currentScreen();
+      _feedbackLogsOnly = false;
       _setFeedbackType('general', false);
       document.getElementById('feedbackDesc').value = '';
       document.getElementById('feedbackContact').value = '';
@@ -113,12 +123,15 @@
       document.getElementById('feedbackDlg').showModal();
     }
 
-    // Open the feedback dialog with a type, description and "include logs" already filled in
-    // (used by the enhanced GPU setup to offer a bug report when it fails).
-    window.openFeedbackWithPrefill = function (type, description, includeLogs) {
+    // Open the feedback dialog with a type, description and "include logs" already filled in.
+    // opts.logsOnly: the report's detail is in the attached log, so it may be sent with no words.
+    window.openFeedbackWithPrefill = function (type, description, includeLogs, opts) {
       openFeedbackDialog();
       _setFeedbackType(type || 'bug', false);
-      document.getElementById('feedbackDesc').value = description || '';
+      _feedbackLogsOnly = !!(opts && opts.logsOnly);
+      const descEl = document.getElementById('feedbackDesc');
+      descEl.value = description || '';
+      if (_feedbackLogsOnly) descEl.placeholder = T('Optional. The details are in the attached log. Add anything you noticed, or just send it.');
       document.getElementById('feedbackIncludeLogs').checked = !!includeLogs;
     };
 
@@ -162,7 +175,8 @@
 
     async function submitFeedback() {
       const desc = document.getElementById('feedbackDesc').value.trim();
-      if (!desc) {
+      const logsAttached = document.getElementById('feedbackIncludeLogs').checked || !!window.KestrelDiagnostics?.wanted();
+      if (_feedbackNeedsDescription(desc, document.getElementById('feedbackType').value, logsAttached)) {
         document.getElementById('feedbackStatus').textContent = T('Please tell us a little more first.');
         document.getElementById('feedbackDesc').focus();
         return;

@@ -479,8 +479,9 @@
         const speciesHierarchy = getSetting('xmp_species_hierarchy', 'separate') === 'family' ? 'family' : 'separate';
         const rawTopLevel = getSetting('xmp_species_top_level', 'Birds');
         const speciesTopLevel = typeof rawTopLevel === 'string' ? rawTopLevel : 'Birds';
+        const speciesLanguage = window.KestrelMetadataSettings?.speciesLanguage?.() || '';
         const res = await api.write_xmp_metadata(
-          st.root, xmpPayload(all), false, false, fields, false, speciesHierarchy, speciesTopLevel,
+          st.root, xmpPayload(all), false, false, fields, false, speciesHierarchy, speciesTopLevel, speciesLanguage,
         );
         setStep(s2, res?.success ? 'done' : 'failed');
         record.metadata_written = !!res?.success;

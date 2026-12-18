@@ -1,54 +1,63 @@
 (function () {
   'use strict';
 
+  // Fields are cut out of the text with slice() rather than built a character
+  // at a time: V8 keeps `field += ch` as a rope of one-character pieces, which
+  // made a 70,000-row library take about 2 GB and five seconds to parse.
   function parseRows(csvText) {
     const text = String(csvText || '');
+    const n = text.length;
     const rows = [];
     let row = [];
-    let field = '';
+    let parts = [];      // pieces of the current field, joined when it ends
+    let segStart = 0;    // start of the run of plain characters not yet in parts
     let inQuotes = false;
 
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i];
+    const take = (end) => { if (end > segStart) parts.push(text.slice(segStart, end)); };
+    const endField = () => {
+      row.push(parts.length === 0 ? '' : parts.length === 1 ? parts[0] : parts.join(''));
+      parts = [];
+    };
+
+    for (let i = 0; i < n; i++) {
+      const c = text.charCodeAt(i);
 
       if (inQuotes) {
-        if (ch === '"') {
-          if (text[i + 1] === '"') {
-            field += '"';
+        if (c === 34) { // "
+          if (text.charCodeAt(i + 1) === 34) {
+            take(i + 1); // keep one quote of the pair
             i++;
           } else {
+            take(i);
             inQuotes = false;
           }
-        } else {
-          field += ch;
+          segStart = i + 1;
         }
         continue;
       }
 
-      if (ch === '"') {
+      if (c === 34) {
+        take(i);
         inQuotes = true;
-      } else if (ch === ',') {
-        row.push(field);
-        field = '';
-      } else if (ch === '\n') {
-        row.push(field);
+        segStart = i + 1;
+      } else if (c === 44) { // ,
+        take(i);
+        endField();
+        segStart = i + 1;
+      } else if (c === 10 || c === 13) { // \n or \r (\r\n is one break)
+        take(i);
+        endField();
         rows.push(row);
         row = [];
-        field = '';
-      } else if (ch === '\r') {
-        row.push(field);
-        rows.push(row);
-        row = [];
-        field = '';
-        if (text[i + 1] === '\n') i++;
-      } else {
-        field += ch;
+        if (c === 13 && text.charCodeAt(i + 1) === 10) i++;
+        segStart = i + 1;
       }
     }
+    take(n);
 
     // Flush tail field/row when needed.
-    if (field.length > 0 || row.length > 0 || text.endsWith(',') || text.endsWith('\n') || text.endsWith('\r')) {
-      row.push(field);
+    if (parts.length > 0 || row.length > 0 || text.endsWith(',') || text.endsWith('\n') || text.endsWith('\r')) {
+      endField();
       rows.push(row);
     }
 

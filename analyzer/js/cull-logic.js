@@ -152,8 +152,17 @@
     return { w, rows, scroll };
   }
 
+  /**
+   * The photos "Reject undecided" rejects: those the user has not decided
+   * themselves (Kestrel's suggestions and blanks). Favorites are kept, as
+   * they always start accepted.
+   */
+  function undecidedKeys(photos) {
+    return photos.filter(p => !p.manual && !p.fav).map(p => p.key);
+  }
+
   window.KestrelCullLogic = {
-    DEFAULT_EDGES, starFor, snapToEdge, nextThreshold, acceptCount,
+    DEFAULT_EDGES, starFor, snapToEdge, nextThreshold, acceptCount, undecidedKeys,
     planScene, cutFromLeftKeys, histogram, stripLayout, edgesList,
   };
 })();
