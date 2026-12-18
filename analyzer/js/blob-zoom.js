@@ -157,14 +157,25 @@
       return Number.isFinite(n) ? n : -1;
     }
 
+    // Every render parses every photo's capture time, often twice (the EXIF
+    // "YYYY:MM:DD" form fails the first Date parse), so results are memoized
+    // by string. The cap only bounds memory; any miss is recomputed the same way.
+    const _captureMsCache = new Map();
+    const _CAPTURE_MS_CACHE_MAX = 500000;
+
     function parseCaptureTimeMs(v) {
       if (v == null) return Number.NaN;
       const raw = String(v).trim();
       if (!raw) return Number.NaN;
+      const hit = _captureMsCache.get(raw);
+      if (hit !== undefined) return hit;
       let d = new Date(raw);
       if (isNaN(d)) d = new Date(raw.replace(' ', 'T'));
-      const ms = d.getTime();
-      return Number.isFinite(ms) ? ms : Number.NaN;
+      const t = d.getTime();
+      const ms = Number.isFinite(t) ? t : Number.NaN;
+      if (_captureMsCache.size >= _CAPTURE_MS_CACHE_MAX) _captureMsCache.clear();
+      _captureMsCache.set(raw, ms);
+      return ms;
     }
 
     // Parse secondary species columns.

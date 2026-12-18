@@ -1117,6 +1117,7 @@ ${node.path}` : node.path);
         await KestrelDialog.notice('desktopOnlyQueue');
         return;
       }
+      window.invalidateFolderPipelineStatus?.();
       // Detection model now lives as a plain <select> in More options →
       // Finding subjects, defaulting to Accurate. Anything that isn't an
       // explicit 'fast' resolves to 'accurate'.

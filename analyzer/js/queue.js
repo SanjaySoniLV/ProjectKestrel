@@ -336,8 +336,8 @@
           treeRescanNeeded = true;
           justFinishedItem = items.find(i => i.path === p) || justFinishedItem;
           scheduleAutoRefresh(p);
-          // First-time folder completion → offer analytics consent if not yet asked
-          if (!getSetting('analytics_consent_shown', false)) showAnalyticsConsentDialog();
+          window.invalidateFolderPipelineStatus?.(); // its header's analysis version changed
+          if (!getSetting('analytics_consent_shown', false)) showAnalyticsConsentDialog(); // first completion: ask once
         }
       }
       // Donate milestone check with that run's numbers. Delayed so the backend
