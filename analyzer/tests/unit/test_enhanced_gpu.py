@@ -769,3 +769,39 @@ def test_report_text_lists_adapters_without_enhanced_setup(clean_runtime, monkey
     t = eg.report_text([{"kind": "detector", "reason": "DML FAIL"}])
     assert "NVIDIA Quadro P2000" in t and "31.0.15.3699" in t
     assert "GPU adapters: []" in eg.report_text(adapters=[])
+
+
+def test_gpu_report_details_go_to_the_log_not_the_report_text(monkeypatch):
+    import settings_bridge
+    logged = []
+    monkeypatch.setattr(settings_bridge, "info", lambda msg: logged.append(msg))
+    monkeypatch.setattr(settings_bridge._queue_manager, "cpu_fallbacks", lambda: [{"kind": "detector", "reason": "DML FAIL"}])
+    fake = types.SimpleNamespace(
+        report_text=lambda fallbacks: "GPU mode problem.\nFell back: " + json.dumps(fallbacks) + "\n\nGPU adapters: [x]",
+        load_state=lambda: {"reason": "no vendor EP", "ep_name": "OpenVINO", "models": {}, "hardware": {"gpu": "y"}},
+    )
+
+    class Bridge(settings_bridge.EnhancedGpuBridgeMixin):
+        def _eg_module(self):
+            return fake
+
+    assert Bridge().log_gpu_report(False) == {"success": True}
+    assert logged[0] == "[gpu-report] GPU mode problem."
+    assert any("DML FAIL" in m for m in logged) and any("GPU adapters" in m for m in logged)
+    assert all(m.startswith("[gpu-report] ") and m.strip() != "[gpu-report]" for m in logged)
+
+    logged.clear()
+    assert Bridge().log_gpu_report(True) == {"success": True}
+    assert logged[0] == "[gpu-report] Enhanced GPU performance setup did not work."
+    assert any('"gpu": "y"' in m for m in logged)
+
+
+def test_gpu_report_logging_failure_is_reported(monkeypatch):
+    import settings_bridge
+    monkeypatch.setattr(settings_bridge, "error", lambda msg: None)
+
+    class Bridge(settings_bridge.EnhancedGpuBridgeMixin):
+        def _eg_module(self):
+            raise RuntimeError("no module")
+
+    assert Bridge().log_gpu_report(False)["success"] is False

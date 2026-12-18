@@ -144,7 +144,7 @@
 
   function _openReport() {
     if (typeof window.openFeedbackWithPrefill !== 'function') return;
-    window.openFeedbackWithPrefill('bug', '', true);
+    window.openFeedbackWithPrefill('bug', '', true, { logsOnly: true });
     $('feedbackIncludeDiagnostics').checked = true;
     _reuseReport = true;
     try { $('settingsDlg').close(); } catch (_) { /* already closed */ }
