@@ -41,6 +41,8 @@
       await _inspectAndRenderAnalyzeDlg();
     });
 
+    document.getElementById('analyzeDlgSelectAll')?.addEventListener('click', adlgToggleSelectAll);
+
     // Clear: drop ALL dialog state (roots, checks, expansions). analyze_recents
     // is preserved so the user can re-click chips to rebuild.
     document.getElementById('analyzeDlgClear')?.addEventListener('click', () => {

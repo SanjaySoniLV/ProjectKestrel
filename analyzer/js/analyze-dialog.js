@@ -534,6 +534,7 @@ ${node.path}` : node.path);
       for (const root of _adlgGetAllRoots()) {
         treeEl.appendChild(buildAnalyzeDlgNode(root));
       }
+      _adlgSyncSelectAllBtn();
     }
 
     // ── Folder inspection (populates the pill cache) ────────────────────────────
@@ -593,15 +594,56 @@ ${node.path}` : node.path);
     function _adlgAutoCheckRootsWithDirectWork() {
       for (const root of _adlgGetAllRoots()) {
         const norm = _adlgNormRoot(root.path);
-        const info = analyzeDlgInspectionCache.get(norm);
-        if (!info) continue;
-        const total = info.total || 0;
-        const processed = info.processed || 0;
-        const errored = info.errored || 0;
-        // "Has direct work" = photos exist AND (not yet fully done OR has errors).
-        const hasDirectWork = total > 0 && (processed < total || errored > 0);
-        if (hasDirectWork) analyzeDlgCheckedPaths.add(norm);
+        if (_adlgHasWork(analyzeDlgInspectionCache.get(norm))) analyzeDlgCheckedPaths.add(norm);
       }
+    }
+
+    // "Has work" = photos exist AND (not yet fully done OR has errors). Unknown (not yet inspected) = no.
+    function _adlgHasWork(info) {
+      if (!info) return false;
+      const total = info.total || 0;
+      return total > 0 && ((info.processed || 0) < total || (info.errored || 0) > 0);
+    }
+
+    // ── Select all / Select none ──
+    // "Select all" checks every loaded folder, subfolders included, that still has photos to
+    // analyze. Finished folders stay as they are, so it never queues a re-analysis.
+    function _adlgFoldersWithWork() {
+      const out = [];
+      const walk = (n) => {
+        if (!n) return;
+        const norm = _adlgNormRoot(n.path);
+        if (_adlgHasWork(analyzeDlgInspectionCache.get(norm))) out.push(norm);
+        if (n.children) n.children.forEach(walk);
+      };
+      _adlgGetAllRoots().forEach(walk);
+      return out;
+    }
+
+    /** Which way the button points: 'all' (some folder with work is unchecked), 'none' (everything
+     *  with work is checked, and something is), or 'disabled' (nothing to check or uncheck). */
+    function _adlgSelectAllMode(workNorms, checked) {
+      if (workNorms.some(n => !checked.has(n))) return 'all';
+      return checked.size > 0 ? 'none' : 'disabled';
+    }
+
+    function _adlgSyncSelectAllBtn() {
+      const btn = document.getElementById('analyzeDlgSelectAll');
+      if (!btn) return;
+      const mode = _adlgSelectAllMode(_adlgFoldersWithWork(), analyzeDlgCheckedPaths);
+      btn.dataset.mode = mode;
+      btn.disabled = mode === 'disabled';
+      btn.textContent = mode === 'none' ? T('Select none') : T('Select all');
+      btn.title = mode === 'none' ? T('Uncheck every folder')
+        : T('Check every folder, subfolders included, that has photos still to analyze');
+    }
+
+    function adlgToggleSelectAll() {
+      const mode = _adlgSelectAllMode(_adlgFoldersWithWork(), analyzeDlgCheckedPaths);
+      if (mode === 'all') _adlgFoldersWithWork().forEach(n => analyzeDlgCheckedPaths.add(n));
+      else if (mode === 'none') analyzeDlgCheckedPaths.clear();
+      renderAnalyzeDlgTree();
+      refreshAnalyzeDlgSummary();
     }
 
     // ── Recents chips (independent from main tree's folder_recents) ──

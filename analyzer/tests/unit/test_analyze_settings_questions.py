@@ -210,3 +210,89 @@ class TestQuestionStyles(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------------------------------------------------------------------------
+# Select all / Select none in the folder tree (run in Node against the real code)
+# ---------------------------------------------------------------------------
+
+_SELECT_ALL_HARNESS = r"""
+const fs = require('fs');
+const vm = require('vm');
+const src = fs.readFileSync(process.argv[2], 'utf8');
+const start = src.indexOf('    // "Has work" = photos exist');
+const end = src.indexOf('    // ── Recents chips');
+if (start < 0 || end < 0) throw new Error('select-all block markers not found');
+const tree = { path: '/p/trip', children: [
+  { path: '/p/trip/day1', children: [{ path: '/p/trip/day1/raw', children: [] }] },
+  { path: '/p/trip/day2', children: [] },
+  { path: '/p/trip/exports', children: [] },
+  { path: '/p/trip/empty', children: [] },
+] };
+const cache = new Map([
+  ['/p/trip', { total: 0 }],
+  ['/p/trip/day1', { total: 10, processed: 0 }],
+  ['/p/trip/day1/raw', { total: 5, processed: 2 }],
+  ['/p/trip/day2', { total: 8, processed: 8, errored: 1 }],
+  ['/p/trip/exports', { total: 4, processed: 4, errored: 0 }],
+  ['/p/trip/empty', { total: 0 }],
+]);
+const ctx = {
+  analyzeDlgInspectionCache: cache,
+  analyzeDlgCheckedPaths: new Set(),
+  _adlgGetAllRoots: () => [tree],
+  _adlgNormRoot: (p) => (p || '').replace(/\\/g, '/').replace(/\/+$/, ''),
+  renderAnalyzeDlgTree: () => {}, refreshAnalyzeDlgSummary: () => {},
+  T: (s) => s, document: { getElementById: () => null },
+};
+vm.createContext(ctx);
+vm.runInContext(src.slice(start, end), ctx);
+const out = {};
+out.work = ctx._adlgFoldersWithWork().sort();
+out.modeEmpty = ctx._adlgSelectAllMode(out.work, ctx.analyzeDlgCheckedPaths);
+ctx.adlgToggleSelectAll();
+out.afterAll = [...ctx.analyzeDlgCheckedPaths].sort();
+out.modeAfterAll = ctx._adlgSelectAllMode(ctx._adlgFoldersWithWork(), ctx.analyzeDlgCheckedPaths);
+ctx.adlgToggleSelectAll();
+out.afterNone = [...ctx.analyzeDlgCheckedPaths];
+out.modeNothing = ctx._adlgSelectAllMode([], new Set());
+out.modeOnlyDoneChecked = ctx._adlgSelectAllMode([], new Set(['/p/trip/exports']));
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+@pytest.fixture(scope="module")
+def select_all_results(tmp_path_factory):
+    import json
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node.js not installed; the Select all test needs it")
+    harness = tmp_path_factory.mktemp("adlg_js") / "harness.js"
+    harness.write_text(_SELECT_ALL_HARNESS, encoding="utf-8")
+    proc = subprocess.run([node, str(harness), os.path.join(_ANALYZER_DIR, "js", "analyze-dialog.js")],
+                          capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout)
+
+
+WORK = ["/p/trip/day1", "/p/trip/day1/raw", "/p/trip/day2"]
+
+
+def test_select_all_checks_subfolders_with_photos_still_to_analyze(select_all_results):
+    # Nested subfolders are included; finished and empty folders are left alone.
+    assert select_all_results["work"] == WORK
+    assert select_all_results["modeEmpty"] == "all"
+    assert select_all_results["afterAll"] == WORK
+
+
+def test_select_none_clears_every_check(select_all_results):
+    assert select_all_results["modeAfterAll"] == "none"
+    assert select_all_results["afterNone"] == []
+
+
+def test_button_is_disabled_with_nothing_to_check_and_offers_none_when_something_is(select_all_results):
+    assert select_all_results["modeNothing"] == "disabled"
+    assert select_all_results["modeOnlyDoneChecked"] == "none"
+
