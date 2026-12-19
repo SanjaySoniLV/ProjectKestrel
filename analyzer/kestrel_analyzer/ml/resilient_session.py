@@ -20,6 +20,11 @@ if TYPE_CHECKING:
     from .provider_coordinator import ProviderCoordinator
 
 
+def _cpu_only(providers) -> bool:
+    """True when ``providers`` names no EP but the CPU (entries may be ``(name, options)``)."""
+    return all((p[0] if isinstance(p, (tuple, list)) else p) == "CPUExecutionProvider" for p in providers)
+
+
 class ResilientOnnxSession:
     """Thin pass-through to ``onnxruntime.InferenceSession`` with rebuild support.
 
@@ -100,7 +105,15 @@ class ResilientOnnxSession:
         # build_session records requested/actual providers + per-EP node
         # placement for the analysis log (see ml/providers.py).
         if self._gpu_path is None:
-            self._session = build_session(str(self._path), providers, kind=self._kind)
+            try:
+                self._session = build_session(str(self._path), providers, kind=self._kind)
+            except Exception as e:
+                if _cpu_only(providers):
+                    raise
+                # Some GPU drivers reject a graph when the session is created (DirectML
+                # DmlGraphFusionHelper 80004005), before any run can trip the run-time
+                # fallback. Without this the whole folder fails at load_models.
+                self._session = self._build_cpu_after_gpu_failure(build_session, providers, e)
             self.model_path_used = str(self._path)
             return
         from .providers import tower_graph
@@ -120,6 +133,17 @@ class ResilientOnnxSession:
                 pass
             self._session = build_session(str(self._path), ["CPUExecutionProvider"], kind=self._kind)
             self.model_path_used = str(self._path)
+
+    def _build_cpu_after_gpu_failure(self, build_session, providers, exc: BaseException):
+        from ..logging_utils import debug
+
+        reason = f"{type(exc).__name__}: {str(exc)[:200]}"
+        debug(f"[providers] {self._kind}: {self._path.name} on {providers} failed to load ({reason}); using the CPU")
+        session = build_session(str(self._path), ["CPUExecutionProvider"], kind=self._kind)
+        note = getattr(self._coord, "note_cpu_component", None)
+        if note is not None:
+            note(self._kind, f"the GPU could not load this model ({reason})")
+        return session
 
     def _build_vendor(self) -> bool:
         """Try the enhanced-GPU vendor EP for this model; False means use the normal providers."""
