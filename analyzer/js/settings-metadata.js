@@ -18,7 +18,7 @@
     ['species', T('Species Tag'), T('kestrel:Species + species keyword.')],
     ['family', T('Family Tag'), T('kestrel:Family + family keyword.')],
     ['quality', T('Quality Score'), T('kestrel:QualityScore (0–1).')],
-    ['favorite', T('Favorite'), T('kestrel:Favorite + Kestrel|Favorite keyword.')],
+    ['favorite', T('Favorite'), T('kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.')],
   ];
 
   const TEXT = {

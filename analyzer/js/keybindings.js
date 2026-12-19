@@ -35,6 +35,7 @@
     { id: 'accept', kind: 'action', group: 'both', ctx: BOTH, keys: ['z', '7'], label: T('Accept'), note: T('Shift accepts the whole scene in Cull mode') },
     { id: 'reject', kind: 'action', group: 'both', ctx: BOTH, keys: ['c', '9'], label: T('Reject'), note: T('Shift rejects the whole scene in Cull mode') },
     { id: 'favorite', kind: 'action', group: 'both', ctx: BOTH, keys: ['f'], label: T('Favorite') },
+    { id: 'bestFavorite', kind: 'action', group: 'both', ctx: BOTH, keys: [], fixedLabel: T('Shift+Favorite'), label: T('Best'), note: T('Marks a favorite as one of your final picks') },
     { id: 'focusBird', kind: 'action', group: 'both', ctx: BOTH, keys: ['s'], label: T('Focus the scene on this bird') },
 
     { id: 'flip', kind: 'action', group: 'cull', ctx: CULL, keys: ['Space'], label: T('Flip accept / reject') },
@@ -316,7 +317,7 @@
       ['accept', T('Accept')], ['clear', T('Undecided')], ['reject', T('Reject')],
       ['rate1|rate5', T('Star rating'), '', '', '–'],
       ['', T('Confirm species'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>', 'confirmSpecies'],
-      ['favorite', T('Favorite')], ['openEditor', T('Open in editor')],
+      ['favorite', T('Favorite')], ['+favorite', T('Best'), '', 'bestFavorite'], ['openEditor', T('Open in editor')],
     ] },
     { title: T('Birds and tags'), items: [
       ['mainBird', T('Make the active crop the main bird')],
@@ -333,13 +334,14 @@
   /**
    * Fill the scene viewer legend. Each item is [actions, text, fixedHtml,
    * extraAction, joiner]: actions are '|'-separated ids whose keys lead the
-   * line, fixedHtml is static key markup, extraAction adds the user's extra
-   * keys after it. Text here is our own constant, never user input.
+   * line (a leading + means Shift with that action's keys), fixedHtml is
+   * static key markup, extraAction adds the user's extra keys after it. Text
+   * here is our own constant, never user input.
    */
   function renderLegend(box) {
     box.innerHTML = LEGEND.map(col => {
       const lines = col.items.map(([ids, text, fixed = '', extra = '', join = ' / ']) => {
-        const keys = ids ? ids.split('|').map(id => hint(id)).join(join) : '';
+        const keys = ids ? ids.split('|').map(id => (id[0] === '+' ? hint(id.slice(1), { prefix: 'Shift' }) : hint(id))).join(join) : '';
         const more = extra ? hint(extra) : '';
         const lead = [keys, fixed].filter(Boolean).join(' ') + (more ? ` ${escapeText(T('or'))} ${more}` : '');
         return `<span>${lead ? lead + ' ' : ''}${escapeText(text)}</span>`;

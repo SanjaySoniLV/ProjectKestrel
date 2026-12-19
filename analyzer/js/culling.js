@@ -352,7 +352,7 @@
               ${fieldRow('species', T('Species Tag'), T('kestrel:Species + species keyword.'))}
               ${fieldRow('family', T('Family Tag'), T('kestrel:Family + family keyword.'))}
               ${fieldRow('quality', T('Quality Score'), T('kestrel:QualityScore (0–1).'))}
-              ${fieldRow('favorite', T('Favorite'), T('kestrel:Favorite + Kestrel|Favorite keyword.'))}
+              ${fieldRow('favorite', T('Favorite'), T('kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.'))}
             </div>
             ${hierarchyNote}
           </div>
@@ -437,6 +437,7 @@
           family: tags.family,
           quality: r.quality != null ? r.quality : null,
           favorite: KestrelFavorites.isFavorite(r),
+          best: KestrelFavorites.isBest(r),
         };
       });
 
