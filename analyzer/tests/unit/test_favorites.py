@@ -296,3 +296,77 @@ def test_custom_scene_opens_the_given_rows_in_order_and_finds_their_real_scene()
     assert out["title"] == "Favorites · 2 photos"
     assert out["shownClass"] is True and out["afterClose"] is False
     assert out["sceneOfR2"] == 7
+
+
+_BEST_HARNESS = textwrap.dedent(
+    """
+    const fs = require('fs');
+    global.window = global;
+    global.header = ['filename', 'favorite'];
+    global.dirty = 0;
+    global.markDirty = () => { dirty += 1; };
+    global.KestrelIcon = { el: (name) => ({ icon: name, classList: { add() {} } }) };
+    eval(fs.readFileSync(process.argv[1], 'utf8'));
+    const F = window.KestrelFavorites;
+    const out = {};
+    const row = { filename: 'a.NEF', favorite: '', __rootPath: '/p' };
+
+    // Plain favorite on a folder without the column does not add it.
+    F.toggle(row);
+    out.plainFav = [F.isFavorite(row), F.isBest(row), 'best' in row, header.includes('best')];
+    F.toggle(row);
+
+    // Best implies favorite.
+    out.bestOn = F.toggleLevel(row, true);
+    out.afterBest = [row.favorite, row.best, F.isFavorite(row), header.includes('best')];
+    // Removing Best keeps the favorite.
+    F.toggleBest(row);
+    out.afterBestOff = [row.favorite, row.best];
+    // Removing the favorite removes Best.
+    F.setBest(row, true);
+    out.unfavorited = F.toggleLevel(row, false);
+    out.afterUnfav = [row.favorite, row.best, F.isBest(row)];
+
+    // A best left on a non-favorite (an older build un-hearted it) is ignored,
+    // and re-hearting starts as a plain favorite.
+    const stale = { filename: 'b.NEF', favorite: '', best: '1' };
+    out.staleBest = F.isBest(stale);
+    F.toggle(stale);
+    out.staleRefav = [stale.favorite, stale.best, F.isBest(stale)];
+    out.floatBest = F.isBest({ favorite: '1.0', best: '1.0' });
+    out.noop = F.setBest({ favorite: '1', best: '1' }, true);
+    out.dirty = dirty;
+
+    // Best photos lead the strip, each group in capture order.
+    const rows = ['p', 'q', 'r', 's'].map((n, i) => ({ filename: n, favorite: '1', best: i % 2 ? '1' : '' }));
+    out.order = F.stripOrder(rows.map(r => ({ row: r }))).map(f => f.row.filename);
+
+    // The heart shows a star for Best.
+    const cls = new Set();
+    const btn = { classList: { toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)) }, setAttribute() {},
+      children: [], replaceChildren(...xs) { this.children = xs; }, appendChild(x) { this.children.push(x); } };
+    F.syncButton(btn, rows[1]);
+    out.button = [[...cls].sort(), btn.children.map(c => c.icon)];
+    console.log(JSON.stringify(out));
+    """
+)
+
+
+@pytest.mark.skipif(_NODE is None, reason="no node runtime available")
+def test_best_implies_favorite_and_unfavoriting_clears_best():
+    res = subprocess.run([_NODE, "-e", _BEST_HARNESS, _FAVORITES], capture_output=True, text=True, timeout=30)
+    assert res.returncode == 0, res.stderr
+    out = json.loads(res.stdout)
+    assert out["plainFav"] == [True, False, False, False]
+    assert out["bestOn"] is True
+    assert out["afterBest"] == ["1", "1", True, True]
+    assert out["afterBestOff"] == ["1", ""]
+    assert out["unfavorited"] is False
+    assert out["afterUnfav"] == ["", "", False]
+    assert out["staleBest"] is False
+    assert out["staleRefav"] == ["1", "", False]
+    assert out["floatBest"] is True
+    assert out["noop"] is False
+    assert out["dirty"] == 7
+    assert out["order"] == ["q", "s", "p", "r"]
+    assert out["button"] == [["is-best", "is-favorite"], ["heart-fill", "star-fill"]]

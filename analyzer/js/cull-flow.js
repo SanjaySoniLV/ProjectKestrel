@@ -434,7 +434,7 @@
       const t = window.KestrelReviewedTags.resolveRowTags(tags, r);
       return { filename: r.filename, rating: getRating(r), culled: r.culled || '', culled_origin: normalizeCullOrigin(r),
         species: t.species, family: t.family, quality: r.quality != null ? r.quality : null,
-        favorite: KestrelFavorites.isFavorite(r) };
+        favorite: KestrelFavorites.isFavorite(r), best: KestrelFavorites.isBest(r) };
     });
   }
 
@@ -500,7 +500,7 @@
           record.moved_rows = moved.map(fn => {
             const r = byName.get(fn) || {};
             const kept = Object.fromEntries(MOVED_ROW_FIELDS.map(k => [k, r[k]]));
-            return { ...kept, filename: fn, rating: getRating(r), favorite: r.favorite || '' };
+            return { ...kept, filename: fn, rating: getRating(r), favorite: r.favorite || '', best: r.best || '' };
           });
           record.moved = moved.length;
           dropMovedRows(moved);

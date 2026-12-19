@@ -132,7 +132,7 @@ _DEFAULT_FIELDS = {
     'species': True,   # kestrel:Species + dc:subject Species keyword
     'family': True,    # kestrel:Family + dc:subject Family keyword
     'quality': True,   # kestrel:QualityScore + Quality summary in description
-    'favorite': True,  # kestrel:Favorite + Kestrel|Favorite keyword (heart / F key)
+    'favorite': True,  # kestrel:Favorite + Kestrel|Favorite keyword (heart / F key), and Best
 }
 
 # A favorite is written as its own keyword under the Kestrel| hierarchy, next to
@@ -140,6 +140,11 @@ _DEFAULT_FIELDS = {
 # It deliberately leaves xmp:Rating and xmp:Label alone: stars are the user's
 # star rating and the colour label already carries accept / reject.
 FAVORITE_KEYWORD = 'Kestrel|Favorite'
+# A Best photo (Shift+F, the final picks among the favorites) also gets this
+# child keyword, so it still filters as a favorite in an editor. It rides on the
+# Favorite field toggle and never appears without FAVORITE_KEYWORD.
+BEST_KEYWORD = 'Kestrel|Favorite|Best'
+_FAVORITE_KEYWORDS = (FAVORITE_KEYWORD, BEST_KEYWORD)
 _ALLOWED_SPECIES_HIERARCHIES = {'separate', 'family'}
 _DEFAULT_SPECIES_TOP_LEVEL = 'Birds'
 _MAX_TOP_LEVEL_CHARS = 64
@@ -171,6 +176,7 @@ def _build_keywords(
     family: str,
     species_hierarchy: str = 'separate',
     species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
+    write_best: bool = False,
 ) -> tuple[list[str], list[str]]:
     """Build ``(dc:subject, lr:hierarchicalSubject)`` keyword lists.
 
@@ -186,6 +192,8 @@ def _build_keywords(
         subject.append(f'Kestrel|Rating|{rating} Star')
     if write_favorite:
         subject.append(FAVORITE_KEYWORD)
+        if write_best:
+            subject.append(BEST_KEYWORD)
 
     if mode == 'separate':
         if has_species:
@@ -204,6 +212,8 @@ def _build_keywords(
         hierarchical.append(f'Kestrel|Rating|{rating} Star')
     if write_favorite:
         hierarchical.append(FAVORITE_KEYWORD)
+        if write_best:
+            hierarchical.append(BEST_KEYWORD)
     taxa_parts = []
     if has_family:
         taxa_parts.append(family)
@@ -334,6 +344,7 @@ def _build_xmp_packet(
     favorite: bool = False,
     species_hierarchy: str = 'separate',
     species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
+    best: bool = False,
 ) -> str:
     """Build a complete XMP packet string with rating, label, and Kestrel metadata.
 
@@ -416,6 +427,7 @@ def _build_xmp_packet(
         family=family,
         species_hierarchy=species_hierarchy,
         species_top_level=species_top_level,
+        write_best=write_favorite and best,
     )
     if subject:
         lines += [
@@ -622,6 +634,7 @@ def _build_embed_xmp_dict(
     favorite: bool = False,
     species_hierarchy: str = 'separate',
     species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
+    best: bool = False,
 ) -> dict:
     """Build the ``{Xmp.* : value}`` dict written into a JPEG's XMP segment.
 
@@ -666,6 +679,7 @@ def _build_embed_xmp_dict(
         family=family,
         species_hierarchy=species_hierarchy,
         species_top_level=species_top_level,
+        write_best=write_favorite and best,
     )
     if subject:
         xd['Xmp.dc.subject'] = subject
@@ -689,13 +703,13 @@ def _build_embed_xmp_dict(
 
 
 def _strip_favorite_keyword(existing_xmp: dict, xd: dict, xmp_key: str) -> None:
-    """Drop FAVORITE_KEYWORD from ``xmp_key`` when no other keyword replaces it."""
+    """Drop the favorite keywords from ``xmp_key`` when no other keyword replaces it."""
     if xmp_key in xd:
         return
     old = existing_xmp.get(xmp_key) or []
     old = [old] if isinstance(old, str) else list(old)
-    if FAVORITE_KEYWORD in old:
-        kept = [k for k in old if k != FAVORITE_KEYWORD]
+    if any(k in old for k in _FAVORITE_KEYWORDS):
+        kept = [k for k in old if k not in _FAVORITE_KEYWORDS]
         xd[xmp_key] = kept or None
 
 
@@ -712,6 +726,7 @@ def _embed_xmp_in_jpeg(
     favorite: bool = False,
     species_hierarchy: str = 'separate',
     species_top_level: str | None = _DEFAULT_SPECIES_TOP_LEVEL,
+    best: bool = False,
 ) -> None:
     """Embed Kestrel XMP fields directly into a JPEG's APP1 XMP segment.
 
@@ -727,6 +742,7 @@ def _embed_xmp_in_jpeg(
         favorite=favorite,
         species_hierarchy=species_hierarchy,
         species_top_level=species_top_level,
+        best=best,
     )
     img = pyexiv2.Image(image_path)
     try:
@@ -734,7 +750,7 @@ def _embed_xmp_in_jpeg(
             'Xmp.dc.subject' not in xd or 'Xmp.lr.hierarchicalSubject' not in xd
         ):
             # No other keyword is being written, so the bag is not replaced;
-            # drop a Kestrel|Favorite left by an earlier write by hand.
+            # drop a Kestrel|Favorite (or |Best) left by an earlier write by hand.
             existing_xmp = img.read_xmp()
             _strip_favorite_keyword(existing_xmp, xd, 'Xmp.dc.subject')
             _strip_favorite_keyword(existing_xmp, xd, 'Xmp.lr.hierarchicalSubject')
@@ -793,6 +809,7 @@ def write_xmp_metadata(
         family         – detected family name (optional)
         quality        – raw quality score float 0.0–1.0 (optional)
         favorite       – True / "1" when the photo is a favorite (optional)
+        best           – True / "1" when the favorite is a Best pick (optional)
 
     XMP sidecar files are written as ``<basename>.xmp`` alongside the
     original in ``root_path``.
@@ -890,6 +907,7 @@ def write_xmp_metadata(
                 species = str(entry.get('species', '') or '').strip()
                 family = str(entry.get('family', '') or '').strip()
                 favorite = _is_truthy(entry.get('favorite'))
+                best = favorite and _is_truthy(entry.get('best'))
 
                 quality_raw = entry.get('quality', None)
                 try:
@@ -961,6 +979,7 @@ def write_xmp_metadata(
                             favorite=favorite,
                             species_hierarchy=species_hierarchy,
                             species_top_level=species_top_level,
+                            best=best,
                         )
                         embedded += 1
                         info(f'[metadata] embed_jpeg: embedded XMP into {filename}')
@@ -980,6 +999,7 @@ def write_xmp_metadata(
                     favorite=favorite,
                     species_hierarchy=species_hierarchy,
                     species_top_level=species_top_level,
+                    best=best,
                 )
 
                 _write_text_atomic(xmp_path, xmp_content)

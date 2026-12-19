@@ -544,13 +544,19 @@ def ensure_columns(database: pd.DataFrame) -> pd.DataFrame:
 
 # Columns the UI writes to the CSV that the pipeline should preserve.
 # These are NOT in BASE_COLUMNS but may be added by the UI's saveCsv().
-_UI_PRESERVE_COLUMNS = ["culled", "culled_origin", "favorite"]
+# ``best`` marks a favorite as one of the final picks (Shift+F). It is its own
+# column rather than a second value of ``favorite`` because builds that predate
+# it read any ``favorite`` other than "1" as not a favorite.
+_UI_PRESERVE_COLUMNS = ["culled", "culled_origin", "favorite", "best"]
+
+# Yes / no columns written as "1" or "" (see ``_favorite_text``).
+_FLAG_COLUMNS = ("favorite", "best")
 
 
 def _favorite_text(value) -> str:
-    """``"1"`` for a favorite, ``""`` otherwise.
+    """``"1"`` for a favorite (or a best photo), ``""`` otherwise.
 
-    pandas reads a ``favorite`` column holding only ``1`` and blanks as float,
+    pandas reads a ``favorite`` or ``best`` column holding only ``1`` and blanks as float,
     so a backend round trip (influence re-score, region re-score, upgrade)
     would write ``1.0``, which the UI and the metadata writer do not read as a
     favorite. Every save writes the canonical form instead.
@@ -641,7 +647,7 @@ def save_database(database: pd.DataFrame, db_path: str) -> None:
     """Save database to CSV, preserving UI-written columns from disk.
 
     The analysis pipeline only writes BASE_COLUMNS. The UI may have saved
-    user-editable columns (culled, culled_origin, favorite) to the same CSV between
+    user-editable columns (culled, culled_origin, favorite, best) to the same CSV between
     pipeline saves. This function reads those columns from the existing CSV
     and merges them back into the pipeline's DataFrame before writing, so
     user decisions made during analysis are not lost.
@@ -696,7 +702,8 @@ def save_database(database: pd.DataFrame, db_path: str) -> None:
             )
             raise
 
-    if "favorite" in database.columns:
-        database["favorite"] = database["favorite"].map(_favorite_text)
+    for col in _FLAG_COLUMNS:
+        if col in database.columns:
+            database[col] = database[col].map(_favorite_text)
 
     _to_csv_atomic(database, db_path)
