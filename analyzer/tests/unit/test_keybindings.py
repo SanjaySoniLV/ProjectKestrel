@@ -242,3 +242,19 @@ def test_shift_favorite_reaches_best_and_best_takes_an_extra_key():
     assert out["shiftF"] == {"id": "favorite", "shift": True, "ctrl": False}
     assert "<kbd>Shift</kbd>+<kbd>F</kbd> or <kbd>U</kbd> Best" in out["legend"]
     assert _run("out.u = K.resolve('cull', ev('u', 'KeyU')).id;", {"bestFavorite": ["u"]})["u"] == "bestFavorite"
+
+
+@needs_node
+def test_legend_previous_scene_is_shift_with_the_bound_next_scene_key():
+    # The handler runs Shift + the Next scene key, so a rebound Next scene
+    # must show in the legend instead of a fixed Shift+Tab.
+    body = """
+        const box = { innerHTML: '' };
+        K.renderLegend(box);
+        out.legend = box.innerHTML;
+        out.hit = K.resolve('viewer', ev(']', 'BracketRight', { shiftKey: true }));
+        """
+    out = _run(body, {"nextScene": ["]"]})
+    assert "<kbd>Shift</kbd>+<kbd>]</kbd> Previous scene" in out["legend"]
+    assert "<kbd>Tab</kbd> Previous scene" not in out["legend"]
+    assert out["hit"] == {"id": "nextScene", "shift": True, "ctrl": False}

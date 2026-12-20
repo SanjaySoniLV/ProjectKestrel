@@ -89,3 +89,34 @@ def test_scene_label_follows_the_chips_not_a_low_confidence_guess():
                  {"user_tags": {"finalized": True, "species": ["American Black Duck", "Mallard"]}}]
     got = _run([low, None], [normal, None], confirmed)
     assert [g["label"] for g in got] == ["", "Mallard", "American Black Duck"]
+
+
+_KEY_HARNESS = r"""
+const vm = require('vm'), fs = require('fs');
+const ctx = vm.createContext({ window: {}, T: s => s, document: {} });
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
+const R = ctx.window.KestrelSpeciesRow;
+const cases = JSON.parse(process.argv[2]);
+process.stdout.write(JSON.stringify(cases.map(c => R.pickerKey(...c))));
+"""
+
+
+def test_picker_keys_remove_and_switch_only_from_an_empty_box():
+    names = ["Mallard", "Gadwall", "Wood Duck"]
+    cases = [
+        ["Delete", False, names, "Gadwall"],
+        ["ArrowRight", False, names, "Gadwall"],
+        ["ArrowLeft", False, names, "Mallard"],      # wraps to the last chip
+        ["ArrowRight", False, names, "Wood Duck"],   # wraps to the first chip
+        ["Delete", True, names, "Gadwall"],          # typing: Delete edits the text
+        ["ArrowLeft", True, names, "Gadwall"],       # typing: arrows move the caret
+        ["ArrowRight", False, ["Mallard"], "Mallard"],  # nothing to switch to
+        ["Delete", False, [], None],                 # Add species: no chip to remove
+        ["Backspace", False, names, "Gadwall"],      # never removes
+    ]
+    out = subprocess.run([NODE, "-e", _KEY_HARNESS, ROW_JS, json.dumps(cases)],
+                         capture_output=True, text=True, check=True, encoding="utf-8")
+    assert json.loads(out.stdout) == [
+        {"remove": True}, {"switchTo": "Wood Duck"}, {"switchTo": "Wood Duck"}, {"switchTo": "Mallard"},
+        None, None, None, None, None,
+    ]

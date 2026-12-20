@@ -309,7 +309,8 @@
       ['prevPhoto|nextPhoto', T('Previous / next photo')],
       ['firstPhoto|lastPhoto', T('First / last photo'), T('or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>←</kbd><kbd>→</kbd>')],
       ['nextScene', T('Next scene')],
-      ['', T('Previous scene'), '<kbd>Shift</kbd>+<kbd>Tab</kbd>', 'prevScene'],
+      // Shift with the user's own Next scene key, which is what the handler runs.
+      ['+nextScene', T('Previous scene'), '', 'prevScene'],
       ['prevBird|nextBird', T('Switch bird crop')],
       ['', T('Scroll on the preview: zoom into the RAW')],
       ['close', T('Close')],
