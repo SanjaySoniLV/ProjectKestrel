@@ -37,6 +37,8 @@
     { id: 'favorite', kind: 'action', group: 'both', ctx: BOTH, keys: ['f'], label: T('Favorite') },
     { id: 'bestFavorite', kind: 'action', group: 'both', ctx: BOTH, keys: [], fixedLabel: T('Shift+Favorite'), label: T('Best'), note: T('Marks a favorite as one of your final picks') },
     { id: 'focusBird', kind: 'action', group: 'both', ctx: BOTH, keys: ['s'], label: T('Focus the scene on this bird') },
+    { id: 'confirmSpecies', kind: 'action', group: 'both', ctx: BOTH, keys: ['r'], label: T('Confirm species'), note: T('Ctrl+R also works in the scene viewer') },
+    { id: 'speciesTag', kind: 'action', group: 'both', ctx: BOTH, keys: ['t'], label: T('Change species'), note: T('Opens the species picker on the selected bird. Ctrl+T also works in the scene viewer') },
 
     { id: 'flip', kind: 'action', group: 'cull', ctx: CULL, keys: ['Space'], label: T('Flip accept / reject') },
     { id: 'confirmNext', kind: 'action', group: 'cull', ctx: CULL, keys: ['Enter'], label: T('Confirm and next scene'), note: T('Shift makes the bird the main bird') },
@@ -54,8 +56,6 @@
     { id: 'openEditor', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['Space'], label: T('Open in editor') },
     { id: 'mainBird', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['Enter'], label: T('Make this the main bird') },
     { id: 'birdNumbers', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['b'], label: T('Show / hide bird numbers') },
-    { id: 'confirmSpecies', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: T('Ctrl+R'), label: T('Confirm species') },
-    { id: 'speciesTag', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: T('Ctrl+T'), label: T('Add species tag') },
     { id: 'familyTag', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: T('Ctrl+Shift+T'), label: T('Add family tag') },
     { id: 'clearTags', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: T('Ctrl+Shift+C'), label: T('Clear all tags') },
     { id: 'resetTags', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: T('Ctrl+Shift+R'), label: T('Reset and reassign tags') },
@@ -80,7 +80,7 @@
         accept: ['m', 'Num7'], clear: [',', 'Num8'], reject: ['.', 'Num9'],
         favorite: ['j'], focusBird: ['l'], birdNumbers: ['n'], flip: ['Space', 'Num0'],
         nextScene: [']', 'Num+'], prevScene: ['[', 'Num-'], close: ['Backspace'],
-        confirmSpecies: ['p'],
+        confirmSpecies: ['p'], speciesTag: ['o'],
       } },
     { id: 'left', label: T('Left hand on the keyboard'), hint: T('Mouse in your right hand. Browse with A D Q E, confirm with G.'),
       overrides: {
@@ -317,14 +317,14 @@
     { title: T('Decide'), items: [
       ['accept', T('Accept')], ['clear', T('Undecided')], ['reject', T('Reject')],
       ['rate1|rate5', T('Star rating'), '', '', '–'],
-      ['', T('Confirm species'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>', 'confirmSpecies'],
+      ['confirmSpecies', T('Confirm species'), T('or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>')],
       ['favorite', T('Favorite')], ['+favorite', T('Best'), '', 'bestFavorite'], ['openEditor', T('Open in editor')],
     ] },
     { title: T('Birds and tags'), items: [
       ['mainBird', T('Make the active crop the main bird')],
       ['focusBird', T('focus the scene on it (again to undo)'), T('or <kbd>Shift</kbd>+click a bird:')],
       ['birdNumbers', T('Show / hide bird numbers')],
-      ['', T('Add species tag'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>', 'speciesTag'],
+      ['speciesTag', T('Change species'), T('or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>')],
       ['', T('Add family tag'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>', 'familyTag'],
       ['', T('Clear all tags'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>', 'clearTags'],
       ['', T('Reset and reassign tags'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>', 'resetTags'],
@@ -357,6 +357,6 @@
     ACTIONS, GROUPS, PRESETS, MAX_KEYS,
     get: (id) => BY_ID.get(id),
     keyIds, label, clean, overrides, reload, save, userKeys, keysFor, fixedKeys,
-    resolve, conflict, presetOf, hint, paint, titleSuffix, renderLegend,
+    resolve, conflict, presetOf, hint, paint, titleSuffix, primaryKey, renderLegend,
   };
 })();

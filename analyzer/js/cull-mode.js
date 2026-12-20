@@ -21,6 +21,8 @@
     byTime: T('By time'),
     allScenes: T('All scenes'),
     unconfirmed: T('Unconfirmed'),
+    checkSpecies: T('Check species'),
+    allSpeciesChecked: T('Every species is confirmed or high confidence.'),
     favorites: T('Favorites'),
     favoritesSub: 'across the folder',
     favoritesEmpty: T('Press F on any photo to add it here.'),
@@ -193,6 +195,31 @@
     const done = confirmedSet();
     return orderedScenes().filter(s => !done.has(s.id));
   }
+
+  // ── Species row (js/species-row.js) ──
+  function sceneRowsLive(scene) { return scene.rows.filter(r => !r.__moved); }
+
+  function sceneEntry(scene, create) {
+    const sd = _initScenedata(S.root);
+    const k = String(scene.id);
+    if (!sd.scenes[k] && create) {
+      sd.scenes[k] = { scene_id: k, image_filenames: [], name: '', status: 'pending',
+        user_tags: { species: [], families: [], finalized: false } };
+    }
+    return sd.scenes[k] || null;
+  }
+
+  /** Scenes whose species still need a look: unconfirmed and not all high confidence. */
+  function checkScenes() {
+    return orderedScenes().filter(s => KestrelSpeciesRow.needsCheck(sceneRowsLive(s), sceneEntry(s, false)));
+  }
+
+  function selSpecies() {
+    const r = S.sel;
+    return r && !r.__moved ? getRowDisplayLabels(r, getRowActiveCropState(r).activeCrop).species : '';
+  }
+
+  function speciesHost() { return S.el && S.el.querySelector('.cm-head .sp-row'); }
 
   function timeLabel(ms) {
     if (!Number.isFinite(ms)) return '—';
@@ -379,7 +406,9 @@
   }
 
   function step(n, at = 'first') {
-    const ord = S.filter === 'open' ? openScenes() : orderedScenes();
+    // Check species keeps the current scene in the order, so Tab after R moves on from it.
+    const check = S.filter === 'species' ? new Set(checkScenes()) : null;
+    const ord = S.filter === 'open' ? openScenes() : check ? orderedScenes().filter(s => check.has(s) || s === S.cur) : orderedScenes();
     if (!ord.length) return;
     let i = ord.indexOf(S.cur);
     if (i < 0) i = n > 0 ? -1 : 0;
@@ -518,7 +547,7 @@
     <aside class="cm-rail">
       <div class="cm-rail-head">
         <div class="k-seg" role="group" data-seg="group"><button type="button" data-v="species"></button><button type="button" data-v="time"></button></div>
-        <div class="k-seg" role="group" data-seg="filter"><button type="button" data-v="all"></button><button type="button" data-v="open"></button></div>
+        <div class="k-seg" role="group" data-seg="filter"><button type="button" data-v="all"></button><button type="button" data-v="open"></button><button type="button" data-v="species"></button></div>
       </div>
       <div class="cm-rail-list"></div>
     </aside>
@@ -560,7 +589,7 @@
     el('[data-act="tour"]').textContent = TEXT.tour;
     el('[data-act="finish"]').textContent = TEXT.finish;
     el('[data-act="exit"]').innerHTML = `${KestrelIcon('x')} ${escapeHtml(TEXT.exit)}`;
-    const segText = { group: [TEXT.bySpecies, TEXT.byTime], filter: [TEXT.allScenes, TEXT.unconfirmed],
+    const segText = { group: [TEXT.bySpecies, TEXT.byTime], filter: [TEXT.allScenes, TEXT.unconfirmed, TEXT.checkSpecies],
       order: [TEXT.sharpest, TEXT.capture], thumb: [TEXT.full, TEXT.crop] };
     for (const [seg, labels] of Object.entries(segText)) {
       el(`[data-seg="${seg}"]`).querySelectorAll('button').forEach((b, i) => { b.textContent = labels[i]; });
@@ -635,6 +664,11 @@
     const l1 = document.createElement('div');
     l1.className = 'cm-sc-l1';
     l1.textContent = `${timeLabel(scene.time)} · ${T.n(scene.rows.length, '{n} photo', '{n} photos')}`;
+    if (S.filter === 'species') {
+      const dot = document.createElement('span');
+      dot.className = `sp-dot sp-dot--${KestrelSpeciesRow.sceneBand(sceneRowsLive(scene), sceneEntry(scene, false))}`;
+      l1.prepend(dot);
+    }
     if (showSpecies) {
       const sp = document.createElement('span');
       sp.className = 'cm-sc-sp';
@@ -654,6 +688,8 @@
     filt.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.filter));
     const openN = viewPass() ? 0 : openScenes().length;
     filt.querySelector('[data-v="open"]').innerHTML = `${escapeHtml(TEXT.unconfirmed)} <span class="cm-n">${openN}</span>`;
+    const checkN = viewPass() ? 0 : checkScenes().length;
+    filt.querySelector('[data-v="species"]').innerHTML = `${escapeHtml(TEXT.checkSpecies)} <span class="cm-n">${checkN}</span>`;
 
     const list = el('.cm-rail-list');
     list.replaceChildren();
@@ -666,7 +702,8 @@
     fav.innerHTML = `${KestrelIcon('heart-fill')}<span>${escapeHtml(TEXT.favorites)}</span><span class="cm-n">${KestrelFavorites.count(shownRows())}</span>`;
     list.appendChild(fav);
 
-    const visible = (s) => S.filter !== 'open' || !done.has(s.id) || s === S.cur;
+    const check = S.filter === 'species' ? new Set(checkScenes()) : null;
+    const visible = (s) => S.filter === 'all' || s === S.cur || (check ? check.has(s) : !done.has(s.id));
     if (S.group === 'species') {
       for (const sp of speciesOrder()) {
         const ss = S.scenes.filter(s => s.species === sp);
@@ -694,15 +731,15 @@
         ct.textContent = `${d}/${ss.length}`;
         head.append(th, txt, ct);
         list.appendChild(head);
-        if (isCur || S.filter === 'open') ss.filter(visible).forEach(s => list.appendChild(railScene(s, false)));
+        if (isCur || S.filter !== 'all') ss.filter(visible).forEach(s => list.appendChild(railScene(s, false)));
       }
     } else {
       orderedScenes().filter(visible).forEach(s => list.appendChild(railScene(s, true)));
     }
-    if (S.filter === 'open' && !openScenes().length) {
+    if ((S.filter === 'open' && !openScenes().length) || (check && !check.size)) {
       const m = document.createElement('div');
       m.className = 'cm-muted cm-pad';
-      m.textContent = TEXT.allConfirmed;
+      m.textContent = check ? TEXT.allSpeciesChecked : TEXT.allConfirmed;
       list.appendChild(m);
     }
   }
@@ -744,7 +781,15 @@
       s.textContent = (S.group === 'species' ? T('Scene {i} of {n} for this bird', { i: same.indexOf(S.cur) + 1, n: same.length }) + ' · ' : '')
         + `${T.n(S.cur.rows.length, '{n} photo', '{n} photos')} · ${timeLabel(S.cur.time)}`;
     }
-    h.append(t, s);
+    if (!S.cur || viewPass()) { h.append(t, s); return; }
+    // The species chips replace the title; an earlier, read-only pass keeps the plain name.
+    const row = document.createElement('span');
+    h.append(row, s);
+    const scene = S.cur;
+    KestrelSpeciesRow.render(row, {
+      rows: sceneRowsLive(scene), root: S.root, entry: (create) => sceneEntry(scene, create), selected: selSpecies(),
+      onChanged: () => { rebuild(); queueSave(); render(); },
+    });
   }
 
   function renderStripBar() {
@@ -995,6 +1040,7 @@
     }
     renderInfo();
     renderKeys();
+    KestrelSpeciesRow.select(speciesHost(), selSpecies());
     KestrelCullStage.show(S, r);
   }
 
@@ -1078,6 +1124,8 @@
       confirmNext: () => (sh ? makeMainBird() : confirmNext()), cullMainBird: () => makeMainBird(),
       nextScene: () => step(sh || hit.ctrl ? -1 : 1), prevScene: () => step(-1),
       close: () => KestrelCullStage.endZoom(S),
+      confirmSpecies: () => KestrelSpeciesRow.confirm(speciesHost()),
+      speciesTag: () => KestrelSpeciesRow.openForSelected(speciesHost()),
     };
     const fn = map[hit.id];
     if (!fn) return;
