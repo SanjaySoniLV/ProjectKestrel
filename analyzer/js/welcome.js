@@ -7,8 +7,8 @@
     // dismissed per-version via the `last_seen_whats_new_version` setting. It
     // is never fetched from the network.
     const WHATS_NEW = {
-      version: 'arctic-tern-fp-5',
-      eyebrow: T('v(Arctic Tern (FP 5))'),
+      version: 'arctic-tern-fp-6',
+      eyebrow: T('v(Arctic Tern (FP 6))'),
       // The release's namesake bird. `whatsnew-bird.jpg` is a STABLE filename
       // whose contents are replaced each release, so the three PyInstaller
       // specs list it once and never need touching again. Update `heroAlt`
@@ -22,15 +22,12 @@
           // Desktop app logo — bundled at the static-server root (see .spec datas).
           iconImg: 'logo.png',
           name: T('Project Kestrel'),
-          tag: T('New in v(Arctic Tern (FP 5))'),
+          tag: T('New in v(Arctic Tern (FP 6))'),
           bullets: [
-            T('<b>FP 5</b> fixes bugs with favorites disappearing after a quality setting change or folder upgrade and with stale quality scores in the scene viewer, names the groups in Cull mode’s Sharpest first order, and adds <b>Advanced diagnostics</b> in <b>Settings → Performance</b>.'),
-            T('<b>Analysis version 4.0</b> brings a new sharpness model trained for Kestrel, optional head-visibility and foliage-cover influence in Settings and Cull mode, and fast folder upgrades from saved crops.'),
-            T('<b>15 interface languages and translated bird names</b>: switch the interface language and bird names in <b>Settings → General</b>.'),
-            T('<b>More ways to use Favorites</b>: browse favorites in the new <b>Favorites</b> strip above each folder, copy or move them (with RAWs and sidecars) to another folder, and export favorites into photo metadata.'),
-            T('<b>Video scenes on the timeline</b>: camera videos appear beside your photos at their capture time and play in a built-in full-screen viewer.'),
-            T('<b>Your stats and Kestrel Rewind</b>: see your lifetime photography stats in <b>Settings → Stats</b>, and turn your year in birds into shareable <b>Kestrel Rewind</b> cards.'),
-            T('<b>And more</b>: export family-grouped species keywords for Lightroom, add folder descriptions and tags, and try the new <b>Compact</b> layout.'),
+            T('<b>Much faster large libraries</b>: scene cards are built as you scroll, so big libraries scroll, search and sort far more smoothly. Reject moves also handle read-only photos on Windows, and analysis falls back to the CPU when a GPU refuses a model.'),
+            T('<b>Best picks</b>: Favorite is now a three-step button, with <b>Shift+F</b> marking a <b>Best</b> photo in the gold ribbon style. Best shows first in the <b>Favorites</b> strip and can be copied on its own.'),
+            T('<b>Species row</b>: check and fix each species above the photo with confidence dots, a keyboard picker (press <b>T</b>), and <b>Check species</b> in Cull mode. Wildlife appears in the picker too.'),
+            T('<b>Reject undecided</b> in Cull mode rejects only the photos you haven’t decided yourself, so your accepts and favorites stay. Tap <b>Alt</b> in the scene viewer or Cull mode to see the key hints on the controls.'),
           ],
         },
         {
@@ -59,7 +56,7 @@
       ],
       note: T('Thank you for supporting the solo dev of Project Kestrel.'),
       sign: T('— Sanjay'),
-      blogLink: { label: T('Read the full v(Arctic Tern (FP 5)) release notes →'), href: 'https://projectkestrel.org/notes/arctic-tern-fp-5/' },
+      blogLink: { label: T('Read the full v(Arctic Tern (FP 6)) release notes →'), href: 'https://projectkestrel.org/notes/arctic-tern-fp-6/' },
     };
 
     const WELCOME_TIPS = [
