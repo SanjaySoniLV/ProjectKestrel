@@ -1356,7 +1356,6 @@
     "Remember my decision": "Ingat keputusan saya",
     "Remove": "Hapus",
     "Remove '{name}'": "Hapus '{name}'",
-    "Remove from favorites": "Hapus dari favorit",
     "Remove from recent folders": "Hapus dari folder terbaru",
     "Remove tag {tag}": "Hapus tag {tag}",
     "Remove {filter} {name}": "Hapus {filter} {name}",
@@ -2356,7 +2355,6 @@
     "Best only ({n} photos)": {
       "other": "Hanya terbaik ({n} foto)"
     },
-    "Best photo. Shift+click to remove best": "Foto terbaik. Shift+klik untuk menghapus status terbaik",
     "Check every folder, subfolders included, that has photos still to analyze": "Centang setiap folder, termasuk subfolder, yang masih memiliki foto untuk dianalisis",
     "Copy only the photos marked best (Shift+F), not every favorite.": "Salin hanya foto yang ditandai terbaik (Shift+F), bukan setiap favorit.",
     "Keeps your own decisions and favorites": "Mempertahankan keputusan dan favorit Anda sendiri",
@@ -2371,13 +2369,13 @@
     "Select all": "Pilih semua",
     "Select none": "Hapus semua pilihan",
     "Shift+Favorite": "Shift+Favorit",
-    "Shift+click to mark as best": "Shift+klik untuk menandai sebagai terbaik",
     "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU memberikan hasil yang salah, sedangkan CPU menjalankan setiap langkah dengan benar. Kestrel akan menganalisis dengan benar jika hanya menggunakan CPU di sini, meskipun lebih lambat.",
     "The GPU is off for analysis. You can turn it back on in Analyze folders.": "GPU dinonaktifkan untuk analisis. Anda dapat mengaktifkannya kembali di Analisis folder.",
     "Turn off the GPU for analysis": "Matikan GPU untuk analisis",
     "Uncheck every folder": "Hapus centang setiap folder",
     "best": "terbaik",
     "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "Kata kunci kestrel:Favorite + Kestrel|Favorite, dan Kestrel|Favorite|Best untuk foto terbaik.",
+    "Click to switch between favorite, best and off": "Klik untuk beralih antara favorit, terbaik, dan mati",
     "Other wildlife": "Satwa liar lainnya"
   }
 }

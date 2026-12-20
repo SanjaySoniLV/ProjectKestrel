@@ -1356,7 +1356,6 @@
     "Remember my decision": "จำการตัดสินใจของฉัน",
     "Remove": "ลบ",
     "Remove '{name}'": "ลบ '{name}'",
-    "Remove from favorites": "ลบออกจากรายการโปรด",
     "Remove from recent folders": "ลบออกจากโฟลเดอร์ล่าสุด",
     "Remove tag {tag}": "ลบแท็ก {tag}",
     "Remove {filter} {name}": "ลบ {filter} {name}",
@@ -2356,7 +2355,6 @@
     "Best only ({n} photos)": {
       "other": "เฉพาะภาพที่ดีที่สุด ({n} ภาพ)"
     },
-    "Best photo. Shift+click to remove best": "ภาพที่ดีที่สุด Shift+คลิกเพื่อนำออกจากภาพที่ดีที่สุด",
     "Check every folder, subfolders included, that has photos still to analyze": "เลือกทุกโฟลเดอร์ที่ยังมีภาพรอวิเคราะห์ รวมโฟลเดอร์ย่อยด้วย",
     "Copy only the photos marked best (Shift+F), not every favorite.": "คัดลอกเฉพาะภาพที่ทำเครื่องหมายว่าดีที่สุด (Shift+F) ไม่ใช่รายการโปรดทั้งหมด",
     "Keeps your own decisions and favorites": "เก็บการตัดสินใจและรายการโปรดของคุณไว้",
@@ -2371,13 +2369,13 @@
     "Select all": "เลือกทั้งหมด",
     "Select none": "ไม่เลือกทั้งหมด",
     "Shift+Favorite": "Shift+รายการโปรด",
-    "Shift+click to mark as best": "Shift+คลิกเพื่อทำเครื่องหมายว่าดีที่สุด",
     "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU ให้ผลลัพธ์ที่ผิดพลาด ขณะที่ CPU ทำทุกขั้นตอนได้ถูกต้อง Kestrel จะวิเคราะห์ได้ถูกต้องหากใช้เฉพาะ CPU ในกรณีนี้ ซึ่งจะช้ากว่า",
     "The GPU is off for analysis. You can turn it back on in Analyze folders.": "ปิดการใช้ GPU สำหรับการวิเคราะห์อยู่ คุณเปิดกลับได้ในวิเคราะห์โฟลเดอร์",
     "Turn off the GPU for analysis": "ปิด GPU สำหรับการวิเคราะห์",
     "Uncheck every folder": "ยกเลิกการเลือกทุกโฟลเดอร์",
     "best": "ดีที่สุด",
     "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "คำสำคัญ kestrel:Favorite + Kestrel|Favorite และ Kestrel|Favorite|Best สำหรับภาพที่ดีที่สุด",
+    "Click to switch between favorite, best and off": "คลิกเพื่อสลับระหว่างรายการโปรด ดีที่สุด และปิด",
     "Other wildlife": "สัตว์ป่าอื่นๆ"
   }
 }

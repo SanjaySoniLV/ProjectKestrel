@@ -1444,7 +1444,6 @@
     "Remember my decision": "Recordar mi decisión",
     "Remove": "Quitar",
     "Remove '{name}'": "Quitar “{name}”",
-    "Remove from favorites": "Quitar de favoritas",
     "Remove from recent folders": "Quitar de carpetas recientes",
     "Remove tag {tag}": "Quitar etiqueta {tag}",
     "Remove {filter} {name}": "Quitar {filter} {name}",
@@ -2601,7 +2600,6 @@
       "one": "Solo mejor ({n} foto)",
       "other": "Solo mejores ({n} fotos)"
     },
-    "Best photo. Shift+click to remove best": "Mejor foto. Shift+clic para quitar «mejor»",
     "Check every folder, subfolders included, that has photos still to analyze": "Marca todas las carpetas, incluidas las subcarpetas, que tengan fotos pendientes de analizar",
     "Copy only the photos marked best (Shift+F), not every favorite.": "Copia solo las fotos marcadas como mejor (Shift+F), no todas las favoritas.",
     "Keeps your own decisions and favorites": "Conserva tus propias decisiones y tus favoritas",
@@ -2617,13 +2615,13 @@
     "Select all": "Seleccionar todo",
     "Select none": "No seleccionar nada",
     "Shift+Favorite": "Shift+Favorita",
-    "Shift+click to mark as best": "Shift+clic para marcar como mejor",
     "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "La GPU dio resultados incorrectos, mientras que la CPU acertó en cada paso. Kestrel analizará correctamente si aquí usa solo la CPU, aunque es más lenta.",
     "The GPU is off for analysis. You can turn it back on in Analyze folders.": "La GPU está desactivada para el análisis. Puedes volver a activarla en Analizar carpetas.",
     "Turn off the GPU for analysis": "Desactivar la GPU para el análisis",
     "Uncheck every folder": "Desmarcar todas las carpetas",
     "best": "mejor",
     "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + palabra clave Kestrel|Favorite, y Kestrel|Favorite|Best para las mejores fotos.",
+    "Click to switch between favorite, best and off": "Haz clic para cambiar entre favorita, mejor y desactivado",
     "Other wildlife": "Otra fauna"
   }
 }

@@ -1401,7 +1401,6 @@
     "Remember my decision": "मेरा फ़ैसला याद रखें",
     "Remove": "हटाएँ",
     "Remove '{name}'": "'{name}' हटाएँ",
-    "Remove from favorites": "पसंदीदा से हटाएँ",
     "Remove from recent folders": "हाल के फ़ोल्डरों से हटाएँ",
     "Remove tag {tag}": "टैग {tag} हटाएं",
     "Remove {filter} {name}": "{filter} {name} हटाएँ",
@@ -2482,7 +2481,6 @@
       "one": "केवल सर्वश्रेष्ठ ({n} फ़ोटो)",
       "other": "केवल सर्वश्रेष्ठ ({n} फ़ोटो)"
     },
-    "Best photo. Shift+click to remove best": "सबसे अच्छी फ़ोटो। सर्वश्रेष्ठ हटाने के लिए Shift+क्लिक करें",
     "Check every folder, subfolders included, that has photos still to analyze": "वे सभी फ़ोल्डर चुनें, सब-फ़ोल्डरों सहित, जिनमें अभी विश्लेषण बाकी फ़ोटो हैं",
     "Copy only the photos marked best (Shift+F), not every favorite.": "केवल वे फ़ोटो कॉपी करें जिन्हें सर्वश्रेष्ठ (Shift+F) चिह्नित किया गया है, हर पसंदीदा नहीं।",
     "Keeps your own decisions and favorites": "आपके अपने फ़ैसले और पसंदीदा बने रहते हैं",
@@ -2498,13 +2496,13 @@
     "Select all": "सब चुनें",
     "Select none": "कुछ न चुनें",
     "Shift+Favorite": "Shift+पसंदीदा",
-    "Shift+click to mark as best": "सर्वश्रेष्ठ के रूप में चिह्नित करने के लिए Shift+क्लिक करें",
     "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU ने गलत परिणाम दिए, जबकि CPU ने हर चरण सही किया। यहाँ केवल CPU का उपयोग करने पर Kestrel सही विश्लेषण करेगा, हालाँकि यह धीमा है।",
     "The GPU is off for analysis. You can turn it back on in Analyze folders.": "विश्लेषण के लिए GPU बंद है। आप इसे फ़ोल्डरों का विश्लेषण करें में फिर से चालू कर सकते हैं।",
     "Turn off the GPU for analysis": "विश्लेषण के लिए GPU बंद करें",
     "Uncheck every folder": "हर फ़ोल्डर का चयन हटाएँ",
     "best": "सबसे अच्छी",
     "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Kestrel|Favorite कीवर्ड, और सर्वश्रेष्ठ फ़ोटो के लिए Kestrel|Favorite|Best।",
+    "Click to switch between favorite, best and off": "पसंदीदा, सर्वश्रेष्ठ और बंद के बीच बदलने के लिए क्लिक करें",
     "Other wildlife": "अन्य वन्यजीव"
   }
 }

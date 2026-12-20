@@ -1401,7 +1401,6 @@
     "Remember my decision": "Kumbuka uamuzi wangu",
     "Remove": "Ondoa",
     "Remove '{name}'": "Ondoa '{name}'",
-    "Remove from favorites": "Ondoa kwenye vipendwa",
     "Remove from recent folders": "Ondoa kwenye folda za hivi karibuni",
     "Remove tag {tag}": "Ondoa lebo {tag}",
     "Remove {filter} {name}": "Ondoa {filter} {name}",
@@ -2482,7 +2481,6 @@
       "one": "Bora pekee ({n} picha)",
       "other": "Bora pekee ({n} picha)"
     },
-    "Best photo. Shift+click to remove best": "Picha bora. Shift+Bonyeza ili kuondoa alama ya bora",
     "Check every folder, subfolders included, that has photos still to analyze": "Chagua folda zote, pamoja na folda ndogo, zenye picha ambazo bado hazijachambuliwa",
     "Copy only the photos marked best (Shift+F), not every favorite.": "Nakili picha zilizowekwa alama ya bora pekee (Shift+F), si vipendwa vyote.",
     "Keeps your own decisions and favorites": "Huhifadhi maamuzi yako na vipendwa",
@@ -2498,13 +2496,13 @@
     "Select all": "Chagua zote",
     "Select none": "Ondoa zote",
     "Shift+Favorite": "Shift+Kipendwa",
-    "Shift+click to mark as best": "Shift+Bonyeza ili kuweka alama ya bora",
     "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU ilitoa matokeo yasiyo sahihi, huku CPU ikifanya kila hatua kwa usahihi. Kestrel itachambua kwa usahihi ikiwa hapa itatumia CPU pekee, ambayo ni polepole zaidi.",
     "The GPU is off for analysis. You can turn it back on in Analyze folders.": "GPU imezimwa kwa uchambuzi. Unaweza kuiwasha tena katika Chambua folda.",
     "Turn off the GPU for analysis": "Zima GPU kwa uchambuzi",
     "Uncheck every folder": "Ondoa uteuzi wa folda zote",
     "best": "bora",
     "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "Neno kuu la kestrel:Favorite + Kestrel|Favorite, na Kestrel|Favorite|Best kwa picha bora.",
+    "Click to switch between favorite, best and off": "Bonyeza ili kubadilisha kati ya kipendwa, bora na kuzima",
     "Other wildlife": "Wanyamapori wengine"
   }
 }

@@ -369,4 +369,55 @@ def test_best_implies_favorite_and_unfavoriting_clears_best():
     assert out["noop"] is False
     assert out["dirty"] == 7
     assert out["order"] == ["q", "s", "p", "r"]
-    assert out["button"] == [["is-best", "is-favorite"], ["heart-fill", "star-fill"]]
+    assert out["button"] == [["is-best", "is-favorite"], ["award-fill"]]
+
+
+_CYCLE_HARNESS = textwrap.dedent(
+    """
+    const fs = require('fs');
+    global.window = global;
+    global.header = ['filename'];
+    global.markDirty = () => {};
+    global.KestrelIcon = { el: (name) => ({ icon: name }) };
+    function makeEl() {
+      const cls = new Set();
+      return {
+        className: '', title: '', textContent: '', children: [], attrs: {},
+        classList: { toggle(c, on) { if (on) cls.add(c); else cls.delete(c); }, list: cls },
+        setAttribute(k, v) { this.attrs[k] = v; },
+        appendChild(c) { this.children.push(c); return c; },
+        replaceChildren(...xs) { this.children = xs; },
+      };
+    }
+    global.document = { createElement: makeEl };
+    eval(fs.readFileSync(process.argv[1], 'utf8'));
+    const F = window.KestrelFavorites;
+    const row = { filename: 'a.NEF', __rootPath: '/p' };
+    const btn = makeEl();
+    const state = () => {
+      F.syncButton(btn, row, true);
+      return [F.isFavorite(row), F.isBest(row), [...btn.classList.list].sort(),
+        btn.children[0].icon, btn.children[1].textContent];
+    };
+    const out = { start: state(), steps: [] };
+    for (let i = 0; i < 3; i++) { F.clickLevel(row, false); out.steps.push(state()); }
+    F.clickLevel(row, true);
+    out.shiftFromOff = state();
+    console.log(JSON.stringify(out));
+    """
+)
+
+
+@pytest.mark.skipif(_NODE is None, reason="no node runtime available")
+def test_one_click_cycles_favorite_best_off_and_shift_click_sets_best():
+    res = subprocess.run([_NODE, "-e", _CYCLE_HARNESS, _FAVORITES], capture_output=True, text=True, timeout=30)
+    assert res.returncode == 0, res.stderr
+    out = json.loads(res.stdout)
+    assert out["start"] == [False, False, [], "heart", "Favorite"]
+    assert out["steps"] == [
+        [True, False, ["is-favorite"], "heart-fill", "Favorite"],
+        [True, True, ["is-best", "is-favorite"], "award-fill", "Best"],
+        [False, False, [], "heart", "Favorite"],
+    ]
+    # Shift+click goes straight to Best from off.
+    assert out["shiftFromOff"] == [True, True, ["is-best", "is-favorite"], "award-fill", "Best"]

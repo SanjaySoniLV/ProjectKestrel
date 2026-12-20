@@ -1401,7 +1401,6 @@
     "Remember my decision": "என் முடிவை நினைவில் வை",
     "Remove": "நீக்கு",
     "Remove '{name}'": "'{name}' ஐ அகற்று",
-    "Remove from favorites": "பிடித்தவையிலிருந்து அகற்று",
     "Remove from recent folders": "சமீபத்திய கோப்புறைகளிலிருந்து அகற்று",
     "Remove tag {tag}": "{tag} குறிச்சொல்லை நீக்கு",
     "Remove {filter} {name}": "{filter} {name} ஐ அகற்று",
@@ -2482,7 +2481,6 @@
       "one": "சிறந்தது மட்டும் ({n} படம்)",
       "other": "சிறந்தவை மட்டும் ({n} படங்கள்)"
     },
-    "Best photo. Shift+click to remove best": "சிறந்த படம். சிறந்ததை நீக்க Shift+சொடுக்கு",
     "Check every folder, subfolders included, that has photos still to analyze": "துணைக்கோப்புறைகள் உட்பட, இன்னும் பகுப்பாய்வு செய்ய வேண்டிய படங்கள் உள்ள ஒவ்வொரு கோப்புறையையும் தேர்ந்தெடு",
     "Copy only the photos marked best (Shift+F), not every favorite.": "பிடித்தவை அனைத்தையும் அல்ல, சிறந்தவை எனக் குறிக்கப்பட்ட படங்களை மட்டும் நகலெடு (Shift+F).",
     "Keeps your own decisions and favorites": "உங்கள் சொந்த முடிவுகளையும் பிடித்தவைகளையும் வைத்திருக்கும்",
@@ -2498,13 +2496,13 @@
     "Select all": "அனைத்தையும் தேர்ந்தெடு",
     "Select none": "எதையும் தேர்ந்தெடுக்காதே",
     "Shift+Favorite": "Shift+பிடித்தது",
-    "Shift+click to mark as best": "சிறந்ததாகக் குறிக்க Shift+சொடுக்கு",
     "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU தவறான முடிவுகளைக் கொடுத்தது; CPU ஒவ்வொரு படியையும் சரியாகச் செய்தது. இங்கே CPU மட்டும் பயன்படுத்தினால் Kestrel சரியாகப் பகுப்பாய்வு செய்யும், ஆனால் அது மெதுவாக இருக்கும்.",
     "The GPU is off for analysis. You can turn it back on in Analyze folders.": "பகுப்பாய்வுக்கு GPU அணைக்கப்பட்டுள்ளது. கோப்புறைகளைப் பகுப்பாய்வு செய் பகுதியில் மீண்டும் இயக்கலாம்.",
     "Turn off the GPU for analysis": "பகுப்பாய்வுக்கு GPU ஐ அணை",
     "Uncheck every folder": "எல்லாக் கோப்புறைகளின் தேர்வையும் நீக்கு",
     "best": "சிறந்தவை",
     "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "முக்கியச்சொல் kestrel:Favorite + Kestrel|Favorite, மற்றும் சிறந்த படங்களுக்கு Kestrel|Favorite|Best.",
+    "Click to switch between favorite, best and off": "பிடித்தது, சிறந்தது, அணை இடையே மாற சொடுக்கவும்",
     "Other wildlife": "பிற வனவிலங்குகள்"
   }
 }

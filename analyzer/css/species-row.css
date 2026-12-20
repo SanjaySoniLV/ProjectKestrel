@@ -1,12 +1,13 @@
 /* Species row (js/species-row.js): one chip per species on a scene, an add
-   button and Confirm, above the photo in the scene viewer and Cull mode. */
-.sp-row { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
-.sp-chip {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-  background: var(--chip); border: 1px solid var(--border); border-radius: var(--radius-pill);
-  color: var(--text); font: inherit; font-size: var(--fs-sm); padding: 3px 9px; cursor: pointer; white-space: nowrap;
-}
-.sp-chip:hover { background: var(--hover); }
+   button and Confirm, above the photo in the scene viewer and Cull mode.
+   All three are shared buttons: chips and + are `k-btn--sm`, Confirm is
+   `primary k-btn--sm` (base.css), so they take its 28px height, padding and
+   font. Only the pill shape and the row's own states are styled here. */
+/* The row sits in containers that scroll sideways, which also clip vertically:
+   3px of padding keeps the selected chip's ring and the 3px focus outline inside. */
+.sp-row { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; padding: 3px; }
+.sp-chip, .sp-add, .sp-confirm { flex-shrink: 0; white-space: nowrap; }
+.sp-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-pill); color: var(--text); }
 .sp-chip:focus-visible, .sp-add:focus-visible, .sp-confirm:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .sp-chip.is-sel { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
 .sp-chip.manual-approved .sp-conf { color: inherit; opacity: 0.75; }
@@ -17,17 +18,10 @@
 .sp-dot--mid { background: var(--warn); }
 .sp-dot--low { border: 2px solid var(--bad); }
 .sp-dot--none { border: 1px dashed var(--muted); }
-.sp-add {
-  flex-shrink: 0; background: none; border: 1px dashed var(--border); border-radius: var(--radius-pill);
-  color: var(--muted); font: inherit; font-size: var(--fs-sm); padding: 3px 9px; cursor: pointer;
-}
-.sp-add:hover { color: var(--text); border-color: var(--subtle); }
+/* + is a quiet dashed pill until hover. */
+.sp-add { background: none; border-style: dashed; border-radius: var(--radius-pill); color: var(--muted); }
+.sp-add:hover { border-color: var(--subtle); }
 .sp-none { color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; }
-.sp-confirm {
-  flex-shrink: 0; background: var(--primary-bg); border: 1px solid var(--primary-border); border-radius: var(--radius-sm);
-  color: var(--white); font: inherit; font-size: var(--fs-xs); font-weight: 600; padding: 3px 10px; cursor: pointer; white-space: nowrap;
-}
-.sp-confirm:hover { background: var(--primary-bg-hover); }
 .sp-confirm kbd, .sp-pick kbd {
   font: inherit; font-size: var(--fs-2xs); opacity: 0.75; margin-left: 4px;
   border: 1px solid currentColor; border-radius: var(--radius-xs); padding: 0 3px;
