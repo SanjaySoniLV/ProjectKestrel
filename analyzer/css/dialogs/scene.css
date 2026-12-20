@@ -1026,16 +1026,8 @@
 .fav-heart.is-favorite { opacity: 1; }
 .fav-heart.is-favorite { color: var(--favorite); }
 .fav-heart:focus-visible { opacity: 1; outline: 2px solid var(--focus); }
-/* Best (Shift+F): a ring round the heart and a gold star badge. */
-.fav-heart.is-best { box-shadow: 0 0 0 2px var(--favorite); }
-.fav-best-star { color: var(--star); font-size: .75em; }
-.fav-heart .fav-best-star {
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  font-size: 11px;
-  filter: drop-shadow(0 0 1px rgba(0, 0, 0, .9));
-}
+/* Best (Shift+F): the heart becomes a gold ribbon with a gold ring. */
+.fav-heart.is-best { color: var(--star); box-shadow: 0 0 0 2px var(--star); }
 
 .scene-info-fav-btn {
   display: inline-flex;
@@ -1051,9 +1043,8 @@
 }
 .scene-info-fav-btn:hover { background: var(--hover); }
 .scene-info-fav-btn.is-favorite { color: var(--favorite); border-color: var(--favorite); }
-.scene-info-fav-btn.is-best { box-shadow: inset 0 0 0 1px var(--favorite); font-weight: 600; }
 /* The Best button beside it: gold when the photo is Best. */
-.scene-info-best-btn.is-best { color: var(--star); border-color: var(--star); box-shadow: none; }
+.scene-info-best-btn.is-best { color: var(--star); border-color: var(--star); font-weight: 600; }
 
 /* Merge scenes, database info and repair dialogs. */
 #mergeDlg .settings > h3,

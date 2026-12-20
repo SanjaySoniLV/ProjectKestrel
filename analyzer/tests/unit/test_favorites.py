@@ -369,7 +369,7 @@ def test_best_implies_favorite_and_unfavoriting_clears_best():
     assert out["noop"] is False
     assert out["dirty"] == 7
     assert out["order"] == ["q", "s", "p", "r"]
-    assert out["button"] == [["is-best", "is-favorite"], ["heart-fill", "star-fill"]]
+    assert out["button"] == [["is-best", "is-favorite"], ["award-fill"]]
 
 
 _BEST_BUTTON_HARNESS = textwrap.dedent(
@@ -410,8 +410,8 @@ def test_best_button_marks_best_and_a_second_click_keeps_the_favorite():
     res = subprocess.run([_NODE, "-e", _BEST_BUTTON_HARNESS, _FAVORITES], capture_output=True, text=True, timeout=30)
     assert res.returncode == 0, res.stderr
     out = json.loads(res.stdout)
-    assert out["start"] == [False, False, [], "star", "false"]
+    assert out["start"] == [False, False, [], "award", "false"]
     # One click makes a plain photo Best, which also favorites it.
-    assert out["clicked"] == [True, True, ["is-best"], "star-fill", "true"]
+    assert out["clicked"] == [True, True, ["is-best"], "award-fill", "true"]
     # A second click removes Best; the photo stays a favorite.
-    assert out["again"] == [True, False, [], "star", "false"]
+    assert out["again"] == [True, False, [], "award", "false"]

@@ -112,31 +112,31 @@
     card.classList.toggle('is-best', isBest(row));
   }
 
-  /** Sync a heart button's icon, colour and label to the row. */
+  /**
+   * Sync a heart button's icon, colour and label to the row. On a thumbnail
+   * card a Best photo shows the gold Best ribbon in place of the heart; the
+   * labelled info-bar button stays a heart, because its Best button
+   * (makeBestButton) sits beside it.
+   */
   function syncButton(btn, row, withLabel = false) {
     if (!btn) return;
     const on = isFavorite(row);
-    const best = isBest(row);
+    const best = !withLabel && isBest(row);
     btn.classList.toggle('is-favorite', on);
     btn.classList.toggle('is-best', best);
     const keys = window.KestrelKeys ? KestrelKeys.titleSuffix('favorite') : '';
     // Two sentences, each translated on its own.
-    btn.title = (on ? TEXT.remove : TEXT.add) + keys + '. ' + (best ? TEXT.bestRemove : TEXT.bestAdd);
+    btn.title = (on ? TEXT.remove : TEXT.add) + keys + '. ' + (isBest(row) ? TEXT.bestRemove : TEXT.bestAdd);
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    btn.replaceChildren(KestrelIcon.el(on ? 'heart-fill' : 'heart'));
-    if (best) {
-      const star = KestrelIcon.el('star-fill');
-      star.classList.add('fav-best-star');
-      btn.appendChild(star);
-    }
+    btn.replaceChildren(KestrelIcon.el(best ? 'award-fill' : on ? 'heart-fill' : 'heart'));
     if (withLabel) {
       const span = document.createElement('span');
-      span.textContent = best ? TEXT.best : TEXT.label;
+      span.textContent = TEXT.label;
       btn.appendChild(span);
     }
   }
 
-  /** Sync a Best button (star + "Best") to the row: lit when the photo is Best. */
+  /** Sync a Best button (ribbon + "Best") to the row: gold when the photo is Best. */
   function syncBestButton(btn, row) {
     if (!btn) return;
     const best = isBest(row);
@@ -145,7 +145,7 @@
     btn.setAttribute('aria-pressed', best ? 'true' : 'false');
     const span = document.createElement('span');
     span.textContent = TEXT.best;
-    btn.replaceChildren(KestrelIcon.el(best ? 'star-fill' : 'star'), span);
+    btn.replaceChildren(KestrelIcon.el(best ? 'award-fill' : 'award'), span);
   }
 
   /** A Best button next to a Favorite button; `onClick` toggles Best and re-syncs. */
