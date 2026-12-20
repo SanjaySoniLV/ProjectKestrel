@@ -38,6 +38,7 @@ process.stdout.write(JSON.stringify(cases.map(([rows, entry]) => ({
   chips: R.chipsFor(rows, entry).chips.map(c => [c.name, c.conf, c.crops.length]),
   needs: R.needsCheck(rows, entry),
   band: R.sceneBand(rows, entry),
+  label: R.sceneLabel(rows, entry),
 }))));
 """
 
@@ -77,3 +78,14 @@ def test_confirmed_scene_shows_its_saved_species_and_needs_no_check():
 def test_scene_without_species_needs_a_look():
     (got,) = _run([[_row("a.jpg", ("Unknown", 0.9))], None])
     assert got["chips"] == [] and got["needs"] is True and got["band"] == "none"
+
+
+def test_scene_label_follows_the_chips_not_a_low_confidence_guess():
+    # One photo guessed below the tag threshold: the header shows no chip, so
+    # Cull mode's By species group must not be named after that guess either.
+    low = [_row("a.jpg", ("Calliope Hummingbird", 0.43)), _row("b.jpg", ("Unknown", 0.9))]
+    normal = [_row("a.jpg", ("Mallard", 0.92), ("Gadwall", 0.61))]
+    confirmed = [[_row("a.jpg", ("Mallard", 0.4))],
+                 {"user_tags": {"finalized": True, "species": ["American Black Duck", "Mallard"]}}]
+    got = _run([low, None], [normal, None], confirmed)
+    assert [g["label"] for g in got] == ["", "Mallard", "American Black Duck"]

@@ -153,17 +153,10 @@
 
   function sceneSpecies(list) {
     const sd = _scenedata[S.root]?.scenes?.[String(list[0]?.scene_count ?? '')];
-    if (sd?.user_tags?.finalized && sd.user_tags.species?.length) return sd.user_tags.species[0];
-    const counts = new Map();
-    for (const r of list) {
-      if (isNoBird(r)) continue;
-      const sp = getRowDisplayLabels(r).species;
-      if (!sp || sp === 'Unknown' || /^no bird/i.test(sp)) continue;
-      counts.set(sp, (counts.get(sp) || 0) + 1);
-    }
-    let best = '', n = 0;
-    for (const [sp, c] of counts) if (c > n) { best = sp; n = c; }
-    return best || (list.every(isNoBird) ? TEXT.noBird : TEXT.unknownSpecies);
+    // Same rule as the header's species chips, so a group never names a
+    // species the scene itself shows as "No species".
+    const sp = KestrelSpeciesRow.sceneLabel(list.filter(r => !isNoBird(r)), sd);
+    return sp || (list.every(isNoBird) ? TEXT.noBird : TEXT.unknownSpecies);
   }
 
   function buildScenes() {

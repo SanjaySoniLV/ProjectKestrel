@@ -84,6 +84,18 @@
     return { chips, approved };
   }
 
+  /**
+   * The one species that names a scene (Cull mode's By species groups): the
+   * first confirmed species, else the top chip the row shows, else ''. A guess
+   * below the scene-tag threshold names nothing, so the group and the header
+   * chips agree.
+   */
+  function sceneLabel(rows, entry) {
+    const { chips, approved } = chipsFor(rows, entry);
+    if (approved && entry.user_tags.species?.length) return String(entry.user_tags.species[0]);
+    return chips[0]?.name || '';
+  }
+
   /** True when a scene still needs a look: not confirmed, and some species is below the high band. */
   function needsCheck(rows, entry) {
     const { chips, approved } = chipsFor(rows, entry);
@@ -452,6 +464,6 @@
   }
 
   window.KestrelSpeciesRow = {
-    render, select, confirm, openForSelected, close, isOpen, needsCheck, sceneBand, chipsFor, band,
+    render, select, confirm, openForSelected, close, isOpen, needsCheck, sceneBand, chipsFor, sceneLabel, band,
   };
 })();
