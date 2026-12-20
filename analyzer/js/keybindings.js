@@ -314,6 +314,7 @@
       ['prevBird|nextBird', T('Switch bird crop')],
       ['', T('Scroll on the preview: zoom into the RAW')],
       ['close', T('Close')],
+      ['', T('Show or hide key hints on the screen'), '<kbd>Alt</kbd>'],
     ] },
     { title: T('Decide'), items: [
       ['accept', T('Accept')], ['clear', T('Undecided')], ['reject', T('Reject')],
