@@ -146,6 +146,8 @@
     if (altAlone) toggle();
     altAlone = false;
   }, true);
+  // Alt+click is its own gesture, not a tap of Alt.
+  addEventListener('pointerdown', () => { altAlone = false; }, true);
   addEventListener('blur', () => { altAlone = false; });
   for (const ev of ['click', 'resize', 'scroll', 'wheel']) addEventListener(ev, schedule, true);
 

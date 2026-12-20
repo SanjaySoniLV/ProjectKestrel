@@ -6,7 +6,13 @@ the same method names as before. The catalog itself is
 """
 from __future__ import annotations
 
+import threading
+
 from settings_utils import error
+
+# Guards creating the per-bridge classifier lock: the picker's first open sends
+# search_wildlife and get_species_guesses on separate pywebview threads.
+_GUESS_CLF_INIT = threading.Lock()
 
 
 class BirdCatalogBridgeMixin:
@@ -247,10 +253,10 @@ class BirdCatalogBridgeMixin:
 
     def _species_guess_classifier(self):
         """Text-only BioCLIP head shared by species-picker requests, with its lock."""
-        import threading
-        if getattr(self, '_guess_clf_lock', None) is None:
-            self._guess_clf_lock = threading.Lock()
-            self._guess_clf = None
+        with _GUESS_CLF_INIT:
+            if getattr(self, '_guess_clf_lock', None) is None:
+                self._guess_clf_lock = threading.Lock()
+                self._guess_clf = None
         with self._guess_clf_lock:
             if self._guess_clf is None:
                 from kestrel_analyzer.config import BIOCLIP_MODELS_DIR
