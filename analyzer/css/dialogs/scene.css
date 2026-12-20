@@ -141,19 +141,6 @@
   gap: 6px;
   flex-shrink: 0;
 }
-.scene-review-slot {
-  display: inline-flex;
-  align-items: center;
-}
-.scene-review-slot .approval-note {
-  font-size: var(--fs-sm);
-}
-.scene-review-slot .mark-reviewed-btn {
-  height: auto;
-  font-size: var(--fs-sm);
-  padding: 4px 12px;
-  border-radius: var(--radius-sm);
-}
 /* Secondary header actions: no border until hovered. */
 .scene-topbar-icon-btn {
   background: none;
@@ -1121,7 +1108,6 @@
    It has no name, tags or split of its own and keeps its given order. ── */
 #sceneDlg:not(.is-custom-scene) #sceneViewInSceneBtn,
 #sceneDlg.is-custom-scene #scenePencilBtn,
-#sceneDlg.is-custom-scene #sceneReviewSlot,
 #sceneDlg.is-custom-scene #splitSceneBtn,
 #sceneDlg.is-custom-scene #sceneRejectUndecidedBtn,
 #sceneDlg.is-custom-scene #sceneQf { display: none; }

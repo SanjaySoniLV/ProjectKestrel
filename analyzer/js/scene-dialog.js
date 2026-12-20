@@ -581,6 +581,7 @@
       const activeFamily = activeLabels.family;
       const activeFamilyConf = activeLabels.familyConf;
       const activeQuality = activeCrop?.quality ?? r.quality;
+      if (!isHover) KestrelSpeciesRow.select(el('#sceneSpeciesRow'), activeSpecies);
 
       // Update filmstrip card active state and center if not just hovering
       const grid = el('#imageGrid');
@@ -1404,88 +1405,32 @@
         }
       }
 
-      let html = '';
-      // Species
-      html += '<span class="scene-tag-label" data-i18n>Species:</span> ';
-      if (species.length) {
-        for (const sp of species) {
-          const rec = _getCachedBirdRecord(sp);
-          const sci = rec ? rec.scientific_name : '';
-          html += _renderTagPillHtml(sp, sci, {
-            chipClass, removeAttr: 'remove-species', showSci,
-          });
-        }
-      } else {
-        html += '<span class="muted" style="font-size:11px">—</span>';
+      // Species: one chip per species with Confirm beside them (js/species-row.js).
+      // A family shows only when no species chip implies it (a family-only tag).
+      const implied = new Set(species.map(sp => _lookupFamilyForSpecies(sp)?.family).filter(Boolean));
+      const extraFams = families.filter(fm => !implied.has(fm));
+      const famInput = _activeTagInputType === 'family' && _activeTagInputSceneId === String(scene.id);
+      let html = '<span id="sceneSpeciesRow"></span>';
+      if (extraFams.length || famInput || suggestions.family) html += '<span class="scene-tag-sep"></span><span class="scene-tag-label" data-i18n>Family:</span> ';
+      for (const fm of extraFams) {
+        html += _renderTagPillHtml(fm, _getFamilySci(fm), { chipClass, removeAttr: 'remove-family', showSci });
       }
-      if (suggestions.species) {
-        html += _buildSuggestedTagButton('species', suggestions.species);
-      }
-      if (_activeTagInputType === 'species' && _activeTagInputSceneId === String(scene.id)) {
-        html += `<span class="chip-input-wrap chip-input-wrap--species"><input type="text" class="chip-input" id="inlineTagInput" placeholder="${escapeHtml(T('Species...'))}" autocomplete="off" /><button class="chip-commit-btn" title="${escapeHtml(T('Save'))}">✓</button><div class="chip-input-dropdown" id="inlineTagDropdown" style="display:none"></div></span>`;
-      } else {
-        html += `<button class="scene-chip-add" data-add-type="species" title="${escapeHtml(T('Add species tag'))}">+</button>`;
-      }
-
-      html += '<span class="scene-tag-sep"></span>';
-
-      // Families
-      html += '<span class="scene-tag-label" data-i18n>Family:</span> ';
-      if (families.length) {
-        for (const fm of families) {
-          // Prefer the direct family_common -> family_sci map; fall back
-          // to scanning sibling species records (free-form user-entered
-          // family labels that aren't in the catalog).
-          let sci = _getFamilySci(fm);
-          if (!sci) {
-            for (const sp of species) {
-              const rec = _getCachedBirdRecord(sp);
-              if (rec && rec.family_common === fm && rec.family_sci) {
-                sci = rec.family_sci; break;
-              }
-            }
-          }
-          html += _renderTagPillHtml(fm, sci, {
-            chipClass, removeAttr: 'remove-family', showSci,
-          });
-        }
-      } else {
-        html += '<span class="muted" style="font-size:11px">—</span>';
-      }
-      if (suggestions.family) {
-        html += _buildSuggestedTagButton('family', suggestions.family);
-      }
-      if (_activeTagInputType === 'family' && _activeTagInputSceneId === String(scene.id)) {
+      if (suggestions.family) html += _buildSuggestedTagButton('family', suggestions.family);
+      if (famInput) {
         html += `<span class="chip-input-wrap chip-input-wrap--family"><input type="text" class="chip-input" id="inlineTagInput" placeholder="${escapeHtml(T('Family...'))}" autocomplete="off" /><button class="chip-commit-btn" title="${escapeHtml(T('Save'))}">✓</button><div class="chip-input-dropdown" id="inlineTagDropdown" style="display:none"></div></span>`;
-      } else {
-        html += `<button class="scene-chip-add" data-add-type="family" title="${escapeHtml(T('Add family tag'))}">+</button>`;
       }
-
       tagsEl.innerHTML = html;
-
-      // Review state lives in the header's right-hand slot, apart from the tag chips.
-      const reviewSlot = el('#sceneReviewSlot');
-      if (reviewSlot) {
-        reviewSlot.innerHTML = approved
-          ? '<span class="approval-note" data-i18n>✓ Species confirmed</span>'
-          : `<button class="mark-reviewed-btn" id="markReviewedBtn" title="${escapeHtml(T('Confirm that the species and family tags on this scene are correct (Ctrl/Cmd+R)'))}" data-i18n>✓ Confirm species</button>`;
+      if (!scene.custom) {
+        const sceneRows = getSceneRows(scene.id);
+        KestrelSpeciesRow.render(el('#sceneSpeciesRow'), {
+          rows: sceneRows, root: sceneRows[0]?.__rootPath || rootPath,
+          entry: (create) => _getSceneScenedataEntry(scene.id, create, sceneRows),
+          selected: _activeBirdSpecies(scene),
+          onChanged: () => { renderTopbarTags(reloadScene(scene.id) || scene); renderScenes(); },
+        });
       }
 
       // Wire remove buttons
-      tagsEl.querySelectorAll('[data-remove-species]').forEach(btn => {
-        btn.style.cursor = 'pointer';
-        btn.onclick = () => {
-          if (!_sceneEditDraft) _beginSceneEditDraft(scene.id);
-          _sceneEditMode = true;
-          removeSpeciesFromScene(scene, btn.dataset.removeSpecies);
-          _finalizeSceneReview(scene.id);
-          _sceneEditMode = false;
-          _sceneEditDraft = null;
-          const updatedScene = reloadScene(scene.id) || scene;
-          renderTopbarTags(updatedScene);
-          renderScenes();
-        };
-      });
       tagsEl.querySelectorAll('[data-remove-family]').forEach(btn => {
         btn.style.cursor = 'pointer';
         btn.onclick = () => {
@@ -1569,22 +1514,6 @@
           renderScenes();
         };
       });
-
-      // Wire the "Confirm species" button
-      const markReviewedBtn = el('#markReviewedBtn');
-      if (markReviewedBtn) {
-        markReviewedBtn.onclick = () => {
-          _beginSceneEditDraft(scene.id);
-          _sceneEditMode = true;
-          _finalizeSceneReview(scene.id);
-          _sceneEditMode = false;
-          _sceneEditDraft = null;
-          const updatedScene = reloadScene(scene.id) || scene;
-          renderTopbarTags(updatedScene);
-          renderScenes();
-          showToast(T('Species confirmed'), 2000);
-        };
-      }
 
       // Wire inline input (with combobox behavior for species and family)
       const inp = el('#inlineTagInput');
@@ -2011,24 +1940,22 @@
 
     // ── Review-flow shortcut helpers (used by _sceneKeyHandler) ──
 
-    /** Mark the current scene as reviewed (same effect as clicking the button). */
-    function _markCurrentSceneReviewed() {
-      if (!_currentScene || _currentScene.custom) return;
-      _beginSceneEditDraft(_currentScene.id);
-      _sceneEditMode = true;
-      _finalizeSceneReview(_currentScene.id);
-      _sceneEditMode = false;
-      _sceneEditDraft = null;
-      const updated = reloadScene(_currentScene.id) || _currentScene;
-      renderTopbarTags(updated);
-      renderScenes();
-      showToast(T('Species confirmed'), 1800);
+    /** Species of the selected bird in the photo shown, for the species row's outline. */
+    function _activeBirdSpecies(scene) {
+      const row = scene?.images?.[currentImageIndex];
+      return row ? getRowDisplayLabels(row, getRowActiveCropState(row).activeCrop).species : '';
     }
 
-    /** Open the inline species/family tag input on the current scene and focus it. */
+    /** Confirm the current scene's species (same as the row's Confirm button). */
+    function _markCurrentSceneReviewed() {
+      if (_currentScene && !_currentScene.custom) KestrelSpeciesRow.confirm(el('#sceneSpeciesRow'));
+    }
+
+    /** Open the species picker, or the inline family tag input, on the current scene. */
     function _openInlineTagInputForCurrentScene(type) {
       if (!_currentScene || _currentScene.custom) return;
-      if (type !== 'species' && type !== 'family') return;
+      if (type === 'species') { KestrelSpeciesRow.openForSelected(el('#sceneSpeciesRow')); return; }
+      if (type !== 'family') return;
       _activeTagInputType = type;
       _activeTagInputSceneId = String(_currentScene.id);
       renderTopbarTags(_currentScene);
@@ -2306,20 +2233,6 @@
         const slotMatch = slot === null || (r.__folderSlot ?? 0) === slot;
         return slotMatch && String(r.scene_count) === sceneCount;
       });
-    }
-
-    function removeSpeciesFromScene(scene, speciesName) {
-      if (!_sceneEditDraft || _sceneEditDraft.sceneId !== String(scene.id)) return;
-      const before = _sceneEditDraft.species.length;
-      _sceneEditDraft.species = _sceneEditDraft.species.filter(sp => sp !== speciesName).sort();
-      const changed = before - _sceneEditDraft.species.length;
-      if (changed) {
-        const updatedScene = reloadScene(scene.id);
-        if (updatedScene) {
-          renderSceneMetaChips(updatedScene, _sceneEditMode);
-        }
-        showToast(T('Removed "{species}" from reviewed scene tags', { species: speciesName }), 2000);
-      }
     }
 
     function removeFamilyFromScene(scene, familyName) {
