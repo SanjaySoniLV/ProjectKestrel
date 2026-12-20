@@ -1486,7 +1486,6 @@
     "Remember my decision": "Запомнить моё решение",
     "Remove": "Удалить",
     "Remove '{name}'": "Удалить «{name}»",
-    "Remove from favorites": "Убрать из избранного",
     "Remove from recent folders": "Убрать из недавних папок",
     "Remove tag {tag}": "Удалить тег {tag}",
     "Remove {filter} {name}": "Убрать {filter} {name}",
@@ -2724,7 +2723,6 @@
       "many": "Только лучшие ({n} фото)",
       "other": "Только лучшие ({n} фото)"
     },
-    "Best photo. Shift+click to remove best": "Лучшее фото. Shift+щелчок, чтобы снять отметку «лучшее»",
     "Check every folder, subfolders included, that has photos still to analyze": "Отметить все папки с фото, которые ещё не проанализированы, включая вложенные",
     "Copy only the photos marked best (Shift+F), not every favorite.": "Копировать только фото, отмеченные как лучшие (Shift+F), а не всё избранное.",
     "Keeps your own decisions and favorites": "Сохраняет ваши решения и избранное",
@@ -2742,14 +2740,12 @@
     "Select all": "Выбрать все",
     "Select none": "Снять выбор",
     "Shift+Favorite": "Shift+Избранное",
-    "Shift+click to mark as best": "Shift+щелчок, чтобы отметить как лучшее",
     "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU выдал неверные результаты, а CPU обработал каждый шаг правильно. Kestrel проанализирует правильно, если здесь будет использовать только CPU; это медленнее.",
     "The GPU is off for analysis. You can turn it back on in Analyze folders.": "GPU для анализа отключён. Включить его снова можно в разделе «Анализ папок».",
     "Turn off the GPU for analysis": "Отключить GPU для анализа",
     "Uncheck every folder": "Снять отметку со всех папок",
     "best": "лучшие",
     "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "Ключевое слово kestrel:Favorite + Kestrel|Favorite, а также Kestrel|Favorite|Best для лучших фото.",
-    "Mark as best": "Отметить как лучшее",
-    "Remove best": "Снять отметку «лучшее»"
+    "Click to switch between favorite, best and off": "Щёлкните, чтобы переключать: избранное, лучшее, выкл."
   }
 }

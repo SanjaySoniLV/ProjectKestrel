@@ -1,7 +1,9 @@
 // Favorites: a pink heart on a photo, kept in the folder database's
 // `favorite` column ("1" or empty). Re-analysis keeps it the same way it
 // keeps accept / reject (kestrel_analyzer/database.py _UI_PRESERVE_COLUMNS).
-// Best (Shift+F, Shift+click a heart) marks the final picks among the
+// One heart control cycles off -> favorite (pink heart) -> Best (gold ribbon)
+// -> off; F toggles the favorite, Shift+F and Shift+click toggle Best.
+// Best marks the final picks among the
 // favorites, in its own `best` column: older builds read any `favorite` but
 // "1" as not a favorite, so Best cannot be a second value of that column.
 // Best implies favorite: setting Best favorites the photo, and removing the
@@ -14,14 +16,9 @@
   const COL = 'favorite';
   const BEST_COL = 'best';
   const TEXT = {
-    add: T('Favorite'),
-    remove: T('Remove from favorites'),
     label: T('Favorite'),
     best: T('Best'),
-    bestAdd: T('Shift+click to mark as best'),
-    bestRemove: T('Best photo. Shift+click to remove best'),
-    bestBtnAdd: T('Mark as best'),
-    bestBtnRemove: T('Remove best'),
+    cycle: T('Click to switch between favorite, best and off'),
     strip: T('Favorites'),
     stripToggle: T('Show or hide favorites'),
     openAll: T('Open all in {editor}'),
@@ -94,9 +91,23 @@
     return isBest(row);
   }
 
-  /** Shift+F / Shift+click toggle Best; plain F / click toggle the favorite. */
+  /** Shift+F toggles Best; plain F toggles the favorite. */
   function toggleLevel(row, best) {
     return best ? toggleBest(row) : toggle(row);
+  }
+
+  /** One click on the heart: off -> favorite -> Best -> off. */
+  function cycle(row) {
+    if (!row) return;
+    if (isBest(row)) set(row, false);
+    else if (isFavorite(row)) setBest(row, true);
+    else set(row, true);
+  }
+
+  /** A click on a heart button: Shift+click toggles Best, a plain click cycles. */
+  function clickLevel(row, shift) {
+    if (shift) toggleBest(row);
+    else cycle(row);
   }
 
   function count(rowList) {
@@ -113,54 +124,30 @@
   }
 
   /**
-   * Sync a heart button's icon, colour and label to the row. On a thumbnail
-   * card a Best photo shows the gold Best ribbon in place of the heart; the
-   * labelled info-bar button stays a heart, because its Best button
-   * (makeBestButton) sits beside it.
+   * Sync a heart button's icon, colour and label to the row: an outline heart
+   * when off, a pink heart for a favorite, the gold ribbon for Best. The same
+   * three states on thumbnail hearts and the labelled info-bar pill.
    */
   function syncButton(btn, row, withLabel = false) {
     if (!btn) return;
     const on = isFavorite(row);
-    const best = !withLabel && isBest(row);
+    const best = isBest(row);
     btn.classList.toggle('is-favorite', on);
     btn.classList.toggle('is-best', best);
     const keys = window.KestrelKeys ? KestrelKeys.titleSuffix('favorite') : '';
-    // Two sentences, each translated on its own.
-    btn.title = (on ? TEXT.remove : TEXT.add) + keys + '. ' + (isBest(row) ? TEXT.bestRemove : TEXT.bestAdd);
+    btn.title = TEXT.cycle + keys;
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     btn.replaceChildren(KestrelIcon.el(best ? 'award-fill' : on ? 'heart-fill' : 'heart'));
     if (withLabel) {
       const span = document.createElement('span');
-      span.textContent = TEXT.label;
+      span.textContent = best ? TEXT.best : TEXT.label;
       btn.appendChild(span);
     }
   }
 
-  /** Sync a Best button (ribbon + "Best") to the row: gold when the photo is Best. */
-  function syncBestButton(btn, row) {
-    if (!btn) return;
-    const best = isBest(row);
-    btn.classList.toggle('is-best', best);
-    btn.title = best ? TEXT.bestBtnRemove : TEXT.bestBtnAdd;
-    btn.setAttribute('aria-pressed', best ? 'true' : 'false');
-    const span = document.createElement('span');
-    span.textContent = TEXT.best;
-    btn.replaceChildren(KestrelIcon.el(best ? 'award-fill' : 'award'), span);
-  }
-
-  /** A Best button next to a Favorite button; `onClick` toggles Best and re-syncs. */
-  function makeBestButton(row, onClick) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'scene-info-fav-btn scene-info-best-btn';
-    syncBestButton(btn, row);
-    btn.addEventListener('click', (ev) => { ev.stopPropagation(); onClick(); });
-    return btn;
-  }
-
   /**
-   * Add the hover heart to a thumbnail card. Clicking it toggles the favorite
-   * (Shift+click: Best) without selecting or flipping the photo;
+   * Add the hover heart to a thumbnail card. Clicking it cycles favorite /
+   * Best / off (Shift+click: Best) without selecting or flipping the photo;
    * `onChange(row)` runs after.
    */
   function decorateCard(card, row, onChange) {
@@ -176,7 +163,7 @@
     btn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       ev.preventDefault();
-      toggleLevel(row, ev.shiftKey);
+      clickLevel(row, ev.shiftKey);
       syncCard(card, row);
       syncButton(btn, row);
       if (typeof onChange === 'function') onChange(row);
@@ -201,27 +188,21 @@
     btn.type = 'button';
     btn.id = 'sceneInfoFavBtn';
     btn.className = 'scene-info-fav-btn';
-    btn.addEventListener('click', (ev) => { ev.stopPropagation(); toggleSceneViewerCurrent(ev.shiftKey); });
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const row = _sceneViewerRow();
+      if (!row) return;
+      clickLevel(row, ev.shiftKey);
+      syncSceneViewerButton();
+    });
     anchor.after(btn);
     return btn;
   }
 
-  function _sceneViewerBestButton() {
-    let btn = document.getElementById('sceneInfoBestBtn');
-    if (btn) return btn;
-    const fav = _sceneViewerButton();
-    if (!fav) return null;
-    btn = makeBestButton(null, () => toggleSceneViewerCurrent(true));
-    btn.id = 'sceneInfoBestBtn';
-    fav.after(btn);
-    return btn;
-  }
-
-  /** Refresh the info-bar heart and Best buttons and the active filmstrip card's heart. */
+  /** Refresh the info-bar heart and the active filmstrip card's heart. */
   function syncSceneViewerButton() {
     const row = _sceneViewerRow();
     syncButton(_sceneViewerButton(), row, true);
-    syncBestButton(_sceneViewerBestButton(), row);
     const card = document.querySelector(`#imageGrid .filmstrip-card[data-idx="${currentImageIndex}"]`);
     if (card && row) {
       syncCard(card, row);
@@ -421,8 +402,8 @@
   }
 
   window.KestrelFavorites = {
-    COL, BEST_COL, isFavorite, isBest, set, toggle, setBest, toggleBest, toggleLevel, count,
-    syncButton, syncCard, decorateCard, syncBestButton, makeBestButton,
+    COL, BEST_COL, isFavorite, isBest, set, toggle, setBest, toggleBest, toggleLevel, cycle, clickLevel, count,
+    syncButton, syncCard, decorateCard,
     syncSceneViewerButton, toggleSceneViewerCurrent,
     collectFavorites, stripOrder, groupByRoot, buildStrip,
   };

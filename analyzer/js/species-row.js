@@ -168,7 +168,7 @@
     for (const chip of chips) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'sp-chip' + (approved ? ' manual-approved' : '') + (chip.name === ctx.selected ? ' is-sel' : '');
+      b.className = 'k-btn--sm sp-chip' + (approved ? ' manual-approved' : '') + (chip.name === ctx.selected ? ' is-sel' : '');
       b.dataset.species = chip.name;
       const fam = familyOf(chip.name);
       b.title = TEXT.change + KestrelKeys.titleSuffix('speciesTag') + (fam ? ` · ${T.species(fam)}` : '');
@@ -181,7 +181,7 @@
     if (!chips.length) host.appendChild(span('sp-none', TEXT.noSpecies));
     const add = document.createElement('button');
     add.type = 'button';
-    add.className = 'sp-add';
+    add.className = 'k-btn--sm sp-add';
     add.textContent = '+';
     add.title = TEXT.addTitle;
     add.setAttribute('aria-label', TEXT.add);
@@ -192,7 +192,7 @@
     } else if (chips.length) {
       const c = document.createElement('button');
       c.type = 'button';
-      c.className = 'sp-confirm';
+      c.className = 'primary k-btn--sm sp-confirm';
       c.textContent = chips.length > 1 ? T.n(chips.length, 'Confirm {n} species', 'Confirm {n} species') : TEXT.confirmOne;
       const k = kbd('confirmSpecies');
       if (k) c.appendChild(k);

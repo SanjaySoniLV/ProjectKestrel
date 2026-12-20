@@ -361,10 +361,11 @@
   }
   function flip(r) { if (r) setDecision(r, decisionOf(r) === 'accept' ? 'reject' : 'accept'); }
 
-  /** F toggles the favorite; Shift+F (`best`) toggles Best. */
-  function toggleFavorite(r, best = false) {
+  /** F toggles the favorite; Shift+F (`best`) toggles Best. A `click` on the pill cycles instead. */
+  function toggleFavorite(r, best = false, click = false) {
     if (!r || r.__moved) return;
-    KestrelFavorites.toggleLevel(r, best);
+    if (click) KestrelFavorites.clickLevel(r, best);
+    else KestrelFavorites.toggleLevel(r, best);
     queueSave();
     const card = S.el.querySelector(`.cm-card[data-key="${CSS.escape(r.filename)}"]`);
     const heart = card?.querySelector('.fav-heart');
@@ -983,8 +984,8 @@
       fav.type = 'button';
       fav.className = 'scene-info-fav-btn';
       KestrelFavorites.syncButton(fav, r, true);
-      fav.addEventListener('click', (ev) => toggleFavorite(r, ev.shiftKey));
-      box.append(fav, KestrelFavorites.makeBestButton(r, () => toggleFavorite(r, true)));
+      fav.addEventListener('click', (ev) => toggleFavorite(r, ev.shiftKey, true));
+      box.appendChild(fav);
     }
     const status = document.createElement('span');
     status.className = 'cm-status';

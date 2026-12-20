@@ -1356,7 +1356,6 @@
     "Remember my decision": "この選択を記憶する",
     "Remove": "除外",
     "Remove '{name}'": "「{name}」を削除",
-    "Remove from favorites": "お気に入りから削除",
     "Remove from recent folders": "最近使ったフォルダーから削除",
     "Remove tag {tag}": "タグ {tag} を削除",
     "Remove {filter} {name}": "{filter} {name} を削除",
@@ -2356,7 +2355,6 @@
     "Best only ({n} photos)": {
       "other": "ベストのみ（{n} 枚）"
     },
-    "Best photo. Shift+click to remove best": "ベストショット。Shift+クリックでベストを解除",
     "Check every folder, subfolders included, that has photos still to analyze": "まだ解析されていない写真があるフォルダーを、サブフォルダーも含めてすべてチェックします",
     "Copy only the photos marked best (Shift+F), not every favorite.": "ベストに設定した写真（Shift+F）のみをコピーします。すべてのお気に入りはコピーしません。",
     "Keeps your own decisions and favorites": "ご自身の判定とお気に入りを保持します",
@@ -2371,14 +2369,12 @@
     "Select all": "すべて選択",
     "Select none": "選択を解除",
     "Shift+Favorite": "Shift+お気に入り",
-    "Shift+click to mark as best": "Shift+クリックでベストに設定",
     "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU では誤った結果が出た一方、CPU ではすべての工程が正しく処理されました。ここで CPU のみを使うと Kestrel は正しく解析しますが、処理は遅くなります。",
     "The GPU is off for analysis. You can turn it back on in Analyze folders.": "解析では GPU がオフになっています。「フォルダーを解析」で再びオンにできます。",
     "Turn off the GPU for analysis": "解析で GPU をオフにする",
     "Uncheck every folder": "すべてのフォルダーのチェックを外す",
     "best": "ベスト",
     "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Kestrel|Favorite キーワード、ベスト写真には Kestrel|Favorite|Best。",
-    "Mark as best": "ベストに設定",
-    "Remove best": "ベストを解除"
+    "Click to switch between favorite, best and off": "クリックでお気に入り・ベスト・オフを切り替え"
   }
 }

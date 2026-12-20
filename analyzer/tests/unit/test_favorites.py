@@ -372,7 +372,7 @@ def test_best_implies_favorite_and_unfavoriting_clears_best():
     assert out["button"] == [["is-best", "is-favorite"], ["award-fill"]]
 
 
-_BEST_BUTTON_HARNESS = textwrap.dedent(
+_CYCLE_HARNESS = textwrap.dedent(
     """
     const fs = require('fs');
     global.window = global;
@@ -382,36 +382,42 @@ _BEST_BUTTON_HARNESS = textwrap.dedent(
     function makeEl() {
       const cls = new Set();
       return {
-        className: '', title: '', textContent: '', children: [], attrs: {}, handlers: {},
+        className: '', title: '', textContent: '', children: [], attrs: {},
         classList: { toggle(c, on) { if (on) cls.add(c); else cls.delete(c); }, list: cls },
         setAttribute(k, v) { this.attrs[k] = v; },
+        appendChild(c) { this.children.push(c); return c; },
         replaceChildren(...xs) { this.children = xs; },
-        addEventListener(ev, fn) { this.handlers[ev] = fn; },
       };
     }
     global.document = { createElement: makeEl };
     eval(fs.readFileSync(process.argv[1], 'utf8'));
     const F = window.KestrelFavorites;
     const row = { filename: 'a.NEF', __rootPath: '/p' };
-    const btn = F.makeBestButton(row, () => { F.toggleBest(row); F.syncBestButton(btn, row); });
-    const state = () => [F.isFavorite(row), F.isBest(row), [...btn.classList.list], btn.children[0].icon, btn.attrs['aria-pressed']];
-    const out = { start: state() };
-    btn.handlers.click({ stopPropagation() {} });
-    out.clicked = state();
-    btn.handlers.click({ stopPropagation() {} });
-    out.again = state();
+    const btn = makeEl();
+    const state = () => {
+      F.syncButton(btn, row, true);
+      return [F.isFavorite(row), F.isBest(row), [...btn.classList.list].sort(),
+        btn.children[0].icon, btn.children[1].textContent];
+    };
+    const out = { start: state(), steps: [] };
+    for (let i = 0; i < 3; i++) { F.clickLevel(row, false); out.steps.push(state()); }
+    F.clickLevel(row, true);
+    out.shiftFromOff = state();
     console.log(JSON.stringify(out));
     """
 )
 
 
 @pytest.mark.skipif(_NODE is None, reason="no node runtime available")
-def test_best_button_marks_best_and_a_second_click_keeps_the_favorite():
-    res = subprocess.run([_NODE, "-e", _BEST_BUTTON_HARNESS, _FAVORITES], capture_output=True, text=True, timeout=30)
+def test_one_click_cycles_favorite_best_off_and_shift_click_sets_best():
+    res = subprocess.run([_NODE, "-e", _CYCLE_HARNESS, _FAVORITES], capture_output=True, text=True, timeout=30)
     assert res.returncode == 0, res.stderr
     out = json.loads(res.stdout)
-    assert out["start"] == [False, False, [], "award", "false"]
-    # One click makes a plain photo Best, which also favorites it.
-    assert out["clicked"] == [True, True, ["is-best"], "award-fill", "true"]
-    # A second click removes Best; the photo stays a favorite.
-    assert out["again"] == [True, False, [], "award", "false"]
+    assert out["start"] == [False, False, [], "heart", "Favorite"]
+    assert out["steps"] == [
+        [True, False, ["is-favorite"], "heart-fill", "Favorite"],
+        [True, True, ["is-best", "is-favorite"], "award-fill", "Best"],
+        [False, False, [], "heart", "Favorite"],
+    ]
+    # Shift+click goes straight to Best from off.
+    assert out["shiftFromOff"] == [True, True, ["is-best", "is-favorite"], "award-fill", "Best"]

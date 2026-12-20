@@ -1401,7 +1401,6 @@
     "Remember my decision": "আমার সিদ্ধান্ত মনে রাখুন",
     "Remove": "সরান",
     "Remove '{name}'": "'{name}' সরান",
-    "Remove from favorites": "পছন্দ থেকে সরান",
     "Remove from recent folders": "সাম্প্রতিক ফোল্ডার থেকে সরান",
     "Remove tag {tag}": "ট্যাগ {tag} সরান",
     "Remove {filter} {name}": "{filter} {name} সরান",
@@ -2482,7 +2481,6 @@
       "one": "শুধু সেরা ({n}টি ছবি)",
       "other": "শুধু সেরা ({n}টি ছবি)"
     },
-    "Best photo. Shift+click to remove best": "সেরা ছবি। Shift+ক্লিক করে «সেরা» চিহ্ন সরান",
     "Check every folder, subfolders included, that has photos still to analyze": "বাকি বিশ্লেষণের ছবি আছে এমন সব ফোল্ডার চিহ্নিত করুন, সাবফোল্ডারসহ",
     "Copy only the photos marked best (Shift+F), not every favorite.": "শুধু Shift+F দিয়ে সেরা হিসেবে চিহ্নিত ছবিগুলো কপি করুন, সব পছন্দের ছবি নয়।",
     "Keeps your own decisions and favorites": "আপনার নিজের সিদ্ধান্ত ও পছন্দের ছবি রাখে",
@@ -2498,14 +2496,12 @@
     "Select all": "সব নির্বাচন করুন",
     "Select none": "সব অনির্বাচন করুন",
     "Shift+Favorite": "Shift+পছন্দ",
-    "Shift+click to mark as best": "সেরা হিসেবে চিহ্ন দিতে Shift+ক্লিক করুন",
     "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU ভুল ফল দিয়েছে, অথচ CPU প্রতিটি ধাপ সঠিকভাবে করেছে। এখানে শুধু CPU ব্যবহার করলে Kestrel সঠিকভাবে বিশ্লেষণ করবে, তবে তা ধীর।",
     "The GPU is off for analysis. You can turn it back on in Analyze folders.": "বিশ্লেষণের জন্য GPU বন্ধ আছে। ফোল্ডার বিশ্লেষণ করুন-এ এটি আবার চালু করতে পারেন।",
     "Turn off the GPU for analysis": "বিশ্লেষণের জন্য GPU বন্ধ করুন",
     "Uncheck every folder": "সব ফোল্ডারের নির্বাচন তুলে নিন",
     "best": "সেরা",
     "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Kestrel|Favorite কীওয়ার্ড, এবং সেরা ছবির জন্য Kestrel|Favorite|Best।",
-    "Mark as best": "সেরা হিসেবে চিহ্ন দিন",
-    "Remove best": "«সেরা» চিহ্ন সরান"
+    "Click to switch between favorite, best and off": "ক্লিক করে পছন্দ, সেরা ও বন্ধের মধ্যে বদলান"
   }
 }

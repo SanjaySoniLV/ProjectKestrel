@@ -1401,7 +1401,6 @@
     "Remember my decision": "Meine Entscheidung merken",
     "Remove": "Entfernen",
     "Remove '{name}'": "„{name}“ entfernen",
-    "Remove from favorites": "Aus Favoriten entfernen",
     "Remove from recent folders": "Aus zuletzt verwendeten Ordnern entfernen",
     "Remove tag {tag}": "Tag {tag} entfernen",
     "Remove {filter} {name}": "{filter} {name} entfernen",
@@ -2482,7 +2481,6 @@
       "one": "Nur Beste ({n} Foto)",
       "other": "Nur Beste ({n} Fotos)"
     },
-    "Best photo. Shift+click to remove best": "Bestes Foto. Shift+Klick, um „Beste“ zu entfernen",
     "Check every folder, subfolders included, that has photos still to analyze": "Alle Ordner auswählen, einschließlich Unterordner, die noch zu analysierende Fotos haben",
     "Copy only the photos marked best (Shift+F), not every favorite.": "Nur Fotos kopieren, die als beste markiert sind (Shift+F), nicht alle Favoriten.",
     "Keeps your own decisions and favorites": "Behält Ihre eigenen Entscheidungen und Favoriten bei",
@@ -2498,14 +2496,12 @@
     "Select all": "Alle auswählen",
     "Select none": "Keine auswählen",
     "Shift+Favorite": "Shift+Favorit",
-    "Shift+click to mark as best": "Shift+Klick, um als beste zu markieren",
     "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "Die GPU hat falsche Ergebnisse geliefert, während die CPU jeden Schritt richtig berechnet hat. Kestrel analysiert hier korrekt, wenn nur die CPU verwendet wird, was langsamer ist.",
     "The GPU is off for analysis. You can turn it back on in Analyze folders.": "Die GPU ist für die Analyse ausgeschaltet. Sie können sie unter Ordner analysieren wieder einschalten.",
     "Turn off the GPU for analysis": "GPU für die Analyse ausschalten",
     "Uncheck every folder": "Alle Ordner abwählen",
     "best": "beste",
     "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Schlüsselwort Kestrel|Favorite, und Kestrel|Favorite|Best für beste Fotos.",
-    "Mark as best": "Als beste markieren",
-    "Remove best": "„Beste“ entfernen"
+    "Click to switch between favorite, best and off": "Klicken, um zwischen Favorit, Beste und Aus zu wechseln"
   }
 }

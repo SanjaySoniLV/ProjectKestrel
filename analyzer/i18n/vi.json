@@ -1356,7 +1356,6 @@
     "Remember my decision": "Ghi nhớ lựa chọn của tôi",
     "Remove": "Xóa",
     "Remove '{name}'": "Xóa '{name}'",
-    "Remove from favorites": "Bỏ khỏi yêu thích",
     "Remove from recent folders": "Xóa khỏi thư mục gần đây",
     "Remove tag {tag}": "Xóa thẻ {tag}",
     "Remove {filter} {name}": "Xóa {filter} {name}",
@@ -2356,7 +2355,6 @@
     "Best only ({n} photos)": {
       "other": "Chỉ ảnh Tốt nhất ({n} ảnh)"
     },
-    "Best photo. Shift+click to remove best": "Ảnh tốt nhất. Shift+nhấn để bỏ đánh dấu tốt nhất",
     "Check every folder, subfolders included, that has photos still to analyze": "Chọn mọi thư mục, kể cả thư mục con, còn ảnh chưa phân tích",
     "Copy only the photos marked best (Shift+F), not every favorite.": "Chỉ sao chép các ảnh được đánh dấu tốt nhất (Shift+F), không phải mọi ảnh yêu thích.",
     "Keeps your own decisions and favorites": "Giữ lại các quyết định và ảnh yêu thích của bạn",
@@ -2371,14 +2369,12 @@
     "Select all": "Chọn tất cả",
     "Select none": "Bỏ chọn tất cả",
     "Shift+Favorite": "Shift+Yêu thích",
-    "Shift+click to mark as best": "Shift+nhấn để đánh dấu tốt nhất",
     "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU cho kết quả sai trong khi CPU xử lý đúng mọi bước. Kestrel sẽ phân tích chính xác nếu chỉ dùng CPU trong trường hợp này, nhưng sẽ chậm hơn.",
     "The GPU is off for analysis. You can turn it back on in Analyze folders.": "GPU đang tắt khi phân tích. Bạn có thể bật lại trong mục Phân tích thư mục.",
     "Turn off the GPU for analysis": "Tắt GPU khi phân tích",
     "Uncheck every folder": "Bỏ chọn mọi thư mục",
     "best": "tốt nhất",
     "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "Từ khóa kestrel:Favorite + Kestrel|Favorite, và Kestrel|Favorite|Best cho ảnh tốt nhất.",
-    "Mark as best": "Đánh dấu tốt nhất",
-    "Remove best": "Bỏ đánh dấu tốt nhất"
+    "Click to switch between favorite, best and off": "Nhấn để chuyển giữa yêu thích, tốt nhất và tắt"
   }
 }

@@ -1356,7 +1356,6 @@
     "Remember my decision": "记住我的选择",
     "Remove": "移除",
     "Remove '{name}'": "移除“{name}”",
-    "Remove from favorites": "从收藏中移除",
     "Remove from recent folders": "从最近的文件夹中移除",
     "Remove tag {tag}": "移除标签 {tag}",
     "Remove {filter} {name}": "移除{filter} {name}",
@@ -2356,7 +2355,6 @@
     "Best only ({n} photos)": {
       "other": "仅最佳照片（{n} 张）"
     },
-    "Best photo. Shift+click to remove best": "最佳照片。按住 Shift 点击可取消最佳标记",
     "Check every folder, subfolders included, that has photos still to analyze": "勾选所有仍有待分析照片的文件夹（包括子文件夹）",
     "Copy only the photos marked best (Shift+F), not every favorite.": "仅复制标记为最佳的照片（Shift+F），而不是所有收藏。",
     "Keeps your own decisions and favorites": "保留你自己的决定和收藏",
@@ -2371,14 +2369,12 @@
     "Select all": "全选",
     "Select none": "全不选",
     "Shift+Favorite": "Shift+收藏",
-    "Shift+click to mark as best": "按住 Shift 点击以标记为最佳",
     "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU 给出了错误的结果，而 CPU 每一步都正确。在这种情况下，Kestrel 只使用 CPU 即可正确分析，但速度会更慢。",
     "The GPU is off for analysis. You can turn it back on in Analyze folders.": "分析时已关闭 GPU。你可以在“分析文件夹”中重新开启。",
     "Turn off the GPU for analysis": "分析时关闭 GPU",
     "Uncheck every folder": "取消勾选所有文件夹",
     "best": "最佳",
     "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Kestrel|Favorite 关键字，以及用于最佳照片的 Kestrel|Favorite|Best。",
-    "Mark as best": "标记为最佳",
-    "Remove best": "取消最佳标记"
+    "Click to switch between favorite, best and off": "点击在收藏、最佳和关闭之间切换"
   }
 }

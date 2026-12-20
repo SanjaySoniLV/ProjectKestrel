@@ -1401,7 +1401,6 @@
     "Remember my decision": "എന്റെ തീരുമാനം ഓർക്കുക",
     "Remove": "നീക്കം ചെയ്യുക",
     "Remove '{name}'": "'{name}' നീക്കം ചെയ്യുക",
-    "Remove from favorites": "പ്രിയപ്പെട്ടവയിൽ നിന്ന് നീക്കം ചെയ്യുക",
     "Remove from recent folders": "സമീപകാല ഫോൾഡറുകളിൽ നിന്ന് നീക്കം ചെയ്യുക",
     "Remove tag {tag}": "{tag} ടാഗ് നീക്കം ചെയ്യുക",
     "Remove {filter} {name}": "{filter} {name} നീക്കം ചെയ്യുക",
@@ -2482,7 +2481,6 @@
       "one": "ബെസ്റ്റ് മാത്രം ({n} ഫോട്ടോ)",
       "other": "ബെസ്റ്റ് മാത്രം ({n} ഫോട്ടോകൾ)"
     },
-    "Best photo. Shift+click to remove best": "ബെസ്റ്റ് ഫോട്ടോ. ബെസ്റ്റ് നീക്കാൻ Shift+ക്ലിക്ക് ചെയ്യുക",
     "Check every folder, subfolders included, that has photos still to analyze": "ഇനിയും വിശകലനം ചെയ്യാനുള്ള ഫോട്ടോകളുള്ള എല്ലാ ഫോൾഡറുകളും, ഉപഫോൾഡറുകൾ ഉൾപ്പെടെ, തിരഞ്ഞെടുക്കുക",
     "Copy only the photos marked best (Shift+F), not every favorite.": "ബെസ്റ്റ് ആയി അടയാളപ്പെടുത്തിയ ഫോട്ടോകൾ മാത്രം (Shift+F) പകർത്തുക, എല്ലാ പ്രിയപ്പെട്ടവയും അല്ല.",
     "Keeps your own decisions and favorites": "നിങ്ങളുടെ തീരുമാനങ്ങളും പ്രിയപ്പെട്ടവയും നിലനിർത്തുന്നു",
@@ -2498,14 +2496,12 @@
     "Select all": "എല്ലാം തിരഞ്ഞെടുക്കുക",
     "Select none": "ഒന്നും തിരഞ്ഞെടുക്കരുത്",
     "Shift+Favorite": "Shift+പ്രിയപ്പെട്ടത്",
-    "Shift+click to mark as best": "ബെസ്റ്റ് ആയി അടയാളപ്പെടുത്താൻ Shift+ക്ലിക്ക്",
     "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU തെറ്റായ ഫലങ്ങൾ നൽകി, CPU എല്ലാ ഘട്ടങ്ങളും ശരിയായി ചെയ്തു. ഇവിടെ CPU മാത്രം ഉപയോഗിച്ചാൽ Kestrel ശരിയായി വിശകലനം ചെയ്യും, പക്ഷേ അത് വേഗത കുറഞ്ഞതായിരിക്കും.",
     "The GPU is off for analysis. You can turn it back on in Analyze folders.": "വിശകലനത്തിന് GPU ഓഫാണ്. ഫോൾഡറുകൾ വിശകലനം ചെയ്യുക എന്നതിൽ വീണ്ടും ഓണാക്കാം.",
     "Turn off the GPU for analysis": "വിശകലനത്തിന് GPU ഓഫാക്കുക",
     "Uncheck every folder": "എല്ലാ ഫോൾഡറുകളുടെയും തിരഞ്ഞെടുപ്പ് മാറ്റുക",
     "best": "മികച്ച",
     "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Kestrel|Favorite കീവേഡ്, മികച്ച ഫോട്ടോകൾക്ക് Kestrel|Favorite|Best.",
-    "Mark as best": "ബെസ്റ്റ് ആയി അടയാളപ്പെടുത്തുക",
-    "Remove best": "ബെസ്റ്റ് നീക്കുക"
+    "Click to switch between favorite, best and off": "പ്രിയപ്പെട്ടത്, ബെസ്റ്റ്, ഓഫ് എന്നിവയ്ക്കിടയിൽ മാറാൻ ക്ലിക്ക് ചെയ്യുക"
   }
 }
