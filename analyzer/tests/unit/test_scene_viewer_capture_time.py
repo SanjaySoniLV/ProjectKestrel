@@ -19,6 +19,7 @@ import pytest
 
 ANALYZER = Path(__file__).resolve().parents[2]
 SCENE_DIALOG_JS = (ANALYZER / "js" / "scene-dialog.js").read_text(encoding="utf-8")
+FILMSTRIP_CARD_JS = (ANALYZER / "js" / "filmstrip-card.js").read_text(encoding="utf-8")
 
 pytestmark = pytest.mark.unit
 
@@ -69,4 +70,5 @@ def test_info_bar_appends_capture_time_to_position():
 
 
 def test_both_filmstrip_tooltips_show_capture_time():
-    assert SCENE_DIALOG_JS.count("T('Captured: {time}', { time: formatCaptureTime(r.capture_time) })") == 2
+    line = "T('Captured: {time}', { time: formatCaptureTime(r.capture_time) })"
+    assert SCENE_DIALOG_JS.count(line) == 1 and FILMSTRIP_CARD_JS.count(line) == 1

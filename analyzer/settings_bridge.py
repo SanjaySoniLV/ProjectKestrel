@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import threading
 
-from settings_utils import load_persisted_settings, save_persisted_settings, error
+from settings_utils import load_persisted_settings, save_persisted_settings, info, error
 from queue_manager import _queue_manager
 
 try:
@@ -231,23 +231,26 @@ class EnhancedGpuBridgeMixin:
         except Exception as e:
             return {'success': False, 'error': str(e)}
 
-    def enhanced_gpu_report_text(self):
-        """Plain-text summary for a bug report about the setup (the log tail is attached separately)."""
+    def log_gpu_report(self, setup_failed=False):
+        """Write the GPU details for a bug report to the runtime log, which the report attaches.
+
+        The details go in the log, not the report text, so a report the person adds no words
+        to is filed as logs only and not as a message waiting for a reply."""
         try:
             eg = self._eg_module()
-            st = eg.load_state() or {}
-            lines = ['Enhanced GPU performance setup did not work.', '',
-                     f"Result: {st.get('reason') or 'see log'}",
-                     f"Vendor EP tried: {st.get('ep_name') or 'none'}",
-                     f"Models: {json.dumps(st.get('models', {}))}",
-                     f"Hardware: {json.dumps(st.get('hardware', {}))}"]
-            return {'success': True, 'text': '\n'.join(lines)[:6000]}
+            if setup_failed:
+                st = eg.load_state() or {}
+                lines = ['Enhanced GPU performance setup did not work.',
+                         f"Result: {st.get('reason') or 'see log'}",
+                         f"Vendor EP tried: {st.get('ep_name') or 'none'}",
+                         f"Models: {json.dumps(st.get('models', {}))}",
+                         f"Hardware: {json.dumps(st.get('hardware', {}))}"]
+            else:
+                lines = eg.report_text(_queue_manager.cpu_fallbacks()).splitlines()
+            for line in lines:
+                if line.strip():
+                    info(f'[gpu-report] {line[:2000]}')
+            return {'success': True}
         except Exception as e:
-            return {'success': False, 'error': str(e), 'text': ''}
-
-    def gpu_mode_report_text(self):
-        """Plain-text summary for a bug report about the GPU mode (enhanced / standard / CPU fallback)."""
-        try:
-            return {'success': True, 'text': self._eg_module().report_text(_queue_manager.cpu_fallbacks())}
-        except Exception as e:
-            return {'success': False, 'error': str(e), 'text': ''}
+            error(f'[gpu-report] could not collect the GPU details: {e}')
+            return {'success': False, 'error': str(e)}

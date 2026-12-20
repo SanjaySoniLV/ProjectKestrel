@@ -15,6 +15,8 @@
     dest: T('Destination'),
     destNone: T('No folder chosen'),
     choose: T('Choose folder…'),
+    bestOnly: (n) => T.n(n, 'Best only ({n} photo)', 'Best only ({n} photos)'),
+    bestOnlyHint: T('Copy only the photos marked best (Shift+F), not every favorite.'),
     move: T('Move instead of copy'),
     moveHint: T('Moved photos leave this folder. Kestrel keeps their previews and decisions, but can’t open the originals any more. Rejected favorites are only copied.'),
     keepHint: T('Files already in the destination are never replaced. A photo that is already there is skipped; a different photo with the same name is saved with -2 added to its name.'),
@@ -59,20 +61,22 @@
     return parts.join('. ') + '.';
   }
 
-  function favoriteFilenames(folderPath) {
-    const list = (typeof rows !== 'undefined' && Array.isArray(rows)) ? rows : [];
+  /** The folder's favorites as { names, best }: every favorite and the Best ones. */
+  function favoriteFilenames(folderPath, list = (typeof rows !== 'undefined' && Array.isArray(rows)) ? rows : []) {
     const seen = new Set();
-    const out = [];
+    const names = [];
+    const best = [];
     for (const r of list) {
       if (r.__rootPath !== folderPath || !KestrelFavorites.isFavorite(r) || !r.filename) continue;
       if (seen.has(r.filename)) continue;
       seen.add(r.filename);
-      out.push(r.filename);
+      names.push(r.filename);
+      if (KestrelFavorites.isBest(r)) best.push(r.filename);
     }
-    return out;
+    return { names, best };
   }
 
-  function buildDialog(folderPath, names) {
+  function buildDialog(folderPath, names, bestCount) {
     const n = names.length;
     const dlg = document.createElement('dialog');
     dlg.className = 'kdlg kdlg--sm kdlg--flex k-ask';
@@ -91,6 +95,11 @@
             <span class="k-row-hint" data-f="moveHint"></span></label>
           <input type="checkbox" class="k-switch" id="favExportMove" />
         </div>
+        <div class="k-row" data-f="bestRow">
+          <label class="k-row-label" for="favExportBest"><span data-f="bestLabel"></span>
+            <span class="k-row-hint" data-f="bestHint"></span></label>
+          <input type="checkbox" class="k-switch" id="favExportBest" />
+        </div>
         <p class="k-ask-body" data-f="keepHint"></p>
       </div>
       <div class="kdlg-footer">
@@ -104,6 +113,10 @@
     f('choose').textContent = TEXT.choose;
     f('moveLabel').textContent = TEXT.move;
     f('moveHint').textContent = TEXT.moveHint;
+    f('bestLabel').textContent = TEXT.bestOnly(bestCount);
+    f('bestHint').textContent = TEXT.bestOnlyHint;
+    // The choice only means something when some favorites are Best.
+    if (!bestCount) f('bestRow').remove();
     f('keepHint').textContent = TEXT.keepHint;
     f('cancel').textContent = TEXT.cancel;
     dlg.querySelector('#favExportTitle').textContent = TEXT.title;
@@ -113,18 +126,21 @@
   async function open(folderPath) {
     const api = window.pywebview?.api;
     if (!api?.copy_favorites_to_folder) { showToast(TEXT.desktopOnly, 4000); return; }
-    const names = favoriteFilenames(folderPath);
-    if (!names.length) { showToast(TEXT.none, 4000); return; }
-    const n = names.length;
-    const { dlg, f } = buildDialog(folderPath, names);
+    const favs = favoriteFilenames(folderPath);
+    if (!favs.names.length) { showToast(TEXT.none, 4000); return; }
+    const { dlg, f } = buildDialog(folderPath, favs.names, favs.best.length);
     const moveBox = dlg.querySelector('#favExportMove');
+    const bestBox = dlg.querySelector('#favExportBest');
+    const chosen = () => (bestBox?.checked ? favs.best : favs.names);
     let dest = '';
     const syncGo = () => {
+      const n = chosen().length;
       const t = moveBox.checked ? (n === 1 ? TEXT.moveOne : TEXT.moveN) : (n === 1 ? TEXT.copyOne : TEXT.copyN);
       f('go').textContent = fill(t, { n });
       f('go').disabled = !dest;
     };
     moveBox.addEventListener('change', syncGo);
+    bestBox?.addEventListener('change', syncGo);
     f('choose').addEventListener('click', async () => {
       let picked = null;
       try { picked = await api.choose_directory('favorites'); } catch (e) { console.error('[favorites-export] picker', e); }
@@ -137,12 +153,13 @@
     f('cancel').addEventListener('click', () => dlg.close());
     f('go').addEventListener('click', async () => {
       const move = moveBox.checked;
+      const names = chosen();
       dlg.querySelectorAll('button, input').forEach(el => { el.disabled = true; });
       f('go').textContent = move ? TEXT.moving : TEXT.copying;
       let res;
       try { res = await api.copy_favorites_to_folder(folderPath, names, dest, move); } catch (e) { res = { success: false, error: String(e) }; }
       dlg.close();
-      showToast(summary(res, n), 7000);
+      showToast(summary(res, names.length), 7000);
     });
     dlg.addEventListener('close', () => dlg.remove());
     syncGo();
@@ -151,5 +168,5 @@
     f('choose').focus();
   }
 
-  window.KestrelFavoritesExport = { open, summary, TEXT };
+  window.KestrelFavoritesExport = { open, summary, favoriteFilenames, TEXT };
 })();

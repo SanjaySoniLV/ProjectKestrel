@@ -478,3 +478,50 @@ class TestQueueRunNumbers:
         d = queue_manager._QueueItem("/p", "p").to_dict()
         assert d["files_this_run"] == 0
         assert d["scene_total"] is None
+
+
+# ---------------------------------------------------------------------------
+# Feedback dialog: reports opened from a diagnostics button may be sent with no words
+# ---------------------------------------------------------------------------
+
+_DESC_HARNESS = r"""
+const fs = require('fs');
+const vm = require('vm');
+const src = fs.readFileSync(process.argv[2], 'utf8');
+const start = src.indexOf('    let _feedbackLogsOnly = false;');
+const end = src.indexOf('    /** Where the user was when they opened Feedback');
+if (start < 0 || end < 0) throw new Error('feedback description block markers not found');
+const ctx = {};
+vm.createContext(ctx);
+vm.runInContext(src.slice(start, end) + '\nthis.setLogsOnly = (v) => { _feedbackLogsOnly = v; };\nthis.needs = _feedbackNeedsDescription;', ctx);
+const out = {};
+ctx.setLogsOnly(false);
+out.plain = [ctx.needs('', 'bug', true), ctx.needs('words', 'bug', false), ctx.needs('', 'general', true)];
+ctx.setLogsOnly(true);
+out.logsOnly = [ctx.needs('', 'bug', true), ctx.needs('', 'bug', false), ctx.needs('', 'suggestion', true),
+                ctx.needs('words', 'suggestion', false)];
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+@pytest.fixture(scope="module")
+def desc_results(tmp_path_factory):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node.js not installed; frontend feedback tests need it")
+    harness = tmp_path_factory.mktemp("feedback_js") / "harness.js"
+    harness.write_text(_DESC_HARNESS, encoding="utf-8")
+    proc = subprocess.run([node, str(harness), str(_DONATE_JS)],
+                          capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout)
+
+
+class TestFeedbackDescriptionRule:
+    def test_ordinary_reports_still_need_words(self, desc_results):
+        # An empty box blocks the send even with logs ticked; typed words always pass.
+        assert desc_results["plain"] == [True, False, True]
+
+    def test_diagnostics_report_may_be_sent_with_logs_and_no_words(self, desc_results):
+        # Logs-only works for a bug report with logs attached, not without logs or as another type.
+        assert desc_results["logsOnly"] == [False, True, True, False]

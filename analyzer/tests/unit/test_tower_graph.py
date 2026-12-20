@@ -176,3 +176,44 @@ def test_placement_parses_utf16_ort_log():
     line = "[V:onnxruntime:, session_state.cc:1310] All nodes placed on [DmlExecutionProvider]. Number of nodes: 1"
     assert P.parse_placement(P._decode_ort_log(line.encode("utf-16-le"))) == {"DmlExecutionProvider": 1}
     assert P.parse_placement(P._decode_ort_log(line.encode("utf-8"))) == {"DmlExecutionProvider": 1}
+
+
+def _fake_build_failing_on(calls, failing_providers):
+    def build(model_path, providers, kind="", config=None):
+        calls.append((model_path, list(providers), dict(config or {})))
+        if list(providers) == list(failing_providers):
+            raise RuntimeError("DmlGraphFusionHelper.cpp(614) 80004005 Unspecified error")
+        return _FakeSession(model_path, providers)
+    return build
+
+
+class _NotingCoord(_Coord):
+    def __init__(self, providers):
+        super().__init__(providers)
+        self.cpu_notes = []
+
+    def note_cpu_component(self, kind, reason):
+        self.cpu_notes.append((kind, reason))
+
+
+def test_non_tower_gpu_build_failure_falls_back_to_cpu(graphs, monkeypatch):
+    # A driver can reject the graph while the session is created, before any run.
+    cpu, _ = graphs
+    calls = []
+    monkeypatch.setattr(P, "build_session", _fake_build_failing_on(calls, DML))
+    coord = _NotingCoord(DML)
+    s = ResilientOnnxSession("quality", cpu, coord)
+    assert [c[1] for c in calls] == [DML, CPU]
+    assert s.get_providers() == CPU
+    assert s.model_path_used == str(cpu.resolve())
+    assert [k for k, _ in coord.cpu_notes] == ["quality"]
+
+
+def test_non_tower_cpu_build_failure_propagates(graphs, monkeypatch):
+    cpu, _ = graphs
+    calls = []
+    monkeypatch.setattr(P, "build_session", _fake_build_failing_on(calls, CPU))
+    with pytest.raises(RuntimeError):
+        ResilientOnnxSession("quality", cpu, _NotingCoord(CPU))
+    assert len(calls) == 1
+

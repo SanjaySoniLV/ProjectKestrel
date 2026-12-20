@@ -1255,6 +1255,7 @@
      *  could race the file write. The disk becomes the source of truth again on
      *  the next natural refresh (e.g. reopening the Perch dialog). */
     function _perchMarkFolderOnPerch(rootPath, perchUrl) {
+      window.invalidatePerchLinkCache?.(rootPath);
       const sel = `.folder-perch-btn[data-folder-path="${cssEscape(rootPath)}"]`;
       document.querySelectorAll(sel).forEach(btn => {
         const lbl = btn.querySelector('.folder-perch-btn-label');
@@ -1263,11 +1264,8 @@
         if (perchUrl) btn.dataset.perchUrl = String(perchUrl);
         btn.title = T('This folder is published to Perch (click to manage)');
       });
-      // Reflect the new Perch link in the sidebar folder tree immediately. The
-      // 🪶 feather marker is data-driven off node.has_perch_link, which is only
-      // re-scanned from disk on folder load / app restart — so without this the
-      // feather wouldn't appear until a restart. Set the flag in-memory and
-      // repaint the tree now.
+      // Show the tree's feather now: node.has_perch_link is only re-scanned from
+      // disk on folder load or restart, so set it in memory and repaint.
       try {
         if (typeof findNodeInAnyRoot === 'function') {
           const node = findNodeInAnyRoot(rootPath);
@@ -1362,6 +1360,7 @@
     /** Refresh every .folder-perch-btn for this path to its current linked state.
      *  Re-runs read_perch_link so the UI mirrors whatever the bridge says. */
     async function _perchRefreshHeaderButton(rootPath) {
+      window.invalidatePerchLinkCache?.(rootPath);
       const sel = `.folder-perch-btn[data-folder-path="${cssEscape(rootPath)}"]`;
       const btns = document.querySelectorAll(sel);
       if (!btns.length) return;

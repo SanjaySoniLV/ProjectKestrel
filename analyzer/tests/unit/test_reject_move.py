@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 import api_bridge
+from kestrel_analyzer import atomic_io
 
 
 pytestmark = pytest.mark.unit
@@ -692,6 +693,72 @@ class TestRejectNoOverwrite:
         assert result["skipped_requested"] == []
         assert any("shoot folder" in (s.get("reason") or "") for s in result["skipped"])
 
+    def test_identical_copy_already_in_rejects_completes_the_move(self, api, tmp_path):
+        """A photo already sitting in the reject folder byte for byte is a finished move.
+
+        Left behind when Windows refused to delete either name of a hard-linked
+        file another program held open, or when a folder was copied together
+        with its reject folder. Refusing it failed every later pass for good.
+        """
+        workdir = tmp_path / "workdir"
+        reject_dir = workdir / "_KESTREL_Rejects"
+        reject_dir.mkdir(parents=True)
+        (workdir / "IMG_0010.CR3").write_bytes(b"SAME-RAW")
+        (workdir / "IMG_0010.xmp").write_bytes(b"<x/>")
+        (reject_dir / "IMG_0010.CR3").write_bytes(b"SAME-RAW")
+        (reject_dir / "IMG_0010.xmp").write_bytes(b"<x/>")
+
+        result = api.move_rejects_to_folder(str(workdir), ["IMG_0010.CR3"])
+
+        assert result["success"] is True and result["all_moved"] is True, result
+        assert result["moved_requested"] == ["IMG_0010.CR3"]
+        assert not (workdir / "IMG_0010.CR3").exists()
+        assert not (workdir / "IMG_0010.xmp").exists()
+        assert (reject_dir / "IMG_0010.CR3").read_bytes() == b"SAME-RAW"
+        assert (reject_dir / "IMG_0010.xmp").read_bytes() == b"<x/>"
+
+    def test_hard_link_left_in_rejects_completes_the_move(self, api, tmp_path):
+        workdir = tmp_path / "workdir"
+        reject_dir = workdir / "_KESTREL_Rejects"
+        reject_dir.mkdir(parents=True)
+        (workdir / "IMG_0011.CR3").write_bytes(b"RAW")
+        try:
+            os.link(workdir / "IMG_0011.CR3", reject_dir / "IMG_0011.CR3")
+        except OSError:
+            pytest.skip("filesystem has no hard links")
+
+        result = api.move_rejects_to_folder(str(workdir), ["IMG_0011.CR3"])
+
+        assert result["all_moved"] is True, result
+        assert not (workdir / "IMG_0011.CR3").exists()
+        assert (reject_dir / "IMG_0011.CR3").read_bytes() == b"RAW"
+
+    def test_same_size_different_bytes_is_still_a_conflict(self, api, tmp_path):
+        workdir = tmp_path / "workdir"
+        reject_dir = workdir / "_KESTREL_Rejects"
+        reject_dir.mkdir(parents=True)
+        (workdir / "IMG_0012.CR3").write_bytes(b"NEW-RAW")
+        (reject_dir / "IMG_0012.CR3").write_bytes(b"OLD-RAW")
+
+        result = api.move_rejects_to_folder(str(workdir), ["IMG_0012.CR3"])
+
+        assert result["success"] is False
+        assert (workdir / "IMG_0012.CR3").read_bytes() == b"NEW-RAW"
+        assert (reject_dir / "IMG_0012.CR3").read_bytes() == b"OLD-RAW"
+
+    def test_undo_with_identical_copy_in_folder_completes_the_restore(self, api, tmp_path):
+        workdir = tmp_path / "workdir"
+        reject_dir = workdir / "_KESTREL_Rejects"
+        reject_dir.mkdir(parents=True)
+        (reject_dir / "IMG_0013.CR3").write_bytes(b"RAW")
+        (workdir / "IMG_0013.CR3").write_bytes(b"RAW")
+
+        result = api.undo_reject_move(str(workdir), ["IMG_0013.CR3"])
+
+        assert result["success"] is True and result["all_restored"] is True, result
+        assert not (reject_dir / "IMG_0013.CR3").exists()
+        assert (workdir / "IMG_0013.CR3").read_bytes() == b"RAW"
+
     def test_partial_batch_keeps_success_but_clears_all_moved(self, api, tmp_path):
         """A mixed batch: one main moves, one conflicts.
 
@@ -768,7 +835,7 @@ class TestRejectNoOverwrite:
         def boom(_src, _dst):
             raise PermissionError("/secret/path leaked")
 
-        monkeypatch.setattr(api_bridge, "_move_no_overwrite", boom)
+        monkeypatch.setattr(api_bridge, "_move_unless_conflict", boom)
         result = api.move_rejects_to_folder(str(workdir), ["IMG_0008.CR3"])
         assert any(
             s["filename"] == "IMG_0008.CR3" and s["reason"] == "PermissionError"
@@ -787,7 +854,7 @@ class TestMoveNoOverwrite:
         src.write_bytes(b"NEW")
         dst.write_bytes(b"OLD")
         with pytest.raises(FileExistsError):
-            api_bridge._move_no_overwrite(str(src), str(dst))
+            atomic_io.move_no_overwrite(str(src), str(dst))
         assert dst.read_bytes() == b"OLD"
         assert src.read_bytes() == b"NEW"
 
@@ -795,7 +862,7 @@ class TestMoveNoOverwrite:
         src = tmp_path / "src.bin"
         dst = tmp_path / "dst.bin"
         src.write_bytes(b"PAYLOAD")
-        api_bridge._move_no_overwrite(str(src), str(dst))
+        atomic_io.move_no_overwrite(str(src), str(dst))
         assert not src.exists()
         assert dst.read_bytes() == b"PAYLOAD"
 
@@ -810,7 +877,7 @@ class TestMoveNoOverwrite:
 
         monkeypatch.setattr(api_bridge.os, "link", boom)
         with pytest.raises(FileExistsError):
-            api_bridge._move_no_overwrite(str(src), str(dst))
+            atomic_io.move_no_overwrite(str(src), str(dst))
         assert dst.read_bytes() == b"OLD"
         assert src.read_bytes() == b"NEW"
 
@@ -823,7 +890,7 @@ class TestMoveNoOverwrite:
             raise OSError("link unsupported")
 
         monkeypatch.setattr(api_bridge.os, "link", boom)
-        api_bridge._move_no_overwrite(str(src), str(dst))
+        atomic_io.move_no_overwrite(str(src), str(dst))
         assert not src.exists()
         assert dst.read_bytes() == b"PAYLOAD"
 
@@ -846,13 +913,54 @@ class TestMoveNoOverwrite:
 
         monkeypatch.setattr(api_bridge.os, "unlink", boom_src_once)
         with pytest.raises(OSError, match="unlink busy"):
-            api_bridge._move_no_overwrite(str(src), str(dst))
+            atomic_io.move_no_overwrite(str(src), str(dst))
         monkeypatch.undo()
         assert src.read_bytes() == b"PAYLOAD"
         assert not dst.exists()
-        api_bridge._move_no_overwrite(str(src), str(dst))
+        atomic_io.move_no_overwrite(str(src), str(dst))
         assert not src.exists()
         assert dst.read_bytes() == b"PAYLOAD"
+
+    def test_locked_hard_link_leaves_both_names_then_retry_completes(self, tmp_path, monkeypatch):
+        """Windows: neither name of a file another program holds open can be deleted.
+
+        The rollback cannot remove dst either, so both names survive the failed
+        move. The retry must finish the move instead of refusing it forever.
+        """
+        src = tmp_path / "src.bin"
+        dst = tmp_path / "dst.bin"
+        src.write_bytes(b"PAYLOAD")
+
+        def locked(_path):
+            raise PermissionError("in use by another process")
+
+        monkeypatch.setattr(atomic_io.os, "unlink", locked)
+        try:
+            with pytest.raises(PermissionError):
+                atomic_io.move_unless_conflict(str(src), str(dst))
+        finally:
+            monkeypatch.undo()
+        if not dst.exists():
+            pytest.skip("filesystem has no hard links")
+        with pytest.raises(FileExistsError):
+            atomic_io.move_no_overwrite(str(src), str(dst))
+        atomic_io.move_unless_conflict(str(src), str(dst))
+        assert not src.exists()
+        assert dst.read_bytes() == b"PAYLOAD"
+
+    def test_move_unless_conflict_never_follows_a_symlinked_dest(self, tmp_path):
+        src = tmp_path / "src.bin"
+        target = tmp_path / "elsewhere.bin"
+        dst = tmp_path / "dst.bin"
+        src.write_bytes(b"PAYLOAD")
+        target.write_bytes(b"PAYLOAD")
+        try:
+            os.symlink(target, dst)
+        except OSError:
+            pytest.skip("cannot create symlinks here")
+        with pytest.raises(FileExistsError):
+            atomic_io.move_unless_conflict(str(src), str(dst))
+        assert src.read_bytes() == b"PAYLOAD"
 
     def test_copy_fallback_unlink_src_failure_rolls_back_dest(self, tmp_path, monkeypatch):
         src = tmp_path / "src.bin"
@@ -872,11 +980,11 @@ class TestMoveNoOverwrite:
         monkeypatch.setattr(api_bridge.os, "link", boom_link)
         monkeypatch.setattr(api_bridge.os, "unlink", boom_src_once)
         with pytest.raises(OSError, match="unlink busy"):
-            api_bridge._move_no_overwrite(str(src), str(dst))
+            atomic_io.move_no_overwrite(str(src), str(dst))
         monkeypatch.undo()
         assert src.read_bytes() == b"PAYLOAD"
         assert not dst.exists()
-        api_bridge._move_no_overwrite(str(src), str(dst))
+        atomic_io.move_no_overwrite(str(src), str(dst))
         assert not src.exists()
         assert dst.read_bytes() == b"PAYLOAD"
 
@@ -903,7 +1011,7 @@ class TestMoveNoOverwrite:
             raise OSError("link unsupported")
 
         monkeypatch.setattr(api_bridge.os, "link", boom)
-        api_bridge._move_no_overwrite(str(src), str(dst))
+        atomic_io.move_no_overwrite(str(src), str(dst))
 
         assert not src.exists()
         assert dst.read_bytes() == b"PAYLOAD"
@@ -920,7 +1028,7 @@ class TestMoveNoOverwrite:
         linked_dst = tmp_path / "linked_dst.bin"
         linked_src.write_bytes(b"PAYLOAD")
         os.utime(linked_src, (old, old))
-        api_bridge._move_no_overwrite(str(linked_src), str(linked_dst))
+        atomic_io.move_no_overwrite(str(linked_src), str(linked_dst))
 
         copied_src = tmp_path / "copied_src.bin"
         copied_dst = tmp_path / "copied_dst.bin"
@@ -931,7 +1039,7 @@ class TestMoveNoOverwrite:
             raise OSError("link unsupported")
 
         monkeypatch.setattr(api_bridge.os, "link", boom)
-        api_bridge._move_no_overwrite(str(copied_src), str(copied_dst))
+        atomic_io.move_no_overwrite(str(copied_src), str(copied_dst))
 
         assert linked_dst.stat().st_mtime == pytest.approx(
             copied_dst.stat().st_mtime, abs=2
@@ -957,7 +1065,128 @@ class TestMoveNoOverwrite:
         monkeypatch.setattr(api_bridge.os, "link", boom_link)
         monkeypatch.setattr(api_bridge.shutil, "copystat", boom_copystat)
 
-        api_bridge._move_no_overwrite(str(src), str(dst))
+        atomic_io.move_no_overwrite(str(src), str(dst))
 
         assert not src.exists()
         assert dst.read_bytes() == b"PAYLOAD"
+
+
+@pytest.fixture
+def windows_read_only_rules(monkeypatch):
+    """Make unlink behave like Windows: a file without the write bit can't be deleted.
+
+    Also returns a set of names to treat as locked by another program, which
+    refuse deletion whatever their mode.
+    """
+    import stat as _stat
+
+    locked: set[str] = set()
+    real_unlink = os.unlink
+
+    def windows_unlink(path, *args, **kwargs):
+        name = os.path.basename(os.fspath(path))
+        if name in locked:
+            raise PermissionError(32, "The process cannot access the file", os.fspath(path))
+        if not os.stat(path).st_mode & _stat.S_IWRITE:
+            raise PermissionError(13, "Access is denied", os.fspath(path))
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(atomic_io, "_IS_WINDOWS", True, raising=False)
+    monkeypatch.setattr(atomic_io.os, "unlink", windows_unlink)
+    return locked
+
+
+def _make_read_only(path: Path) -> None:
+    os.chmod(path, 0o444)
+
+
+def _is_read_only(path: Path) -> bool:
+    import stat as _stat
+    return not os.stat(path).st_mode & _stat.S_IWRITE
+
+
+class TestReadOnlyPhotos:
+    """Photos with the read-only attribute (camera protect, some importers) on Windows."""
+
+    def test_read_only_photo_moves_to_rejects(self, api, tmp_path, windows_read_only_rules):
+        workdir = tmp_path / "workdir"
+        workdir.mkdir()
+        photo = workdir / "DSC0001.ARW"
+        photo.write_bytes(b"RAW")
+        _make_read_only(photo)
+
+        result = api.move_rejects_to_folder(str(workdir), ["DSC0001.ARW"])
+
+        assert result["all_moved"] is True, result
+        assert not photo.exists()
+        moved = workdir / "_KESTREL_Rejects" / "DSC0001.ARW"
+        assert moved.read_bytes() == b"RAW"
+        assert _is_read_only(moved)
+
+    def test_read_only_photo_and_leftover_copy_completes_the_move(
+        self, api, tmp_path, windows_read_only_rules
+    ):
+        """The state an earlier failed move leaves: read-only photo in both places."""
+        workdir = tmp_path / "workdir"
+        reject_dir = workdir / "_KESTREL_Rejects"
+        reject_dir.mkdir(parents=True)
+        photo = workdir / "DSC0002.ARW"
+        photo.write_bytes(b"RAW")
+        try:
+            os.link(photo, reject_dir / "DSC0002.ARW")
+        except OSError:
+            pytest.skip("filesystem has no hard links")
+        _make_read_only(photo)
+
+        result = api.move_rejects_to_folder(str(workdir), ["DSC0002.ARW"])
+
+        assert result["all_moved"] is True, result
+        assert not photo.exists()
+        assert _is_read_only(reject_dir / "DSC0002.ARW")
+
+    def test_undo_restores_read_only_photo(self, api, tmp_path, windows_read_only_rules):
+        workdir = tmp_path / "workdir"
+        reject_dir = workdir / "_KESTREL_Rejects"
+        reject_dir.mkdir(parents=True)
+        rejected = reject_dir / "DSC0003.ARW"
+        rejected.write_bytes(b"RAW")
+        _make_read_only(rejected)
+
+        result = api.undo_reject_move(str(workdir), ["DSC0003.ARW"])
+
+        assert result["all_restored"] is True, result
+        assert not rejected.exists()
+        assert (workdir / "DSC0003.ARW").read_bytes() == b"RAW"
+
+    def test_locked_photo_fails_then_moves_once_released(
+        self, api, tmp_path, windows_read_only_rules
+    ):
+        """A lock is not the read-only attribute: that move still fails, and works later."""
+        workdir = tmp_path / "workdir"
+        workdir.mkdir()
+        photo = workdir / "DSC0004.ARW"
+        photo.write_bytes(b"RAW")
+        windows_read_only_rules.add("DSC0004.ARW")
+
+        result = api.move_rejects_to_folder(str(workdir), ["DSC0004.ARW"])
+        assert result["all_moved"] is False
+        assert photo.read_bytes() == b"RAW"
+
+        windows_read_only_rules.clear()
+        result = api.move_rejects_to_folder(str(workdir), ["DSC0004.ARW"])
+        assert result["all_moved"] is True, result
+        assert not photo.exists()
+
+    def test_read_only_attribute_is_not_cleared_off_windows(self, tmp_path, monkeypatch):
+        target = tmp_path / "f.bin"
+        target.write_bytes(b"x")
+        _make_read_only(target)
+
+        def refuse(_path, *_a, **_k):
+            raise PermissionError(13, "Access is denied")
+
+        monkeypatch.setattr(atomic_io, "_IS_WINDOWS", False, raising=False)
+        monkeypatch.setattr(atomic_io.os, "unlink", refuse)
+        with pytest.raises(PermissionError):
+            atomic_io.unlink_even_if_read_only(str(target))
+        assert _is_read_only(target)

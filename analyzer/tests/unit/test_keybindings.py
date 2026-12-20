@@ -44,7 +44,7 @@ def _run(body: str, overrides: dict | None = None) -> dict:
     script = _PRELUDE + textwrap.dedent(body) + "\nconsole.log(JSON.stringify(out));"
     res = subprocess.run(
         [_NODE, "-e", script, _KEYS, json.dumps(overrides or {})],
-        capture_output=True, text=True, timeout=30,
+        capture_output=True, text=True, encoding="utf-8", timeout=30,
     )
     assert res.returncode == 0, res.stderr
     return json.loads(res.stdout)
@@ -210,7 +210,7 @@ def _crop_hint(overrides: dict, focused: bool) -> str | None:
     ).replace("FOCUSED", "true" if focused else "false")
     res = subprocess.run(
         [_NODE, "-e", script, _KEYS, json.dumps(overrides), _PRIMARY_SUBJECT],
-        capture_output=True, text=True, timeout=30,
+        capture_output=True, text=True, encoding="utf-8", timeout=30,
     )
     assert res.returncode == 0, res.stderr
     return json.loads(res.stdout)["hint"]
@@ -227,3 +227,34 @@ def test_focus_bird_hint_shows_the_bound_key():
 def test_focus_bird_hint_follows_a_rebound_key():
     out = _crop_hint({"focusBird": ["g"]}, focused=False)
     assert "<kbd>G</kbd>" in out and "<kbd>S</kbd>" not in out
+
+
+@needs_node
+def test_shift_favorite_reaches_best_and_best_takes_an_extra_key():
+    # Best has no key of its own: Shift+the favorite key, plus any key the user adds.
+    body = """
+        out.shiftF = K.resolve('viewer', ev('F', 'KeyF', { shiftKey: true }));
+        const box = { innerHTML: '' };
+        K.renderLegend(box);
+        out.legend = box.innerHTML;
+        """
+    out = _run(body, {"bestFavorite": ["u"]})
+    assert out["shiftF"] == {"id": "favorite", "shift": True, "ctrl": False}
+    assert "<kbd>Shift</kbd>+<kbd>F</kbd> or <kbd>U</kbd> Best" in out["legend"]
+    assert _run("out.u = K.resolve('cull', ev('u', 'KeyU')).id;", {"bestFavorite": ["u"]})["u"] == "bestFavorite"
+
+
+@needs_node
+def test_legend_previous_scene_is_shift_with_the_bound_next_scene_key():
+    # The handler runs Shift + the Next scene key, so a rebound Next scene
+    # must show in the legend instead of a fixed Shift+Tab.
+    body = """
+        const box = { innerHTML: '' };
+        K.renderLegend(box);
+        out.legend = box.innerHTML;
+        out.hit = K.resolve('viewer', ev(']', 'BracketRight', { shiftKey: true }));
+        """
+    out = _run(body, {"nextScene": ["]"]})
+    assert "<kbd>Shift</kbd>+<kbd>]</kbd> Previous scene" in out["legend"]
+    assert "<kbd>Tab</kbd> Previous scene" not in out["legend"]
+    assert out["hit"] == {"id": "nextScene", "shift": True, "ctrl": False}
