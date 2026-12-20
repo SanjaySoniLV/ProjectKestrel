@@ -141,19 +141,6 @@
   gap: 6px;
   flex-shrink: 0;
 }
-.scene-review-slot {
-  display: inline-flex;
-  align-items: center;
-}
-.scene-review-slot .approval-note {
-  font-size: var(--fs-sm);
-}
-.scene-review-slot .mark-reviewed-btn {
-  height: auto;
-  font-size: var(--fs-sm);
-  padding: 4px 12px;
-  border-radius: var(--radius-sm);
-}
 /* Secondary header actions: no border until hovered. */
 .scene-topbar-icon-btn {
   background: none;
@@ -1039,6 +1026,8 @@
 .fav-heart.is-favorite { opacity: 1; }
 .fav-heart.is-favorite { color: var(--favorite); }
 .fav-heart:focus-visible { opacity: 1; outline: 2px solid var(--focus); }
+/* Best (Shift+F): the heart becomes a gold ribbon with a gold ring. */
+.fav-heart.is-best { color: var(--star); box-shadow: 0 0 0 2px var(--star); }
 
 .scene-info-fav-btn {
   display: inline-flex;
@@ -1054,6 +1043,7 @@
 }
 .scene-info-fav-btn:hover { background: var(--hover); }
 .scene-info-fav-btn.is-favorite { color: var(--favorite); border-color: var(--favorite); }
+.scene-info-fav-btn.is-best { color: var(--star); border-color: var(--star); font-weight: 600; }
 
 /* Merge scenes, database info and repair dialogs. */
 #mergeDlg .settings > h3,
@@ -1110,7 +1100,6 @@
    It has no name, tags or split of its own and keeps its given order. ── */
 #sceneDlg:not(.is-custom-scene) #sceneViewInSceneBtn,
 #sceneDlg.is-custom-scene #scenePencilBtn,
-#sceneDlg.is-custom-scene #sceneReviewSlot,
 #sceneDlg.is-custom-scene #splitSceneBtn,
 #sceneDlg.is-custom-scene #sceneRejectUndecidedBtn,
 #sceneDlg.is-custom-scene #sceneQf { display: none; }

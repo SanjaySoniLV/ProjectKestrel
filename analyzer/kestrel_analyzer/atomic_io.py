@@ -13,9 +13,11 @@ these names.
 """
 from __future__ import annotations
 
+import filecmp
 import json
 import os
 import shutil
+import stat
 import tempfile
 import time
 from typing import Any, Callable, Optional
@@ -155,6 +157,59 @@ def copy_file_atomic(src_path: str, dst_path: str) -> None:
     write_atomic(dst_path, _copy, binary=True, before_replace=_copystat)
 
 
+_IS_WINDOWS = os.name == 'nt'
+
+
+def unlink_even_if_read_only(path: str) -> None:
+    """``os.unlink`` that also removes a file carrying the read-only attribute.
+
+    Windows refuses to delete a read-only file (``WinError 5``, access denied),
+    while renaming one is allowed. Camera "protect", card readers and some
+    import tools leave RAW files read-only, so a move that ends in an unlink
+    would fail on every such photo. On that error the attribute is cleared and
+    the unlink retried once; if the retry fails too, the mode is put back.
+    POSIX unlink ignores the file's own mode, so nothing changes there.
+    """
+    try:
+        os.unlink(path)
+        return
+    except PermissionError:
+        if not _IS_WINDOWS:
+            raise
+        mode = os.stat(path).st_mode
+        if mode & stat.S_IWRITE:
+            raise  # not the read-only attribute: a lock or an ACL
+    os.chmod(path, mode | stat.S_IWRITE)
+    try:
+        os.unlink(path)
+    except OSError:
+        try:
+            os.chmod(path, mode)
+        except OSError:
+            pass
+        raise
+
+
+def _unlink_moved_name(src: str, dst: str) -> None:
+    """Remove ``src`` once ``dst`` holds the file, keeping ``dst`` read-only if ``src`` was.
+
+    A hard link shares the read-only attribute with its other name, so clearing
+    it to delete ``src`` clears it on ``dst`` too; it is set back afterwards.
+    A separate copy keeps its own attribute and is left alone.
+    """
+    try:
+        mode = os.stat(src).st_mode
+        linked = os.path.samefile(src, dst)
+    except OSError:
+        mode, linked = None, False
+    unlink_even_if_read_only(src)
+    if linked and not mode & stat.S_IWRITE:
+        try:
+            os.chmod(dst, mode)
+        except OSError:
+            pass  # the move is done; only the attribute is lost
+
+
 def _unlink_src_or_rollback(src: str, dst: str) -> None:
     """Unlink ``src`` after ``dst`` was created; drop ``dst`` if that unlink fails.
 
@@ -165,10 +220,10 @@ def _unlink_src_or_rollback(src: str, dst: str) -> None:
     the pre-move state so a later attempt can succeed.
     """
     try:
-        os.unlink(src)
+        _unlink_moved_name(src, dst)
     except OSError:
         try:
-            os.unlink(dst)
+            unlink_even_if_read_only(dst)
         except OSError:
             pass
         raise
@@ -246,3 +301,37 @@ def move_no_overwrite(src: str, dst: str) -> None:
     except OSError:
         copy_no_overwrite(src, dst)
     _unlink_src_or_rollback(src, dst)
+
+
+def _holds_same_bytes(src: str, dst: str) -> bool:
+    """True when ``dst`` is a regular file (not a link) with exactly ``src``'s bytes."""
+    try:
+        if os.path.islink(dst) or not os.path.isfile(dst):
+            return False
+        if os.path.samefile(src, dst):
+            return True
+        if os.path.getsize(src) != os.path.getsize(dst):
+            return False
+        return filecmp.cmp(src, dst, shallow=False)
+    except OSError:
+        return False
+
+
+def move_unless_conflict(src: str, dst: str) -> None:
+    """Move ``src`` to ``dst`` like :func:`move_no_overwrite`, accepting an identical ``dst``.
+
+    When ``dst`` already holds exactly ``src``'s bytes the move has in effect
+    already happened, so only ``src`` is removed. On Windows a file that another
+    program holds open cannot be deleted under any of its names: the hard-link
+    path can then create ``dst``, fail to unlink ``src`` and fail to roll ``dst``
+    back, leaving the photo under both names. A folder copied together with its
+    reject folder ends up the same way. Without this, every later move of that
+    name is refused as a conflict. Anything else at ``dst`` still raises
+    ``FileExistsError`` and is never touched.
+    """
+    try:
+        move_no_overwrite(src, dst)
+    except FileExistsError:
+        if not _holds_same_bytes(src, dst):
+            raise
+        _unlink_moved_name(src, dst)

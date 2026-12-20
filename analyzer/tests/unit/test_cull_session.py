@@ -25,7 +25,7 @@ import cull_session  # noqa: E402
 pytestmark = pytest.mark.unit
 
 NAMES = [f"IMG_{i:03d}.CR3" for i in range(1, 7)]
-FIELDS = ["filename", "scene_count", "quality", "culled", "culled_origin", "favorite"]
+FIELDS = ["filename", "scene_count", "quality", "culled", "culled_origin", "favorite", "best"]
 
 
 @pytest.fixture
@@ -79,7 +79,8 @@ def _finish_pass(api, folder, accepts, move=True, session=None):
         _write_db(folder, [r for fn, r in rows.items() if fn not in moved])
         rec = api.record_cull_pass(str(folder), moved)
         record.update(moved=len(moved), history_id=rec["pass_id"],
-                      moved_rows=[{"filename": fn, "favorite": rows[fn]["favorite"]} for fn in moved])
+                      moved_rows=[{"filename": fn, "favorite": rows[fn]["favorite"], "best": rows[fn]["best"]}
+                                  for fn in moved])
     session["passes"].append(record)
     session["ended"] = True
     assert api.save_cull_session(str(folder), session)["success"]
@@ -200,6 +201,22 @@ def test_reset_keeps_favorite_on_a_moved_photo(api, folder):
     res = api.revert_cull_session(str(folder), 0)
     assert res["success"], res
     assert _db(folder)["IMG_006.CR3"]["favorite"] == "1"
+
+
+def test_reset_and_revert_keep_best_picks(api, folder):
+    rows = _db(folder)
+    for fn in ("IMG_002.CR3", "IMG_006.CR3"):
+        rows[fn].update(favorite="1", best="1")
+    _write_db(folder, rows.values())
+    _finish_pass(api, folder, accepts=NAMES[:4])
+    assert not (folder / "IMG_006.CR3").exists()
+
+    res = api.revert_cull_session(str(folder), 0)
+    assert res["success"], res
+    db = _db(folder)
+    for fn in ("IMG_002.CR3", "IMG_006.CR3"):
+        assert (db[fn]["favorite"], db[fn]["best"]) == ("1", "1")
+    assert db["IMG_001.CR3"]["best"] == ""
 
 
 def test_undo_move_never_undoes_an_older_pass(api, folder):

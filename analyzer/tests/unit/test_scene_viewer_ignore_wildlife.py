@@ -20,6 +20,7 @@ import pytest
 ANALYZER = Path(__file__).resolve().parents[2]
 JS = ANALYZER / "js"
 SCENE_DIALOG_JS = (JS / "scene-dialog.js").read_text(encoding="utf-8")
+FILMSTRIP_CARD_JS = (JS / "filmstrip-card.js").read_text(encoding="utf-8")
 CROP_DATA_JS = (JS / "crop-data.js").read_text(encoding="utf-8")
 
 pytestmark = pytest.mark.unit
@@ -45,7 +46,8 @@ def test_selected_image_labels_come_from_the_shared_helper():
 def test_tooltips_thumbnails_and_suggestions_do_not_read_row_labels_directly():
     assert "escapeHtml(r.species" not in SCENE_DIALOG_JS
     assert "r.export_path || r.crop_path" not in SCENE_DIALOG_JS
-    assert SCENE_DIALOG_JS.count("          _sceneTooltipSpeciesLine(r),") == 2
+    assert SCENE_DIALOG_JS.count("_sceneTooltipSpeciesLine(r),") == 1
+    assert FILMSTRIP_CARD_JS.count("_sceneTooltipSpeciesLine(r),") == 1
     body = _body(SCENE_DIALOG_JS, "function _computeConfidenceWeightedSuggestion(", "function _computeSceneTagSuggestions(")
     assert "getRowDisplayLabels(row)" in body
     assert "row.species" not in body and "row.family" not in body

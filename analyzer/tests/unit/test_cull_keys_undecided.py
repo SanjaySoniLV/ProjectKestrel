@@ -23,6 +23,7 @@ import pytest
 
 ANALYZER = Path(__file__).resolve().parents[2]
 SCENE_DIALOG = ANALYZER / "js" / "scene-dialog.js"
+FILMSTRIP_CARD = ANALYZER / "js" / "filmstrip-card.js"
 
 
 pytestmark = pytest.mark.unit
@@ -98,3 +99,118 @@ def test_clearing_cull_is_a_manual_origin():
     assert "row.culled = status || '';" in body
     assert "row.culled_origin = 'manual';" in body
     assert "status ? 'manual' : ''" not in body
+
+
+@pytest.mark.skipif(_NODE is None, reason="no node runtime available")
+def test_scene_decisions_keep_thumbnails_and_keyboard_owns_preview():
+    script = r"""
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const cardSource = fs.readFileSync(process.argv[2], 'utf8');
+const window = {};
+const part = (start, end) => source.slice(source.indexOf(start), source.indexOf(end));
+function element() {
+  const classes = new Set();
+  return {
+    children: [], dataset: {}, events: {}, isConnected: true,
+    classList: {
+      add: (...names) => names.forEach(n => classes.add(n)),
+      remove: (...names) => names.forEach(n => classes.delete(n)),
+      toggle: (n, on) => on ? classes.add(n) : classes.delete(n),
+      contains: n => classes.has(n),
+    },
+    set innerHTML(value) { this.html = value; this.children = []; },
+    appendChild(child) { this.children.push(child); },
+    querySelector(selector) {
+      if (this.className === selector.slice(1)) return this;
+      return this.children.map(child => child.querySelector(selector)).find(Boolean);
+    },
+    querySelectorAll: () => [],
+    addEventListener(name, fn) { this.events[name] = fn; },
+    closest() { return this; },
+  };
+}
+const grid = element(), panel = element(), toggle = element();
+const el = id => ({'#imageGrid': grid, '#scenePreviewExport': panel, '#sceneCullToggle': toggle}[id]);
+const buttons = ['accept', 'none', 'reject'].map(cull => Object.assign(element(), {dataset: {cull}}));
+toggle.querySelectorAll = () => buttons;
+let previousHit, loads = 0, rebuilds = 0;
+const document = {createElement: element, createDocumentFragment: () => grid,
+  elementFromPoint: () => previousHit};
+grid.appendChild = child => { if (child !== grid) grid.children.push(child); };
+const scene = {images: [{filename: 'A'}, {filename: 'B'}, {filename: 'C'}]};
+const scenes = [scene], rows = scene.images, header = [];
+const ensureRatingColumns = () => {}, markDirty = () => {};
+const normalizeCullOrigin = r => r.culled_origin;
+const getRating = r => r.rating || 0, getOrigin = r => r.rating ? 'manual' : '';
+const T = v => v, escapeHtml = v => v, fmt3 = () => '0.000';
+const formatCaptureTime = () => '', _sceneTooltipSpeciesLine = () => '';
+const KestrelFavorites = {decorateCard() {}};
+const KestrelKeys = {resolve: (_, event) => ({id: event.id})};
+const applyThumbnailExposureToImg = () => {};
+const lazyLoadImg = img => { img.src = 'thumb-' + ++loads; };
+const navigateToScene = () => { rebuilds++; renderFilmstrip(scene); };
+const _splitMode = false;
+const key = id => _sceneKeyHandler({id, target: {}, preventDefault() {}, stopPropagation() {}});
+eval([
+  part('    let currentImageIndex', '    async function _blobUrlToBlob'),
+  cardSource,
+  'const KestrelFilmstripCard = window.KestrelFilmstripCard;',
+  part('    function renderFilmstrip', '    function scrollFilmstripToCenter'),
+  part('    let _filmstripPreviewToken', '    // keepExportPreview'),
+  part('    function _sceneKeyHandler', '    function _stepActiveCrop'),
+  part('    function _refreshCurrentFilmstripCard', '    // ── Filmstrip order toggle'),
+  `
+    function selectFilmstripImage(idx, scene, hover) {
+      if (!hover) currentImageIndex = idx;
+      _filmstripPreviewRow = scene.images[idx];
+      KestrelFilmstripCard.syncCullControls(_filmstripPreviewRow);
+    }
+    _currentScene = scene;
+    renderFilmstrip(scene);
+    const [a, b, c] = grid.children;
+    const thumbs = grid.children.map(card => card.children[0].children[0]);
+    selectFilmstripImage(0, scene);
+    key('accept');
+    assert(a.classList.contains('accepted') && panel.classList.contains('scene-accepted'));
+    assert(buttons[0].classList.contains('active'));
+    buttons[2].onclick({stopPropagation() {}});
+    assert(a.classList.contains('rejected') && !a.classList.contains('accepted'));
+    key('clear');
+    assert(buttons[1].classList.contains('active') && !panel.classList.contains('scene-rejected'));
+    rejectUndecidedRows(scene.images);
+    _refreshCurrentFilmstripCard();
+    assert(grid.children.every(card => card.classList.contains('rejected')));
+    assert.deepEqual(grid.children, [a, b, c]);
+    assert.deepEqual(grid.children.map(card => card.children[0].children[0]), thumbs);
+    assert.equal(loads, 3);
+    const move = (card, clientX) => _onFilmstripPointerMove({target: card, clientX, clientY: 1});
+    a.events.mouseenter();
+    move(a, 1);
+    key('nextPhoto');
+    a.events.mouseleave(); c.events.mouseenter(); move(c, 1);
+    assert.equal(_filmstripPreviewRow, rows[1]);
+    previousHit = c;
+    move(c, 2);
+    assert.equal(_filmstripPreviewRow, rows[1]);
+    previousHit = a;
+    move(c, 3);
+    assert.equal(_filmstripPreviewRow, rows[2]);
+    assert.equal(currentImageIndex, 1);
+    c.events.mouseleave();
+    assert.equal(_filmstripPreviewRow, rows[1]);
+    key('nextPhoto');
+    key('nextPhoto');
+    assert.equal(rebuilds, 1);
+    grid.children[0].events.mouseenter();
+    assert.equal(_filmstripPreviewRow, rows[2]);
+    grid.children[0].events.click();
+    assert.equal(currentImageIndex, 0);
+    grid.children[1].events.mouseenter();
+    assert.equal(_filmstripPreviewRow, rows[1]);
+  `,
+].join('\n'));
+"""
+    res = subprocess.run([_NODE, "-e", script, str(SCENE_DIALOG), str(FILMSTRIP_CARD)], capture_output=True, text=True, timeout=30)
+    assert res.returncode == 0, res.stderr

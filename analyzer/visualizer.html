@@ -47,6 +47,7 @@
   <link rel="stylesheet" href="css/perch.css" />
   <link rel="stylesheet" href="css/notifications.css" />
   <link rel="stylesheet" href="css/cull-mode.css" />
+  <link rel="stylesheet" href="css/species-row.css" />
   <script src="csv_parser.js"></script>
   <script src="js/i18n.js"></script>
 </head>
@@ -388,8 +389,6 @@
           <!-- Species/Family chips + inline (+) add rendered by JS -->
         </div>
         <div class="scene-topbar-right">
-          <!-- "Confirm species" / "Species confirmed" is rendered here by renderTopbarTags() -->
-          <span class="scene-review-slot" id="sceneReviewSlot"></span>
           <button data-i18n-attr="title aria-label" class="scene-topbar-icon-btn" id="sceneShortcutBtn" title="Show keyboard shortcuts" aria-label="Show keyboard shortcuts"><i class="k-icon k-icon--keyboard" aria-hidden="true"></i></button>
           <button data-i18n-attr="title aria-label" class="scene-topbar-icon-btn" id="closeDlg" title="Close (Escape)" aria-label="Close">✕</button>
         </div>
@@ -1142,7 +1141,7 @@
           <h4 data-i18n class="adlg-h">Which folders should Kestrel analyze?</h4>
           <button data-i18n-attr="aria-label" id="adlgLegendBtn" type="button" class="k-btn--icon k-btn--sm" aria-label="What the dots mean" aria-expanded="false" aria-controls="adlgLegend"><i class="k-icon k-icon--info" aria-hidden="true"></i></button>
           <span class="adlg-spacer"></span>
-          <span id="analyzeDlgFooter" class="hidden"><button data-i18n id="analyzeDlgClear" type="button" class="k-btn--sm k-btn--quiet">Clear list</button></span>
+          <span id="analyzeDlgFooter" class="hidden"><button data-i18n id="analyzeDlgSelectAll" type="button" class="k-btn--sm k-btn--quiet">Select all</button> <button data-i18n id="analyzeDlgClear" type="button" class="k-btn--sm k-btn--quiet">Clear list</button></span>
           <button data-i18n id="analyzeDlgLoadFolders" type="button" class="k-btn--sm"><i class="k-icon k-icon--plus" aria-hidden="true"></i> Add folders…</button>
         </div>
         <div data-i18n-attr="aria-label" id="adlgLegend" class="adlg-legend hidden" role="note" aria-label="What the dots mean">
@@ -1646,7 +1645,6 @@
       </div>
     </div>
   </dialog>
-
   <!-- Donation / Support dialog -->
   <dialog id="donateDlg" class="kdlg kdlg--md kdlg--flex">
     <div class="donate-dlg">
@@ -1677,7 +1675,6 @@
     <div id="versionUpdateWindowsNote"></div>
     <button data-i18n id="versionUpdateDownloadBtn">Download Update</button>
   </div>
-
   <!-- Order matters: util/state, leaf modules, features, then init. Classic scripts share one scope. -->
   <script src="js/util.js"></script>
   <script src="js/reviewed-tags.js"></script>
@@ -1692,6 +1689,7 @@
   <script src="js/species.js"></script>
   <script src="js/crop-data.js"></script>
   <script src="js/scenes.js"></script>
+  <script src="js/grid-lazy.js"></script>
   <script src="js/scene-grid-parts.js"></script>
   <script src="js/scene-grid.js"></script>
   <script src="js/scene-zoom.js"></script>
@@ -1699,13 +1697,16 @@
   <script src="js/folder-settings.js"></script>
   <!-- settings.js before scene-dialog.js: its setupScenePreviewDivider calls getSetting() at parse time. -->
   <script src="js/keybindings.js"></script>
+  <script src="js/key-hints.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/settings-language.js"></script>
   <script src="js/settings-keyboard.js"></script>
   <script src="js/settings-metadata.js"></script>
   <script src="js/settings-about.js"></script>
   <script src="js/enhanced-gpu.js"></script>
+  <script src="js/filmstrip-card.js"></script>
   <script src="js/scene-dialog.js"></script>
+  <script src="js/species-row.js"></script>
   <script src="js/custom-scene.js"></script>
   <script src="js/primary-subject.js"></script>
   <script src="js/folder-notes.js"></script>
@@ -1744,6 +1745,5 @@
   <script src="js/module-check.js"></script>
   <!-- Scroll position indicator: shows current folder/time section while scrolling -->
   <div id="scrollPositionIndicator" aria-hidden="true"></div>
-
 </body>
 </html>

@@ -1,15 +1,24 @@
 // Favorites: a pink heart on a photo, kept in the folder database's
 // `favorite` column ("1" or empty). Re-analysis keeps it the same way it
 // keeps accept / reject (kestrel_analyzer/database.py _UI_PRESERVE_COLUMNS).
+// One heart control cycles off -> favorite (pink heart) -> Best (gold ribbon)
+// -> off; F toggles the favorite, Shift+F and Shift+click toggle Best.
+// Best marks the final picks among the
+// favorites, in its own `best` column: older builds read any `favorite` but
+// "1" as not a favorite, so Best cannot be a second value of that column.
+// Best implies favorite: setting Best favorites the photo, and removing the
+// favorite removes Best. A `best` left on a photo that is not a favorite
+// (an older build un-hearted it) is ignored.
 // A favorite is independent of accept / reject: setting one never flips the
 // other. Used by the scene viewer (F, heart on filmstrip cards and the info
 // bar), by Cull mode, and by the Favorites strip above each folder's timeline.
 (function () {
   const COL = 'favorite';
+  const BEST_COL = 'best';
   const TEXT = {
-    add: T('Favorite'),
-    remove: T('Remove from favorites'),
     label: T('Favorite'),
+    best: T('Best'),
+    cycle: T('Click to switch between favorite, best and off'),
     strip: T('Favorites'),
     stripToggle: T('Show or hide favorites'),
     openAll: T('Open all in {editor}'),
@@ -25,31 +34,80 @@
   const MAX_OPEN = 200;
   const STRIP_COLLAPSED_KEY = 'favoritesStripCollapsed';
 
-  function isFavorite(row) {
-    const v = String(row?.[COL] ?? '').trim().toLowerCase();
+  function _flag(row, col) {
+    const v = String(row?.[col] ?? '').trim().toLowerCase();
     // '1.0' is '1' after a float round trip in pandas; accept it so a folder
     // saved that way keeps its favorites.
     return v === '1' || v === '1.0' || v === 'true' || v === 'yes';
   }
 
-  function ensureColumn() {
-    if (typeof header !== 'undefined' && Array.isArray(header) && !header.includes(COL)) header.push(COL);
+  function isFavorite(row) { return _flag(row, COL); }
+
+  function isBest(row) { return isFavorite(row) && _flag(row, BEST_COL); }
+
+  function ensureColumn(col = COL) {
+    if (typeof header !== 'undefined' && Array.isArray(header) && !header.includes(col)) header.push(col);
   }
 
-  function set(row, on) {
-    if (!row) return false;
+  /** Write the favorite and best columns; returns true when either changed. */
+  function _write(row, fav, best) {
+    const nextFav = fav ? '1' : '';
+    const nextBest = best ? '1' : '';
+    const hasBestCol = BEST_COL in row;
+    if ((row[COL] || '') === nextFav && (row[BEST_COL] || '') === nextBest) return false;
     ensureColumn();
-    const next = on ? '1' : '';
-    if ((row[COL] || '') === next) return false;
-    row[COL] = next;
+    row[COL] = nextFav;
+    // Leave the column out of folders that never had a best photo.
+    if (best || hasBestCol) {
+      ensureColumn(BEST_COL);
+      row[BEST_COL] = nextBest;
+    }
     if (typeof markDirty === 'function') markDirty(row.__rootPath || null);
     _scheduleStripRefresh();
     return true;
   }
 
+  /** Favorite on or off. Off also removes Best; on starts as a plain favorite. */
+  function set(row, on) {
+    if (!row) return false;
+    if (on && isFavorite(row)) return false;
+    return _write(row, on, false);
+  }
+
   function toggle(row) {
     set(row, !isFavorite(row));
     return isFavorite(row);
+  }
+
+  /** Best on (also favorites the photo) or off (stays a favorite). */
+  function setBest(row, on) {
+    if (!row) return false;
+    if (!!on === isBest(row)) return false;
+    return _write(row, on || isFavorite(row), on);
+  }
+
+  function toggleBest(row) {
+    setBest(row, !isBest(row));
+    return isBest(row);
+  }
+
+  /** Shift+F toggles Best; plain F toggles the favorite. */
+  function toggleLevel(row, best) {
+    return best ? toggleBest(row) : toggle(row);
+  }
+
+  /** One click on the heart: off -> favorite -> Best -> off. */
+  function cycle(row) {
+    if (!row) return;
+    if (isBest(row)) set(row, false);
+    else if (isFavorite(row)) setBest(row, true);
+    else set(row, true);
+  }
+
+  /** A click on a heart button: Shift+click toggles Best, a plain click cycles. */
+  function clickLevel(row, shift) {
+    if (shift) toggleBest(row);
+    else cycle(row);
   }
 
   function count(rowList) {
@@ -58,28 +116,43 @@
     return n;
   }
 
-  /** Sync a heart button's icon, colour and label to the row. */
+  /** Card classes: is-favorite for a favorite, is-best on top for Best. */
+  function syncCard(card, row) {
+    if (!card) return;
+    card.classList.toggle('is-favorite', isFavorite(row));
+    card.classList.toggle('is-best', isBest(row));
+  }
+
+  /**
+   * Sync a heart button's icon, colour and label to the row: an outline heart
+   * when off, a pink heart for a favorite, the gold ribbon for Best. The same
+   * three states on thumbnail hearts and the labelled info-bar pill.
+   */
   function syncButton(btn, row, withLabel = false) {
     if (!btn) return;
     const on = isFavorite(row);
+    const best = isBest(row);
     btn.classList.toggle('is-favorite', on);
-    btn.title = (on ? TEXT.remove : TEXT.add) + (window.KestrelKeys ? KestrelKeys.titleSuffix('favorite') : '');
+    btn.classList.toggle('is-best', best);
+    const keys = window.KestrelKeys ? KestrelKeys.titleSuffix('favorite') : '';
+    btn.title = TEXT.cycle + keys;
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    btn.replaceChildren(KestrelIcon.el(on ? 'heart-fill' : 'heart'));
+    btn.replaceChildren(KestrelIcon.el(best ? 'award-fill' : on ? 'heart-fill' : 'heart'));
     if (withLabel) {
       const span = document.createElement('span');
-      span.textContent = TEXT.label;
+      span.textContent = best ? TEXT.best : TEXT.label;
       btn.appendChild(span);
     }
   }
 
   /**
-   * Add the hover heart to a thumbnail card. Clicking it toggles the favorite
-   * without selecting or flipping the photo; `onChange(row)` runs after.
+   * Add the hover heart to a thumbnail card. Clicking it cycles favorite /
+   * Best / off (Shift+click: Best) without selecting or flipping the photo;
+   * `onChange(row)` runs after.
    */
   function decorateCard(card, row, onChange) {
     if (!card || !row) return;
-    card.classList.toggle('is-favorite', isFavorite(row));
+    syncCard(card, row);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'fav-heart';
@@ -90,8 +163,8 @@
     btn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       ev.preventDefault();
-      toggle(row);
-      card.classList.toggle('is-favorite', isFavorite(row));
+      clickLevel(row, ev.shiftKey);
+      syncCard(card, row);
       syncButton(btn, row);
       if (typeof onChange === 'function') onChange(row);
     });
@@ -115,7 +188,13 @@
     btn.type = 'button';
     btn.id = 'sceneInfoFavBtn';
     btn.className = 'scene-info-fav-btn';
-    btn.addEventListener('click', (ev) => { ev.stopPropagation(); toggleSceneViewerCurrent(); });
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const row = _sceneViewerRow();
+      if (!row) return;
+      clickLevel(row, ev.shiftKey);
+      syncSceneViewerButton();
+    });
     anchor.after(btn);
     return btn;
   }
@@ -126,15 +205,16 @@
     syncButton(_sceneViewerButton(), row, true);
     const card = document.querySelector(`#imageGrid .filmstrip-card[data-idx="${currentImageIndex}"]`);
     if (card && row) {
-      card.classList.toggle('is-favorite', isFavorite(row));
+      syncCard(card, row);
       syncButton(card.querySelector('.fav-heart'), row);
     }
   }
 
-  function toggleSceneViewerCurrent() {
+  /** F in the scene viewer; `best` (Shift+F) toggles Best instead. */
+  function toggleSceneViewerCurrent(best = false) {
     const row = _sceneViewerRow();
     if (!row) return;
-    toggle(row);
+    toggleLevel(row, best);
     syncSceneViewerButton();
   }
 
@@ -158,6 +238,11 @@
     out.sort((a, b) => (t(a.row) - t(b.row))
       || String(a.row.filename || '').localeCompare(String(b.row.filename || ''), undefined, { numeric: true }));
     return out;
+  }
+
+  /** Best photos first, each group keeping its order: the strip and its viewer. */
+  function stripOrder(favs) {
+    return [...favs.filter(f => isBest(f.row)), ...favs.filter(f => !isBest(f.row))];
   }
 
   /** Group rows by the root an editor launch needs, keeping order. */
@@ -252,7 +337,7 @@
    * while "To review" hides their scenes.
    */
   function buildStrip(sceneList, folderKey = '', videoFavs = []) {
-    const favs = collectFavorites(sceneList);
+    const favs = stripOrder(collectFavorites(sceneList));
     const videos = videoFavs || [];
     const el = document.createElement('section');
     el.dataset.folderPath = folderKey;
@@ -301,13 +386,15 @@
 
     const rowEl = document.createElement('div');
     rowEl.className = 'fav-strip-row';
-    // Favorite videos (js/videos.js) sit among the photos by capture time;
-    // they open in the video viewer, and Open all leaves them out.
-    const cards = favs.map((f, i) => ({ t: _timeOf(f.row), build: () => buildStripCard(favs, i, `favorites:${folderKey}`) }));
+    // Best photos lead the strip. Favorite videos (js/videos.js) sit among the
+    // other photos by capture time; they open in the video viewer, and Open
+    // all leaves them out.
+    const cards = favs.map((f, i) => ({ t: _timeOf(f.row), best: isBest(f.row),
+      build: () => buildStripCard(favs, i, `favorites:${folderKey}`) }));
     for (const v of videos) {
-      cards.push({ t: Number.isFinite(v.captureTimeMs) ? v.captureTimeMs : Number.POSITIVE_INFINITY, build: () => KestrelVideos.buildStripCard(v) });
+      cards.push({ t: Number.isFinite(v.captureTimeMs) ? v.captureTimeMs : Number.POSITIVE_INFINITY, best: false, build: () => KestrelVideos.buildStripCard(v) });
     }
-    cards.sort((a, b) => a.t - b.t);
+    cards.sort((a, b) => (b.best - a.best) || (a.t - b.t));
     for (const c of cards) rowEl.appendChild(c.build());
 
     el.append(head, rowEl);
@@ -315,8 +402,9 @@
   }
 
   window.KestrelFavorites = {
-    COL, isFavorite, set, toggle, count, syncButton, decorateCard,
+    COL, BEST_COL, isFavorite, isBest, set, toggle, setBest, toggleBest, toggleLevel, cycle, clickLevel, count,
+    syncButton, syncCard, decorateCard,
     syncSceneViewerButton, toggleSceneViewerCurrent,
-    collectFavorites, groupByRoot, buildStrip,
+    collectFavorites, stripOrder, groupByRoot, buildStrip,
   };
 })();

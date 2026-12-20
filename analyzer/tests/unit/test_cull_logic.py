@@ -126,3 +126,18 @@ def test_bands_skip_empty_groups_and_capture_order_has_none():
     assert out["bands"] == [{"id": "kestrel", "start": 0, "count": 2}]
     out = _run(f"return plan([P('a', 0.3, {{ manual: 'accept' }})], {RULES}, null, 'time');")
     assert out["bands"] is None
+
+
+def test_reject_undecided_keeps_the_users_decisions_and_favorites():
+    out = _run("""
+        return L.undecidedKeys([
+          P('auto', 0.9), P('blank', 0.2), P('kept', 0.1, { manual: 'accept' }),
+          P('gone', 0.8, { manual: 'reject' }), P('fav', 0.3, { fav: true }), P('nobird', null),
+        ]);
+    """)
+    assert out == ["auto", "blank", "nobird"]
+
+
+def test_reject_undecided_with_everything_decided_rejects_nothing():
+    out = _run("return L.undecidedKeys([P('a', 0.5, { manual: 'accept' }), P('b', 0.4, { fav: true })]);")
+    assert out == []

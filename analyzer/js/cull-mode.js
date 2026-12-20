@@ -21,6 +21,8 @@
     byTime: T('By time'),
     allScenes: T('All scenes'),
     unconfirmed: T('Unconfirmed'),
+    checkSpecies: T('Check species'),
+    allSpeciesChecked: T('Every species is confirmed or high confidence.'),
     favorites: T('Favorites'),
     favoritesSub: 'across the folder',
     favoritesEmpty: T('Press F on any photo to add it here.'),
@@ -42,6 +44,10 @@
     reject: T('Reject'),
     acceptAll: T('Accept all'),
     rejectAll: T('Reject all'),
+    rejectUndecided: T('Reject undecided'),
+    rejectUndecidedTitle: T('Reject every photo in this scene that you haven’t decided yourself. Your own accepts and rejects, and your favorites, stay as they are.'),
+    rejectedUndecided: (n) => T.n(n, 'Rejected {n} undecided photo', 'Rejected {n} undecided photos'),
+    noneUndecided: T('No undecided photos in this scene'),
     favorite: T('Favorite'),
     savedAsYouGo: T('Saved as you go'),
     skip: T('Skip'),
@@ -74,8 +80,9 @@
     bandItem: T('{label} · {n}'),
     bandsTitle: T('Photos you decided earlier stay first, so they don\'t move while you work. Each group is sorted sharpest first.'),
     keys: {
-      photo: T('photo'), firstLast: T('first / last'), flip: T('accept / reject'), fav: T('favorite'),
+      photo: T('photo'), firstLast: T('first / last'), flip: T('accept / reject'), fav: T('favorite'), best: T('best'),
       prevScene: T('previous scene'), all: T('whole scene'), switchBird: T('switch bird'), focus: T('focus bird'),
+      species: T('change species'),
     },
   };
   const fill = (s, p) => String(s).replace(/\{(\w+)\}/g, (_, k) => (p && k in p ? String(p[k]) : ''));
@@ -147,17 +154,10 @@
 
   function sceneSpecies(list) {
     const sd = _scenedata[S.root]?.scenes?.[String(list[0]?.scene_count ?? '')];
-    if (sd?.user_tags?.finalized && sd.user_tags.species?.length) return sd.user_tags.species[0];
-    const counts = new Map();
-    for (const r of list) {
-      if (isNoBird(r)) continue;
-      const sp = getRowDisplayLabels(r).species;
-      if (!sp || sp === 'Unknown' || /^no bird/i.test(sp)) continue;
-      counts.set(sp, (counts.get(sp) || 0) + 1);
-    }
-    let best = '', n = 0;
-    for (const [sp, c] of counts) if (c > n) { best = sp; n = c; }
-    return best || (list.every(isNoBird) ? TEXT.noBird : TEXT.unknownSpecies);
+    // Same rule as the header's species chips, so a group never names a
+    // species the scene itself shows as "No species".
+    const sp = KestrelSpeciesRow.sceneLabel(list.filter(r => !isNoBird(r)), sd);
+    return sp || (list.every(isNoBird) ? TEXT.noBird : TEXT.unknownSpecies);
   }
 
   function buildScenes() {
@@ -189,6 +189,31 @@
     const done = confirmedSet();
     return orderedScenes().filter(s => !done.has(s.id));
   }
+
+  // ── Species row (js/species-row.js) ──
+  function sceneRowsLive(scene) { return scene.rows.filter(r => !r.__moved); }
+
+  function sceneEntry(scene, create) {
+    const sd = _initScenedata(S.root);
+    const k = String(scene.id);
+    if (!sd.scenes[k] && create) {
+      sd.scenes[k] = { scene_id: k, image_filenames: [], name: '', status: 'pending',
+        user_tags: { species: [], families: [], finalized: false } };
+    }
+    return sd.scenes[k] || null;
+  }
+
+  /** Scenes whose species still need a look: unconfirmed and not all high confidence. */
+  function checkScenes() {
+    return orderedScenes().filter(s => KestrelSpeciesRow.needsCheck(sceneRowsLive(s), sceneEntry(s, false)));
+  }
+
+  function selSpecies() {
+    const r = S.sel;
+    return r && !r.__moved ? getRowDisplayLabels(r, getRowActiveCropState(r).activeCrop).species : '';
+  }
+
+  function speciesHost() { return S.el && S.el.querySelector('.cm-head .sp-row'); }
 
   function timeLabel(ms) {
     if (!Number.isFinite(ms)) return '—';
@@ -310,15 +335,35 @@
     queueSave();
     render();
   }
+  /** V: reject what the user hasn't decided in the current scene (favorites stay). */
+  function rejectUndecided() {
+    if (S.favView || !S.cur) return;
+    if (viewPass()) { showToast(fill(TEXT.readOnlyToast, { n: S.view, cur: S.session.current }), 2600); return; }
+    const live = stripRows(S.cur).filter(r => !r.__moved);
+    const byKey = new Map(live.map(r => [r.filename, r]));
+    const keys = L.undecidedKeys(live.map(r => ({ key: r.filename, manual: isFirm(r) ? decisionOf(r) || null : null, fav: KestrelFavorites.isFavorite(r) })));
+    if (!keys.length) { showToast(TEXT.noneUndecided, 2200); return; }
+    ensureRatingColumns();
+    for (const k of keys) {
+      const r = byKey.get(k);
+      r.culled = 'reject';
+      r.culled_origin = 'manual';
+    }
+    queueSave();
+    render();
+    showToast(TEXT.rejectedUndecided(keys.length), 2200);
+  }
   function flip(r) { if (r) setDecision(r, decisionOf(r) === 'accept' ? 'reject' : 'accept'); }
 
-  function toggleFavorite(r) {
+  /** F toggles the favorite; Shift+F (`best`) toggles Best. A `click` on the pill cycles instead. */
+  function toggleFavorite(r, best = false, click = false) {
     if (!r || r.__moved) return;
-    KestrelFavorites.toggle(r);
+    if (click) KestrelFavorites.clickLevel(r, best);
+    else KestrelFavorites.toggleLevel(r, best);
     queueSave();
     const card = S.el.querySelector(`.cm-card[data-key="${CSS.escape(r.filename)}"]`);
     const heart = card?.querySelector('.fav-heart');
-    if (card) card.classList.toggle('is-favorite', KestrelFavorites.isFavorite(r));
+    KestrelFavorites.syncCard(card, r);
     if (heart) KestrelFavorites.syncButton(heart, r);
     renderAfterDecision(r);
     renderRail();
@@ -356,7 +401,9 @@
   }
 
   function step(n, at = 'first') {
-    const ord = S.filter === 'open' ? openScenes() : orderedScenes();
+    // Check species keeps the current scene in the order, so Tab after R moves on from it.
+    const check = S.filter === 'species' ? new Set(checkScenes()) : null;
+    const ord = S.filter === 'open' ? openScenes() : check ? orderedScenes().filter(s => check.has(s) || s === S.cur) : orderedScenes();
     if (!ord.length) return;
     let i = ord.indexOf(S.cur);
     if (i < 0) i = n > 0 ? -1 : 0;
@@ -495,7 +542,7 @@
     <aside class="cm-rail">
       <div class="cm-rail-head">
         <div class="k-seg" role="group" data-seg="group"><button type="button" data-v="species"></button><button type="button" data-v="time"></button></div>
-        <div class="k-seg" role="group" data-seg="filter"><button type="button" data-v="all"></button><button type="button" data-v="open"></button></div>
+        <div class="k-seg" role="group" data-seg="filter"><button type="button" data-v="all"></button><button type="button" data-v="open"></button><button type="button" data-v="species"></button></div>
       </div>
       <div class="cm-rail-list"></div>
     </aside>
@@ -513,7 +560,7 @@
       </div>
       <div class="cm-info"></div>
       <div class="cm-stripbar"><span class="cm-stripcount"></span>
-        <span class="cm-allbtns"><button type="button" class="k-btn--quiet" data-act="all" data-v="accept"></button><button type="button" class="k-btn--quiet" data-act="all" data-v="reject"></button></span>
+        <span class="cm-allbtns"><button type="button" class="k-btn--quiet" data-act="all" data-v="accept"></button><button type="button" class="k-btn--quiet" data-act="all" data-v="reject"></button><button type="button" class="k-btn--quiet" data-act="all" data-v="undecided"></button></span>
         <span class="cm-stripctl">
           <div class="k-seg" role="group" data-seg="order"><button type="button" data-v="quality"></button><button type="button" data-v="time"></button></div>
           <div class="k-seg" role="group" data-seg="thumb"><button type="button" data-v="frame"></button><button type="button" data-v="bird"></button></div>
@@ -537,7 +584,7 @@
     el('[data-act="tour"]').textContent = TEXT.tour;
     el('[data-act="finish"]').textContent = TEXT.finish;
     el('[data-act="exit"]').innerHTML = `${KestrelIcon('x')} ${escapeHtml(TEXT.exit)}`;
-    const segText = { group: [TEXT.bySpecies, TEXT.byTime], filter: [TEXT.allScenes, TEXT.unconfirmed],
+    const segText = { group: [TEXT.bySpecies, TEXT.byTime], filter: [TEXT.allScenes, TEXT.unconfirmed, TEXT.checkSpecies],
       order: [TEXT.sharpest, TEXT.capture], thumb: [TEXT.full, TEXT.crop] };
     for (const [seg, labels] of Object.entries(segText)) {
       el(`[data-seg="${seg}"]`).querySelectorAll('button').forEach((b, i) => { b.textContent = labels[i]; });
@@ -550,6 +597,8 @@
     el('.cm-saved').textContent = TEXT.savedAsYouGo;
     el('[data-act="all"][data-v="accept"]').innerHTML = `${escapeHtml(TEXT.acceptAll)} <span data-keys="accept" data-keys-prefix="Shift" data-keys-first></span>`;
     el('[data-act="all"][data-v="reject"]').innerHTML = `${escapeHtml(TEXT.rejectAll)} <span data-keys="reject" data-keys-prefix="Shift" data-keys-first></span>`;
+    el('[data-act="all"][data-v="undecided"]').innerHTML = `${escapeHtml(TEXT.rejectUndecided)} <span data-keys="rejectUndecided" data-keys-first></span>`;
+    el('[data-act="all"][data-v="undecided"]').title = TEXT.rejectUndecidedTitle;
     KestrelKeys.paint(root);
     document.body.appendChild(root);
     wireEvents();
@@ -610,6 +659,11 @@
     const l1 = document.createElement('div');
     l1.className = 'cm-sc-l1';
     l1.textContent = `${timeLabel(scene.time)} · ${T.n(scene.rows.length, '{n} photo', '{n} photos')}`;
+    if (S.filter === 'species') {
+      const dot = document.createElement('span');
+      dot.className = `sp-dot sp-dot--${KestrelSpeciesRow.sceneBand(sceneRowsLive(scene), sceneEntry(scene, false))}`;
+      l1.prepend(dot);
+    }
     if (showSpecies) {
       const sp = document.createElement('span');
       sp.className = 'cm-sc-sp';
@@ -629,6 +683,8 @@
     filt.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.filter));
     const openN = viewPass() ? 0 : openScenes().length;
     filt.querySelector('[data-v="open"]').innerHTML = `${escapeHtml(TEXT.unconfirmed)} <span class="cm-n">${openN}</span>`;
+    const checkN = viewPass() ? 0 : checkScenes().length;
+    filt.querySelector('[data-v="species"]').innerHTML = `${escapeHtml(TEXT.checkSpecies)} <span class="cm-n">${checkN}</span>`;
 
     const list = el('.cm-rail-list');
     list.replaceChildren();
@@ -641,7 +697,8 @@
     fav.innerHTML = `${KestrelIcon('heart-fill')}<span>${escapeHtml(TEXT.favorites)}</span><span class="cm-n">${KestrelFavorites.count(shownRows())}</span>`;
     list.appendChild(fav);
 
-    const visible = (s) => S.filter !== 'open' || !done.has(s.id) || s === S.cur;
+    const check = S.filter === 'species' ? new Set(checkScenes()) : null;
+    const visible = (s) => S.filter === 'all' || s === S.cur || (check ? check.has(s) : !done.has(s.id));
     if (S.group === 'species') {
       for (const sp of speciesOrder()) {
         const ss = S.scenes.filter(s => s.species === sp);
@@ -669,15 +726,15 @@
         ct.textContent = `${d}/${ss.length}`;
         head.append(th, txt, ct);
         list.appendChild(head);
-        if (isCur || S.filter === 'open') ss.filter(visible).forEach(s => list.appendChild(railScene(s, false)));
+        if (isCur || S.filter !== 'all') ss.filter(visible).forEach(s => list.appendChild(railScene(s, false)));
       }
     } else {
       orderedScenes().filter(visible).forEach(s => list.appendChild(railScene(s, true)));
     }
-    if (S.filter === 'open' && !openScenes().length) {
+    if ((S.filter === 'open' && !openScenes().length) || (check && !check.size)) {
       const m = document.createElement('div');
       m.className = 'cm-muted cm-pad';
-      m.textContent = TEXT.allConfirmed;
+      m.textContent = check ? TEXT.allSpeciesChecked : TEXT.allConfirmed;
       list.appendChild(m);
     }
   }
@@ -719,7 +776,15 @@
       s.textContent = (S.group === 'species' ? T('Scene {i} of {n} for this bird', { i: same.indexOf(S.cur) + 1, n: same.length }) + ' · ' : '')
         + `${T.n(S.cur.rows.length, '{n} photo', '{n} photos')} · ${timeLabel(S.cur.time)}`;
     }
-    h.append(t, s);
+    if (!S.cur || viewPass()) { h.append(t, s); return; }
+    // The species chips replace the title; an earlier, read-only pass keeps the plain name.
+    const row = document.createElement('span');
+    h.append(row, s);
+    const scene = S.cur;
+    KestrelSpeciesRow.render(row, {
+      rows: sceneRowsLive(scene), root: S.root, entry: (create) => sceneEntry(scene, create), selected: selSpecies(),
+      onChanged: () => { rebuild(); queueSave(); render(); },
+    });
   }
 
   function renderStripBar() {
@@ -913,7 +978,7 @@
       fav.type = 'button';
       fav.className = 'scene-info-fav-btn';
       KestrelFavorites.syncButton(fav, r, true);
-      fav.addEventListener('click', () => toggleFavorite(r));
+      fav.addEventListener('click', (ev) => toggleFavorite(r, ev.shiftKey, true));
       box.appendChild(fav);
     }
     const status = document.createElement('span');
@@ -950,6 +1015,8 @@
       + item(H('flip', true), k.flip)
       + item(`${kb('Shift')}+${H('accept', true)}${H('reject', true)}`, k.all)
       + item(H('favorite', true), k.fav)
+      + item(`${kb('Shift')}+${H('favorite', true)}`, k.best)
+      + item(H('speciesTag', true), k.species)
       + item(prevKey, k.prevScene);
     const r = S.sel;
     if (r && !r.__moved && getRowCropRecords(r).length > 1) {
@@ -969,6 +1036,7 @@
     }
     renderInfo();
     renderKeys();
+    KestrelSpeciesRow.select(speciesHost(), selSpecies());
     KestrelCullStage.show(S, r);
   }
 
@@ -1010,7 +1078,7 @@
     else if (act === 'skip') step(1);
     else if (act === 'exit') exit();
     else if (act === 'set') setDecision(S.sel, a.dataset.v);
-    else if (act === 'all') setScene(a.dataset.v);
+    else if (act === 'all') (a.dataset.v === 'undecided' ? rejectUndecided() : setScene(a.dataset.v));
     else if (act === 'favview') {
       S.favView = !S.favView;
       S.sel = currentList()[0] || (S.favView ? null : S.sel);
@@ -1047,11 +1115,13 @@
       flip: () => flip(r),
       accept: () => (sh ? setScene('accept') : setDecision(r, 'accept')),
       reject: () => (sh ? setScene('reject') : setDecision(r, 'reject')),
-      acceptAll: () => setScene('accept'), rejectAll: () => setScene('reject'),
-      favorite: () => toggleFavorite(r), focusBird: () => { focusBird(); },
+      acceptAll: () => setScene('accept'), rejectAll: () => setScene('reject'), rejectUndecided: () => rejectUndecided(),
+      favorite: () => toggleFavorite(r, sh), bestFavorite: () => toggleFavorite(r, true), focusBird: () => { focusBird(); },
       confirmNext: () => (sh ? makeMainBird() : confirmNext()), cullMainBird: () => makeMainBird(),
       nextScene: () => step(sh || hit.ctrl ? -1 : 1), prevScene: () => step(-1),
       close: () => KestrelCullStage.endZoom(S),
+      confirmSpecies: () => KestrelSpeciesRow.confirm(speciesHost()),
+      speciesTag: () => KestrelSpeciesRow.openForSelected(speciesHost()),
     };
     const fn = map[hit.id];
     if (!fn) return;

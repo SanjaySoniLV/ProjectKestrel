@@ -79,6 +79,8 @@
     async function loadMultipleFolders(paths) {
       if (!paths || paths.length === 0) return;
       const myVer = ++_loadFoldersVersion;
+      invalidateFolderPipelineStatus();
+      invalidatePerchLinkCache();
       blobUrlCache.clear();
       _sceneActiveCropIndexByImage.clear();
       rows = [];
@@ -167,6 +169,8 @@
       if (!folderPath) return;
 
       try {
+        invalidateFolderPipelineStatus();
+        invalidatePerchLinkCache();
         // Use pywebview API to read the CSV file
         const result = await window.pywebview.api.read_kestrel_csv(folderPath);
 
