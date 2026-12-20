@@ -40,6 +40,9 @@ def clf():
 
 
 def _vec(clf, name):
+    if name.startswith("wildlife:"):
+        common = name.split(":", 1)[1]
+        return clf.wildlife_emb[[w["common_name"] for w in clf.wildlife_labels].index(common)].copy()
     rec = get_catalog().lookup(name)
     return clf.text_emb[clf.scientific_names.index(rec.scientific_name)].copy()
 
@@ -91,7 +94,37 @@ class TestGuesses:
     def test_no_stored_embeddings(self, tmp_path, clf):
         kdir = _folder(tmp_path, clf, {("a.jpg", 0): EURASIAN})
         res = sg.guesses_for_crops(kdir, [("other.jpg", 0)], clf)
-        assert res == {"guesses": [], "outside": [], "regions": ["NA"], "found": 0}
+        assert res == {"guesses": [], "outside": [], "regions": ["NA"], "found": 0, "kind": "bird"}
+
+
+TURTLE = "wildlife:western pond turtle"
+
+
+class TestWildlife:
+    def test_wildlife_crop_gets_wildlife_guesses(self, tmp_path, clf):
+        kdir = _folder(tmp_path, clf, {("t.jpg", 0): TURTLE})
+        res = sg.guesses_for_crops(kdir, [("t.jpg", 0)], clf)
+        assert res["kind"] == "wildlife" and res["outside"] == []
+        top = res["guesses"][0]
+        assert top["species"] == "Western Pond Turtle" and top["wildlife"] is True
+        assert top["family"] and 0 < top["prob"] <= 1
+        assert all("turtle" in g["species"].lower() or g["prob"] < top["prob"] for g in res["guesses"])
+
+    def test_mostly_bird_crops_stay_birds(self, tmp_path, clf):
+        kdir = _folder(tmp_path, clf, {("a.jpg", 0): NORTH_AMERICAN, ("b.jpg", 0): NORTH_AMERICAN,
+                                        ("t.jpg", 0): TURTLE})
+        res = sg.guesses_for_crops(kdir, [("a.jpg", 0), ("b.jpg", 0), ("t.jpg", 0)], clf)
+        assert res["kind"] == "bird" and res["guesses"][0]["species"] == NORTH_AMERICAN
+
+    def test_search_wildlife_prefers_word_prefix_matches(self, clf):
+        res = sg.search_wildlife(clf, "turtle", limit=5)
+        assert res and all("turtle" in r["species"].lower() for r in res)
+        assert len({r["species"] for r in res}) == len(res) <= 5
+        assert sg.search_wildlife(clf, "  ") == []
+
+    def test_bridge_search_wildlife(self, clf):
+        res = api_bridge.Api().search_wildlife("pond turtle", 3)
+        assert res["success"] and res["results"][0]["species"] == "Western Pond Turtle"
 
 
 class TestBridge:

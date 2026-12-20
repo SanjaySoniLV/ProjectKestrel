@@ -13,6 +13,10 @@ unchanged. Two lists come back:
 
 Several crops (the same species across a scene's photos) are combined by
 averaging their per-crop probabilities.
+
+Crops that analysis routed to non-bird wildlife (a turtle, a deer) get their
+guesses from the classifier's wildlife label space instead, the same labels the
+bird-vs-wildlife routing used, and no ``outside`` list (wildlife has no regions).
 """
 
 from __future__ import annotations
@@ -62,6 +66,63 @@ def _entry(classifier, row: int, prob: float) -> dict:
     }
 
 
+def _is_wildlife(classifier, vecs: Sequence[np.ndarray]) -> bool:
+    """True when most of ``vecs`` route to non-bird wildlife, as analysis routed them."""
+    if not len(getattr(classifier, "wildlife_labels", [])):
+        return False
+    votes = sum(classifier.route(v)["route"] == "wildlife" for v in vecs)
+    return votes * 2 > len(vecs)
+
+
+def _wildlife_entry(lab: dict, prob: Optional[float]) -> dict:
+    from .ml.bioclip_species import format_display_name
+    family = lab.get("family") or lab.get("order") or lab.get("class") or ""
+    return {
+        "species": format_display_name(str(lab.get("common_name") or "animal")),
+        "scientific": str(lab.get("scientific_name") or ""),
+        "family": format_display_name(str(family)),
+        "prob": None if prob is None else round(float(prob), 4),
+        "wildlife": True,
+    }
+
+
+def _wildlife_guesses(classifier, vecs: Sequence[np.ndarray], top_k: int) -> List[dict]:
+    total = None
+    for v in vecs:
+        logits = classifier.logit_scale * (classifier.wildlife_emb @ np.asarray(v, dtype=np.float32))
+        p = np.exp(logits - logits.max())
+        p /= p.sum()
+        total = p if total is None else total + p
+    total = total / len(vecs)
+    order = np.argsort(total)[::-1][:max(1, int(top_k))]
+    return [_wildlife_entry(classifier.wildlife_labels[int(i)], total[i]) for i in order]
+
+
+def search_wildlife(classifier, query: str, limit: int = 8) -> List[dict]:
+    """Wildlife labels whose common or scientific name contains ``query``; prefix matches first."""
+    q = str(query or "").strip().lower()
+    if not q:
+        return []
+    hits = []
+    for lab in getattr(classifier, "wildlife_labels", []):
+        common = str(lab.get("common_name") or "").lower()
+        sci = str(lab.get("scientific_name") or "").lower()
+        if q in common or (sci and q in sci):
+            starts = common.startswith(q) or any(w.startswith(q) for w in common.split())
+            hits.append((0 if starts else 1, len(common), common, lab))
+    hits.sort(key=lambda h: h[:3])
+    seen, out = set(), []
+    for *_, lab in hits:
+        e = _wildlife_entry(lab, None)
+        if e["species"] in seen:
+            continue
+        seen.add(e["species"])
+        out.append(e)
+        if len(out) >= max(1, int(limit)):
+            break
+    return out
+
+
 def guesses_for_crops(
     kestrel_dir: str,
     crops: Iterable[Tuple[str, int]],
@@ -87,8 +148,12 @@ def guesses_for_crops(
     rows = embedding_store.load_rows(kestrel_dir, wanted, model=MODEL_ID)
     vecs = [rows[k] for k in wanted if k in rows]
     regs = list(regions) if regions is not None else folder_regions(kestrel_dir)
-    out = {"guesses": [], "outside": [], "regions": regs, "found": len(vecs)}
+    out = {"guesses": [], "outside": [], "regions": regs, "found": len(vecs), "kind": "bird"}
     if not vecs:
+        return out
+    if _is_wildlife(classifier, vecs):
+        out["kind"] = "wildlife"
+        out["guesses"] = _wildlife_guesses(classifier, vecs, top_k)
         return out
 
     classifier.set_regions(regs or None)
