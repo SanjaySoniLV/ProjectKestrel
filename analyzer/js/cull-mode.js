@@ -78,7 +78,7 @@
     bandItem: T('{label} · {n}'),
     bandsTitle: T('Photos you decided earlier stay first, so they don\'t move while you work. Each group is sorted sharpest first.'),
     keys: {
-      photo: T('photo'), firstLast: T('first / last'), flip: T('accept / reject'), fav: T('favorite'),
+      photo: T('photo'), firstLast: T('first / last'), flip: T('accept / reject'), fav: T('favorite'), best: T('best'),
       prevScene: T('previous scene'), all: T('whole scene'), switchBird: T('switch bird'), focus: T('focus bird'),
     },
   };
@@ -334,13 +334,14 @@
   }
   function flip(r) { if (r) setDecision(r, decisionOf(r) === 'accept' ? 'reject' : 'accept'); }
 
-  function toggleFavorite(r) {
+  /** F toggles the favorite; Shift+F (`best`) toggles Best. */
+  function toggleFavorite(r, best = false) {
     if (!r || r.__moved) return;
-    KestrelFavorites.toggle(r);
+    KestrelFavorites.toggleLevel(r, best);
     queueSave();
     const card = S.el.querySelector(`.cm-card[data-key="${CSS.escape(r.filename)}"]`);
     const heart = card?.querySelector('.fav-heart');
-    if (card) card.classList.toggle('is-favorite', KestrelFavorites.isFavorite(r));
+    KestrelFavorites.syncCard(card, r);
     if (heart) KestrelFavorites.syncButton(heart, r);
     renderAfterDecision(r);
     renderRail();
@@ -937,7 +938,7 @@
       fav.type = 'button';
       fav.className = 'scene-info-fav-btn';
       KestrelFavorites.syncButton(fav, r, true);
-      fav.addEventListener('click', () => toggleFavorite(r));
+      fav.addEventListener('click', (ev) => toggleFavorite(r, ev.shiftKey));
       box.appendChild(fav);
     }
     const status = document.createElement('span');
@@ -974,6 +975,7 @@
       + item(H('flip', true), k.flip)
       + item(`${kb('Shift')}+${H('accept', true)}${H('reject', true)}`, k.all)
       + item(H('favorite', true), k.fav)
+      + item(`${kb('Shift')}+${H('favorite', true)}`, k.best)
       + item(prevKey, k.prevScene);
     const r = S.sel;
     if (r && !r.__moved && getRowCropRecords(r).length > 1) {
@@ -1072,7 +1074,7 @@
       accept: () => (sh ? setScene('accept') : setDecision(r, 'accept')),
       reject: () => (sh ? setScene('reject') : setDecision(r, 'reject')),
       acceptAll: () => setScene('accept'), rejectAll: () => setScene('reject'), rejectUndecided: () => rejectUndecided(),
-      favorite: () => toggleFavorite(r), focusBird: () => { focusBird(); },
+      favorite: () => toggleFavorite(r, sh), bestFavorite: () => toggleFavorite(r, true), focusBird: () => { focusBird(); },
       confirmNext: () => (sh ? makeMainBird() : confirmNext()), cullMainBird: () => makeMainBird(),
       nextScene: () => step(sh || hit.ctrl ? -1 : 1), prevScene: () => step(-1),
       close: () => KestrelCullStage.endZoom(S),

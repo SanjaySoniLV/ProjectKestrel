@@ -16,7 +16,7 @@ edits, so after any undo the user columns are written back on top:
 - Revert to pass N sets decisions to how pass N ended.
 - Reset clears every decision.
 
-Favorites are never cleared by any of the three.
+Favorites (and Best picks) are never cleared by any of the three.
 
 Nothing here imports UI or bridge code. The bridge validates paths, lists the
 rejects folder and passes in the callables that move files back.
@@ -47,8 +47,11 @@ _NO_BIRD = {'accept', 'reject'}
 _SCENE_KEY = re.compile(r'^[A-Za-z0-9_.:-]{1,64}$')
 _HISTORY_ID = re.compile(r'^[A-Za-z0-9_]{1,40}$')
 _MOVED_ROW_FIELDS = ('filename', 'scene_count', 'quality', 'export_path', 'crop_path',
-                     'capture_time', 'species', 'rating', 'favorite')
-USER_COLUMNS = ('culled', 'culled_origin', 'favorite')
+                     'capture_time', 'species', 'rating', 'favorite', 'best')
+USER_COLUMNS = ('culled', 'culled_origin', 'favorite', 'best')
+# Favorite and its Best level travel together: undo and revert keep both.
+_FAVORITE_COLUMNS = ('favorite', 'best')
+_NO_FAVORITE = {'favorite': '', 'best': ''}
 
 
 # ── Sanitizing ────────────────────────────────────────────────────────────────
@@ -262,7 +265,7 @@ def _write_csv(path: str, fields: list, rows: list) -> None:
 
 
 def read_user_columns(db_path: str) -> dict:
-    """filename -> {culled, culled_origin, favorite} for every row in the CSV."""
+    """filename -> {culled, culled_origin, favorite, best} for every row in the CSV."""
     if not os.path.isfile(db_path):
         return {}
     _fields, rows = _read_csv(db_path)
@@ -325,12 +328,15 @@ def _undo_moves(ids_to_undo: set, history_ids: HistoryIdsFn, undo_last: UndoFn) 
 
 
 def _favorites_now(db_path: str, session: dict) -> dict:
-    favs = {fn: v['favorite'] for fn, v in read_user_columns(db_path).items() if v.get('favorite')}
+    """filename -> {favorite, best} for every favorite, moved photos included."""
+    def cols(r):
+        return {c: r.get(c) or '' for c in _FAVORITE_COLUMNS}
+    favs = {fn: cols(v) for fn, v in read_user_columns(db_path).items() if v.get('favorite')}
     for p in session.get('passes', []):
         for r in p.get('moved_rows', []):
             fn = r.get('filename')
             if fn and fn not in favs and r.get('favorite'):
-                favs[fn] = r['favorite']
+                favs[fn] = cols(r)
     return favs
 
 
@@ -393,9 +399,9 @@ def revert(kestrel_dir: str, to_pass: int, history_ids: HistoryIdsFn, undo_last:
     target = passes[to_pass - 1]
     values = {}
     for fn, code in target['decisions'].items():
-        values[fn] = {**decision_columns(code), 'favorite': favorites.get(fn, '')}
+        values[fn] = {**decision_columns(code), **favorites.get(fn, _NO_FAVORITE)}
     for fn, fav in favorites.items():
-        values.setdefault(fn, {'favorite': fav})
+        values.setdefault(fn, dict(fav))
     write_user_columns(db_path, values)
     session['passes'] = passes[:to_pass]
     session['ended'] = True
@@ -418,7 +424,7 @@ def _clear_decisions(db_path: str, favorites: dict) -> None:
     for r in rows:
         r['culled'] = ''
         r['culled_origin'] = ''
-        r['favorite'] = favorites.get(r.get('filename', ''), '')
+        r.update(favorites.get(r.get('filename', ''), _NO_FAVORITE))
     _write_csv(db_path, fields, rows)
 
 

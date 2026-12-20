@@ -227,3 +227,18 @@ def test_focus_bird_hint_shows_the_bound_key():
 def test_focus_bird_hint_follows_a_rebound_key():
     out = _crop_hint({"focusBird": ["g"]}, focused=False)
     assert "<kbd>G</kbd>" in out and "<kbd>S</kbd>" not in out
+
+
+@needs_node
+def test_shift_favorite_reaches_best_and_best_takes_an_extra_key():
+    # Best has no key of its own: Shift+the favorite key, plus any key the user adds.
+    body = """
+        out.shiftF = K.resolve('viewer', ev('F', 'KeyF', { shiftKey: true }));
+        const box = { innerHTML: '' };
+        K.renderLegend(box);
+        out.legend = box.innerHTML;
+        """
+    out = _run(body, {"bestFavorite": ["u"]})
+    assert out["shiftF"] == {"id": "favorite", "shift": True, "ctrl": False}
+    assert "<kbd>Shift</kbd>+<kbd>F</kbd> or <kbd>U</kbd> Best" in out["legend"]
+    assert _run("out.u = K.resolve('cull', ev('u', 'KeyU')).id;", {"bestFavorite": ["u"]})["u"] == "bestFavorite"

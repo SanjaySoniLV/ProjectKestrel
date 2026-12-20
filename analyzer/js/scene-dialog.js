@@ -2139,7 +2139,7 @@
         accept: () => cull('accept'), clear: () => cull(''), reject: () => cull('reject'),
         rate1: () => rate(1), rate2: () => rate(2), rate3: () => rate(3), rate4: () => rate(4), rate5: () => rate(5),
         openEditor: () => { if (row) openInEditor(row); },
-        favorite: () => KestrelFavorites.toggleSceneViewerCurrent(),
+        favorite: () => KestrelFavorites.toggleSceneViewerCurrent(hit.shift), bestFavorite: () => KestrelFavorites.toggleSceneViewerCurrent(true),
         focusBird: () => { if (typeof psFocusActive === 'function') psFocusActive(); },
         birdNumbers: () => { if (typeof psToggleIds === 'function') psToggleIds(); },
         close: () => el('#closeDlg')?.click(),
