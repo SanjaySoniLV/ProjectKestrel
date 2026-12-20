@@ -922,7 +922,6 @@
     "Kestrel's suggestion": "Предложение Kestrel",
     "Kestrel's suggestions": "Предложения Kestrel",
     "kestrel:Family + family keyword.": "kestrel:Family + ключевое слово семейства.",
-    "kestrel:Favorite + Kestrel|Favorite keyword.": "Ключевое слово kestrel:Favorite + Kestrel|Favorite.",
     "kestrel:QualityScore (0–1).": "kestrel:QualityScore (0–1).",
     "kestrel:Species + species keyword.": "kestrel:Species + ключевое слово вида.",
     "kestrel_metadata.json not found. Open a folder in desktop mode first.": "kestrel_metadata.json не найден. Сначала откройте папку в настольном режиме.",
@@ -2717,6 +2716,38 @@
     "Type a species…": "Введите вид…",
     "Use \"{name}\"": "Использовать «{name}»",
     "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>": "или <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>",
-    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "или <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>"
+    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "или <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>",
+    "Best": "Лучшее",
+    "Best only ({n} photos)": {
+      "one": "Только лучшее ({n} фото)",
+      "few": "Только лучшие ({n} фото)",
+      "many": "Только лучшие ({n} фото)",
+      "other": "Только лучшие ({n} фото)"
+    },
+    "Best photo. Shift+click to remove best": "Лучшее фото. Shift+щелчок, чтобы снять отметку «лучшее»",
+    "Check every folder, subfolders included, that has photos still to analyze": "Отметить все папки с фото, которые ещё не проанализированы, включая вложенные",
+    "Copy only the photos marked best (Shift+F), not every favorite.": "Копировать только фото, отмеченные как лучшие (Shift+F), а не всё избранное.",
+    "Keeps your own decisions and favorites": "Сохраняет ваши решения и избранное",
+    "Marks a favorite as one of your final picks": "Отмечает избранное фото как один из ваших итоговых выборов",
+    "No undecided photos in this scene": "В этой сцене нет фото без решения",
+    "Optional. The details are in the attached log. Add anything you noticed, or just send it.": "Необязательно. Подробности в приложенном журнале. Добавьте что заметили или просто отправьте.",
+    "Reject every photo in this scene that you haven’t decided yourself. Your own accepts and rejects, and your favorites, stay as they are.": "Отклоните все фото в этой сцене, которые вы сами не решили. Ваши принятые и отклонённые фото и избранное останутся как есть.",
+    "Reject undecided photos in the scene": "Отклонить фото без решения в сцене",
+    "Rejected {n} undecided photos": {
+      "one": "Отклонено {n} фото без решения",
+      "few": "Отклонено {n} фото без решения",
+      "many": "Отклонено {n} фото без решения",
+      "other": "Отклонено {n} фото без решения"
+    },
+    "Select all": "Выбрать все",
+    "Select none": "Снять выбор",
+    "Shift+Favorite": "Shift+Избранное",
+    "Shift+click to mark as best": "Shift+щелчок, чтобы отметить как лучшее",
+    "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU выдал неверные результаты, а CPU обработал каждый шаг правильно. Kestrel проанализирует правильно, если здесь будет использовать только CPU; это медленнее.",
+    "The GPU is off for analysis. You can turn it back on in Analyze folders.": "GPU для анализа отключён. Включить его снова можно в разделе «Анализ папок».",
+    "Turn off the GPU for analysis": "Отключить GPU для анализа",
+    "Uncheck every folder": "Снять отметку со всех папок",
+    "best": "лучшие",
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "Ключевое слово kestrel:Favorite + Kestrel|Favorite, а также Kestrel|Favorite|Best для лучших фото."
   }
 }

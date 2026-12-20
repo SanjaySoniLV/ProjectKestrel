@@ -866,7 +866,6 @@
     "Kestrel's suggestion": "Kestrel का सुझाव",
     "Kestrel's suggestions": "Kestrel के सुझाव",
     "kestrel:Family + family keyword.": "kestrel:Family + परिवार कीवर्ड।",
-    "kestrel:Favorite + Kestrel|Favorite keyword.": "कीवर्ड kestrel:Favorite + Kestrel|Favorite।",
     "kestrel:QualityScore (0–1).": "kestrel:QualityScore (0–1)।",
     "kestrel:Species + species keyword.": "kestrel:Species + प्रजाति कीवर्ड।",
     "kestrel_metadata.json not found. Open a folder in desktop mode first.": "kestrel_metadata.json नहीं मिला। पहले डेस्कटॉप मोड में कोई फ़ोल्डर खोलें।",
@@ -2477,6 +2476,34 @@
     "Type a species…": "प्रजाति लिखें…",
     "Use \"{name}\"": "\"{name}\" का उपयोग करें",
     "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>": "या <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>",
-    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "या <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>"
+    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "या <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>",
+    "Best": "सर्वश्रेष्ठ",
+    "Best only ({n} photos)": {
+      "one": "केवल सर्वश्रेष्ठ ({n} फ़ोटो)",
+      "other": "केवल सर्वश्रेष्ठ ({n} फ़ोटो)"
+    },
+    "Best photo. Shift+click to remove best": "सबसे अच्छी फ़ोटो। सर्वश्रेष्ठ हटाने के लिए Shift+क्लिक करें",
+    "Check every folder, subfolders included, that has photos still to analyze": "वे सभी फ़ोल्डर चुनें, सब-फ़ोल्डरों सहित, जिनमें अभी विश्लेषण बाकी फ़ोटो हैं",
+    "Copy only the photos marked best (Shift+F), not every favorite.": "केवल वे फ़ोटो कॉपी करें जिन्हें सर्वश्रेष्ठ (Shift+F) चिह्नित किया गया है, हर पसंदीदा नहीं।",
+    "Keeps your own decisions and favorites": "आपके अपने फ़ैसले और पसंदीदा बने रहते हैं",
+    "Marks a favorite as one of your final picks": "किसी पसंदीदा को आपके अंतिम चयनों में से एक के रूप में चिह्नित करता है",
+    "No undecided photos in this scene": "इस दृश्य में कोई अनिर्णीत फ़ोटो नहीं है",
+    "Optional. The details are in the attached log. Add anything you noticed, or just send it.": "वैकल्पिक। विवरण संलग्न लॉग में हैं। आपने जो भी देखा हो उसे जोड़ें, या बस भेज दें।",
+    "Reject every photo in this scene that you haven’t decided yourself. Your own accepts and rejects, and your favorites, stay as they are.": "इस दृश्य की हर वह फ़ोटो अस्वीकार करें जिसका फ़ैसला आपने खुद नहीं किया है। आपके अपने स्वीकार और अस्वीकार, और आपके पसंदीदा, जैसे हैं वैसे ही रहेंगे।",
+    "Reject undecided photos in the scene": "दृश्य की अनिर्णीत फ़ोटो अस्वीकारें",
+    "Rejected {n} undecided photos": {
+      "one": "{n} अनिर्णीत फ़ोटो अस्वीकार की गई",
+      "other": "{n} अनिर्णीत फ़ोटो अस्वीकार की गईं"
+    },
+    "Select all": "सब चुनें",
+    "Select none": "कुछ न चुनें",
+    "Shift+Favorite": "Shift+पसंदीदा",
+    "Shift+click to mark as best": "सर्वश्रेष्ठ के रूप में चिह्नित करने के लिए Shift+क्लिक करें",
+    "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU ने गलत परिणाम दिए, जबकि CPU ने हर चरण सही किया। यहाँ केवल CPU का उपयोग करने पर Kestrel सही विश्लेषण करेगा, हालाँकि यह धीमा है।",
+    "The GPU is off for analysis. You can turn it back on in Analyze folders.": "विश्लेषण के लिए GPU बंद है। आप इसे फ़ोल्डरों का विश्लेषण करें में फिर से चालू कर सकते हैं।",
+    "Turn off the GPU for analysis": "विश्लेषण के लिए GPU बंद करें",
+    "Uncheck every folder": "हर फ़ोल्डर का चयन हटाएँ",
+    "best": "सबसे अच्छी",
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Kestrel|Favorite कीवर्ड, और सर्वश्रेष्ठ फ़ोटो के लिए Kestrel|Favorite|Best।"
   }
 }

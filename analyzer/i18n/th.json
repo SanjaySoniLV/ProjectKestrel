@@ -838,7 +838,6 @@
     "Kestrel's suggestion": "ข้อเสนอแนะของ Kestrel",
     "Kestrel's suggestions": "ข้อเสนอแนะของ Kestrel",
     "kestrel:Family + family keyword.": "kestrel:Family + คำสำคัญของวงศ์",
-    "kestrel:Favorite + Kestrel|Favorite keyword.": "คำสำคัญ kestrel:Favorite + Kestrel|Favorite",
     "kestrel:QualityScore (0–1).": "kestrel:QualityScore (0–1)",
     "kestrel:Species + species keyword.": "kestrel:Species + คำสำคัญของชนิดนก",
     "kestrel_metadata.json not found. Open a folder in desktop mode first.": "ไม่พบ kestrel_metadata.json เปิดโฟลเดอร์ในโหมดเดสก์ท็อปก่อน",
@@ -2352,6 +2351,32 @@
     "Type a species…": "พิมพ์ชนิดนก…",
     "Use \"{name}\"": "ใช้ \"{name}\"",
     "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>": "หรือ <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>",
-    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "หรือ <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>"
+    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "หรือ <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>",
+    "Best": "ดีที่สุด",
+    "Best only ({n} photos)": {
+      "other": "เฉพาะภาพที่ดีที่สุด ({n} ภาพ)"
+    },
+    "Best photo. Shift+click to remove best": "ภาพที่ดีที่สุด Shift+คลิกเพื่อนำออกจากภาพที่ดีที่สุด",
+    "Check every folder, subfolders included, that has photos still to analyze": "เลือกทุกโฟลเดอร์ที่ยังมีภาพรอวิเคราะห์ รวมโฟลเดอร์ย่อยด้วย",
+    "Copy only the photos marked best (Shift+F), not every favorite.": "คัดลอกเฉพาะภาพที่ทำเครื่องหมายว่าดีที่สุด (Shift+F) ไม่ใช่รายการโปรดทั้งหมด",
+    "Keeps your own decisions and favorites": "เก็บการตัดสินใจและรายการโปรดของคุณไว้",
+    "Marks a favorite as one of your final picks": "ทำเครื่องหมายรายการโปรดว่าเป็นหนึ่งในภาพที่เลือกขั้นสุดท้าย",
+    "No undecided photos in this scene": "ไม่มีภาพที่ยังไม่ตัดสินใจในฉากนี้",
+    "Optional. The details are in the attached log. Add anything you noticed, or just send it.": "ไม่บังคับ รายละเอียดอยู่ในบันทึกที่แนบมา เพิ่มสิ่งที่คุณสังเกตเห็นได้ หรือจะส่งเลยก็ได้",
+    "Reject every photo in this scene that you haven’t decided yourself. Your own accepts and rejects, and your favorites, stay as they are.": "ปฏิเสธทุกภาพในฉากนี้ที่คุณยังไม่ได้ตัดสินใจเอง การเก็บไว้และการปฏิเสธที่คุณตั้งเอง และรายการโปรดของคุณจะคงอยู่เหมือนเดิม",
+    "Reject undecided photos in the scene": "ปฏิเสธภาพที่ยังไม่ตัดสินใจในฉาก",
+    "Rejected {n} undecided photos": {
+      "other": "ปฏิเสธภาพที่ยังไม่ตัดสินใจ {n} ภาพ"
+    },
+    "Select all": "เลือกทั้งหมด",
+    "Select none": "ไม่เลือกทั้งหมด",
+    "Shift+Favorite": "Shift+รายการโปรด",
+    "Shift+click to mark as best": "Shift+คลิกเพื่อทำเครื่องหมายว่าดีที่สุด",
+    "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU ให้ผลลัพธ์ที่ผิดพลาด ขณะที่ CPU ทำทุกขั้นตอนได้ถูกต้อง Kestrel จะวิเคราะห์ได้ถูกต้องหากใช้เฉพาะ CPU ในกรณีนี้ ซึ่งจะช้ากว่า",
+    "The GPU is off for analysis. You can turn it back on in Analyze folders.": "ปิดการใช้ GPU สำหรับการวิเคราะห์อยู่ คุณเปิดกลับได้ในวิเคราะห์โฟลเดอร์",
+    "Turn off the GPU for analysis": "ปิด GPU สำหรับการวิเคราะห์",
+    "Uncheck every folder": "ยกเลิกการเลือกทุกโฟลเดอร์",
+    "best": "ดีที่สุด",
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "คำสำคัญ kestrel:Favorite + Kestrel|Favorite และ Kestrel|Favorite|Best สำหรับภาพที่ดีที่สุด"
   }
 }

@@ -838,7 +838,6 @@
     "Kestrel's suggestion": "Kestrel の提案",
     "Kestrel's suggestions": "Kestrel の提案",
     "kestrel:Family + family keyword.": "kestrel:Family + 科のキーワード。",
-    "kestrel:Favorite + Kestrel|Favorite keyword.": "kestrel:Favorite + Kestrel|Favorite キーワード。",
     "kestrel:QualityScore (0–1).": "kestrel:QualityScore（0〜1）。",
     "kestrel:Species + species keyword.": "kestrel:Species + 種のキーワード。",
     "kestrel_metadata.json not found. Open a folder in desktop mode first.": "kestrel_metadata.json が見つかりません。先にデスクトップモードでフォルダーを開いてください。",
@@ -2352,6 +2351,32 @@
     "Type a species…": "種を入力…",
     "Use \"{name}\"": "\"{name}\" を使用",
     "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>": "または <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>",
-    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "または <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>"
+    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "または <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>",
+    "Best": "ベスト",
+    "Best only ({n} photos)": {
+      "other": "ベストのみ（{n} 枚）"
+    },
+    "Best photo. Shift+click to remove best": "ベストショット。Shift+クリックでベストを解除",
+    "Check every folder, subfolders included, that has photos still to analyze": "まだ解析されていない写真があるフォルダーを、サブフォルダーも含めてすべてチェックします",
+    "Copy only the photos marked best (Shift+F), not every favorite.": "ベストに設定した写真（Shift+F）のみをコピーします。すべてのお気に入りはコピーしません。",
+    "Keeps your own decisions and favorites": "ご自身の判定とお気に入りを保持します",
+    "Marks a favorite as one of your final picks": "お気に入りを最終選定の 1 枚としてマークします",
+    "No undecided photos in this scene": "このシーンに未決定の写真はありません",
+    "Optional. The details are in the attached log. Add anything you noticed, or just send it.": "任意です。詳細は添付のログにあります。気づいたことを追加するか、そのまま送信してください。",
+    "Reject every photo in this scene that you haven’t decided yourself. Your own accepts and rejects, and your favorites, stay as they are.": "ご自身で判定していないこのシーンのすべての写真を不採用にします。ご自身の採用・不採用とお気に入りはそのまま残ります。",
+    "Reject undecided photos in the scene": "シーン内の未決定の写真を不採用",
+    "Rejected {n} undecided photos": {
+      "other": "未決定の写真 {n} 枚を不採用にしました"
+    },
+    "Select all": "すべて選択",
+    "Select none": "選択を解除",
+    "Shift+Favorite": "Shift+お気に入り",
+    "Shift+click to mark as best": "Shift+クリックでベストに設定",
+    "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU では誤った結果が出た一方、CPU ではすべての工程が正しく処理されました。ここで CPU のみを使うと Kestrel は正しく解析しますが、処理は遅くなります。",
+    "The GPU is off for analysis. You can turn it back on in Analyze folders.": "解析では GPU がオフになっています。「フォルダーを解析」で再びオンにできます。",
+    "Turn off the GPU for analysis": "解析で GPU をオフにする",
+    "Uncheck every folder": "すべてのフォルダーのチェックを外す",
+    "best": "ベスト",
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Kestrel|Favorite キーワード、ベスト写真には Kestrel|Favorite|Best。"
   }
 }

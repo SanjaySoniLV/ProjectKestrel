@@ -838,7 +838,6 @@
     "Kestrel's suggestion": "Saran Kestrel",
     "Kestrel's suggestions": "Saran Kestrel",
     "kestrel:Family + family keyword.": "kestrel:Family + kata kunci famili.",
-    "kestrel:Favorite + Kestrel|Favorite keyword.": "Kata kunci kestrel:Favorite + Kestrel|Favorite.",
     "kestrel:QualityScore (0–1).": "kestrel:QualityScore (0–1).",
     "kestrel:Species + species keyword.": "kestrel:Species + kata kunci spesies.",
     "kestrel_metadata.json not found. Open a folder in desktop mode first.": "kestrel_metadata.json tidak ditemukan. Buka folder dalam mode desktop terlebih dahulu.",
@@ -2352,6 +2351,32 @@
     "Type a species…": "Ketik spesies…",
     "Use \"{name}\"": "Gunakan \"{name}\"",
     "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>": "atau <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>",
-    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "atau <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>"
+    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "atau <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>",
+    "Best": "Terbaik",
+    "Best only ({n} photos)": {
+      "other": "Hanya terbaik ({n} foto)"
+    },
+    "Best photo. Shift+click to remove best": "Foto terbaik. Shift+klik untuk menghapus status terbaik",
+    "Check every folder, subfolders included, that has photos still to analyze": "Centang setiap folder, termasuk subfolder, yang masih memiliki foto untuk dianalisis",
+    "Copy only the photos marked best (Shift+F), not every favorite.": "Salin hanya foto yang ditandai terbaik (Shift+F), bukan setiap favorit.",
+    "Keeps your own decisions and favorites": "Mempertahankan keputusan dan favorit Anda sendiri",
+    "Marks a favorite as one of your final picks": "Menandai favorit sebagai salah satu pilihan akhir Anda",
+    "No undecided photos in this scene": "Tidak ada foto yang belum diputuskan di adegan ini",
+    "Optional. The details are in the attached log. Add anything you noticed, or just send it.": "Opsional. Detailnya ada di log terlampir. Tambahkan apa pun yang Anda perhatikan, atau langsung kirim saja.",
+    "Reject every photo in this scene that you haven’t decided yourself. Your own accepts and rejects, and your favorites, stay as they are.": "Tolak setiap foto di adegan ini yang belum Anda putuskan sendiri. Terima dan tolak buatan Anda, serta favorit Anda, tetap seperti semula.",
+    "Reject undecided photos in the scene": "Tolak foto yang belum diputuskan di adegan",
+    "Rejected {n} undecided photos": {
+      "other": "{n} foto yang belum diputuskan ditolak"
+    },
+    "Select all": "Pilih semua",
+    "Select none": "Hapus semua pilihan",
+    "Shift+Favorite": "Shift+Favorit",
+    "Shift+click to mark as best": "Shift+klik untuk menandai sebagai terbaik",
+    "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU memberikan hasil yang salah, sedangkan CPU menjalankan setiap langkah dengan benar. Kestrel akan menganalisis dengan benar jika hanya menggunakan CPU di sini, meskipun lebih lambat.",
+    "The GPU is off for analysis. You can turn it back on in Analyze folders.": "GPU dinonaktifkan untuk analisis. Anda dapat mengaktifkannya kembali di Analisis folder.",
+    "Turn off the GPU for analysis": "Matikan GPU untuk analisis",
+    "Uncheck every folder": "Hapus centang setiap folder",
+    "best": "terbaik",
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "Kata kunci kestrel:Favorite + Kestrel|Favorite, dan Kestrel|Favorite|Best untuk foto terbaik."
   }
 }

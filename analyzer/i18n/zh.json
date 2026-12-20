@@ -838,7 +838,6 @@
     "Kestrel's suggestion": "Kestrel 的建议",
     "Kestrel's suggestions": "Kestrel 的建议",
     "kestrel:Family + family keyword.": "kestrel:Family + 科关键词。",
-    "kestrel:Favorite + Kestrel|Favorite keyword.": "kestrel:Favorite + Kestrel|Favorite 关键字。",
     "kestrel:QualityScore (0–1).": "kestrel:QualityScore（0–1）。",
     "kestrel:Species + species keyword.": "kestrel:Species + 物种关键词。",
     "kestrel_metadata.json not found. Open a folder in desktop mode first.": "未找到 kestrel_metadata.json。请先在桌面模式下打开一个文件夹。",
@@ -2352,6 +2351,32 @@
     "Type a species…": "输入物种…",
     "Use \"{name}\"": "使用“{name}”",
     "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>": "或 <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>",
-    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "或 <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>"
+    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "或 <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>",
+    "Best": "最佳",
+    "Best only ({n} photos)": {
+      "other": "仅最佳照片（{n} 张）"
+    },
+    "Best photo. Shift+click to remove best": "最佳照片。按住 Shift 点击可取消最佳标记",
+    "Check every folder, subfolders included, that has photos still to analyze": "勾选所有仍有待分析照片的文件夹（包括子文件夹）",
+    "Copy only the photos marked best (Shift+F), not every favorite.": "仅复制标记为最佳的照片（Shift+F），而不是所有收藏。",
+    "Keeps your own decisions and favorites": "保留你自己的决定和收藏",
+    "Marks a favorite as one of your final picks": "将收藏标记为你的最终精选之一",
+    "No undecided photos in this scene": "此场景中没有待定照片",
+    "Optional. The details are in the attached log. Add anything you noticed, or just send it.": "可选。详细信息见附带的日志。可补充你注意到的任何情况，也可以直接发送。",
+    "Reject every photo in this scene that you haven’t decided yourself. Your own accepts and rejects, and your favorites, stay as they are.": "淘汰此场景中所有你尚未亲自决定的照片。你自己保留或淘汰的照片以及收藏将保持不变。",
+    "Reject undecided photos in the scene": "淘汰场景中的待定照片",
+    "Rejected {n} undecided photos": {
+      "other": "已淘汰 {n} 张待定照片"
+    },
+    "Select all": "全选",
+    "Select none": "全不选",
+    "Shift+Favorite": "Shift+收藏",
+    "Shift+click to mark as best": "按住 Shift 点击以标记为最佳",
+    "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU 给出了错误的结果，而 CPU 每一步都正确。在这种情况下，Kestrel 只使用 CPU 即可正确分析，但速度会更慢。",
+    "The GPU is off for analysis. You can turn it back on in Analyze folders.": "分析时已关闭 GPU。你可以在“分析文件夹”中重新开启。",
+    "Turn off the GPU for analysis": "分析时关闭 GPU",
+    "Uncheck every folder": "取消勾选所有文件夹",
+    "best": "最佳",
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Kestrel|Favorite 关键字，以及用于最佳照片的 Kestrel|Favorite|Best。"
   }
 }

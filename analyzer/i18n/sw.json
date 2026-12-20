@@ -866,7 +866,6 @@
     "Kestrel's suggestion": "Pendekezo la Kestrel",
     "Kestrel's suggestions": "Mapendekezo ya Kestrel",
     "kestrel:Family + family keyword.": "kestrel:Family + neno kuu la familia.",
-    "kestrel:Favorite + Kestrel|Favorite keyword.": "Neno kuu la kestrel:Favorite + Kestrel|Favorite.",
     "kestrel:QualityScore (0–1).": "kestrel:QualityScore (0–1).",
     "kestrel:Species + species keyword.": "kestrel:Species + neno kuu la spishi.",
     "kestrel_metadata.json not found. Open a folder in desktop mode first.": "kestrel_metadata.json haijapatikana. Fungua folda kwenye hali ya kompyuta kwanza.",
@@ -2477,6 +2476,34 @@
     "Type a species…": "Andika spishi…",
     "Use \"{name}\"": "Tumia \"{name}\"",
     "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>": "au <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>",
-    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "au <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>"
+    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "au <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>",
+    "Best": "Bora",
+    "Best only ({n} photos)": {
+      "one": "Bora pekee ({n} picha)",
+      "other": "Bora pekee ({n} picha)"
+    },
+    "Best photo. Shift+click to remove best": "Picha bora. Shift+Bonyeza ili kuondoa alama ya bora",
+    "Check every folder, subfolders included, that has photos still to analyze": "Chagua folda zote, pamoja na folda ndogo, zenye picha ambazo bado hazijachambuliwa",
+    "Copy only the photos marked best (Shift+F), not every favorite.": "Nakili picha zilizowekwa alama ya bora pekee (Shift+F), si vipendwa vyote.",
+    "Keeps your own decisions and favorites": "Huhifadhi maamuzi yako na vipendwa",
+    "Marks a favorite as one of your final picks": "Huweka alama kwenye kipendwa kama mojawapo ya chaguo zako za mwisho",
+    "No undecided photos in this scene": "Hakuna picha ambazo bado hazijaamuliwa kwenye tukio hili",
+    "Optional. The details are in the attached log. Add anything you noticed, or just send it.": "Si lazima. Maelezo yako ya kina yapo kwenye kumbukumbu iliyoambatishwa. Ongeza chochote ulichokiona, au tuma tu.",
+    "Reject every photo in this scene that you haven’t decided yourself. Your own accepts and rejects, and your favorites, stay as they are.": "Kataa kila picha kwenye tukio hili ambayo hujaamua mwenyewe. Maamuzi yako ya kukubali na kukataa, pamoja na vipendwa vyako, yatabaki kama yalivyo.",
+    "Reject undecided photos in the scene": "Kataa picha ambazo bado hazijaamuliwa kwenye tukio",
+    "Rejected {n} undecided photos": {
+      "one": "Imekataa picha {n} ambayo bado haijaamuliwa",
+      "other": "Imekataa picha {n} ambazo bado hazijaamuliwa"
+    },
+    "Select all": "Chagua zote",
+    "Select none": "Ondoa zote",
+    "Shift+Favorite": "Shift+Kipendwa",
+    "Shift+click to mark as best": "Shift+Bonyeza ili kuweka alama ya bora",
+    "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU ilitoa matokeo yasiyo sahihi, huku CPU ikifanya kila hatua kwa usahihi. Kestrel itachambua kwa usahihi ikiwa hapa itatumia CPU pekee, ambayo ni polepole zaidi.",
+    "The GPU is off for analysis. You can turn it back on in Analyze folders.": "GPU imezimwa kwa uchambuzi. Unaweza kuiwasha tena katika Chambua folda.",
+    "Turn off the GPU for analysis": "Zima GPU kwa uchambuzi",
+    "Uncheck every folder": "Ondoa uteuzi wa folda zote",
+    "best": "bora",
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "Neno kuu la kestrel:Favorite + Kestrel|Favorite, na Kestrel|Favorite|Best kwa picha bora."
   }
 }

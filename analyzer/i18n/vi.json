@@ -838,7 +838,6 @@
     "Kestrel's suggestion": "Gợi ý của Kestrel",
     "Kestrel's suggestions": "Gợi ý của Kestrel",
     "kestrel:Family + family keyword.": "kestrel:Family + từ khóa họ.",
-    "kestrel:Favorite + Kestrel|Favorite keyword.": "Từ khóa kestrel:Favorite + Kestrel|Favorite.",
     "kestrel:QualityScore (0–1).": "kestrel:QualityScore (0–1).",
     "kestrel:Species + species keyword.": "kestrel:Species + từ khóa loài.",
     "kestrel_metadata.json not found. Open a folder in desktop mode first.": "Không tìm thấy kestrel_metadata.json. Hãy mở một thư mục ở chế độ máy tính trước.",
@@ -2352,6 +2351,32 @@
     "Type a species…": "Nhập tên loài…",
     "Use \"{name}\"": "Dùng \"{name}\"",
     "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>": "hoặc <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>",
-    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "hoặc <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>"
+    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "hoặc <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>",
+    "Best": "Tốt nhất",
+    "Best only ({n} photos)": {
+      "other": "Chỉ ảnh Tốt nhất ({n} ảnh)"
+    },
+    "Best photo. Shift+click to remove best": "Ảnh tốt nhất. Shift+nhấn để bỏ đánh dấu tốt nhất",
+    "Check every folder, subfolders included, that has photos still to analyze": "Chọn mọi thư mục, kể cả thư mục con, còn ảnh chưa phân tích",
+    "Copy only the photos marked best (Shift+F), not every favorite.": "Chỉ sao chép các ảnh được đánh dấu tốt nhất (Shift+F), không phải mọi ảnh yêu thích.",
+    "Keeps your own decisions and favorites": "Giữ lại các quyết định và ảnh yêu thích của bạn",
+    "Marks a favorite as one of your final picks": "Đánh dấu một ảnh yêu thích là một trong những lựa chọn cuối cùng",
+    "No undecided photos in this scene": "Không có ảnh chưa quyết định trong cảnh này",
+    "Optional. The details are in the attached log. Add anything you noticed, or just send it.": "Không bắt buộc. Chi tiết nằm trong nhật ký đính kèm. Thêm điều bạn nhận thấy, hoặc cứ gửi luôn.",
+    "Reject every photo in this scene that you haven’t decided yourself. Your own accepts and rejects, and your favorites, stay as they are.": "Từ chối mọi ảnh trong cảnh này mà bạn chưa tự quyết định. Các lựa chọn chấp nhận và từ chối của bạn, cùng ảnh yêu thích, sẽ giữ nguyên.",
+    "Reject undecided photos in the scene": "Từ chối ảnh chưa quyết định trong cảnh",
+    "Rejected {n} undecided photos": {
+      "other": "Đã từ chối {n} ảnh chưa quyết định"
+    },
+    "Select all": "Chọn tất cả",
+    "Select none": "Bỏ chọn tất cả",
+    "Shift+Favorite": "Shift+Yêu thích",
+    "Shift+click to mark as best": "Shift+nhấn để đánh dấu tốt nhất",
+    "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU cho kết quả sai trong khi CPU xử lý đúng mọi bước. Kestrel sẽ phân tích chính xác nếu chỉ dùng CPU trong trường hợp này, nhưng sẽ chậm hơn.",
+    "The GPU is off for analysis. You can turn it back on in Analyze folders.": "GPU đang tắt khi phân tích. Bạn có thể bật lại trong mục Phân tích thư mục.",
+    "Turn off the GPU for analysis": "Tắt GPU khi phân tích",
+    "Uncheck every folder": "Bỏ chọn mọi thư mục",
+    "best": "tốt nhất",
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "Từ khóa kestrel:Favorite + Kestrel|Favorite, và Kestrel|Favorite|Best cho ảnh tốt nhất."
   }
 }

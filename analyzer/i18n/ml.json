@@ -866,7 +866,6 @@
     "Kestrel's suggestion": "Kestrel-ന്റെ നിർദ്ദേശം",
     "Kestrel's suggestions": "Kestrel-ന്റെ നിർദ്ദേശങ്ങൾ",
     "kestrel:Family + family keyword.": "kestrel:Family + കുടുംബ കീവേഡ്.",
-    "kestrel:Favorite + Kestrel|Favorite keyword.": "kestrel:Favorite + Kestrel|Favorite കീവേഡ്.",
     "kestrel:QualityScore (0–1).": "kestrel:QualityScore (0–1).",
     "kestrel:Species + species keyword.": "kestrel:Species + ഇനം കീവേഡ്.",
     "kestrel_metadata.json not found. Open a folder in desktop mode first.": "kestrel_metadata.json കണ്ടെത്തിയില്ല. ആദ്യം ഡെസ്ക്ടോപ്പ് മോഡിൽ ഒരു ഫോൾഡർ തുറക്കുക.",
@@ -2477,6 +2476,34 @@
     "Type a species…": "ഒരു ഇനം ടൈപ്പ് ചെയ്യുക…",
     "Use \"{name}\"": "\"{name}\" ഉപയോഗിക്കുക",
     "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>": "അല്ലെങ്കിൽ <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>",
-    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "അല്ലെങ്കിൽ <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>"
+    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "അല്ലെങ്കിൽ <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>",
+    "Best": "ബെസ്റ്റ്",
+    "Best only ({n} photos)": {
+      "one": "ബെസ്റ്റ് മാത്രം ({n} ഫോട്ടോ)",
+      "other": "ബെസ്റ്റ് മാത്രം ({n} ഫോട്ടോകൾ)"
+    },
+    "Best photo. Shift+click to remove best": "ബെസ്റ്റ് ഫോട്ടോ. ബെസ്റ്റ് നീക്കാൻ Shift+ക്ലിക്ക് ചെയ്യുക",
+    "Check every folder, subfolders included, that has photos still to analyze": "ഇനിയും വിശകലനം ചെയ്യാനുള്ള ഫോട്ടോകളുള്ള എല്ലാ ഫോൾഡറുകളും, ഉപഫോൾഡറുകൾ ഉൾപ്പെടെ, തിരഞ്ഞെടുക്കുക",
+    "Copy only the photos marked best (Shift+F), not every favorite.": "ബെസ്റ്റ് ആയി അടയാളപ്പെടുത്തിയ ഫോട്ടോകൾ മാത്രം (Shift+F) പകർത്തുക, എല്ലാ പ്രിയപ്പെട്ടവയും അല്ല.",
+    "Keeps your own decisions and favorites": "നിങ്ങളുടെ തീരുമാനങ്ങളും പ്രിയപ്പെട്ടവയും നിലനിർത്തുന്നു",
+    "Marks a favorite as one of your final picks": "ഒരു പ്രിയപ്പെട്ടതിനെ അവസാന തിരഞ്ഞെടുപ്പുകളിലൊന്നായി അടയാളപ്പെടുത്തുന്നു",
+    "No undecided photos in this scene": "ഈ സീനിൽ തീരുമാനമില്ലാത്ത ഫോട്ടോകളില്ല",
+    "Optional. The details are in the attached log. Add anything you noticed, or just send it.": "ഐച്ഛികം. വിശദാംശങ്ങൾ അറ്റാച്ച് ചെയ്ത ലോഗിലുണ്ട്. ശ്രദ്ധിച്ച എന്തും ചേർക്കുക, അല്ലെങ്കിൽ അങ്ങനെ തന്നെ അയയ്ക്കുക.",
+    "Reject every photo in this scene that you haven’t decided yourself. Your own accepts and rejects, and your favorites, stay as they are.": "നിങ്ങൾ സ്വയം തീരുമാനിക്കാത്ത ഈ സീനിലെ എല്ലാ ഫോട്ടോകളും നിരസിക്കുക. നിങ്ങളുടെ സ്വന്തം സ്വീകരിക്കലുകളും നിരസിക്കലുകളും പ്രിയപ്പെട്ടവയും അതുപോലെ തുടരും.",
+    "Reject undecided photos in the scene": "സീനിലെ തീരുമാനമില്ലാത്ത ഫോട്ടോകൾ നിരസിക്കുക",
+    "Rejected {n} undecided photos": {
+      "one": "തീരുമാനമില്ലാത്ത {n} ഫോട്ടോ നിരസിച്ചു",
+      "other": "തീരുമാനമില്ലാത്ത {n} ഫോട്ടോകൾ നിരസിച്ചു"
+    },
+    "Select all": "എല്ലാം തിരഞ്ഞെടുക്കുക",
+    "Select none": "ഒന്നും തിരഞ്ഞെടുക്കരുത്",
+    "Shift+Favorite": "Shift+പ്രിയപ്പെട്ടത്",
+    "Shift+click to mark as best": "ബെസ്റ്റ് ആയി അടയാളപ്പെടുത്താൻ Shift+ക്ലിക്ക്",
+    "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU തെറ്റായ ഫലങ്ങൾ നൽകി, CPU എല്ലാ ഘട്ടങ്ങളും ശരിയായി ചെയ്തു. ഇവിടെ CPU മാത്രം ഉപയോഗിച്ചാൽ Kestrel ശരിയായി വിശകലനം ചെയ്യും, പക്ഷേ അത് വേഗത കുറഞ്ഞതായിരിക്കും.",
+    "The GPU is off for analysis. You can turn it back on in Analyze folders.": "വിശകലനത്തിന് GPU ഓഫാണ്. ഫോൾഡറുകൾ വിശകലനം ചെയ്യുക എന്നതിൽ വീണ്ടും ഓണാക്കാം.",
+    "Turn off the GPU for analysis": "വിശകലനത്തിന് GPU ഓഫാക്കുക",
+    "Uncheck every folder": "എല്ലാ ഫോൾഡറുകളുടെയും തിരഞ്ഞെടുപ്പ് മാറ്റുക",
+    "best": "മികച്ച",
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Kestrel|Favorite കീവേഡ്, മികച്ച ഫോട്ടോകൾക്ക് Kestrel|Favorite|Best."
   }
 }

@@ -866,7 +866,6 @@
     "Kestrel's suggestion": "Kestrel இன் பரிந்துரை",
     "Kestrel's suggestions": "Kestrel இன் பரிந்துரைகள்",
     "kestrel:Family + family keyword.": "kestrel:Family + குடும்பச் சொல்.",
-    "kestrel:Favorite + Kestrel|Favorite keyword.": "முக்கியச்சொல் kestrel:Favorite + Kestrel|Favorite.",
     "kestrel:QualityScore (0–1).": "kestrel:QualityScore (0–1).",
     "kestrel:Species + species keyword.": "kestrel:Species + இனச் சொல்.",
     "kestrel_metadata.json not found. Open a folder in desktop mode first.": "kestrel_metadata.json கிடைக்கவில்லை. முதலில் டெஸ்க்டாப் பயன்முறையில் ஒரு கோப்புறையைத் திறக்கவும்.",
@@ -2477,6 +2476,34 @@
     "Type a species…": "ஓர் இனத்தைத் தட்டச்சு செய்…",
     "Use \"{name}\"": "\"{name}\"ஐப் பயன்படுத்து",
     "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>": "அல்லது <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>",
-    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "அல்லது <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>"
+    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "அல்லது <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>",
+    "Best": "சிறந்தது",
+    "Best only ({n} photos)": {
+      "one": "சிறந்தது மட்டும் ({n} படம்)",
+      "other": "சிறந்தவை மட்டும் ({n} படங்கள்)"
+    },
+    "Best photo. Shift+click to remove best": "சிறந்த படம். சிறந்ததை நீக்க Shift+சொடுக்கு",
+    "Check every folder, subfolders included, that has photos still to analyze": "துணைக்கோப்புறைகள் உட்பட, இன்னும் பகுப்பாய்வு செய்ய வேண்டிய படங்கள் உள்ள ஒவ்வொரு கோப்புறையையும் தேர்ந்தெடு",
+    "Copy only the photos marked best (Shift+F), not every favorite.": "பிடித்தவை அனைத்தையும் அல்ல, சிறந்தவை எனக் குறிக்கப்பட்ட படங்களை மட்டும் நகலெடு (Shift+F).",
+    "Keeps your own decisions and favorites": "உங்கள் சொந்த முடிவுகளையும் பிடித்தவைகளையும் வைத்திருக்கும்",
+    "Marks a favorite as one of your final picks": "பிடித்தவற்றில் ஒன்றை உங்கள் இறுதித் தேர்வுகளில் ஒன்றாகக் குறிக்கும்",
+    "No undecided photos in this scene": "இந்தக் காட்சியில் முடிவு செய்யப்படாத படங்கள் எதுவும் இல்லை",
+    "Optional. The details are in the attached log. Add anything you noticed, or just send it.": "விருப்பத்தேர்வு. விவரங்கள் இணைக்கப்பட்ட பதிவேட்டில் உள்ளன. நீங்கள் கவனித்ததைச் சேர்க்கலாம், அல்லது அப்படியே அனுப்பலாம்.",
+    "Reject every photo in this scene that you haven’t decided yourself. Your own accepts and rejects, and your favorites, stay as they are.": "இந்தக் காட்சியில் நீங்களாகவே முடிவு செய்யாத ஒவ்வொரு படத்தையும் நிராகரி. உங்கள் சொந்த ஏற்பு, நிராகரிப்புகளும் உங்கள் பிடித்தவைகளும் அப்படியே இருக்கும்.",
+    "Reject undecided photos in the scene": "காட்சியில் முடிவு செய்யப்படாத படங்களை நிராகரி",
+    "Rejected {n} undecided photos": {
+      "one": "{n} முடிவு செய்யப்படாத படம் நிராகரிக்கப்பட்டது",
+      "other": "{n} முடிவு செய்யப்படாத படங்கள் நிராகரிக்கப்பட்டன"
+    },
+    "Select all": "அனைத்தையும் தேர்ந்தெடு",
+    "Select none": "எதையும் தேர்ந்தெடுக்காதே",
+    "Shift+Favorite": "Shift+பிடித்தது",
+    "Shift+click to mark as best": "சிறந்ததாகக் குறிக்க Shift+சொடுக்கு",
+    "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU தவறான முடிவுகளைக் கொடுத்தது; CPU ஒவ்வொரு படியையும் சரியாகச் செய்தது. இங்கே CPU மட்டும் பயன்படுத்தினால் Kestrel சரியாகப் பகுப்பாய்வு செய்யும், ஆனால் அது மெதுவாக இருக்கும்.",
+    "The GPU is off for analysis. You can turn it back on in Analyze folders.": "பகுப்பாய்வுக்கு GPU அணைக்கப்பட்டுள்ளது. கோப்புறைகளைப் பகுப்பாய்வு செய் பகுதியில் மீண்டும் இயக்கலாம்.",
+    "Turn off the GPU for analysis": "பகுப்பாய்வுக்கு GPU ஐ அணை",
+    "Uncheck every folder": "எல்லாக் கோப்புறைகளின் தேர்வையும் நீக்கு",
+    "best": "சிறந்தவை",
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "முக்கியச்சொல் kestrel:Favorite + Kestrel|Favorite, மற்றும் சிறந்த படங்களுக்கு Kestrel|Favorite|Best."
   }
 }

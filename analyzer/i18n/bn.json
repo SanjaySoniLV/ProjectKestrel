@@ -866,7 +866,6 @@
     "Kestrel's suggestion": "Kestrel-এর পরামর্শ",
     "Kestrel's suggestions": "Kestrel-এর পরামর্শ",
     "kestrel:Family + family keyword.": "kestrel:Family + পরিবারের কীওয়ার্ড।",
-    "kestrel:Favorite + Kestrel|Favorite keyword.": "kestrel:Favorite + Kestrel|Favorite কীওয়ার্ড।",
     "kestrel:QualityScore (0–1).": "kestrel:QualityScore (0–1)।",
     "kestrel:Species + species keyword.": "kestrel:Species + প্রজাতির কীওয়ার্ড।",
     "kestrel_metadata.json not found. Open a folder in desktop mode first.": "kestrel_metadata.json পাওয়া যায়নি। আগে ডেস্কটপ মোডে একটি ফোল্ডার খুলুন।",
@@ -2477,6 +2476,34 @@
     "Type a species…": "একটি প্রজাতি লিখুন…",
     "Use \"{name}\"": "\"{name}\" ব্যবহার করুন",
     "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>": "অথবা <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>",
-    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "অথবা <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>"
+    "or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>": "অথবা <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>",
+    "Best": "সেরা",
+    "Best only ({n} photos)": {
+      "one": "শুধু সেরা ({n}টি ছবি)",
+      "other": "শুধু সেরা ({n}টি ছবি)"
+    },
+    "Best photo. Shift+click to remove best": "সেরা ছবি। Shift+ক্লিক করে «সেরা» চিহ্ন সরান",
+    "Check every folder, subfolders included, that has photos still to analyze": "বাকি বিশ্লেষণের ছবি আছে এমন সব ফোল্ডার চিহ্নিত করুন, সাবফোল্ডারসহ",
+    "Copy only the photos marked best (Shift+F), not every favorite.": "শুধু Shift+F দিয়ে সেরা হিসেবে চিহ্নিত ছবিগুলো কপি করুন, সব পছন্দের ছবি নয়।",
+    "Keeps your own decisions and favorites": "আপনার নিজের সিদ্ধান্ত ও পছন্দের ছবি রাখে",
+    "Marks a favorite as one of your final picks": "একটি পছন্দের ছবিকে চূড়ান্ত বাছাইয়ের একটি হিসেবে চিহ্নিত করে",
+    "No undecided photos in this scene": "এই দৃশ্যে কোনো সিদ্ধান্তহীন ছবি নেই",
+    "Optional. The details are in the attached log. Add anything you noticed, or just send it.": "ঐচ্ছিক। বিস্তারিত সংযুক্ত লগে আছে। আপনি যা লক্ষ্য করেছেন তা যোগ করুন, অথবা শুধু পাঠিয়ে দিন।",
+    "Reject every photo in this scene that you haven’t decided yourself. Your own accepts and rejects, and your favorites, stay as they are.": "এই দৃশ্যের যেসব ছবি আপনি নিজে সিদ্ধান্ত নেননি, সেগুলো বাদ দিন। আপনার নিজের গ্রহণ ও বাদ, এবং আপনার পছন্দের ছবি, যেমন আছে তেমনই থাকবে।",
+    "Reject undecided photos in the scene": "দৃশ্যের সিদ্ধান্তহীন ছবিগুলো বাদ দিন",
+    "Rejected {n} undecided photos": {
+      "one": "{n}টি সিদ্ধান্তহীন ছবি বাদ দেওয়া হয়েছে",
+      "other": "{n}টি সিদ্ধান্তহীন ছবি বাদ দেওয়া হয়েছে"
+    },
+    "Select all": "সব নির্বাচন করুন",
+    "Select none": "সব অনির্বাচন করুন",
+    "Shift+Favorite": "Shift+পছন্দ",
+    "Shift+click to mark as best": "সেরা হিসেবে চিহ্ন দিতে Shift+ক্লিক করুন",
+    "The GPU gave wrong results while the CPU got every step right. Kestrel will analyze correctly if it uses only the CPU here, which is slower.": "GPU ভুল ফল দিয়েছে, অথচ CPU প্রতিটি ধাপ সঠিকভাবে করেছে। এখানে শুধু CPU ব্যবহার করলে Kestrel সঠিকভাবে বিশ্লেষণ করবে, তবে তা ধীর।",
+    "The GPU is off for analysis. You can turn it back on in Analyze folders.": "বিশ্লেষণের জন্য GPU বন্ধ আছে। ফোল্ডার বিশ্লেষণ করুন-এ এটি আবার চালু করতে পারেন।",
+    "Turn off the GPU for analysis": "বিশ্লেষণের জন্য GPU বন্ধ করুন",
+    "Uncheck every folder": "সব ফোল্ডারের নির্বাচন তুলে নিন",
+    "best": "সেরা",
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Kestrel|Favorite কীওয়ার্ড, এবং সেরা ছবির জন্য Kestrel|Favorite|Best।"
   }
 }
