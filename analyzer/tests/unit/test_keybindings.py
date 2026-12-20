@@ -44,7 +44,7 @@ def _run(body: str, overrides: dict | None = None) -> dict:
     script = _PRELUDE + textwrap.dedent(body) + "\nconsole.log(JSON.stringify(out));"
     res = subprocess.run(
         [_NODE, "-e", script, _KEYS, json.dumps(overrides or {})],
-        capture_output=True, text=True, timeout=30,
+        capture_output=True, text=True, encoding="utf-8", timeout=30,
     )
     assert res.returncode == 0, res.stderr
     return json.loads(res.stdout)
@@ -210,7 +210,7 @@ def _crop_hint(overrides: dict, focused: bool) -> str | None:
     ).replace("FOCUSED", "true" if focused else "false")
     res = subprocess.run(
         [_NODE, "-e", script, _KEYS, json.dumps(overrides), _PRIMARY_SUBJECT],
-        capture_output=True, text=True, timeout=30,
+        capture_output=True, text=True, encoding="utf-8", timeout=30,
     )
     assert res.returncode == 0, res.stderr
     return json.loads(res.stdout)["hint"]
