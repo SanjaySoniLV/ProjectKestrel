@@ -259,6 +259,21 @@ class BirdCatalogBridgeMixin:
                     str(BIOCLIP_MODELS_DIR), None, catalog=self._get_bird_catalog(), load_image_tower=False)
         return self._guess_clf, self._guess_clf_lock
 
+    def search_wildlife(self, query='', limit=8):
+        """Non-bird wildlife labels (the ones analysis routes to) matching ``query``, for the species picker."""
+        try:
+            from kestrel_analyzer.species_guesses import search_wildlife
+            try:
+                n = max(1, min(50, int(limit)))
+            except (TypeError, ValueError):
+                n = 8
+            clf, _lock = self._species_guess_classifier()
+            # Reads only the wildlife labels, which set_regions never changes.
+            return {'success': True, 'results': search_wildlife(clf, '' if query is None else str(query), n)}
+        except Exception as e:
+            error(f'[API] search_wildlife error: {e}')
+            return {'success': False, 'error': str(e), 'results': []}
+
     def get_species_guesses(self, folder_path, crops=None):
         """Kestrel's top species for some of a folder's bird crops, for the species picker.
 

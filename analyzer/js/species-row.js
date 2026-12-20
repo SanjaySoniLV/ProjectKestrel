@@ -26,6 +26,7 @@
     outsideTip: T('Add a region in Folder settings to have Kestrel suggest these on its own.'),
     recent: T('Recent'),
     matches: T('Matches'),
+    wildlife: T('Other wildlife'),
     loading: T('Looking at the birds…'),
     noGuesses: T('No saved species data for these birds. Type a name.'),
     remove: T('Remove from scene'),
@@ -332,7 +333,7 @@
       };
       if (g.guesses.length) {
         sec(TEXT.guesses);
-        g.guesses.forEach(e => add(e, { fam: familyOf(e.species) }));
+        g.guesses.forEach(e => add(e, { fam: e.family || familyOf(e.species) }));
       }
       if (g.outside.length) {
         sec(TEXT.outside);
@@ -349,24 +350,38 @@
       paintHi();
     };
 
+    // Wildlife matches only where the folder shows wildlife (Folder settings).
+    const wantWildlife = !!window.pywebview?.api?.search_wildlife && !ctx.rows.some(r => rowIgnoresWildlife(r));
     const search = async (q) => {
       const my = ++st.seq;
-      let res = [];
-      try {
-        const r = await window.pywebview.api.search_birds(q, st.regions || folderRegionsFallback(), SEARCH_MAX);
-        res = (r && r.success && Array.isArray(r.results)) ? r.results : [];
-      } catch (e) {
-        kdebug('[species-row] search failed:', e);
-      }
+      const call = async (fn) => {
+        try {
+          const r = await fn();
+          return (r && r.success && Array.isArray(r.results)) ? r.results : [];
+        } catch (e) {
+          kdebug('[species-row] search failed:', e);
+          return [];
+        }
+      };
+      const [birds, wild] = await Promise.all([
+        call(() => window.pywebview.api.search_birds(q, st.regions || folderRegionsFallback(), SEARCH_MAX)),
+        wantWildlife ? call(() => window.pywebview.api.search_wildlife(q, SEARCH_MAX)) : [],
+      ]);
       if (my !== st.seq || _open?.pop !== pop) return;
       list.replaceChildren();
       st.items = [];
-      sec(TEXT.matches);
-      for (const rec of res) {
+      if (birds.length) sec(TEXT.matches);
+      for (const rec of birds) {
         st.items.push(rec.canonical_common_name);
         list.appendChild(item({ species: rec.canonical_common_name, prob: null }, st.items.length, { fam: rec.family_common }));
       }
-      if (!res.length) {
+      if (wild.length) sec(TEXT.wildlife);
+      for (const e of wild) {
+        st.items.push(e.species);
+        list.appendChild(item({ species: e.species, prob: null }, st.items.length, { fam: e.family }));
+      }
+      if (!birds.length && !wild.length) {
+        sec(TEXT.matches);
         st.items.push(q);
         const b = item({ species: q, prob: null }, 1);
         b.querySelector('.sp-pick-name').textContent = T('Use "{name}"', { name: q });
