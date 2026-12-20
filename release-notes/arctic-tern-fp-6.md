@@ -1,9 +1,12 @@
 # v(Arctic Tern (FP 6)) — 2026-12-20
 
-v(Arctic Tern (FP 6)) makes choosing your best shots easier, with a new **Best** level above Favorite and a species row above the photo that you can check and fix from the keyboard. It also adds **Reject undecided** to Cull mode, shows key hints on the controls when you tap **Alt**, and keeps large libraries responsive. Reject moves on Windows now finish for read-only photos, and analysis falls back to the CPU when a GPU refuses a model.
+v(Arctic Tern (FP 6)) makes large libraries much faster to scroll, search and sort, and makes choosing your best shots easier, with a new **Best** level above Favorite and a species row above the photo that you can check and fix from the keyboard. It also adds **Reject undecided** to Cull mode and shows key hints on the controls when you tap **Alt**. Reject moves on Windows now finish for read-only photos, and analysis falls back to the CPU when a GPU refuses a model.
 
 ## Major Changes
 
+- **Large libraries are much faster.**
+  - Kestrel now builds scene cards as you scroll instead of all at once, so big libraries open and stay responsive.
+  - In a 70,000-photo test library, scrolling is nearly three times smoother, typing in search is about nine times faster, and changing the sort or closing a scene is much quicker.
 - **Best picks above Favorite.**
   - **Favorite** is now one button that cycles through three states: off, **Favorite** (heart), **Best** (gold award ribbon), then off again. **Shift+F**, or Shift+click on a heart, sets Best directly.
   - Best always includes Favorite: removing the favorite also clears Best, and clearing Best keeps the favorite.
@@ -26,7 +29,6 @@ v(Arctic Tern (FP 6)) makes choosing your best shots easier, with a new **Best**
   - **Use the GPU when available** in **Analyze folders** is now remembered across launches.
   - The quality model's input is prepared about ten times faster.
   - Enhanced GPU setup now checks the quality model on your machine, like every other model. Saved setups run it on DirectML until you run setup again.
-- **Large libraries stay responsive.** In a 70,000-photo test library, scrolling is nearly three times smoother, typing in search is about nine times faster, and changing the sort or closing a scene is much quicker. Scene cards are built as you scroll, so Ctrl+F will not find cards that are off screen.
 
 ## Minor Changes
 
@@ -41,16 +43,16 @@ v(Arctic Tern (FP 6)) makes choosing your best shots easier, with a new **Best**
 
 ## 3-Bullet Summary (for version.json)
 
-1. Best picks above Favorite, a species row with a keyboard picker, Check species in Cull mode, and tap-Alt key hints on screen.
-2. Reject undecided in Cull mode, a much faster scene grid for big libraries, and Windows reject moves that now handle read-only photos.
+1. Large libraries are much faster to scroll, search and sort, plus Best picks above Favorite and a species row with a keyboard picker.
+2. Check species and Reject undecided in Cull mode, tap-Alt key hints on screen, and Windows reject moves that handle read-only photos.
 3. Analysis falls back to the CPU when a GPU refuses a model, diagnostics can turn the GPU off, and wildlife appears in the species picker.
 
 ## In-App WHATS_NEW Items (for analyzer/js/welcome.js)
 
+- '<b>Much faster large libraries</b>: scene cards are built as you scroll, so big libraries scroll, search and sort far more smoothly. Reject moves also handle read-only photos on Windows, and analysis falls back to the CPU when a GPU refuses a model.'
 - '<b>Best picks</b>: Favorite is now a three-step button, with <b>Shift+F</b> marking a <b>Best</b> photo in the gold ribbon style. Best shows first in the <b>Favorites</b> strip and can be copied on its own.'
 - '<b>Species row</b>: check and fix each species above the photo with confidence dots, a keyboard picker (press <b>T</b>), and <b>Check species</b> in Cull mode. Wildlife appears in the picker too.'
 - '<b>Reject undecided</b> in Cull mode rejects only the photos you haven’t decided yourself, so your accepts and favorites stay. Tap <b>Alt</b> in the scene viewer or Cull mode to see the key hints on the controls.'
-- '<b>Fixes and speed</b>: reject moves now handle read-only photos on Windows, analysis falls back to the CPU when a GPU refuses a model, and large libraries scroll and search much faster.'
 
 ### Headline for in-app banner
-`New in v(Arctic Tern (FP 6)) — Best picks, species row & key hints!`
+`New in v(Arctic Tern (FP 6)) — faster libraries, Best picks & a species row!`
