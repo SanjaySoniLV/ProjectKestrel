@@ -2504,6 +2504,8 @@
     "Turn off the GPU for analysis": "विश्लेषण के लिए GPU बंद करें",
     "Uncheck every folder": "हर फ़ोल्डर का चयन हटाएँ",
     "best": "सबसे अच्छी",
-    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Kestrel|Favorite कीवर्ड, और सर्वश्रेष्ठ फ़ोटो के लिए Kestrel|Favorite|Best।"
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Kestrel|Favorite कीवर्ड, और सर्वश्रेष्ठ फ़ोटो के लिए Kestrel|Favorite|Best।",
+    "Mark as best": "सर्वश्रेष्ठ के रूप में चिह्नित करें",
+    "Remove best": "सर्वश्रेष्ठ हटाएँ"
   }
 }

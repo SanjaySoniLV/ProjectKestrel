@@ -2748,6 +2748,8 @@
     "Turn off the GPU for analysis": "Отключить GPU для анализа",
     "Uncheck every folder": "Снять отметку со всех папок",
     "best": "лучшие",
-    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "Ключевое слово kestrel:Favorite + Kestrel|Favorite, а также Kestrel|Favorite|Best для лучших фото."
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "Ключевое слово kestrel:Favorite + Kestrel|Favorite, а также Kestrel|Favorite|Best для лучших фото.",
+    "Mark as best": "Отметить как лучшее",
+    "Remove best": "Снять отметку «лучшее»"
   }
 }

@@ -2504,6 +2504,8 @@
     "Turn off the GPU for analysis": "Zima GPU kwa uchambuzi",
     "Uncheck every folder": "Ondoa uteuzi wa folda zote",
     "best": "bora",
-    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "Neno kuu la kestrel:Favorite + Kestrel|Favorite, na Kestrel|Favorite|Best kwa picha bora."
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "Neno kuu la kestrel:Favorite + Kestrel|Favorite, na Kestrel|Favorite|Best kwa picha bora.",
+    "Mark as best": "Weka alama ya bora",
+    "Remove best": "Ondoa alama ya bora"
   }
 }

@@ -984,7 +984,7 @@
       fav.className = 'scene-info-fav-btn';
       KestrelFavorites.syncButton(fav, r, true);
       fav.addEventListener('click', (ev) => toggleFavorite(r, ev.shiftKey));
-      box.appendChild(fav);
+      box.append(fav, KestrelFavorites.makeBestButton(r, () => toggleFavorite(r, true)));
     }
     const status = document.createElement('span');
     status.className = 'cm-status';

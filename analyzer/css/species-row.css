@@ -4,7 +4,7 @@
 .sp-chip {
   display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
   background: var(--chip); border: 1px solid var(--border); border-radius: var(--radius-pill);
-  color: var(--text); font: inherit; font-size: var(--fs-sm); padding: 3px 9px; cursor: pointer; white-space: nowrap;
+  color: var(--text); font: inherit; font-size: var(--fs-sm); line-height: 1.25; padding: 2px 9px; cursor: pointer; white-space: nowrap;
 }
 .sp-chip:hover { background: var(--hover); }
 .sp-chip:focus-visible, .sp-add:focus-visible, .sp-confirm:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
@@ -19,13 +19,13 @@
 .sp-dot--none { border: 1px dashed var(--muted); }
 .sp-add {
   flex-shrink: 0; background: none; border: 1px dashed var(--border); border-radius: var(--radius-pill);
-  color: var(--muted); font: inherit; font-size: var(--fs-sm); padding: 3px 9px; cursor: pointer;
+  color: var(--muted); font: inherit; font-size: var(--fs-sm); line-height: 1.25; padding: 2px 9px; cursor: pointer;
 }
 .sp-add:hover { color: var(--text); border-color: var(--subtle); }
 .sp-none { color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; }
 .sp-confirm {
   flex-shrink: 0; background: var(--primary-bg); border: 1px solid var(--primary-border); border-radius: var(--radius-sm);
-  color: var(--white); font: inherit; font-size: var(--fs-xs); font-weight: 600; padding: 3px 10px; cursor: pointer; white-space: nowrap;
+  color: var(--white); font: inherit; font-size: var(--fs-xs); font-weight: 600; line-height: 1.25; padding: 2px 10px; cursor: pointer; white-space: nowrap;
 }
 .sp-confirm:hover { background: var(--primary-bg-hover); }
 .sp-confirm kbd, .sp-pick kbd {

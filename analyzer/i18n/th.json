@@ -2377,6 +2377,8 @@
     "Turn off the GPU for analysis": "ปิด GPU สำหรับการวิเคราะห์",
     "Uncheck every folder": "ยกเลิกการเลือกทุกโฟลเดอร์",
     "best": "ดีที่สุด",
-    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "คำสำคัญ kestrel:Favorite + Kestrel|Favorite และ Kestrel|Favorite|Best สำหรับภาพที่ดีที่สุด"
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "คำสำคัญ kestrel:Favorite + Kestrel|Favorite และ Kestrel|Favorite|Best สำหรับภาพที่ดีที่สุด",
+    "Mark as best": "ทำเครื่องหมายว่าดีที่สุด",
+    "Remove best": "นำออกจากภาพที่ดีที่สุด"
   }
 }

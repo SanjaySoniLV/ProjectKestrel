@@ -20,6 +20,8 @@
     best: T('Best'),
     bestAdd: T('Shift+click to mark as best'),
     bestRemove: T('Best photo. Shift+click to remove best'),
+    bestBtnAdd: T('Mark as best'),
+    bestBtnRemove: T('Remove best'),
     strip: T('Favorites'),
     stripToggle: T('Show or hide favorites'),
     openAll: T('Open all in {editor}'),
@@ -134,6 +136,28 @@
     }
   }
 
+  /** Sync a Best button (star + "Best") to the row: lit when the photo is Best. */
+  function syncBestButton(btn, row) {
+    if (!btn) return;
+    const best = isBest(row);
+    btn.classList.toggle('is-best', best);
+    btn.title = best ? TEXT.bestBtnRemove : TEXT.bestBtnAdd;
+    btn.setAttribute('aria-pressed', best ? 'true' : 'false');
+    const span = document.createElement('span');
+    span.textContent = TEXT.best;
+    btn.replaceChildren(KestrelIcon.el(best ? 'star-fill' : 'star'), span);
+  }
+
+  /** A Best button next to a Favorite button; `onClick` toggles Best and re-syncs. */
+  function makeBestButton(row, onClick) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'scene-info-fav-btn scene-info-best-btn';
+    syncBestButton(btn, row);
+    btn.addEventListener('click', (ev) => { ev.stopPropagation(); onClick(); });
+    return btn;
+  }
+
   /**
    * Add the hover heart to a thumbnail card. Clicking it toggles the favorite
    * (Shift+click: Best) without selecting or flipping the photo;
@@ -182,10 +206,22 @@
     return btn;
   }
 
-  /** Refresh the info-bar heart and the active filmstrip card's heart. */
+  function _sceneViewerBestButton() {
+    let btn = document.getElementById('sceneInfoBestBtn');
+    if (btn) return btn;
+    const fav = _sceneViewerButton();
+    if (!fav) return null;
+    btn = makeBestButton(null, () => toggleSceneViewerCurrent(true));
+    btn.id = 'sceneInfoBestBtn';
+    fav.after(btn);
+    return btn;
+  }
+
+  /** Refresh the info-bar heart and Best buttons and the active filmstrip card's heart. */
   function syncSceneViewerButton() {
     const row = _sceneViewerRow();
     syncButton(_sceneViewerButton(), row, true);
+    syncBestButton(_sceneViewerBestButton(), row);
     const card = document.querySelector(`#imageGrid .filmstrip-card[data-idx="${currentImageIndex}"]`);
     if (card && row) {
       syncCard(card, row);
@@ -386,7 +422,7 @@
 
   window.KestrelFavorites = {
     COL, BEST_COL, isFavorite, isBest, set, toggle, setBest, toggleBest, toggleLevel, count,
-    syncButton, syncCard, decorateCard,
+    syncButton, syncCard, decorateCard, syncBestButton, makeBestButton,
     syncSceneViewerButton, toggleSceneViewerCurrent,
     collectFavorites, stripOrder, groupByRoot, buildStrip,
   };

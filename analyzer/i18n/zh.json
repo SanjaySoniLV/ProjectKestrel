@@ -2377,6 +2377,8 @@
     "Turn off the GPU for analysis": "分析时关闭 GPU",
     "Uncheck every folder": "取消勾选所有文件夹",
     "best": "最佳",
-    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Kestrel|Favorite 关键字，以及用于最佳照片的 Kestrel|Favorite|Best。"
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Kestrel|Favorite 关键字，以及用于最佳照片的 Kestrel|Favorite|Best。",
+    "Mark as best": "标记为最佳",
+    "Remove best": "取消最佳标记"
   }
 }

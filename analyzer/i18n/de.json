@@ -2504,6 +2504,8 @@
     "Turn off the GPU for analysis": "GPU für die Analyse ausschalten",
     "Uncheck every folder": "Alle Ordner abwählen",
     "best": "beste",
-    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Schlüsselwort Kestrel|Favorite, und Kestrel|Favorite|Best für beste Fotos."
+    "kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.": "kestrel:Favorite + Schlüsselwort Kestrel|Favorite, und Kestrel|Favorite|Best für beste Fotos.",
+    "Mark as best": "Als beste markieren",
+    "Remove best": "„Beste“ entfernen"
   }
 }

@@ -370,3 +370,48 @@ def test_best_implies_favorite_and_unfavoriting_clears_best():
     assert out["dirty"] == 7
     assert out["order"] == ["q", "s", "p", "r"]
     assert out["button"] == [["is-best", "is-favorite"], ["heart-fill", "star-fill"]]
+
+
+_BEST_BUTTON_HARNESS = textwrap.dedent(
+    """
+    const fs = require('fs');
+    global.window = global;
+    global.header = ['filename'];
+    global.markDirty = () => {};
+    global.KestrelIcon = { el: (name) => ({ icon: name }) };
+    function makeEl() {
+      const cls = new Set();
+      return {
+        className: '', title: '', textContent: '', children: [], attrs: {}, handlers: {},
+        classList: { toggle(c, on) { if (on) cls.add(c); else cls.delete(c); }, list: cls },
+        setAttribute(k, v) { this.attrs[k] = v; },
+        replaceChildren(...xs) { this.children = xs; },
+        addEventListener(ev, fn) { this.handlers[ev] = fn; },
+      };
+    }
+    global.document = { createElement: makeEl };
+    eval(fs.readFileSync(process.argv[1], 'utf8'));
+    const F = window.KestrelFavorites;
+    const row = { filename: 'a.NEF', __rootPath: '/p' };
+    const btn = F.makeBestButton(row, () => { F.toggleBest(row); F.syncBestButton(btn, row); });
+    const state = () => [F.isFavorite(row), F.isBest(row), [...btn.classList.list], btn.children[0].icon, btn.attrs['aria-pressed']];
+    const out = { start: state() };
+    btn.handlers.click({ stopPropagation() {} });
+    out.clicked = state();
+    btn.handlers.click({ stopPropagation() {} });
+    out.again = state();
+    console.log(JSON.stringify(out));
+    """
+)
+
+
+@pytest.mark.skipif(_NODE is None, reason="no node runtime available")
+def test_best_button_marks_best_and_a_second_click_keeps_the_favorite():
+    res = subprocess.run([_NODE, "-e", _BEST_BUTTON_HARNESS, _FAVORITES], capture_output=True, text=True, timeout=30)
+    assert res.returncode == 0, res.stderr
+    out = json.loads(res.stdout)
+    assert out["start"] == [False, False, [], "star", "false"]
+    # One click makes a plain photo Best, which also favorites it.
+    assert out["clicked"] == [True, True, ["is-best"], "star-fill", "true"]
+    # A second click removes Best; the photo stays a favorite.
+    assert out["again"] == [True, False, [], "star", "false"]

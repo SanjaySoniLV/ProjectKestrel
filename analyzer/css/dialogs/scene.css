@@ -1052,6 +1052,8 @@
 .scene-info-fav-btn:hover { background: var(--hover); }
 .scene-info-fav-btn.is-favorite { color: var(--favorite); border-color: var(--favorite); }
 .scene-info-fav-btn.is-best { box-shadow: inset 0 0 0 1px var(--favorite); font-weight: 600; }
+/* The Best button beside it: gold when the photo is Best. */
+.scene-info-best-btn.is-best { color: var(--star); border-color: var(--star); box-shadow: none; }
 
 /* Merge scenes, database info and repair dialogs. */
 #mergeDlg .settings > h3,
