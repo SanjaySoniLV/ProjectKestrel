@@ -82,6 +82,7 @@
     keys: {
       photo: T('photo'), firstLast: T('first / last'), flip: T('accept / reject'), fav: T('favorite'), best: T('best'),
       prevScene: T('previous scene'), all: T('whole scene'), switchBird: T('switch bird'), focus: T('focus bird'),
+      species: T('change species'),
     },
   };
   const fill = (s, p) => String(s).replace(/\{(\w+)\}/g, (_, k) => (p && k in p ? String(p[k]) : ''));
@@ -1015,6 +1016,7 @@
       + item(`${kb('Shift')}+${H('accept', true)}${H('reject', true)}`, k.all)
       + item(H('favorite', true), k.fav)
       + item(`${kb('Shift')}+${H('favorite', true)}`, k.best)
+      + item(H('speciesTag', true), k.species)
       + item(prevKey, k.prevScene);
     const r = S.sel;
     if (r && !r.__moved && getRowCropRecords(r).length > 1) {

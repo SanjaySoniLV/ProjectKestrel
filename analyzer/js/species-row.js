@@ -30,6 +30,7 @@
     loading: T('Looking at the birds…'),
     noGuesses: T('No saved species data for these birds. Type a name.'),
     remove: T('Remove from scene'),
+    hintSwitch: T('Left / Right: other species'),
     hint: T('1–9 picks · Esc closes'),
   };
 
@@ -160,6 +161,24 @@
     return s;
   }
 
+  /**
+   * What a key in the picker's empty search box does beyond typing: Delete
+   * removes the chip being changed; Left / Right move to the previous / next
+   * chip of the scene (wrapping). Returns { remove: true }, { switchTo: name }
+   * or null. Backspace is left out on purpose: holding it to clear the search
+   * must never also delete the species.
+   */
+  function pickerKey(key, hasText, chipNames, current) {
+    if (hasText || !current) return null;
+    if (key === 'Delete') return { remove: true };
+    if ((key === 'ArrowLeft' || key === 'ArrowRight') && chipNames.length > 1) {
+      const i = Math.max(0, chipNames.indexOf(current));
+      const n = chipNames.length;
+      return { switchTo: chipNames[(i + (key === 'ArrowRight' ? 1 : -1) + n) % n] };
+    }
+    return null;
+  }
+
   function kbd(actionId) {
     const k = KestrelKeys.primaryKey(actionId);
     if (!k) return null;
@@ -282,15 +301,21 @@
     list.setAttribute('role', 'listbox');
     const foot = document.createElement('div');
     foot.className = 'sp-pick-foot';
+    const remove = () => { close(); apply(ctx, chip.name, null); };
+    const host = anchor.closest('.sp-row');
+    const chipNames = chip && host ? chipsFor(ctx.rows, ctx.entry(false)).chips.map(c => c.name) : [];
     if (chip) {
       const rm = document.createElement('button');
       rm.type = 'button';
       rm.className = 'sp-pick-remove';
       rm.textContent = TEXT.remove;
-      rm.addEventListener('click', () => { close(); apply(ctx, chip.name, null); });
+      const del = document.createElement('kbd');
+      del.textContent = KestrelKeys.label('Delete');
+      rm.appendChild(del);
+      rm.addEventListener('click', remove);
       foot.appendChild(rm);
     }
-    foot.appendChild(span('sp-pick-hint', TEXT.hint));
+    foot.appendChild(span('sp-pick-hint', chipNames.length > 1 ? `${TEXT.hintSwitch} · ${TEXT.hint}` : TEXT.hint));
     pop.append(head, list, foot);
     (anchor.closest('dialog') || document.body).appendChild(pop);
 
@@ -414,6 +439,15 @@
       // Keys typed here are the picker's, never the viewer's or Cull mode's.
       e.stopPropagation();
       if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      const act = pickerKey(e.key, !!inp.value, chipNames, chip && chip.name);
+      if (act) {
+        e.preventDefault();
+        if (act.remove) { remove(); return; }
+        const next = chipsFor(ctx.rows, ctx.entry(false)).chips.find(c => c.name === act.switchTo);
+        const a = next && host.querySelector(`.sp-chip[data-species="${CSS.escape(next.name)}"]`);
+        if (a) openPicker(a, ctx, next);
+        return;
+      }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         if (!st.items.length) return;
@@ -464,6 +498,6 @@
   }
 
   window.KestrelSpeciesRow = {
-    render, select, confirm, openForSelected, close, isOpen, needsCheck, sceneBand, chipsFor, sceneLabel, band,
+    render, select, confirm, openForSelected, close, isOpen, needsCheck, sceneBand, chipsFor, sceneLabel, pickerKey, band,
   };
 })();
