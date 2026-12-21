@@ -2,6 +2,11 @@
 
 on:
   workflow_dispatch:
+    inputs:
+      apple_silicon:
+        description: Bundle optimized Apple Silicon GPU models (about 790 MiB extra)
+        type: boolean
+        default: false
   push:
     branches: [ main ]
 
@@ -137,6 +142,16 @@ jobs:
           print(f"  meta    : {meta}", file=sys.stderr)
           print(f"  sig     : {sig[:16]}... (truncated)", file=sys.stderr)
           PY
+
+      - name: Prepare optional Apple Silicon models
+        if: inputs.apple_silicon && runner.arch == 'ARM64'
+        shell: bash
+        run: |
+          source .venv2/bin/activate
+          # Keep the graph converter and its dependencies out of the shipped environment.
+          python -m pip install --target "$RUNNER_TEMP/converter" onnx==1.24.0 ml_dtypes==0.7.0 numpy==2.4.4
+          PYTHONPATH="$RUNNER_TEMP/converter" python tools/build_apple_models.py "$RUNNER_TEMP/apple-models"
+          echo "KESTREL_APPLE_MODELS_DIR=$RUNNER_TEMP/apple-models" >> "$GITHUB_ENV"
 
       - name: Run macOS headless build
         shell: bash

@@ -231,6 +231,43 @@ packaging/build_app_headless.sh
 
 Targets `analyzer/ProjectKestrel-macos.spec`.
 
+#### Direct Apple Silicon GPU builds
+
+The manual Mac dev workflow enables the optimized models by default on arm64.
+The direct release workflow offers the same checkbox on manual runs. Automatic
+release builds, Intel builds and App Store packaging keep their existing model set.
+The optimized build adds about 790 MiB to the uncompressed app, keeping the
+original weights for CPU use and recovery. No extra download is needed at runtime.
+
+To build locally on an arm64 Mac with the regular dependencies and Git LFS weights,
+activate the build environment and run from the checkout root.
+
+```bash
+work="$(mktemp -d)"
+python -m pip install --target "$work/converter" onnx==1.24.0 ml_dtypes==0.7.0 numpy==2.4.4
+PYTHONPATH="$work/converter" python tools/build_apple_models.py "$work/apple"
+KESTREL_APPLE_MODELS_DIR="$work/apple" bash packaging/build_app_headless.sh
+```
+
+Select GPU for analysis. The detector and encoder can prepare one subsequent
+frame during CPU mask decoding. The decoder uses a shared session with six
+intra-op threads and at most four concurrent boxes within a pixel budget.
+Scene processing, crop order and database writes follow the input sequence.
+The optional tower graphs respect the CPU tower preference.
+
+Set overrides before launching the executable and restart to change them.
+
+- `KESTREL_APPLE_PHASE5=0` disables lookahead and restores three decoder threads.
+- `KESTREL_APPLE_PHASE4=0` also disables parallel prompts and the optional quality and SigLIP graphs.
+- `KESTREL_APPLE_MODELS=0` restores all stock graphs and the stock decoder.
+- `KESTREL_APPLE_PIPELINE=0` disables concurrent Apple frame and crop scheduling.
+- An empty `KESTREL_COREML_CACHE_DIR` disables the persistent model cache.
+
+For a regression check, use two fresh copies of the same photos in the same
+order and run `python tools/compare_apple_runs.py BASELINE CANDIDATE`. The tool
+expects full RAW CR3 analysis. Compare the same app version where possible.
+See [R6 rendering](tools/R6_MARK_III.md) for the guarded CR3 correction.
+
 #### Building on Intel (x86_64) Macs
 
 The spec builds for the host architecture (`target_arch=None`), so a native
@@ -443,19 +480,20 @@ the Analyze dialog, or pass `--no-gpu` to `cli.py`, to force CPU.
 
 ### Transformer towers (BioCLIP 2, SigLIP 2) and node placement
 
-Both image towers are dynamically quantised int8 graphs
+The stock CPU image towers are dynamically quantised int8 graphs
 (`DynamicQuantizeLinear` + `MatMulInteger`). CoreML has no kernels for those
 ops, so a CoreML session splits the graph into many CoreML/CPU partitions and
 copies activations between devices every layer; DirectML implements them.
-Default (`tower_device = auto`): towers on CPU with CoreML, on the GPU with
+With the stock graphs and `tower_device = auto`, BioCLIP uses CPU on macOS and GPU on
 DirectML. Override with the *Settings → BioCLIP device* select or
-`KESTREL_TOWER_DEVICE=cpu|gpu|auto`. The SigLIP image tower ignores this and always runs
-its int8 graph on CPU (`providers.CPU_PINNED_KINDS`): its embedding is the default quality
-score, and the GPU graph would move ~12% of crops by one star between machines.
+`KESTREL_TOWER_DEVICE=cpu|gpu|auto`. Stock SigLIP stays on CPU.
+[Direct Apple Silicon GPU builds](#direct-apple-silicon-gpu-builds) can bundle
+converted towers for Core ML. The explicit CPU tower preference skips both.
+Compare scores and links when changing providers, especially near rating thresholds.
 
-Every ONNX session logs what it asked for and what it got, including how many
-graph nodes ORT placed on each execution provider (parsed from ORT's verbose
-"Node placements" log at session creation):
+The analysis log records requested and actual providers. Apple Silicon skips
+the duplicate Core ML session for node counts unless
+`KESTREL_ORT_PLACEMENT_DIAG=1` is set. A placement record can look like
 
     [providers] siglip_image: requested=['DmlExecutionProvider', 'CPUExecutionProvider']
                 actual=['DmlExecutionProvider', 'CPUExecutionProvider'] nodes: Dml=412, CPU=6
