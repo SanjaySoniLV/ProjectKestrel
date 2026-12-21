@@ -46,6 +46,8 @@ def test_preprocess_matches_training_formula(src, size):
     ).transpose(2, 0, 1)[None]
     assert x.shape == want.shape and x.dtype == np.float32 and x.flags.c_contiguous
     assert np.abs(x - want).max() < 1e-5
+    apple = quality.preprocess(rgb, mask, size, apple_graph=True)
+    np.testing.assert_array_equal(apple, want)
 
 
 def test_negative_logits_are_normalized(tmp_path):

@@ -22,7 +22,9 @@ Two jobs:
    nodes on CPU next to a GPU EP" is the signature of a split graph that
    ping-pongs between devices. Each record is logged once
    (``[providers] ...``) and ``placement_summary()`` returns them all for the
-   analysis log (``models_loaded`` event). Disable with
+   analysis log (``models_loaded`` event). Apple Silicon skips the duplicate
+   Core ML build by default, retaining requested and actual providers. Set
+   ``KESTREL_ORT_PLACEMENT_DIAG=1`` for node counts. Disable all records with
    ``KESTREL_ORT_PLACEMENT_DIAG=0``.
 
 2. **Transformer-tower device policy.** BioCLIP 2 and SigLIP 2 image towers
@@ -43,18 +45,20 @@ Two jobs:
    ``tower_graph`` picks the GPU graph when the session's providers include an
    EP in ``GPU_GRAPH_EPS`` (DirectML), else the int8 graph; ResilientOnnxSession
    falls back to the int8 graph on CPU if the GPU session cannot be built.
-   Default ``auto`` therefore runs the towers on the GPU on Windows/DirectML and
-   pins them to CPU on macOS/CoreML (the detector and SAM-HQ are unaffected and
-   always follow the GPU setting). Override with the ``KESTREL_TOWER_DEVICE``
-   environment variable or the ``tower_device`` setting: ``auto`` | ``cpu`` |
-   ``gpu``. ``gpu`` on CoreML still means the int8 graph on CoreML (split);
-   a CoreML-friendly tower (fp32-folded wdq graph + ModelCacheDirectory) is a
-   follow-up that needs real Apple hardware.
+   The stock Core ML build keeps the towers on CPU in auto mode. Direct
+   Apple Silicon builds can additionally bundle fixed SAM-HQ and mixed FP16
+   BioCLIP graphs. ResilientOnnxSession selects these for GPU runs before
+   applying stock graph routing. KESTREL_APPLE_MODELS=0 disables that override.
+   Optional Phase 4 builds can add mixed FP16 quality and SigLIP and parallel
+   CPU SAM decoding. KESTREL_APPLE_PHASE4=0 restores Phase 3 routing.
+   The tower_device setting or KESTREL_TOWER_DEVICE=cpu keeps both towers on CPU.
 """
 
 from __future__ import annotations
 
+import hashlib
 import os
+import platform
 import re
 import sys
 import tempfile
@@ -63,8 +67,8 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 TOWER_KINDS = frozenset({"bird_species", "siglip_image"})
-# Towers pinned to the CPU int8 graph on every machine. SigLIP's crop embedding IS the
-# default quality score: its GPU (wdq16) graph is closer to fp32, but it moves ~12% of
+# Stock graph routing. Optional Apple graphs are selected separately by apple_graph.
+# SigLIP crop embeddings influence quality. The wdq16 graph moves ~12% of
 # crops by one star against the CPU int8 graph (per-crop quantisation noise, not a shift
 # a calibration refit could remove). Pinning it keeps stars identical across machines
 # and between analysis and upgrade; SigLIP is ~44 ms/crop on CPU, small next to the
@@ -170,11 +174,102 @@ def _is_ort_log_line(line: str) -> bool:
 def _session_options(ort, config: Optional[Dict[str, str]]):
     so = ort.SessionOptions()
     for k, v in (config or {}).items():
-        so.add_session_config_entry(str(k), str(v))
+        if k == "kestrel.sam_threads":
+            so.intra_op_num_threads = int(v)
+        else:
+            so.add_session_config_entry(str(k), str(v))
     return so
 
 
+def _apple_coreml(providers) -> bool:
+    return (sys.platform == "darwin" and platform.machine() == "arm64"
+            and any(_ep_name(p) == "CoreMLExecutionProvider" for p in providers))
+
+
+def apple_memory_pressure():
+    """macOS warning or critical pressure. An unavailable signal keeps the configured limit."""
+    import ctypes
+
+    try:
+        level = ctypes.c_int()
+        size = ctypes.c_size_t(ctypes.sizeof(level))
+        result = ctypes.CDLL(None).sysctlbyname(
+            b"kern.memorystatus_vm_pressure_level", ctypes.byref(level), ctypes.byref(size), None, 0,
+        )
+        return result == 0 and level.value in (2, 4)
+    except (AttributeError, OSError):
+        return False
+
+
+def apple_phase4_enabled():
+    return (sys.platform == "darwin" and platform.machine() == "arm64"
+            and os.environ.get("KESTREL_APPLE_MODELS", "1") != "0"
+            and os.environ.get("KESTREL_APPLE_PHASE4", "1") != "0")
+
+
+def apple_phase5_enabled():
+    return apple_phase4_enabled() and os.environ.get("KESTREL_APPLE_PHASE5", "1") != "0"
+
+
+def parallel_sam_enabled(cpu_path):
+    return (apple_phase4_enabled() and cpu_path.name == "sam_hq_vit_tiny_decoder.onnx"
+            and (cpu_path.parent.parent / "apple" / "parallel-sam.enabled").is_file())
+
+
+_APPLE_GRAPHS = {
+    ("quality_v5", "model.onnx"): "quality.onnx",
+    ("siglip_image", "siglip2_b16_image_int8.onnx"): "siglip.onnx",
+    ("sam_enc", "sam_hq_vit_tiny_encoder.onnx"): "sam-encoder.onnx",
+    ("bird_species", "bioclip2_image_int8.onnx"): "fp16.onnx",
+}
+
+
+def apple_graph(kind, cpu_path):
+    """Optional fixed graphs in the direct Apple Silicon build, for GPU runs only."""
+    name = _APPLE_GRAPHS.get((kind, cpu_path.name))
+    if not name or sys.platform != "darwin" or platform.machine() != "arm64":
+        return None
+    if os.environ.get("KESTREL_APPLE_MODELS", "1") == "0":
+        return None
+    if kind in ("quality_v5", "siglip_image") and not apple_phase4_enabled():
+        return None
+    if kind == "quality_v5" and os.environ.get("KESTREL_COREML_CPU_QUALITY") == "1":
+        return None
+    path = cpu_path.parent.parent / "apple" / name
+    if not _usable(path) or (kind in TOWER_KINDS and tower_device_setting() == "cpu"):
+        return None
+    return path
+
+
+def _cache_providers(ort, model_path, providers, kind):
+    """Cache Apple Silicon Core ML builds. An empty override disables caching."""
+    root = os.environ.get("KESTREL_COREML_CACHE_DIR")
+    cached = ("detector", "quality_v5", "sam_enc", "bird_species", "siglip_image")
+    if root == "" or kind not in cached or not _apple_coreml(providers):
+        return providers
+    try:
+        if root is None:
+            root = Path.home() / "Library" / "Caches" / "org.ProjectKestrel" / "CoreML"
+        model = Path(model_path)
+        # ORT's default path-based cache key can survive a model replacement.
+        digest = hashlib.sha256(repr((ort.__version__, platform.mac_ver()[0], providers)).encode())
+        for path in (model, Path(str(model) + ".data")):
+            if path != model and not path.exists():
+                continue
+            with path.open("rb") as stream:
+                digest.update(hashlib.file_digest(stream, "sha256").digest())
+        folder = Path(root).expanduser().resolve() / digest.hexdigest()
+        folder.mkdir(parents=True, exist_ok=True)
+    except (OSError, RuntimeError, ValueError):
+        return providers
+    return [(_ep_name(p), {**(p[1] if isinstance(p, (tuple, list)) else {}),
+                           "ModelCacheDirectory": str(folder)})
+            if _ep_name(p) == "CoreMLExecutionProvider" else p for p in providers]
+
+
 def _needs_probe(providers: List[str]) -> bool:
+    if _apple_coreml(providers) and "KESTREL_ORT_PLACEMENT_DIAG" not in os.environ:
+        return False
     return any(_ep_name(p) != "CPUExecutionProvider" for p in providers)
 
 
@@ -288,6 +383,23 @@ def build_session(model_path: str, providers: List[str], kind: str = "",
             actual = []
         _record_session(kind, model_path, [f"{vendor.ep_name} (enhanced GPU)"], actual, None, config)
         return sess
+    if (kind == "quality_v5" and os.environ.get("KESTREL_COREML_CPU_QUALITY") == "1"
+            and _apple_coreml(providers)):
+        providers = ["CPUExecutionProvider"]
+    requested = providers
+    providers = _cache_providers(ort, model_path, providers, kind)
+    try:
+        return _build_ort_session(ort, model_path, providers, requested, kind, config)
+    except Exception as exc:
+        if providers is requested:
+            raise
+        # A stale or partial cache must not break normal inference.
+        from ..logging_utils import warn
+        warn(f"[providers] {kind} cache failed ({type(exc).__name__}), retrying uncached")
+        return _build_ort_session(ort, model_path, requested, requested, kind, config)
+
+
+def _build_ort_session(ort, model_path, providers, requested, kind, config):
     if not _diag_enabled():
         return ort.InferenceSession(model_path, sess_options=_session_options(ort, config), providers=providers)
     key = (str(model_path), repr(list(providers)), tuple(sorted((config or {}).items())))
@@ -306,7 +418,7 @@ def build_session(model_path: str, providers: List[str], kind: str = "",
         actual = [str(p) for p in sess.get_providers()]
     except Exception:
         actual = []
-    _record_session(kind, model_path, providers, actual, nodes, config)
+    _record_session(kind, model_path, requested, actual, nodes, config)
     return sess
 
 

@@ -8,6 +8,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from kestrel_analyzer.ml.speciesnet_sam_hq import (
+    DetectorSAMHQWrapper,
     _box_iou,
     _box_intersection_over_min_area,
     filter_overlapping_detections,
@@ -18,6 +19,52 @@ from kestrel_analyzer.ml.speciesnet_sam_hq import (
 
 
 pytestmark = pytest.mark.unit
+
+
+def test_stack_masks_after_filter_preserves_order_and_values():
+    masks = [np.zeros((32, 32), dtype=bool) for _ in range(3)]
+    masks[0][4:11, 4:11] = True
+    masks[1][:] = masks[0]
+    masks[2][20:29, 20:29] = True
+    boxes = [((4, 4), (11, 11)), ((4, 4), (11, 11)), ((20, 20), (29, 29))]
+    kept, _, _, scores = filter_overlapping_detections(
+        masks, boxes, ["bird"] * 3, [0.8, 0.9, 0.7], stack_masks=True,
+    )
+    assert scores == [0.9, 0.7]
+    np.testing.assert_array_equal(kept, np.stack([masks[1], masks[2]]))
+
+
+def test_overlapping_crops_keep_exposures_separate():
+    from concurrent.futures import ThreadPoolExecutor
+
+    wrapper = DetectorSAMHQWrapper.__new__(DetectorSAMHQWrapper)
+    img = np.zeros((40, 40, 3), dtype=np.uint8)
+    mask = np.ones((40, 40), dtype=bool)
+
+    def crop(offset):
+        box = dict(x_min=offset, x_max=offset + 20, y_min=0, y_max=20)
+        patch = np.full((20, 20, 3), offset, dtype=np.uint8)
+        return wrapper.get_square_crop(mask, img, bbox=box, corrected_crop=patch)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(crop, [4, 8]))
+    for (rgb, subject), value in zip(results, [4, 8]):
+        assert np.all(rgb == value) and subject.all()
+    assert not img.any()
+
+
+@pytest.mark.parametrize("resize", [True, False])
+def test_reuse_crop_bounds(monkeypatch, resize):
+    wrapper = DetectorSAMHQWrapper.__new__(DetectorSAMHQWrapper)
+    mask = np.zeros((128, 192), dtype=bool)
+    mask[7:64, 140:] = True
+    img = np.arange(mask.size * 3, dtype=np.uint8).reshape(128, 192, 3)
+    bbox = wrapper.get_square_crop_box(mask)
+    expected = wrapper.get_square_crop(mask, img, resize)
+    monkeypatch.setattr(wrapper, "get_square_crop_box", lambda _: pytest.fail("recomputed bounds"))
+    actual = wrapper.get_square_crop(mask, img, resize, bbox=bbox)
+    for a, b in zip(actual, expected):
+        np.testing.assert_array_equal(a, b)
 
 
 class TestBoxIoU:
@@ -130,6 +177,36 @@ class TestFilterOverlappingDetections:
         result = filter_overlapping_detections([], [], [], [])
         # Should not crash
         assert len(result[1]) == 0
+
+    @pytest.mark.parametrize("dtype", [bool, np.uint8])
+    def test_mask_bounds_and_ranking(self, dtype):
+        # Disjoint detection boxes cannot rule out overlap between SAM masks.
+        masks = np.zeros((6, 31, 43), dtype=dtype)
+        masks[0, 3:13, 5:15] = 1
+        masks[1, 3:13, 6:16] = 1
+        masks[2, 30, 42] = 1
+        masks[3, 30, 41] = 1
+        masks[4, 30, 41:43] = 1
+        boxes = [((2*i, 0), (2*i + 1, 1)) for i in range(6)]
+        scores = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4]
+        kept, _, labels, conf = filter_overlapping_detections(
+            masks, boxes, list(range(6)), scores, heavy_overlap_iou=1.0,
+            heavy_overlap_containment=0.9, overlap_rank_scores=[1, 2, 3, 4, 5, 6],
+        )
+        assert labels == [1, 4, 5]
+        assert conf == [0.8, 0.5, 0.4]
+        np.testing.assert_array_equal(kept, masks[[1, 4, 5]])
+
+    def test_mask_iou_uses_full_union(self):
+        masks = np.zeros((3, 20, 20), dtype=bool)
+        masks[0, :, :7] = True
+        masks[1, :, 1:8] = True
+        masks[2, :, 2:9] = True
+        boxes = [((2*i, 0), (2*i + 1, 1)) for i in range(3)]
+        _, _, labels, _ = filter_overlapping_detections(
+            masks, boxes, list(range(3)), [0.9, 0.8, 0.7],
+        )
+        assert labels == [0, 2]
 
     def test_single_detection_kept(self):
         """Single detection → kept as-is."""

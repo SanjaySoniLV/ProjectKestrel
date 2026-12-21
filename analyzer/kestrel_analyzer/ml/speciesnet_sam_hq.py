@@ -12,6 +12,7 @@ boxes and segments them. ``SpeciesNetSAMHQWrapper`` is kept as an alias of
 from __future__ import annotations
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -33,6 +34,7 @@ from .provider_coordinator import (
     ResilienceConfig,
 )
 from .resilient_session import ResilientOnnxSession
+from .providers import apple_memory_pressure, apple_phase5_enabled
 
 _DEFAULT_MAX_BIRD_CROPS = 5
 _MIN_MAX_BIRD_CROPS = 1
@@ -120,6 +122,28 @@ def _box_intersection_over_min_area(box_a, box_b) -> float:
     return float(inter / min_area)
 
 
+def _mask_geometry(mask):
+    # SAM masks may extend beyond the detector box. Only the mask's own
+    # nonzero bounds are safe for restricting pairwise intersections.
+    if mask.dtype == np.bool_ and mask.ndim == 2 and mask.size:
+        x, y, w, h = cv2.boundingRect(mask.view(np.uint8))
+        area = np.count_nonzero(mask[y:y + h, x:x + w])
+        return (x, y, x + w, y + h), area, area
+    # Preserve the original containment denominator for numeric masks.
+    return None, np.count_nonzero(mask), float(mask.sum())
+
+
+def _mask_intersection(a, b, bounds_a, bounds_b):
+    if bounds_a is not None and bounds_b is not None:
+        left, top = max(bounds_a[0], bounds_b[0]), max(bounds_a[1], bounds_b[1])
+        right, bottom = min(bounds_a[2], bounds_b[2]), min(bounds_a[3], bounds_b[3])
+        if left >= right or top >= bottom:
+            return 0
+        a = a[top:bottom, left:right]
+        b = b[top:bottom, left:right]
+    return np.count_nonzero(np.logical_and(a, b))
+
+
 def filter_overlapping_detections(
     masks,
     pred_boxes,
@@ -128,6 +152,8 @@ def filter_overlapping_detections(
     heavy_overlap_iou: float = _HEAVY_OVERLAP_IOU,
     heavy_overlap_containment: float = _HEAVY_OVERLAP_CONTAINMENT,
     overlap_rank_scores: Optional[list[float]] = None,
+    *,
+    stack_masks: bool = False,
 ):
     """Remove lower-confidence detections when boxes/masks heavily overlap.
 
@@ -149,15 +175,18 @@ def filter_overlapping_detections(
         reverse=True,
     )
 
+    geometry = [_mask_geometry(m) for m in masks] if n > 1 else []
     for i_idx, i in enumerate(sorted_indices):
         if not keep[i]:
             continue
         for j in sorted_indices[i_idx + 1 :]:
             if not keep[j]:
                 continue
-            intersection = np.logical_and(masks[i], masks[j]).sum()
-            union = np.logical_or(masks[i], masks[j]).sum()
-            min_mask_area = min(float(masks[i].sum()), float(masks[j].sum()))
+            bounds_i, pixels_i, area_i = geometry[i]
+            bounds_j, pixels_j, area_j = geometry[j]
+            intersection = _mask_intersection(masks[i], masks[j], bounds_i, bounds_j)
+            union = pixels_i + pixels_j - intersection
+            min_mask_area = min(area_i, area_j)
             mask_iou = float(intersection / union) if union > 0 else 0.0
             mask_containment = float(intersection / min_mask_area) if min_mask_area > 0.0 else 0.0
             box_iou = _box_iou(pred_boxes[i], pred_boxes[j])
@@ -171,9 +200,19 @@ def filter_overlapping_detections(
     indices = [i for i in range(n) if keep[i]]
     if not indices:
         return masks, pred_boxes, pred_class, pred_score
+    if stack_masks:
+        # Stack after suppression so dropped masks never need a full-frame copy.
+        if len(indices) == 1:
+            kept_masks = masks[indices[0]][None]
+        else:
+            kept_masks = np.stack([masks[i] for i in indices])
+    elif len(indices) == n:
+        return masks, pred_boxes, pred_class, pred_score
+    else:
+        kept_masks = masks[indices]
 
     return (
-        masks[indices],
+        kept_masks,
         [pred_boxes[i] for i in indices],
         [pred_class[i] for i in indices],
         [pred_score[i] for i in indices],
@@ -858,6 +897,19 @@ class OnnxSamPredictor:
             return []
         if len(boxes_xyxy) == 1:
             return [self.decode_box(image_embeddings, interm_embeddings, boxes_xyxy[0], resized_hw, original_hw)]
+        decoder = getattr(self, "_dec_session", None)
+        if (getattr(decoder, "parallel_prompts", False)
+                and decoder.get_providers() == ["CPUExecutionProvider"] and not apple_memory_pressure()):
+            # Limit simultaneous full-resolution float masks on large frames.
+            pixels = original_hw[0] * original_hw[1]
+            workers = min(4, len(boxes_xyxy), (128 * 1024 * 1024) // max(1, pixels))
+            if workers > 1:
+                def decode(box):
+                    return self.decode_box(image_embeddings, interm_embeddings, box, resized_hw, original_hw)
+
+                # Preserve box order and drain in-flight calls before any session recovery.
+                with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="sam") as pool:
+                    return list(pool.map(decode, boxes_xyxy))
         if not self._supports_prompt_batching or self._batch_decode_runtime_failed:
             if not self._batch_unsupported_logged:
                 debug(
@@ -1005,6 +1057,7 @@ class DetectorSAMHQWrapper:
         (BioCLIP, SigLIP, legacy quality) — they all share the same coord, so
         no session is left behind on a dead provider.
         """
+        self.discard_prepared()
         self.use_gpu = bool(target_use_gpu)
         self._coord.recreate_all()
 
@@ -1016,90 +1069,18 @@ class DetectorSAMHQWrapper:
         self._status_cb = status_cb
         self._coord.update_status_cb(status_cb)
 
-    def get_prediction(
-        self,
-        image_data: np.ndarray,
-        image_path: str | Path,
-        *,
-        wildlife_enabled: bool = True,
-        threshold: float = 0.75,
-        mask_threshold: float = 0.5,
-    ):
-        """Run MegaDetector + SAM-HQ with provider-resilience retry.
+    # At most one job per folder. Only the current frame consumes the result.
+    _pending = None
 
-        On a known "session is now corpse" error (DML device-removed, CoreML
-        cold-start path loss, etc.) the coordinator demotes GPU→CPU, the
-        wrapper rebuilds every loaded session on the new provider, and the
-        same image is retried once. Any other exception propagates immediately
-        so the pipeline's per-image catcher marks it errored as before.
-        """
-        if self._coord.should_try_promote():
-            self._coord.attempt_promotion()
+    def discard_prepared(self):
+        pending, self._pending = self._pending, None
+        if pending is not None and not pending.cancel():
+            # Drain before replacing sessions. A discarded job never owns an output row.
+            error = pending.exception()
+            if error is not None:
+                debug(f"[DetectorSAMHQ] Discarded speculative frame: {type(error).__name__}")
 
-        last_exc: Optional[BaseException] = None
-        for attempt in range(self._coord.cfg.max_attempts_per_image):
-            try:
-                result = self._get_prediction_inner(
-                    image_data,
-                    image_path,
-                    wildlife_enabled=wildlife_enabled,
-                    threshold=threshold,
-                    mask_threshold=mask_threshold,
-                )
-                self._coord.on_run_success()
-                return result
-            except Exception as e:
-                last_exc = e
-                if attempt + 1 >= self._coord.cfg.max_attempts_per_image:
-                    raise
-                action = self._coord.on_run_failure(e)
-                if action != FailureAction.RECREATE_AND_RETRY:
-                    raise
-                try:
-                    self.recreate_sessions(target_use_gpu=False)
-                except Exception as recreate_err:
-                    raise last_exc from recreate_err
-        if last_exc is not None:
-            raise last_exc
-        return [], [], [], []
-
-    def run_with_resilience(self, fn: Callable[[], Any]) -> Any:
-        """Run ``fn`` (one pipeline-owned model call, e.g. BioCLIP/SigLIP on a
-        crop) with the same demote-and-retry-once policy as ``get_prediction``."""
-        last_exc: Optional[BaseException] = None
-        for attempt in range(self._coord.cfg.max_attempts_per_image):
-            try:
-                return fn()
-            except Exception as e:
-                last_exc = e
-                if attempt + 1 >= self._coord.cfg.max_attempts_per_image:
-                    raise
-                if self._coord.on_run_failure(e) != FailureAction.RECREATE_AND_RETRY:
-                    raise
-                try:
-                    self.recreate_sessions(target_use_gpu=False)
-                except Exception as recreate_err:
-                    raise last_exc from recreate_err
-        if last_exc is not None:
-            raise last_exc
-        return None
-
-    def _get_prediction_inner(
-        self,
-        image_data: np.ndarray,
-        image_path: str | Path,
-        *,
-        wildlife_enabled: bool = True,
-        threshold: float = 0.75,
-        mask_threshold: float = 0.5,
-    ):
-        """Body of ``get_prediction``. Single attempt, no retry."""
-        _ = mask_threshold  # SAM-HQ ignores the old Mask R-CNN pixel threshold; UI keeps the knob.
-        _ = wildlife_enabled  # routing happens in the pipeline from the BioCLIP embedding
-
-        self._ensure_detector()
-        self._ensure_sam()
-
+    def _prepare_frame(self, image_data, image_path, threshold):
         fp = str(Path(image_path).resolve())
         h, w = image_data.shape[:2]
         img_pil = Image.fromarray(image_data)
@@ -1130,9 +1111,9 @@ class DetectorSAMHQWrapper:
             f"{f', pre-NMS dropped {pre_nms_dropped}' if pre_nms_dropped else ''})"
         )
         if not animal_dets or self.predictor is None:
-            return [], [], [], []
+            return [], None
 
-        image_embeddings, interm_embeddings, resized_hw, original_hw = self.predictor.encode(image_data)
+        encoded = self.predictor.encode(image_data)
 
         candidates: list[dict[str, Any]] = []
         for det in animal_dets:
@@ -1144,6 +1125,120 @@ class DetectorSAMHQWrapper:
                 "detector_confidence": float(det.get("conf", 0.0)),
             })
 
+        return candidates, encoded
+
+    def _prepare_next(self, frame, threshold):
+        if frame["error"] is not None or apple_memory_pressure():
+            return None
+        path = frame["image_path"]
+        return path, threshold, self._prepare_frame(frame["img"], path, threshold)
+
+    def get_prediction(
+        self,
+        image_data: np.ndarray,
+        image_path: str | Path,
+        *,
+        wildlife_enabled: bool = True,
+        threshold: float = 0.75,
+        mask_threshold: float = 0.5,
+        submit_next=None,
+    ):
+        """Run MegaDetector + SAM-HQ with provider-resilience retry.
+
+        On a known "session is now corpse" error (DML device-removed, CoreML
+        cold-start path loss, etc.) the coordinator demotes GPU→CPU, the
+        wrapper rebuilds every loaded session on the new provider, and the
+        same image is retried once. Any other exception propagates immediately
+        so the pipeline's per-image catcher marks it errored as before.
+        """
+        if self._coord.should_try_promote():
+            self.discard_prepared()
+            self._coord.attempt_promotion()
+
+        last_exc: Optional[BaseException] = None
+        for attempt in range(self._coord.cfg.max_attempts_per_image):
+            try:
+                result = self._get_prediction_inner(
+                    image_data,
+                    image_path,
+                    wildlife_enabled=wildlife_enabled,
+                    threshold=threshold,
+                    mask_threshold=mask_threshold,
+                    submit_next=submit_next if attempt == 0 else None,
+                )
+                self._coord.on_run_success()
+                return result
+            except Exception as e:
+                self.discard_prepared()
+                last_exc = e
+                if attempt + 1 >= self._coord.cfg.max_attempts_per_image:
+                    raise
+                action = self._coord.on_run_failure(e)
+                if action != FailureAction.RECREATE_AND_RETRY:
+                    raise
+                try:
+                    self.recreate_sessions(target_use_gpu=False)
+                except Exception as recreate_err:
+                    raise last_exc from recreate_err
+        if last_exc is not None:
+            raise last_exc
+        return [], [], [], []
+
+    def run_with_resilience(self, fn: Callable[[], Any]) -> Any:
+        """Run ``fn`` (one pipeline-owned model call, e.g. BioCLIP/SigLIP on a
+        crop) with the same demote-and-retry-once policy as ``get_prediction``."""
+        last_exc: Optional[BaseException] = None
+        for attempt in range(self._coord.cfg.max_attempts_per_image):
+            try:
+                return fn()
+            except Exception as e:
+                self.discard_prepared()
+                last_exc = e
+                if attempt + 1 >= self._coord.cfg.max_attempts_per_image:
+                    raise
+                if self._coord.on_run_failure(e) != FailureAction.RECREATE_AND_RETRY:
+                    raise
+                try:
+                    self.recreate_sessions(target_use_gpu=False)
+                except Exception as recreate_err:
+                    raise last_exc from recreate_err
+        if last_exc is not None:
+            raise last_exc
+        return None
+
+    def _get_prediction_inner(
+        self,
+        image_data: np.ndarray,
+        image_path: str | Path,
+        *,
+        wildlife_enabled: bool = True,
+        threshold: float = 0.75,
+        mask_threshold: float = 0.5,
+        submit_next=None,
+    ):
+        """Body of ``get_prediction``. Single attempt, no retry."""
+        _ = mask_threshold  # SAM-HQ ignores the old Mask R-CNN pixel threshold; UI keeps the knob.
+        _ = wildlife_enabled  # routing happens in the pipeline from the BioCLIP embedding
+
+        self._ensure_detector()
+        self._ensure_sam()
+
+        pending, self._pending = self._pending, None
+        prepared = pending.result() if pending is not None else None
+        if prepared is not None and prepared[:2] == (image_path, threshold):
+            candidates, encoded = prepared[2]
+        else:
+            candidates, encoded = self._prepare_frame(image_data, image_path, threshold)
+
+        # The encoder is idle now. The CPU decoder uses only this frame's tensors.
+        decoder = getattr(self.predictor, "_dec_session", None)
+        if (submit_next is not None and getattr(decoder, "parallel_prompts", False)
+                and apple_phase5_enabled() and self._coord.effective_use_gpu
+                and not apple_memory_pressure()):
+            self._pending = submit_next(self._prepare_next, threshold)
+        if not candidates:
+            return [], [], [], []
+        image_embeddings, interm_embeddings, resized_hw, original_hw = encoded
         # A decoder failure raises: the session retries a lost DirectML device on the CPU itself
         # (ResilientOnnxSession.run), and anything else reaches the pipeline's per-image error
         # handling (an Error row, re-analysed later). Dropping a box here would save the frame as
@@ -1161,18 +1256,18 @@ class DetectorSAMHQWrapper:
         ]
         if not rows:
             return [], [], [], []
-        masks_arr = np.stack([m for m, _ in rows], axis=0)
         pred_boxes = [c["pred_boxes"] for _, c in rows]
         pred_class = ["animal"] * len(rows)
         pred_score = [c["detector_confidence"] for _, c in rows]
         pre_overlap_count = len(rows)
         result = filter_overlapping_detections(
-            masks_arr,
+            [m for m, _ in rows],
             pred_boxes,
             pred_class,
             pred_score,
             heavy_overlap_iou=_HEAVY_OVERLAP_IOU,
             heavy_overlap_containment=_HEAVY_OVERLAP_CONTAINMENT,
+            stack_masks=True,
         )
         post_overlap_count = len(result[2]) if result[2] is not None else 0
         if post_overlap_count < pre_overlap_count:
@@ -1242,13 +1337,15 @@ class DetectorSAMHQWrapper:
         y_max = int(center[1] + s_new / 2)
         return x_min, x_max, y_min, y_max
 
-    def get_square_crop(self, mask, img, resize=True):
-        bbox = self.get_square_crop_box(mask)
+    def get_square_crop(self, mask, img, resize=True, *, bbox=None, corrected_crop=None):
+        if bbox is None:
+            bbox = self.get_square_crop_box(mask)
         x_min = bbox["x_min"]
         x_max = bbox["x_max"]
         y_min = bbox["y_min"]
         y_max = bbox["y_max"]
-        crop = img[y_min:y_max, x_min:x_max]
+        # Overlapping subjects can have different exposures. Keep the shared frame read-only.
+        crop = img[y_min:y_max, x_min:x_max] if corrected_crop is None else corrected_crop
         mask_crop = mask[y_min:y_max, x_min:x_max]
         if resize:
             crop = cv2.resize(crop, (1024, 1024))

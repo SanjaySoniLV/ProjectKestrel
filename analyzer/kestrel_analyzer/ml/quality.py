@@ -24,6 +24,9 @@ IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 _RGB_SCALE = (1.0 / (255.0 * IMAGENET_STD)).astype(np.float32)
 _RGB_OFFSET = (-IMAGENET_MEAN / IMAGENET_STD).astype(np.float32)
 
+# Preserve the training formula's float32 rounding before FP16 inference.
+_RGB_LUT = ((np.arange(256, dtype=np.float32)[:, None] / 255.0 - IMAGENET_MEAN) / IMAGENET_STD).T.copy()
+
 MODEL_DIR = MODELS_DIR / "quality"
 MODEL_PATH = MODEL_DIR / "model.onnx"
 CURVE_PATH = MODEL_DIR / "quality_normalization_data.csv"
@@ -35,7 +38,7 @@ INPUT_SIZE = 1024
 SESSION_KIND = "quality_v5"
 
 
-def preprocess(cropped_rgb: np.ndarray, cropped_mask: np.ndarray, size: int) -> np.ndarray:
+def preprocess(cropped_rgb: np.ndarray, cropped_mask: np.ndarray, size: int, *, apple_graph=False) -> np.ndarray:
     """``[1, 4, size, size]`` float32, matching the training preprocessing."""
     rgb = np.asarray(cropped_rgb)
     m = np.asarray(cropped_mask).astype(np.float32)
@@ -52,11 +55,15 @@ def preprocess(cropped_rgb: np.ndarray, cropped_mask: np.ndarray, size: int) -> 
     # the float HWC temporaries, concatenate and transpose copy cost ~40 ms per crop, about as
     # much as the model itself on a GPU.
     out = np.empty((1, 4, size, size), dtype=np.float32)
-    for c in range(3):
-        plane = out[0, c]
-        plane[...] = rgb[..., c]
-        plane *= _RGB_SCALE[c]
-        plane += _RGB_OFFSET[c]
+    if apple_graph and rgb.dtype == np.uint8 and rgb.ndim == 3 and rgb.shape[2] == 3:
+        for c, channel in enumerate(cv2.split(rgb)):
+            cv2.LUT(channel, _RGB_LUT[c], dst=out[0, c])
+    else:
+        for c in range(3):
+            plane = out[0, c]
+            plane[...] = rgb[..., c]
+            plane *= _RGB_SCALE[c]
+            plane += _RGB_OFFSET[c]
     out[0, 3] = m
     out[0, 3] -= 0.5
     return out
@@ -97,10 +104,18 @@ class QualityClassifier:
         debug(f"[Quality] {model_path}: providers {list(self.session.get_providers())}")
 
     def classify(self, cropped_image, cropped_mask) -> float:
+        return self.classify_prepared(self.prepare(cropped_image, cropped_mask))
+
+    def prepare(self, cropped_image, cropped_mask):
         try:
-            x = preprocess(cropped_image, cropped_mask, self.size)
+            return preprocess(cropped_image, cropped_mask, self.size,
+                              apple_graph=getattr(self.session, "uses_apple_graph", False))
         except (TypeError, ValueError, AttributeError, IndexError, cv2.error):
             # Malformed crop/mask is a per-image data problem: "unrated", keep going.
+            return None
+
+    def classify_prepared(self, x) -> float:
+        if x is None:
             return -1.0
         # Not wrapped: a dead GPU session must reach the caller's provider-resilience handling,
         # which rebuilds the sessions on the CPU and retries the image.
