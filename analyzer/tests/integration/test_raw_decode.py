@@ -210,3 +210,20 @@ class TestBuildMeteredDetectionImage:
             assert noauto_linear.max() <= 1.0
         finally:
             raw_obj.close()
+
+
+@pytest.mark.parametrize(("pedestal", "expected_ratio"), [(512, 0.94), (2048, 0.72)])
+def test_r6_mark_iii_rendering(fixtures_dir, pedestal, expected_ratio):
+    """Real CR3s must decode without the magenta cast, even after a LibRaw fix."""
+    path = fixtures_dir / "r6_mark_iii" / f"r6-{pedestal}.CR3"
+    image = read_image(str(path))
+    assert image is not None
+    assert image.shape[:2] == (4639, 6959)  # Full RAW, not the embedded JPEG.
+
+    # Median (R+B)/(2G) on unclipped pixels. Uncorrected LibRaw 0.22.1 gives
+    # 1.48 and 1.71 respectively. Allow small decoder and platform differences.
+    pixels = image[::16, ::16].astype(np.float32)
+    valid = pixels[(pixels.min(axis=2) > 5) & (pixels.max(axis=2) < 245)]
+    assert len(valid) > 1000
+    ratio = np.median((valid[:, 0] + valid[:, 2]) / (2 * valid[:, 1]))
+    assert ratio == pytest.approx(expected_ratio, abs=0.08)
