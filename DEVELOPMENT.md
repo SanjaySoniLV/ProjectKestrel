@@ -134,6 +134,9 @@ Optional environment variables:
   e.g. `http://127.0.0.1:8787` for a local `wrangler dev`. Local testing only; there is
   no settings or UI override. See `analyzer/quality_feedback_client.py`.
 
+For EOS R6 Mark III CR3 files, see the [RAW rendering notes](tools/R6_MARK_III.md)
+for the masked-border checks and how to compare fresh previews.
+
 ### 4. Output layout
 
 For each analyzed folder, Kestrel creates `.kestrel/` containing:

@@ -12,6 +12,43 @@ from .logging_utils import warn as _warn
 _RAW_EXTENSION_SET = {ext.lower() for ext in RAW_EXTENSIONS}
 
 
+def r6_black_options(raw, path):
+    """Correct the misread Canon R6 III black level only with two agreeing masked borders.
+
+    LibRaw 0.22.1 and 0.22.2 can report very low per-channel offsets for these
+    full-frame CR3s. The actual pedestal varies between exposures. Never apply
+    an offset to active pixels without confirming the sensor layout and data.
+    """
+    if not path or not str(path).lower().endswith(".cr3"):
+        return {}
+    try:
+        size = raw.sizes
+        if (size.raw_height, size.raw_width, size.top_margin, size.left_margin) != (4760, 7144, 108, 172):
+            return {}
+        levels = raw.black_level_per_channel
+        if raw.white_level != 16383 or len(levels) != 4 or min(levels) != 0 or max(levels) >= 256:
+            return {}
+        with open(path, "rb") as stream:
+            header = stream.read(65536)
+        if b"Canon\x00Canon EOS R6 Mark III\x00" not in header:
+            return {}
+        sensor = raw.raw_image
+        if sensor.shape != (4760, 7144):
+            return {}
+        top = sensor[16:80, 256:-256]
+        left = sensor[150:-100, 16:132]
+        # Sample both Bayer rows/columns away from the boundary of the crop.
+        samples = [strip[y::8, x::8] for strip in (top, left) for y in (0, 1) for x in (0, 1)]
+        centers = np.array([np.median(sample) for sample in samples])
+        black = int(round(float(np.median(centers))))
+        if (min(abs(black - 512), abs(black - 2048)) > 16 or np.ptp(centers) > 8
+                or any(np.median(np.abs(sample.astype(np.int32) - black)) > 48 for sample in samples)):
+            return {}
+        return {"user_black": black, "user_cblack": [0, 0, 0, 0]}
+    except (AttributeError, OSError, TypeError, ValueError, rawpy.LibRawError):
+        return {}
+
+
 def _shorten_path_in_exception(exc: BaseException, path: str) -> None:
     """Rewrite ``exc`` in place so its message names the file, not its path.
 
@@ -285,7 +322,7 @@ def read_image(path: str):
                 with rawpy.imread(path) as raw:
                     # postprocess() applies demosaicing, white balance, color
                     # correction, etc. Returns numpy array in RGB format.
-                    return raw.postprocess()
+                    return raw.postprocess(**r6_black_options(raw, path))
             except rawpy.LibRawFileUnsupportedError:
                 # LibRaw could parse the container but can't decompress the
                 # sensor data (e.g. Nikon HE compression). Fall back to the
