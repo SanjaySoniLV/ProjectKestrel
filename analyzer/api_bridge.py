@@ -9427,24 +9427,13 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                         raw_sizes = {}
 
                     from kestrel_analyzer.image_utils import r6_black_options
-                    black_options = r6_black_options(raw, full_path)
-                    linear_scale = float(max(0.25, min(8.0, 2.0 ** exp_correction)))
+                    options = r6_black_options(raw, full_path)
                     if use_no_auto_bright:
-                        rgb = raw.postprocess(
-                            **black_options,
-                            no_auto_bright=True,
-                            exp_shift=linear_scale,
-                            exp_preserve_highlights=_preserve_highlights_for_stops(exp_correction),
-                        )
-                    else:
-                        if exp_correction != 0.0:
-                            rgb = raw.postprocess(
-                                **black_options,
-                                exp_shift=linear_scale,
-                                exp_preserve_highlights=_preserve_highlights_for_stops(exp_correction),
-                            )
-                        else:
-                            rgb = raw.postprocess(**black_options)
+                        options["no_auto_bright"] = True
+                    if use_no_auto_bright or exp_correction != 0.0:
+                        options["exp_shift"] = float(max(0.25, min(8.0, 2.0 ** exp_correction)))
+                        options["exp_preserve_highlights"] = _preserve_highlights_for_stops(exp_correction)
+                    rgb = raw.postprocess(**options)
             except rawpy.LibRawFileUnsupportedError as raw_err:
                 # LibRaw parsed the container but couldn't decompress the
                 # sensor data. Most common trigger: Nikon Z8 / Z9 High-
