@@ -24,6 +24,23 @@ print(os.listdir("sample_sets"))
 # occlusion probes (models/siglip/, ~359 MB) and the quality model (models/quality/).
 datas = [('models', 'models'), ('kestrel_telemetry.py', '.'), ('build_attestation.py', '.'), ('folder_inspector.py', '.'), ('cli.py', '.'), ('VERSION.txt', '.'), ('VERSION_NUMBER.txt', '.'), ('kestrel_analyzer', 'kestrel_analyzer'), ('visualizer.html', '.'), ('css', 'css'), ('js', 'js'), ('csv_parser.js', '.'), ('logo.png', '.'), ('perch-logo.png', '.'), ('whatsnew-bird.jpg', '.'), ('logo.ico', '.'), ('settings_utils.py', '.'), ('editor_launch.py', '.'), ('queue_manager.py', '.'), ('api_bridge.py', '.'), ('settings_bridge.py', '.'), ('ui_language.py', '.'), ('i18n', 'i18n'), ('bird_catalog_bridge.py', '.'), ('favorites_bridge.py', '.'), ('analysis_options.py', '.'), ('advanced_diagnostics.py', '.'), ('diagnostics_bridge.py', '.'), ('editor_bridge.py', '.'), ('video_bridge.py', '.'), ('video_library.py', '.'), ('media_server.py', '.'), ('cull_session.py', '.'), ('photo_stats.py', '.'), ('stats_bridge.py', '.'), ('stats_sync.py', '.'), ('rewind.py', '.'), ('local_server.py', '.'), ('mac_sandbox.py', '.'), ('mac_oauth.py', '.'), ('dist_channel.py', '.'), ('dist_channel.txt', '.')]
 
+# Optional direct Mac build. Keep the stock graphs for CPU selection and recovery.
+_apple_models = os.environ.get('KESTREL_APPLE_MODELS_DIR')
+if _apple_models:
+    _graphs = ['sam-encoder.onnx', 'fp16.onnx']
+    # Phase 4 models and decoder marker are opt-in additions to a Phase 3 build.
+    for _extra in ('quality.onnx', 'siglip.onnx'):
+        if os.path.isfile(os.path.join(_apple_models, _extra)):
+            _graphs.append(_extra)
+    _parallel = os.path.join(_apple_models, 'parallel-sam.enabled')
+    if os.path.isfile(_parallel):
+        datas.append((_parallel, 'models/apple'))
+    for _graph in _graphs:
+        _source = os.path.join(_apple_models, _graph)
+        if os.path.getsize(_source) < 100_000:
+            raise ValueError(f'Invalid Apple graph: {_source}')
+        datas.append((_source, 'models/apple'))
+
 # CI generates build_attestation.json with the HMAC attestation for official builds.
 # Source builds and dev workflows skip generation, in which case the bundle just
 # doesn't include the file and the client falls back to the legacy auth header.

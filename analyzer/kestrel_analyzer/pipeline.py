@@ -2,7 +2,7 @@ import concurrent.futures
 import errno
 import json
 import os
-import queue
+import platform
 import sys
 import threading
 import time
@@ -24,6 +24,7 @@ from .config import (
     RAW_EXTENSIONS,
     select_camera_images,
 )
+from .decode_queue import iter_decoded
 from .database import (
     load_database,
     save_database,
@@ -74,10 +75,31 @@ from .ml.bioclip_species import BioClipSpeciesClassifier, MODEL_ID as SPECIES_MO
 from .ml.animal_gate import AnimalGate, GATE_METHOD
 from .ml import siglip
 from .ml import providers as provider_diag
+from .ml.providers import apple_memory_pressure as _memory_pressure
 from .bird_catalog import resolve_species_regions
 from . import embedding_store
 from . import quality_model as quality_model_mod, quality_adjust
 from .ml import quality
+
+
+def _apple_pipeline_enabled():
+    return (sys.platform == "darwin" and platform.machine() == "arm64"
+            and os.environ.get("KESTREL_APPLE_PIPELINE", "1") == "1")
+
+
+def _ordered_crops(pool, extract, indices):
+    """Keep at most two speculative crops ahead of the serial inference stage."""
+    from collections import deque
+    from itertools import islice
+
+    source = iter(indices)
+    pending = deque(pool.submit(extract, i) for i in islice(source, 2))
+    while pending:
+        item = pending.popleft().result()
+        for i in source:
+            pending.append(pool.submit(extract, i))
+            break
+        yield item
 
 
 def _write_jpeg(path: str, bgr: np.ndarray, params) -> bool:
@@ -353,163 +375,10 @@ class AnalysisPipeline:
         folder: str,
         max_workers: int = 3,
     ) -> Generator[dict, None, None]:
-        """Yield decoded image dicts in file_list order.
-
-        Up to *max_workers* files are decoded concurrently by background threads.
-        A semaphore limits total submitted-but-not-yet-consumed results to
-        ``max_workers + 1`` so peak memory stays bounded regardless of how
-        slowly the consumer processes each image.
-
-        Observability
-        -------------
-        Emits periodic ``[decode-queue]`` stderr lines (roughly every 10% of
-        the run, plus the first few images) and a final structured
-        ``decode_queue_summary`` log event so the operator can tell whether
-        the queue is actually hiding decode latency behind pipeline work.
-
-        Interpreting the numbers:
-          * ``wait_ms=0`` consistently     → pipeline is the bottleneck, the
-            queue is fully hiding decode cost (good).
-          * ``wait_ms`` grows vs ``decode_ms``  → decoder is the bottleneck,
-            raising ``parallel_prefetch`` may help (if disk/CPU headroom).
-          * ``inflight`` never exceeds 1   → decodes are effectively serial;
-            check ``parallel_prefetch`` setting or whether the file list
-            fell into the degenerate inline path.
-        """
-        total = len(file_list)
-        if max_workers <= 1 or total == 0:
-            for raw_file in file_list:
-                yield self._decode_image(os.path.join(folder, raw_file), raw_file)
-            return
-
-        metrics_lock = threading.Lock()
-        submitted = 0        # decodes handed to the pool
-        completed = 0        # decodes that have finished (set by workers)
-        total_decode_ms = 0.0
-        total_wait_ms = 0.0
-        peak_inflight = 0
-
-        max_buffered = max_workers + 1
-        semaphore = threading.Semaphore(max_buffered)
-        futures_q: queue.Queue = queue.Queue()
-        stop_event = threading.Event()
-
-        # Fixed cadence (every 10 images) rather than a percentage of total so
-        # long runs remain observable in real time. First 3 images always
-        # print for warm-up visibility, and the last image always prints.
-        log_every_n = 10
-
-        def _decode_and_time(image_path: str, raw_file: str) -> dict:
-            t0 = time.monotonic()
-            decoded = self._decode_image(image_path, raw_file)
-            decode_ms = (time.monotonic() - t0) * 1000.0
-            decoded["_decode_ms"] = decode_ms
-            with metrics_lock:
-                nonlocal completed, total_decode_ms
-                completed += 1
-                total_decode_ms += decode_ms
-            return decoded
-
-        def _submit_all() -> None:
-            nonlocal submitted, peak_inflight
-            with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
-                for raw_file in file_list:
-                    if stop_event.is_set():
-                        break
-                    semaphore.acquire()
-                    if stop_event.is_set():
-                        # Consumer abandoned the generator (cancel / fatal error)
-                        # while we waited for a free buffer slot; stop submitting
-                        # so the pool can drain and shut down.
-                        break
-                    future = executor.submit(
-                        _decode_and_time,
-                        os.path.join(folder, raw_file),
-                        raw_file,
-                    )
-                    with metrics_lock:
-                        submitted += 1
-                        inflight = submitted - completed
-                        if inflight > peak_inflight:
-                            peak_inflight = inflight
-                    futures_q.put(future)
-            futures_q.put(None)
-
-        submit_thread = threading.Thread(target=_submit_all, daemon=True)
-        submit_thread.start()
-
-        idx = 0
-        _debug(
-            f"[decode-queue] starting: files={total} workers={max_workers} "
-            f"buffer={max_buffered}"
-        )
-
-        try:
-            while True:
-                future = futures_q.get()
-                if future is None:
-                    break
-                t_wait = time.monotonic()
-                decoded = future.result()
-                wait_ms = (time.monotonic() - t_wait) * 1000.0
-                with metrics_lock:
-                    total_wait_ms += wait_ms
-                    snap_submitted = submitted
-                    snap_completed = completed
-                idx += 1
-
-                # Print for the first 3 images (warm-up visibility), then every
-                # ~10% of the run, and always on the last image.
-                if idx <= 3 or idx % log_every_n == 0 or idx == total:
-                    decode_ms = decoded.get("_decode_ms")
-                    decode_ms_str = f"{decode_ms:.0f}" if decode_ms is not None else "?"
-                    inflight_now = max(0, snap_submitted - snap_completed)
-                    ahead = max(0, snap_submitted - idx)
-                    _debug(
-                        f"[decode-queue] idx={idx}/{total} "
-                        f"inflight={inflight_now} ahead={ahead} "
-                        f"decode_ms={decode_ms_str} wait_ms={wait_ms:.0f}"
-                    )
-
-                yield decoded
-                semaphore.release()
-        finally:
-            # If the consumer abandons this generator early -- an outer cancel or
-            # a fatal error makes process_folder return, which raises
-            # GeneratorExit at the yield above -- the loop stops releasing the
-            # semaphore. Signal the producer to stop and free one slot so it
-            # unblocks from semaphore.acquire(), lets its ThreadPoolExecutor
-            # drain, and exits. Without this the decode-worker threads (and their
-            # buffered full-res images) leak for the rest of the process.
-            stop_event.set()
-            semaphore.release()
-
-        submit_thread.join()
-
-        # Final summary — this is the number you actually want to watch
-        # when deciding whether to raise parallel_prefetch.
-        avg_decode = total_decode_ms / max(1, total)
-        avg_wait = total_wait_ms / max(1, total)
-        try:
-            log_event(
-                self._log_path,
-                {
-                    "level": "info",
-                    "event": "decode_queue_summary",
-                    "max_workers": int(max_workers),
-                    "file_count": int(total),
-                    "peak_inflight": int(peak_inflight),
-                    "sum_decode_ms": round(total_decode_ms, 1),
-                    "sum_wait_ms": round(total_wait_ms, 1),
-                    "avg_decode_ms": round(avg_decode, 1),
-                    "avg_wait_ms": round(avg_wait, 1),
-                },
-            )
-        except Exception:
-            pass
-        _debug(
-            f"[decode-queue] done: files={total} peak_inflight={peak_inflight} "
-            f"avg_decode_ms={avg_decode:.0f} avg_wait_ms={avg_wait:.0f}"
+        return iter_decoded(
+            file_list, folder, max_workers, decode=self._decode_image,
+            adaptive=_apple_pipeline_enabled() and getattr(self, "use_gpu", False),
+            pressure=_memory_pressure, debug=_debug, log_path=getattr(self, "_log_path", None),
         )
 
     # Transient sharing violations are already retried inside save_database for
@@ -1033,6 +902,8 @@ class AnalysisPipeline:
             original_showwarning=original_showwarning,
         )
 
+        apple_parallel = self.use_gpu and _apple_pipeline_enabled()
+        folder_workers = None
         try:
             _mark_stage("list_files")
             # scandir rather than listdir + isfile: identical syscall count on
@@ -1235,6 +1106,8 @@ class AnalysisPipeline:
             else:
                 frame_store_effective = frame_store if smart_search_enabled else None
             self._log_resolved_providers()
+            if apple_parallel:
+                log_event(self._log_path, {"level": "info", "event": "apple_pipeline", "workers": 2})
             if species_detection_enabled and self.species_clf is not None:
                 self.species_clf.set_regions(species_regions)
                 log_event(
@@ -1333,6 +1206,8 @@ class AnalysisPipeline:
                 image_path = decoded["image_path"]
                 raw_meter_scale = decoded["raw_meter_scale"]
                 frame_failed = False
+                workers = None
+                prediction = None
                 try:
                     stage_ctx["stage"] = "read_image"
                     stage_ctx["file"] = raw_file
@@ -1349,12 +1224,9 @@ class AnalysisPipeline:
 
                     entry["exposure_pipeline"] = decoded["exposure_pipeline"]
                     entry["exposure_meter_scale"] = float(raw_meter_scale)
-                    # Live-status visibility for the embedded-preview fallback
-                    # (Nikon HE NEFs etc.). The "Processed" message below
-                    # overwrites this almost immediately for normal files;
-                    # showing it here surfaces the warning in the Live
-                    # dialog's status line during heavy ML work for the same
-                    # file, where the user is most likely to notice it.
+                    # Show the embedded-preview fallback (e.g. Nikon HE NEFs)
+                    # in the Live dialog during inference, before the next
+                    # "Processed" message overwrites the warning.
                     used_preview_fallback = (
                         decoded.get("exposure_pipeline") == "embedded_preview_jpeg"
                         and not decoded.get("preview_by_setting")
@@ -1384,7 +1256,38 @@ class AnalysisPipeline:
 
                     ct = decoded["capture_time"]
                     entry["capture_time"] = ct.isoformat() if ct is not None else ""
+                    next_frame = decoded.get("_following")
 
+                    def submit_next(prepare, threshold, following=next_frame):
+                        if following is None:
+                            return None
+
+                        def run():
+                            frame = following.result()
+                            if cancel_event is not None and cancel_event.is_set():
+                                return None
+                            return prepare(frame, threshold)
+
+                        return workers.submit(run)
+
+                    def detect():
+                        started = time.perf_counter()
+                        result = self.sn_sam.get_prediction(
+                            img, image_path, wildlife_enabled=wildlife_enabled,
+                            threshold=detection_threshold, mask_threshold=mask_threshold,
+                            **({"submit_next": submit_next} if workers else {}),
+                        )
+                        self._timing_add("detector_sam", started)
+                        return result
+
+                    # Folder-local workers. The analysis thread keeps scene and output order.
+                    if apple_parallel and self.sn_sam.coord.effective_use_gpu:
+                        if folder_workers is None:
+                            folder_workers = concurrent.futures.ThreadPoolExecutor(
+                                max_workers=2, thread_name_prefix="kestrel-frame",
+                            )
+                        workers = folder_workers
+                        prediction = workers.submit(detect)
                     stage_ctx["stage"] = "compute_similarity"
 
                     preserved_row = errored_rows_by_filename.get(raw_file)
@@ -1521,50 +1424,23 @@ class AnalysisPipeline:
                                     "similar": similarity["similar"],
                                 }
                             )
-                    # Hold the previous image by reference, not by copy. The next
-                    # iteration rebinds ``img`` to a fresh decoded array, so the
-                    # old array stays alive for AKAZE via this reference. The
-                    # per-detection patch-and-restore in ``process_subject_items``
-                    # keeps ``img`` pristine across the rest of this iteration.
-                    # Skipping a 45 MP uint8 copy (~135 MB memcpy) here closes
-                    # a significant slice of the gap between "bird crop shown"
-                    # and "next image thumbnail shown".
+                    # Crops never mutate the frame, so AKAZE can reuse it by reference.
                     previous_image = img
                     previous_image_path = image_path
                     previous_orientation = current_orientation
 
                     stage_ctx["stage"] = "export_image"
                     export_path = os.path.join(export_dir, f"{os.path.splitext(raw_file)[0]}_export.jpg")
-                    # Thumbnail must be free of baked-in exposure correction so the
-                    # browser's live correction (driven by entry.exposure_correction)
-                    # does not double-apply the meter_scale component. For RAW,
-                    # render directly from noauto_linear (no meter scale). For
-                    # non-RAW, img already has no correction applied.
-                    #
-                    # Downsize FIRST in linear float space, THEN apply the sRGB
-                    # curve. This was the biggest single cost in the gap between
-                    # "bird thumbnails shown for image N" and "thumbnail shown
-                    # for image N+1" — the old code ran the full gamma LUT on
-                    # the entire 45 MP linear frame before shrinking to ~1 MP,
-                    # which is ~40x more work than necessary. Downsizing in
-                    # linear space with INTER_AREA is also more physically
-                    # correct for photographs (standard practice in any serious
-                    # image pipeline — avoids edge/highlight artifacts that
-                    # come from box-filtering gamma-compressed values).
+                    # The browser applies exposure later. Downsample unmetered RAW in
+                    # linear space before the gamma curve to avoid a full-frame LUT pass.
+                    source = img if noauto_linear is None else noauto_linear
+                    src_h, src_w = source.shape[:2]
+                    _tgt_w = min(thumbnail_max_width, int(src_w))
+                    _tgt_h = max(1, int(_tgt_w * src_h / src_w))
+                    img_small = cv2.resize(source, (_tgt_w, _tgt_h), interpolation=cv2.INTER_AREA)
+                    del source
                     if noauto_linear is not None:
-                        src_h, src_w = noauto_linear.shape[:2]
-                        _tgt_w = min(thumbnail_max_width, int(src_w))
-                        _tgt_h = max(1, int(_tgt_w * src_h / src_w))
-                        linear_small = cv2.resize(
-                            noauto_linear, (_tgt_w, _tgt_h),
-                            interpolation=cv2.INTER_AREA,
-                        )
-                        img_small = linear_to_srgb_u8(linear_small)
-                    else:
-                        src_h, src_w = img.shape[:2]
-                        _tgt_w = min(thumbnail_max_width, int(src_w))
-                        _tgt_h = max(1, int(_tgt_w * src_h / src_w))
-                        img_small = cv2.resize(img, (_tgt_w, _tgt_h), interpolation=cv2.INTER_AREA)
+                        img_small = linear_to_srgb_u8(img_small)
                     _write_jpeg(
                         export_path,
                         cv2.cvtColor(img_small, cv2.COLOR_RGB2BGR),
@@ -1575,6 +1451,11 @@ class AnalysisPipeline:
                     entry.update({"export_path": export_path_rel})
                     if thumbnail_cb:
                         thumbnail_cb({"filename": raw_file, "thumbnail": img_small, "export_path": export_path_rel})
+
+                    if prediction is not None:
+                        stage_ctx["stage"] = "detection_segmentation"
+                        masks, pred_boxes, pred_class, pred_score = prediction.result()
+                        prediction = None
 
                     # Smart search: one SigLIP embedding of the downscaled whole
                     # frame (the export JPEG's pixels), for context queries.
@@ -1596,20 +1477,9 @@ class AnalysisPipeline:
                                 )
                         self._timing_add("siglip_frame", _t)
 
-                    stage_ctx["stage"] = "detection_segmentation"
-                    # MegaDetector + SAM-HQ. Every returned box is an "animal"
-                    # proposal at/above the detection threshold; the BioCLIP
-                    # gate + routing below decide what it is (pipeline 3.0.0).
-                    # mask_threshold is accepted for API compatibility; SAM-HQ ignores it (see settings tooltip).
-                    _t_stage = time.perf_counter()
-                    masks, pred_boxes, pred_class, pred_score = self.sn_sam.get_prediction(
-                        img,
-                        image_path,
-                        wildlife_enabled=wildlife_enabled,
-                        threshold=detection_threshold,
-                        mask_threshold=mask_threshold,
-                    )
-                    self._timing_add("detector_sam", _t_stage)
+                    if workers is None:
+                        stage_ctx["stage"] = "detection_segmentation"
+                        masks, pred_boxes, pred_class, pred_score = detect()
 
                     def extract_crop(i):
                         crop_bbox = self.sn_sam.get_square_crop_box(masks[i])
@@ -1624,18 +1494,9 @@ class AnalysisPipeline:
                                 crop_bbox["y_max"], crop_bbox["x_max"],
                             )
                             corrected_crop = self._apply_crop_numpy(noauto_linear, bbox_tuple, total_scale)
-                            # Patch the exposure-corrected crop in place on ``img``,
-                            # take the square crop, then restore the original pixels
-                            # before the next detection runs (two crop-sized copies
-                            # instead of a full-frame ``img.copy()`` per detection).
-                            y0, y1 = crop_bbox["y_min"], crop_bbox["y_max"]
-                            x0, x1 = crop_bbox["x_min"], crop_bbox["x_max"]
-                            original_patch = img[y0:y1, x0:x1].copy()
-                            img[y0:y1, x0:x1] = corrected_crop
-                            try:
-                                quality_crop, quality_mask = self.sn_sam.get_square_crop(masks[i], img, resize=True)
-                            finally:
-                                img[y0:y1, x0:x1] = original_patch
+                            quality_crop, quality_mask = self.sn_sam.get_square_crop(
+                                masks[i], img, bbox=crop_bbox, corrected_crop=corrected_crop,
+                            )
                             total_stops = ec_compose_total_stops(stops, raw_meter_scale)
                             meter_scale = float(raw_meter_scale)
                             pipeline_mode = "numpy_linear_v2"
@@ -1645,7 +1506,7 @@ class AnalysisPipeline:
                             total_stops = 0.0
                             meter_scale = 1.0
                             pipeline_mode = "legacy_auto_bright_v1"
-                            quality_crop, quality_mask = self.sn_sam.get_square_crop(masks[i], img, resize=True)
+                            quality_crop, quality_mask = self.sn_sam.get_square_crop(masks[i], img, bbox=crop_bbox)
                         return {
                             "index": i,
                             "confidence": float(pred_score[i]),
@@ -1665,7 +1526,11 @@ class AnalysisPipeline:
                         Applies the per-class ``max_bird_crops`` cap in detector-
                         confidence order. Birds first, then wildlife (as before)."""
                         stage_ctx["stage"] = "process_subjects"
-                        items = [extract_crop(i) for i in indices]
+                        # Consume in confidence order while the next crops are prepared.
+                        if workers and len(indices) > 1:
+                            items = _ordered_crops(workers, extract_crop, indices)
+                        else:
+                            items = map(extract_crop, indices)
                         birds, wild = [], []
                         for it in items:
                             stage_ctx["stage"] = "bioclip_embed"
@@ -1837,6 +1702,11 @@ class AnalysisPipeline:
                                 float(item.get("total_stops", item["stops"])),
                                 4,
                             )
+                            prepared = None
+                            if workers and self.siglip_img is not None:
+                                prepared = workers.submit(
+                                    self.quality_clf.prepare, item["quality_crop"], item["quality_mask"],
+                                )
                             if self.siglip_img is not None:
                                 stage_ctx["stage"] = "siglip_crop"
                                 _t = time.perf_counter()
@@ -1857,7 +1727,11 @@ class AnalysisPipeline:
                                 self._timing_add("siglip_crop", _t)
                             stage_ctx["stage"] = "quality_score"
                             _t = time.perf_counter()
-                            q_v5 = float(self.quality_clf.classify(item["quality_crop"], item["quality_mask"]))
+                            if prepared is None:
+                                q_v5 = float(self.quality_clf.classify(item["quality_crop"], item["quality_mask"]))
+                            else:
+                                q_v5 = float(self.quality_clf.classify_prepared(prepared.result()))
+                                prepared = None
                             self._timing_add("quality", _t)
                             item[quality.COLUMN] = round(q_v5, 6) if q_v5 >= 0 else -1.0
                             quality_score = quality_adjust.apply_to_item(item, item[quality.COLUMN], adjust_levels)
@@ -2207,6 +2081,13 @@ class AnalysisPipeline:
                             )
                         return
                     time.sleep(2)
+                finally:
+                    # Drain before rebinding the frame captured by detect/extract_crop, even on error.
+                    if workers is not None and frame_failed:
+                        workers.shutdown(wait=True, cancel_futures=True)
+                        folder_workers = None
+                        self.sn_sam.discard_prepared()
+                        prediction = None
 
                 if not frame_failed:
                     errors.record_success()
@@ -2427,3 +2308,6 @@ class AnalysisPipeline:
                 error_cb("fatal", e)
         finally:
             warnings.showwarning = original_showwarning
+            if folder_workers is not None:
+                folder_workers.shutdown(wait=True, cancel_futures=True)
+                self.sn_sam.discard_prepared()

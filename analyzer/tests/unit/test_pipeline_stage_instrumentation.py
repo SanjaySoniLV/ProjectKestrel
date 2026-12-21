@@ -256,3 +256,46 @@ def test_per_file_stages_are_not_persisted(tmp_path):
             f"{per_file_stage} should still update stage_ctx for exception "
             "reporting, just without a log write"
         )
+
+
+@_SUPPRESS_UTCNOW_RECURSION
+def test_detection_overlaps_thumbnail_and_joins_before_next_frame(tmp_path, monkeypatch):
+    from kestrel_analyzer import pipeline
+
+    monkeypatch.setattr(pipeline, "_apple_pipeline_enabled", lambda: True)
+    import threading
+    from types import SimpleNamespace
+
+    import numpy as np
+    from PIL import Image
+
+    for i in range(2):
+        Image.fromarray(np.full((96, 96, 3), 50 + i, dtype=np.uint8)).save(tmp_path / f"{i}.jpg")
+    started = [threading.Event(), threading.Event()]
+    ready = [threading.Event(), threading.Event()]
+    events = []
+    threads = []
+
+    def detect(img, path, **kwargs):
+        i = int(Path(path).stem)
+        threads.append(threading.current_thread())
+        started[i].set()
+        if ready[i].wait(timeout=3):
+            events.append(("detected", i))
+        return [], [], [], []
+
+    def preview(data):
+        i = int(Path(data["filename"]).stem)
+        if started[i].wait(timeout=3):
+            events.append(("preview", i))
+        ready[i].set()
+
+    pipe = AnalysisPipeline(use_gpu=True)
+    pipe.load_models = lambda **kwargs: None
+    pipe.sn_sam = SimpleNamespace(coord=SimpleNamespace(effective_use_gpu=True), get_prediction=detect, discard_prepared=lambda: None)
+    pipe.process_folder(str(tmp_path), callbacks={
+        "on_thumbnail": preview,
+        "on_image": lambda row: events.append(("saved", int(Path(row["filename"]).stem))),
+    })
+    assert not any(t.is_alive() for t in threads)
+    assert events == [(stage, i) for i in range(2) for stage in ("preview", "detected", "saved")]

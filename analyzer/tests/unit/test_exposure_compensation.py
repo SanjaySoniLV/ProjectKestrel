@@ -8,6 +8,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from kestrel_analyzer.exposure_compensation import (
+    apply_exposure_crop_numpy,
+    build_metered_detection_image,
     linear_to_srgb_u8,
     compute_global_meter_scale,
     compose_total_stops,
@@ -15,6 +17,30 @@ from kestrel_analyzer.exposure_compensation import (
 
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.mark.parametrize("scale", [0.25, 1.0, 1.7193, 8.0])
+def test_tiled_exposure_matches_full_frame(scale):
+    raw = np.random.default_rng(7).integers(0, 65536, size=(333, 521, 3), dtype=np.uint16)
+    raw[0, 1:3] = [0, 32768, 65535]
+    linear = raw.astype(np.float32) / 65535.0
+    expected = linear_to_srgb_u8(np.clip(linear[:, 1:-1] * scale, 0.0, 1.0))
+    actual = apply_exposure_crop_numpy(linear, (0, 1, 333, 520), scale)
+    np.testing.assert_array_equal(actual, expected)
+    np.testing.assert_array_equal(linear, raw.astype(np.float32) / 65535.0)
+
+
+def test_metered_frame_keeps_linear_source():
+    raw = np.random.default_rng(41).integers(0, 65536, size=(271, 443, 3), dtype=np.uint16)
+
+    class Camera:
+        def postprocess(self, **kwargs):
+            return raw
+
+    rgb, scale, _, linear = build_metered_detection_image(Camera())
+    reference = raw.astype(np.float32) / 65535.0
+    np.testing.assert_array_equal(linear, reference)
+    np.testing.assert_array_equal(rgb, linear_to_srgb_u8(np.clip(reference * scale, 0.0, 1.0)))
 
 
 class TestLinearToSRGBConversion:

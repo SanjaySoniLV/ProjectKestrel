@@ -7,7 +7,7 @@
     "analyzer/js/perch.js": 1701,
     "analyzer/js/queue.js": 1661,
     "analyzer/js/scene-dialog.js": 2819,
-    "analyzer/kestrel_analyzer/pipeline.py": 2429,
+    "analyzer/kestrel_analyzer/pipeline.py": 2315,
     "analyzer/visualizer.html": 1749,
     "analyzer/visualizer.py": 1612
   },
@@ -16,7 +16,7 @@
   "html_inline_styles": 0,
   "js_empty_catch": 184,
   "py_dual_import_fallbacks": 102,
-  "py_except_exception_pass": 161,
+  "py_except_exception_pass": 160,
   "py_long_functions": 20,
   "tombstone_comments": 35,
   "untranslated_ui_text": 30

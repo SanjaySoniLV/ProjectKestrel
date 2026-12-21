@@ -37,6 +37,22 @@ def linear_to_srgb_u8(linear: np.ndarray) -> np.ndarray:
     return lut[idx]
 
 
+def _scaled_srgb(linear: np.ndarray, scale: float) -> np.ndarray:
+    """Bound temporary storage when several RAW frames and crops render concurrently."""
+    lut = _get_srgb_lut()
+    result = np.empty(linear.shape, dtype=np.uint8)
+    rows = max(1, 262144 // max(1, linear.shape[1] * linear.shape[2]))
+    for y in range(0, len(linear), rows):
+        block = linear[y:y + rows] * scale
+        np.clip(block, 0.0, 1.0, out=block)
+        # Keep the same float rounding as linear_to_srgb_u8. Clipping before
+        # scaling makes the intermediate signed index unnecessary.
+        block *= 65535.0
+        block += 0.5
+        result[y:y + rows] = lut[block.astype(np.uint16)]
+    return result
+
+
 # ---------------------------------------------------------------------------
 # Exposure quality profiles
 # ---------------------------------------------------------------------------
@@ -104,7 +120,7 @@ def compute_global_meter_scale(
         + 0.7152 * noauto_linear_rgb[..., 1]
         + 0.0722 * noauto_linear_rgb[..., 2]
     )
-    p50, p90, p98 = [float(x) for x in np.percentile(lum, [50, 90, 98])]
+    p50, p90, p98 = [float(x) for x in np.percentile(lum, [50, 90, 98], overwrite_input=True)]
     eps = 1e-4
     # Fixed targets — we just want a reasonable scene exposure for detection
     target_p50, target_p90, target_p98 = 0.33, 0.72, 0.90
@@ -152,10 +168,12 @@ def build_metered_detection_image(
             # Some RAW files (manual WB, certain bodies) have no stored camera WB
             # coefficients — fall back to rawpy's default daylight WB.
             noauto16 = _decode(use_camera_wb=False)
-        noauto_linear = np.clip(noauto16.astype(np.float32) / 65535.0, 0.0, 1.0)
+        noauto_linear = noauto16.astype(np.float32)
+        del noauto16
+        noauto_linear /= 65535.0
+        np.clip(noauto_linear, 0.0, 1.0, out=noauto_linear)
         meter_scale, meter_debug = compute_global_meter_scale(noauto_linear)
-        metered_linear = np.clip(noauto_linear * meter_scale, 0.0, 1.0)
-        metered8 = linear_to_srgb_u8(metered_linear)
+        metered8 = _scaled_srgb(noauto_linear, meter_scale)
         return metered8, meter_scale, meter_debug, noauto_linear
     except Exception as exc:
         return None, 1.0, {"error": str(exc), "meter_scale": 1.0}, None
@@ -363,8 +381,7 @@ def apply_exposure_crop_numpy(
     """
     r0, c0, r1, c1 = crop_bbox
     crop = noauto_linear[r0:r1, c0:c1]
-    corrected = np.clip(crop * float(total_scale), 0.0, 1.0)
-    return linear_to_srgb_u8(corrected)
+    return _scaled_srgb(crop, float(total_scale))
 
 
 # ---------------------------------------------------------------------------
