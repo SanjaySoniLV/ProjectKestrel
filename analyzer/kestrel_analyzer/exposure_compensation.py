@@ -140,7 +140,7 @@ def compute_global_meter_scale(
 # ---------------------------------------------------------------------------
 
 def build_metered_detection_image(
-    raw_obj, path=None,
+    raw_obj,
 ) -> Tuple[Optional[np.ndarray], float, Dict[str, Any], Optional[np.ndarray]]:
     """Decode RAW once, returning:
       (metered8, meter_scale, meter_debug, noauto_linear)
@@ -151,10 +151,6 @@ def build_metered_detection_image(
     - noauto_linear: float32 [0,1] truly-linear full-res array; reused for all
                      per-bird numpy corrections — no second rawpy call needed
     """
-    from .image_utils import r6_black_options
-
-    black_options = r6_black_options(raw_obj, path)
-
     def _decode(use_camera_wb: bool) -> np.ndarray:
         kwargs: Dict[str, Any] = {
             "gamma": (1, 1),        # truly linear — no gamma curve applied
@@ -163,7 +159,7 @@ def build_metered_detection_image(
         }
         if use_camera_wb:
             kwargs["use_camera_wb"] = True  # camera-metered WB from EXIF (fixes hazy look)
-        return raw_obj.postprocess(**kwargs, **black_options)
+        return raw_obj.postprocess(**kwargs)
 
     try:
         try:

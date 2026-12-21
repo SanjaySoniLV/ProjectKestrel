@@ -9325,8 +9325,6 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                 f'{rel_for_key}|{ext}|{int(file_stat.st_mtime_ns)}|{int(file_stat.st_size)}'
                 f'|ev={exp_correction:+.4f}|mode={render_mode}'
             )
-            if ext.lower() == ".cr3":
-                key_material += "|cr3-black-v1"
             cache_token = hashlib.sha1(key_material.encode('utf-8')).hexdigest()[:16]
             base = os.path.splitext(os.path.basename(filename))[0]
             cache_name = f'{base}_{cache_token}_preview.jpg'
@@ -9426,14 +9424,21 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                     except Exception:
                         raw_sizes = {}
 
-                    from kestrel_analyzer.image_utils import r6_black_options
-                    options = r6_black_options(raw, full_path)
+                    linear_scale = float(max(0.25, min(8.0, 2.0 ** exp_correction)))
                     if use_no_auto_bright:
-                        options["no_auto_bright"] = True
-                    if use_no_auto_bright or exp_correction != 0.0:
-                        options["exp_shift"] = float(max(0.25, min(8.0, 2.0 ** exp_correction)))
-                        options["exp_preserve_highlights"] = _preserve_highlights_for_stops(exp_correction)
-                    rgb = raw.postprocess(**options)
+                        rgb = raw.postprocess(
+                            no_auto_bright=True,
+                            exp_shift=linear_scale,
+                            exp_preserve_highlights=_preserve_highlights_for_stops(exp_correction),
+                        )
+                    else:
+                        if exp_correction != 0.0:
+                            rgb = raw.postprocess(
+                                exp_shift=linear_scale,
+                                exp_preserve_highlights=_preserve_highlights_for_stops(exp_correction),
+                            )
+                        else:
+                            rgb = raw.postprocess()
             except rawpy.LibRawFileUnsupportedError as raw_err:
                 # LibRaw parsed the container but couldn't decompress the
                 # sensor data. Most common trigger: Nikon Z8 / Z9 High-

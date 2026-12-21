@@ -266,7 +266,6 @@ Set overrides before launching the executable and restart to change them.
 For a regression check, use two fresh copies of the same photos in the same
 order and run `python tools/compare_apple_runs.py BASELINE CANDIDATE`. The tool
 expects full RAW CR3 analysis. Compare the same app version where possible.
-See [R6 rendering](tools/R6_MARK_III.md) for the guarded CR3 correction.
 
 #### Building on Intel (x86_64) Macs
 

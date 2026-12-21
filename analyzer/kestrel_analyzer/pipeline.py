@@ -313,7 +313,7 @@ class AnalysisPipeline:
                 result["exposure_pipeline"] = "numpy_linear_v2"
                 try:
                     metered_img, raw_meter_scale, meter_debug, noauto_linear = (
-                        build_metered_detection_image(raw_obj, image_path)
+                        build_metered_detection_image(raw_obj)
                     )
                 finally:
                     raw_obj.close()
