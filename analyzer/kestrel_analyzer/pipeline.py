@@ -1224,12 +1224,9 @@ class AnalysisPipeline:
 
                     entry["exposure_pipeline"] = decoded["exposure_pipeline"]
                     entry["exposure_meter_scale"] = float(raw_meter_scale)
-                    # Live-status visibility for the embedded-preview fallback
-                    # (Nikon HE NEFs etc.). The "Processed" message below
-                    # overwrites this almost immediately for normal files;
-                    # showing it here surfaces the warning in the Live
-                    # dialog's status line during heavy ML work for the same
-                    # file, where the user is most likely to notice it.
+                    # Show the embedded-preview fallback (e.g. Nikon HE NEFs)
+                    # in the Live dialog during inference, before the next
+                    # "Processed" message overwrites the warning.
                     used_preview_fallback = (
                         decoded.get("exposure_pipeline") == "embedded_preview_jpeg"
                         and not decoded.get("preview_by_setting")
@@ -1259,8 +1256,9 @@ class AnalysisPipeline:
 
                     ct = decoded["capture_time"]
                     entry["capture_time"] = ct.isoformat() if ct is not None else ""
+                    next_frame = decoded.get("_following")
 
-                    def submit_next(prepare, threshold, following=decoded.get("_following")):
+                    def submit_next(prepare, threshold, following=next_frame):
                         if following is None:
                             return None
 
