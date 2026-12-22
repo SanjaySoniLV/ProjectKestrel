@@ -43,7 +43,7 @@
   }
 
   /** Show a card and return true, or return false when one is already open.
-   *  opts: { title, body, buttons: [{ label, primary, onClick }], onClose, timeoutMs }.
+   *  opts: { title, body, buttons: [{ label, primary, cls, onClick }], onClose, timeoutMs }.
    *  A button closes the card before its onClick runs. onClose runs only for the ×. */
   function show(opts) {
     if (current) return false;
@@ -62,6 +62,7 @@
     const actions = h('div', 'corner-notice-actions');
     for (const b of opts.buttons) {
       const btn = h('button', b.primary ? 'primary' : 'k-btn--quiet', b.label);
+      if (b.cls) btn.classList.add(b.cls);
       btn.type = 'button';
       btn.addEventListener('click', () => { hide(); b.onClick(); });
       actions.append(btn);

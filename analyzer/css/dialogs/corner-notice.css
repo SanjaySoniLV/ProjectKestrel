@@ -21,5 +21,8 @@
 .corner-notice-top .k-btn--icon { margin: -8px -8px -8px 0; }
 .corner-notice p { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
 .corner-notice-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* Same pink as the Donate button in the sidebar. */
+.corner-notice button.corner-notice-donate { background: var(--support); border-color: var(--support); color: var(--bg); font-weight: 600; }
+.corner-notice button.corner-notice-donate:hover { background: var(--support-hover); border-color: var(--support-hover); }
 /* Cull mode fills the window and is for one task. */
 body.cull-mode-on .corner-notice { display: none; }

@@ -64,8 +64,11 @@ def test_pricing_bullet_shown_on_direct_builds():
 
 
 @pytest.mark.skipif(NODE is None, reason="node not installed")
-def test_suggestions_card_offers_the_feedback_form():
+def test_suggestions_are_grouped_and_the_feedback_form_is_offered():
     html = _render("direct")
+    group = html.split('class="wln-suggested"', 1)[1].split("</ul>", 1)[0]
+    assert "Suggested by you" in group and "Reject undecided" in group
+    assert "Much faster large libraries" not in group
     assert 'data-wln-feedback="suggestion"' in html and 'data-wln-feedback="story"' in html
 
 
@@ -74,3 +77,11 @@ def test_pricing_bullet_hidden_on_the_mac_app_store_build():
     html = _render("appstore")
     assert PRICING not in html
     assert "[object Object]" not in html
+
+
+@pytest.mark.skipif(NODE is None, reason="node not installed")
+def test_only_cloud_compute_starts_collapsed():
+    html = _render("direct")
+    assert html.count("<details") == 1
+    details = html.split("<details", 1)[1].split("</details>", 1)[0]
+    assert "Cloud Compute" in details.split("</summary>", 1)[0] and " open" not in details.split(">", 1)[0]
