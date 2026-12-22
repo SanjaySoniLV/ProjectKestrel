@@ -69,9 +69,11 @@ function makeEnv(opts) {
   const ctx = {
     T: globalThis.T, calls, els, state,
     hasPywebviewApi: true,
-    window: { pywebview: { api: { record_donate_event: (d) => calls.push(d) } } },
+    window: { pywebview: { api: { record_donate_event: (d) => calls.push(d) } },
+              KestrelAsks: { hasDonatedRecently: () => !!opts.donated } },
     _ensureSupportUrl: async () => 'u',
     _supportUrlSticky: opts.donateLink === false ? null : 'https://projectkestrel.org/support-me',
+    _paidBuild: opts.donateLink === false,
     kdebug: () => {},
     _loadDonateThresholdsShown: () => state.shown.slice(),
     _saveDonateThresholdsShown: (a) => { state.shown = a.slice(); },
@@ -102,7 +104,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
       { bird_photos: 52314, species_count: 143, top_by_photos: [{ name: 'Song Sparrow', count: 900 }] }),
     stats_no_species: pure.buildDonatePromptCopy(2500, null, { bird_photos: 1200, species_count: 0, top_by_photos: [] }),
   };
-  out.milestones = [999, 2499, 2500, 4999, 5000, 16000, 99999, 100000, 124999, 125000, 1010000].map((n) => pure.donateMilestoneFor(n));
+  out.milestones = [999, 2499, 2500, 9999, 10000, 24999, 99999, 100000, 199999, 200000, 1010000].map((n) => pure.donateMilestoneFor(n));
   out.runs = {
     whole: pure.donateRunFromQueueItem({ files_this_run: 300, total: 300, scene_total: 40 }),
     resumed: pure.donateRunFromQueueItem({ files_this_run: 100, total: 300, scene_total: 40 }),
@@ -120,11 +122,12 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
   out.support = { calls: e.calls, shown: e.state.shown,
                   heading: e.els.donateDlgHeading.textContent,
                   subline: e.els.donateDlgSubline.textContent,
-                  sublineHidden: e.els.donateDlgSubline.hidden };
+                  sublineHidden: e.els.donateDlgSubline.hidden,
+                  line: e.els.donateDlgLine.textContent, donateHidden: e.els.donateDlgGoBtn.hidden };
 
   // Startup trigger, Feedback clicked.
   e = makeEnv({ shown: [1000] });
-  e._showNextDonateMilestone(6000, null, 'startup');
+  e._showNextDonateMilestone(12000, null, 'startup');
   await flush();
   e.noteDonatePromptChoice('feedback');
   e.els.donateDlg.close();
@@ -139,7 +142,17 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
   await flush();
   e.els.donateDlg.close();
   await flush();
-  out.closed = { calls: e.calls };
+  out.closed = { calls: e.calls, line: e.els.donateDlgLine.textContent, donateHidden: e.els.donateDlgGoBtn.hidden };
+
+  // Share your stats, by someone who donated in the last six months.
+  e = makeEnv({ donated: true });
+  out.opened = e._showNextDonateMilestone(2600, null, 'startup');
+  await flush();
+  e.noteDonatePromptChoice('share');
+  e.els.donateDlg.close();
+  await flush();
+  out.share = { events: e.calls.map((c) => c.event), line: e.els.donateDlgLine.textContent,
+                donateHidden: e.els.donateDlgGoBtn.hidden };
 
   // Another dialog open: nothing shown, nothing recorded, milestone kept.
   e = makeEnv({ otherDialogOpen: true });
@@ -148,10 +161,16 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
   out.blocked = { calls: e.calls, shown: e.state.shown };
 
   // All milestones up to the total already shown: no prompt.
-  e = makeEnv({ shown: [5000] });
+  e = makeEnv({ shown: [2500, 5000] });
   e._showNextDonateMilestone(6000, null, 'startup');
   await flush();
   out.already = { calls: e.calls, shown: e.state.shown };
+
+  // Already saw 40,000 on the old list: 25,000 is new, but smaller.
+  e = makeEnv({ shown: [30000, 40000] });
+  e._showNextDonateMilestone(45000, null, 'startup');
+  await flush();
+  out.sawLarger = { calls: e.calls, shown: e.state.shown };
 
   // Existing user who saw every pre-300k milestone, now past 300k.
   e = makeEnv({ shown: [1000, 5000, 10000, 25000, 50000, 100000, 200000] });
@@ -222,7 +241,7 @@ class TestPromptCopy:
 
     def test_milestone_rounds_down(self, js_results):
         assert js_results["milestones"] == [
-            0, 0, 2500, 2500, 5000, 15000, 75000, 100000, 100000, 125000, 1000000]
+            0, 0, 2500, 2500, 10000, 10000, 50000, 100000, 100000, 200000, 1000000]
 
     def test_scenes_only_for_whole_folder_runs(self, js_results):
         r = js_results["runs"]
@@ -241,7 +260,9 @@ class TestPromptEvents:
         for c in res["calls"]:
             assert c == {"event": c["event"], "milestone": 10000, "trigger": "analysis", "donate_link": True}
         # The newest milestone is shown; the ones skipped past are marked with it.
-        assert res["shown"] == [2500, 5000, 10000]
+        assert res["shown"] == [2500, 10000]
+        assert res["line"] == "Kestrel is my passion project, and donations keep it free."
+        assert res["donateHidden"] is False
         assert res["heading"] == "Kestrel just sorted 2,400 photos into 180 scenes"
         assert res["subline"] == "That takes you past 10,000 photos organized with Kestrel."
         assert res["sublineHidden"] is False
@@ -249,9 +270,9 @@ class TestPromptEvents:
     def test_feedback_click_at_startup(self, js_results):
         res = js_results["feedback"]
         assert [c["event"] for c in res["calls"]] == ["donate_prompt_shown", "donate_prompt_feedback"]
-        assert all(c["trigger"] == "startup" and c["milestone"] == 5000 for c in res["calls"])
-        assert res["shown"] == [1000, 2500, 5000]
-        assert res["heading"] == "You\u2019ve organized over 5,000 photos with Kestrel!"
+        assert all(c["trigger"] == "startup" and c["milestone"] == 10000 for c in res["calls"])
+        assert res["shown"] == [1000, 2500, 10000]
+        assert res["heading"] == "You\u2019ve organized over 10,000 photos with Kestrel!"
         assert res["sublineHidden"] is True
 
     def test_dismiss_records_close(self, js_results):
@@ -259,6 +280,17 @@ class TestPromptEvents:
         assert [c["event"] for c in calls] == ["donate_prompt_shown", "donate_prompt_close"]
         # No-payment build (Mac App Store): still counted, flagged donate_link False.
         assert all(c["donate_link"] is False for c in calls)
+
+    def test_paid_build_is_thanked_and_not_asked(self, js_results):
+        res = js_results["closed"]
+        assert res["line"] == "Thank you for buying Kestrel. Your purchase helps keep it going."
+        assert res["donateHidden"] is True
+
+    def test_recent_donor_is_not_asked_and_share_is_counted(self, js_results):
+        assert js_results["opened"] is True
+        res = js_results["share"]
+        assert res["events"] == ["donate_prompt_shown", "donate_prompt_share"]
+        assert "donations" not in res["line"] and res["donateHidden"] is True
 
     def test_blocked_prompt_records_nothing_and_keeps_milestone(self, js_results):
         res = js_results["blocked"]
@@ -268,13 +300,16 @@ class TestPromptEvents:
     def test_no_prompt_when_milestones_already_shown(self, js_results):
         res = js_results["already"]
         assert res["calls"] == []
-        assert res["shown"] == [5000]
+        assert res["shown"] == [2500, 5000]
+
+    def test_no_smaller_milestone_after_a_larger_one(self, js_results):
+        assert js_results["sawLarger"] == {"calls": [], "shown": [30000, 40000]}
 
     def test_existing_user_sees_one_prompt_at_the_new_cadence(self, js_results):
         res = js_results["past300k"]
         assert [c["event"] for c in res["calls"]] == ["donate_prompt_shown"]
         assert res["calls"][0]["milestone"] == 300000
-        assert res["shown"][-1] == 300000 and 275000 in res["shown"] and 2500 in res["shown"]
+        assert res["shown"][-1] == 300000 and 2500 in res["shown"]
         assert res["heading"] == "You’ve taken more than 300,000 photos!"
 
     def test_top_strip_button_event(self, js_results):
@@ -302,14 +337,14 @@ class TestFrontendWiring:
         src = _read("js", "feedback-donate.js")
         wiring = src.split("getElementById('donateBtnMain')", 1)[1].split("});", 1)[0]
         assert "recordDonateEvent('support_button_click'" in wiring
-        assert "openSupportLink()" in wiring
+        assert "openSupportLink('app_button')" in wiring
 
     def test_dialog_has_heading_and_subline_targets(self):
         html = _read("visualizer.html")
         assert 'id="donateDlgHeading"' in html
         assert 'id="donateDlgSubline"' in html
         assert 'id="donateDlgStats"' in html
-        assert "Kestrel is my passion project!" in html
+        assert 'id="donateDlgLine"' in html
 
 
 # ---------------------------------------------------------------------------
@@ -478,6 +513,35 @@ class TestQueueRunNumbers:
         d = queue_manager._QueueItem("/p", "p").to_dict()
         assert d["files_this_run"] == 0
         assert d["scene_total"] is None
+
+
+_PAYLOAD_HARNESS = r"""
+const fs = require('fs'), vm = require('vm');
+const src = fs.readFileSync(process.argv[1], 'utf8');
+const start = src.indexOf("    /** Types the server doesn't know");
+const end = src.indexOf('    /** Select a feedback type:');
+if (start < 0 || end < 0) throw new Error('payload block markers not found');
+const ctx = { T: { lang: 'fr' }, _feedbackScreen: 'library' };
+vm.createContext(ctx);
+vm.runInContext(src.slice(start, end) + '\nthis.f = _feedbackPayloadText;', ctx);
+process.stdout.write(JSON.stringify([
+  ctx.f('story', 'Herons', false), ctx.f('story', 'Herons', true),
+  ctx.f('translation', 'x'), ctx.f('suggestion', 'y', true)]));
+"""
+
+
+def test_story_carries_the_sharing_answer():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node.js not installed; frontend feedback tests need it")
+    proc = subprocess.run([node, "-e", _PAYLOAD_HARNESS, str(_DONATE_JS)],
+                          capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert proc.returncode == 0, proc.stderr
+    private, shared, translation, idea = json.loads(proc.stdout)
+    assert private == {"type": "general", "description": "[Story · may share on website: no]\n\nHerons"}
+    assert shared["description"].startswith("[Story · may share on website: yes]")
+    assert translation["type"] == "bug" and "language: fr" in translation["description"]
+    assert idea == {"type": "suggestion", "description": "y"}
 
 
 # ---------------------------------------------------------------------------

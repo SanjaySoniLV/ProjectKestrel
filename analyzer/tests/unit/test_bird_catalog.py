@@ -531,3 +531,8 @@ class TestResolveSpeciesRegions:
         assert resolve_species_regions(["PAL", "NA", "PAL"]) == ["NA", "PAL"]
         assert resolve_species_regions("AF") == ["AF"]
         assert resolve_species_regions(42) == list(DEFAULT_REGION_SELECTION)
+
+
+def test_the_waxbill_family_is_not_named_after_one_species():
+    families = {r.family_common for r in load_catalog() if r.family_sci == "Estrildidae"}
+    assert families == {"Waxbill/Munia sp."}

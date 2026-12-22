@@ -126,8 +126,9 @@
    .wln card carries the design. A warm rufous accent nods to the codename. */
 .welcome-whats-new {
   width: 100%;
-  max-width: 860px;
+  max-width: 1180px;
   text-align: left;
+  container-type: inline-size;
 }
 .welcome-whats-new.hidden { display: none; }
 
@@ -179,6 +180,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 15%; /* keeps the bird's head in view when the panel is wide */
   display: block;
 }
 
@@ -195,22 +197,8 @@
   pointer-events: none;
 }
 
-.wln-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: #f0b289;
-  background: rgba(193, 78, 22, 0.16);
-  border: 1px solid rgba(193, 78, 22, 0.40);
-  padding: 3px 11px;
-  border-radius: var(--radius-pill);
-}
-
 .wln-title {
-  margin: 12px 0 0;
+  margin: 0;
   font-size: 21px;
   font-weight: 800;
   letter-spacing: -0.3px;
@@ -246,11 +234,19 @@
   color: var(--text);
 }
 
-.wln-cards {
+.wln-columns {
+  display: grid;
+  gap: var(--space-3);
+  margin: 18px 0 0;
+}
+.wln-column {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin: 18px 0 0;
+  gap: var(--space-3);
+  min-width: 0;
+}
+@container (min-width: 900px) {
+  .wln-columns { grid-template-columns: 1.15fr 1fr; }
 }
 
 .wln-card {
@@ -344,8 +340,33 @@
   color: var(--muted);
 }
 
+/* Collapsed card: a chevron on the heading shows it opens. */
+details.wln-card > summary { cursor: pointer; list-style: none; }
+details.wln-card > summary::-webkit-details-marker { display: none; }
+details.wln-card > summary::after { content: '›'; margin-left: auto; font-size: var(--fs-xl); color: var(--muted); transform: rotate(90deg); }
+details.wln-card[open] > summary::after { transform: rotate(-90deg); }
+
+/* Changes that came from users' suggestions, grouped inside a card. */
+.wln-suggested {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(74, 163, 255, 0.28);
+  border-radius: var(--radius-md);
+  background: rgba(74, 163, 255, 0.07);
+}
+.wln-suggested-head { font-size: var(--fs-sm); font-weight: 700; color: var(--brand); }
+.wln-suggested .wln-card-list { margin-top: 6px; }
+
+.wln-ideas {
+  padding: 14px 15px;
+  border: 1px solid rgba(74, 163, 255, 0.28);
+  border-radius: 12px;
+  background: rgba(74, 163, 255, 0.07);
+}
+.wln-ideas p { margin: 0; font-size: var(--fs-md); line-height: 1.55; color: var(--text); }
+.wln-ideas-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: 10px; }
+
 .wln-note {
-  margin: 16px 0 0;
   padding: 11px 14px;
   border-left: 3px solid rgba(193, 78, 22, 0.55);
   background: rgba(255, 255, 255, 0.02);
@@ -358,6 +379,7 @@
 .wln-note a { color: var(--brand); text-decoration: none; }
 .wln-note a:hover { text-decoration: underline; }
 .wln-sign {
+  white-space: nowrap;
   font-style: italic;
   color: var(--muted);
 }

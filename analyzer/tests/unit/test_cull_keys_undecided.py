@@ -214,3 +214,91 @@ eval([
 """
     res = subprocess.run([_NODE, "-e", script, str(SCENE_DIALOG), str(FILMSTRIP_CARD)], capture_output=True, text=True, timeout=30)
     assert res.returncode == 0, res.stderr
+
+
+@pytest.mark.skipif(_NODE is None, reason="no node runtime available")
+def test_cull_mode_keyboard_selection_survives_thumbnail_hover():
+    script = r"""
+const assert = require('node:assert/strict');
+const source = require('node:fs').readFileSync(process.argv[1], 'utf8');
+const part = (start, end) => source.slice(source.indexOf(start), source.indexOf(end));
+const photos = ['a', 'b', 'c'].map(filename => ({filename}));
+const card = row => ({dataset: {key: row.filename}, closest(sel) {
+  return sel === '.cm-strip .cm-card' ? this : null;
+}});
+const [a, b, c] = photos.map(card);
+let previousHit = a;
+const S = {active: true, sel: photos[0], cur: {}, drag: false, zoom: null,
+  el: {querySelector: () => null, contains: () => true}};
+const document = {querySelector: () => null, elementFromPoint: () => previousHit};
+const KestrelCullTour = {active: () => false};
+const KestrelKeys = {resolve: (_mode, e) => ({id: e.id})};
+const currentList = () => photos;
+const refreshSel = () => {};
+const setDecision = (r, state) => { r.culled = state; };
+const flip = r => { r.culled = r.culled === 'accept' ? 'reject' : 'accept'; };
+const step = () => { S.sel = photos[0]; refreshSel(); };
+const event = (target, clientX) => ({target, clientX, clientY: 10,
+  preventDefault() {}, stopPropagation() {}});
+eval([
+  part('  function move(dx, jump)', '  function isLastScene'),
+  part('  function rowByKey', '  function onSeg'),
+  part('  function onKey', '  function onMouseUp'),
+  `
+  const key = id => onKey({...event({}, 0), id});
+  onMouseOver(event(a, 10));
+  onMouseMove(event(a, 10));
+  key('nextPhoto');
+  assert.equal(S.sel, photos[1]);
+
+  // A new card or a child under an unmoved cursor cannot steal selection.
+  previousHit = c;
+  onMouseOver(event(c, 10));
+  onMouseMove(event(c, 10));
+  assert.equal(S.sel, photos[1]);
+  key('reject');
+  assert.equal(photos[1].culled, 'reject');
+  assert.equal(photos[2].culled, undefined);
+
+  // Movement within the same card still leaves the keyboard in control.
+  onMouseMove(event(c, 11));
+  assert.equal(S.sel, photos[1]);
+  // Crossing onto another card deliberately restores mouse selection.
+  previousHit = c;
+  onMouseOver(event(a, 30));
+  onMouseMove(event(a, 30));
+  assert.equal(S.sel, photos[0]);
+  onMouseOver(event(c, 40));
+  onMouseMove(event(c, 40));
+  assert.equal(S.sel, photos[2]);
+
+  // Scene navigation can replace the whole strip; protect the new selection.
+  key('nextScene');
+  const rebuiltB = card(photos[1]);
+  previousHit = rebuiltB;
+  onMouseOver(event(rebuiltB, 40));
+  onMouseMove(event(rebuiltB, 40));
+  assert.equal(S.sel, photos[0]);
+
+  // Clicks always take effect, and ordinary hover works again afterward.
+  onClick(event(rebuiltB, 40));
+  assert.equal(S.sel, photos[1]);
+  assert.equal(photos[1].culled, 'accept');
+  onMouseOver(event(c, 50));
+  onMouseMove(event(c, 50));
+  assert.equal(S.sel, photos[2]);
+
+  // Zoom does not allow thumbnail hover to select a different photo.
+  key('prevPhoto');
+  S.zoom = {};
+  onMouseOver(event(a, 60));
+  onMouseMove(event(a, 60));
+  assert.equal(S.sel, photos[1]);
+  `
+].join('\n'));
+"""
+    res = subprocess.run(
+        [_NODE, "-e", script, str(ANALYZER / "js" / "cull-mode.js")],
+        capture_output=True, text=True, timeout=30,
+    )
+    assert res.returncode == 0, res.stderr
