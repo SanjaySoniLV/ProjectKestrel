@@ -1,6 +1,6 @@
 # v(Arctic Tern (FP 7)) — 2026-12-22
 
-[Perch by Project Kestrel has been redesigned](https://projectkestrel.org/notes/perch-update-2026/), and this version of the desktop app is updated to support its new features. Kestrel also asks for feedback and donations less often.
+[Perch has a long-awaited refresh!](https://projectkestrel.org/notes/perch-update-2026/) It has been redesigned, and this version of the desktop app is updated to support its new features. Kestrel also asks for feedback and donations less often.
 
 ## Major Changes
 
@@ -52,4 +52,4 @@ FP 6 came out only days ago, so here are its main changes too. The [FP 6 release
 Already in `welcome.js`, with the FP 6 items kept because few people have seen them.
 
 ### Headline for in-app banner
-`New in v(Arctic Tern (FP 7)) — ready for the redesigned Perch!`
+`New in v(Arctic Tern (FP 7)) — Perch has a long-awaited refresh!`

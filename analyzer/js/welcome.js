@@ -8,21 +8,20 @@
     // is never fetched from the network.
     const WHATS_NEW = {
       version: 'arctic-tern-fp-7',
-      eyebrow: T('v(Arctic Tern (FP 7))'),
       // The release's namesake bird. `whatsnew-bird.jpg` is a STABLE filename
       // whose contents are replaced each release, so the three PyInstaller
       // specs list it once and never need touching again. Update `heroAlt`
       // with the new bird — it is the only per-release part.
       heroImg: 'whatsnew-bird.jpg',
       heroAlt: T('Arctic Tern'),
-      title: T('What’s New in Project Kestrel'),
-      subtitle: T('Updates across Project Kestrel, Perch & Cloud Compute'),
+      title: T('What’s New in Project Kestrel v{version}', { version: '7.7.0' }),
+      subtitle: T('Featuring the all-new Perch!'),
       cards: [
         {
           // Desktop app logo — bundled at the static-server root (see .spec datas).
           iconImg: 'logo.png',
           name: T('Project Kestrel'),
-          tag: T('New in v(Arctic Tern (FP 7))'),
+          tag: T('New in v{version}', { version: '7.7.0' }),
           bullets: [
             T('<b>Ready for the new Perch</b>: perches you publish now include your favorites and the species Kestrel suggests, and capture times are your camera’s own time.'),
             T('<b>Fewer prompts</b>: Kestrel asks for feedback and donations less often, with at most one card every 30 days.'),
@@ -42,7 +41,7 @@
           name: T('Perch'),
           tag: T('What’s new'),
           bullets: [
-            T('<b>Perch has a new look</b>: a species list beside the timeline, close-ups of each bird, and a <b>slideshow</b> that plays your outing full screen.'),
+            T('<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.'),
             T('<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.'),
             T('<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.'),
             T('<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.'),
@@ -50,18 +49,6 @@
           links: [
             { label: T('See what’s new on Perch →'), href: 'https://projectkestrel.org/notes/perch-update-2026/' },
           ],
-        },
-        {
-          icon: 'bolt',
-          collapsed: true,
-          name: T('Cloud Compute'),
-          tag: T('What’s new'),
-          bullets: [
-            T('Cloud Compute has been updated to <b>analysis version 4.0</b>, with the new quality model.'),
-            // The Mac App Store build hides in-app prices, so it doesn't get this bullet.
-            { html: T('Cloud Compute <b>timing and pricing</b> options are now available in the app.'), hideOnChannel: 'appstore' },
-          ],
-          hint: T('Find it in the Analyze Folders dialog.'),
         },
       ],
       ideas: {
@@ -73,7 +60,7 @@
       },
       note: T('Thank you for supporting the solo dev of Project Kestrel.'),
       sign: T('— Sanjay'),
-      blogLink: { label: T('Read the full v(Arctic Tern (FP 7)) release notes →'), href: 'https://projectkestrel.org/notes/arctic-tern-fp-7/' },
+      blogLink: { label: T('Read the full {release} release notes →', { release: 'Arctic Tern (FP 7)' }), href: 'https://projectkestrel.org/notes/arctic-tern-fp-7/' },
     };
 
     const WELCOME_TIPS = [
@@ -236,7 +223,7 @@
             bodyHtml +
             cta +
           '</' + cardTag + '>';
-      }).join('');
+      });
 
       var heroFile = safeAssetFile(note.heroImg);
       var heroHtml = heroFile
@@ -263,16 +250,19 @@
         '<div class="wln">' +
           '<button data-i18n-attr="aria-label" type="button" class="wln-dismiss" id="wwnDismiss" aria-label="Dismiss">✕</button>' +
           heroHtml +
-          '<span class="wln-eyebrow">' + KestrelIcon('sparkle') + '&nbsp; ' + sr(note.eyebrow || '') + '</span>' +
           '<h2 class="wln-title">' + sr(note.title || '') + '</h2>' +
           (note.subtitle ? '<div class="wln-subtitle">' + sr(note.subtitle) + '</div>' : '') +
-          '<div class="wln-cards">' + cards + '</div>' +
-          ideasHtml +
-          ((note.note || note.sign)
-            ? '<div class="wln-note">' + sr(note.note || '') +
-                (note.sign ? ' <span class="wln-sign">' + sr(note.sign) + '</span>' : '') +
-              '</div>'
-            : '') +
+          // Two columns when there is room (css/welcome.css): the first card, then the rest.
+          '<div class="wln-columns">' +
+            '<div class="wln-column">' + (cards[0] || '') + '</div>' +
+            '<div class="wln-column">' + cards.slice(1).join('') + ideasHtml +
+              ((note.note || note.sign)
+                ? '<div class="wln-note">' + sr(note.note || '') +
+                    (note.sign ? ' <span class="wln-sign">' + sr(note.sign) + '</span>' : '') +
+                  '</div>'
+                : '') +
+            '</div>' +
+          '</div>' +
           blogBtn +
         '</div>';
     }

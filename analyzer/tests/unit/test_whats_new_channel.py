@@ -1,5 +1,5 @@
-"""What's New leaves out the Cloud Compute pricing bullet on the Mac App Store build,
-which hides in-app prices, and shows it on every other build. Runs the real
+"""What's New leaves out bullets marked for it on the Mac App Store build, which hides
+in-app prices, and groups the changes users suggested. Runs the real
 ``welcome.js`` in a Node ``vm`` with a stubbed page and bridge (skipped without Node).
 """
 
@@ -22,7 +22,7 @@ NODE = shutil.which("node")
 
 _HARNESS = r"""
 const vm = require('vm'), fs = require('fs');
-const [utilPath, path, channel] = process.argv.slice(1);
+const [utilPath, path, channel, sample] = process.argv.slice(1);
 const banner = { innerHTML: '', classList: { remove() {}, add() {} }, querySelector: () => null, querySelectorAll: () => [] };
 const ctx = vm.createContext({ T: globalThis.T, 
   console,
@@ -44,44 +44,42 @@ ctx.KestrelIcon = ctx.window.KestrelIcon;
 const src = fs.readFileSync(path, 'utf8').replace('var sr = sanitizeRichText;', 'var sr = function (h) { return String(h); };');
 if (!src.includes('var sr = function')) throw new Error('sanitizer hook not found');
 try { vm.runInContext(src, ctx); } catch (_) { /* later page widgets need more DOM */ }
-setTimeout(() => process.stdout.write(JSON.stringify({ html: banner.innerHTML })), 50);
+const note = JSON.parse(sample);
+setTimeout(() => process.stdout.write(JSON.stringify({ html: note ? ctx.buildNoteHTML(note, channel) : banner.innerHTML })), 50);
 """
 
-PRICING = "timing and pricing</b> options are now available in the app"
+SAMPLE_CARDS = [
+    {"name": "First card", "bullets": ["Always shown", {"html": "Mentions a price", "hideOnChannel": "appstore"}]},
+    {"name": "Second card", "collapsed": True, "bullets": ["Folded away"]},
+]
 
 
-def _render(channel):
-    out = subprocess.run([NODE, "-e", _HARNESS, UTIL_JS, WELCOME_JS, channel],
+def _run(channel, sample=None):
+    out = subprocess.run([NODE, "-e", _HARNESS, UTIL_JS, WELCOME_JS, channel, json.dumps(sample)],
                          capture_output=True, text=True, check=True, encoding="utf-8")
-    html = json.loads(out.stdout)["html"]
-    assert "analysis version 4.0" in html  # the note rendered
-    return html
+    return json.loads(out.stdout)["html"]
 
 
 @pytest.mark.skipif(NODE is None, reason="node not installed")
-def test_pricing_bullet_shown_on_direct_builds():
-    assert PRICING in _render("direct")
-
-
-@pytest.mark.skipif(NODE is None, reason="node not installed")
-def test_suggestions_are_grouped_and_the_feedback_form_is_offered():
-    html = _render("direct")
-    group = html.split('class="wln-suggested"', 1)[1].split("</ul>", 1)[0]
-    assert "Suggested by you" in group and "Reject undecided" in group
-    assert "Much faster large libraries" not in group
-    assert 'data-wln-feedback="suggestion"' in html and 'data-wln-feedback="story"' in html
-
-
-@pytest.mark.skipif(NODE is None, reason="node not installed")
-def test_pricing_bullet_hidden_on_the_mac_app_store_build():
-    html = _render("appstore")
-    assert PRICING not in html
+def test_price_bullet_is_left_out_only_on_the_mac_app_store_build():
+    assert "Mentions a price" in _run("direct", {"cards": SAMPLE_CARDS})
+    html = _run("appstore", {"cards": SAMPLE_CARDS})
+    assert "Always shown" in html and "Mentions a price" not in html
     assert "[object Object]" not in html
 
 
 @pytest.mark.skipif(NODE is None, reason="node not installed")
-def test_only_cloud_compute_starts_collapsed():
-    html = _render("direct")
+def test_a_collapsed_card_starts_closed():
+    html = _run("direct", {"cards": SAMPLE_CARDS})
     assert html.count("<details") == 1
     details = html.split("<details", 1)[1].split("</details>", 1)[0]
-    assert "Cloud Compute" in details.split("</summary>", 1)[0] and " open" not in details.split(">", 1)[0]
+    assert "Second card" in details.split("</summary>", 1)[0] and " open" not in details.split(">", 1)[0]
+
+
+@pytest.mark.skipif(NODE is None, reason="node not installed")
+def test_suggestions_are_grouped_and_the_feedback_form_is_offered():
+    html = _run("direct")
+    group = html.split('class="wln-suggested"', 1)[1].split("</ul>", 1)[0]
+    assert "Suggested by you" in group and "Reject undecided" in group
+    assert "Much faster large libraries" not in group
+    assert 'data-wln-feedback="suggestion"' in html and 'data-wln-feedback="story"' in html
