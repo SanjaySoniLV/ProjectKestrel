@@ -526,17 +526,22 @@ def send_folder_analytics(
         pass  # failsafe
 
 
-# Donate-prompt and Support-button interactions, counted so the prompt's
-# conversion can be measured. The worker keeps the same allowlist and drops
-# anything else.
+# Milestone pop-up, corner card (js/asks.js) and Donate/Support button
+# interactions, counted so each ask's conversion can be measured. The worker
+# keeps the same allowlists and drops anything else.
 DONATE_EVENTS = frozenset({
     'donate_prompt_shown',
     'donate_prompt_support',
     'donate_prompt_feedback',
+    'donate_prompt_share',
     'donate_prompt_close',
     'support_button_click',
+    'ask_shown',
+    'ask_yes',
+    'ask_later',
+    'ask_donated',
 })
-DONATE_TRIGGERS = frozenset({'analysis', 'startup'})
+DONATE_TRIGGERS = frozenset({'analysis', 'startup', 'feedback', 'donate', 'story'})
 
 
 def get_build_label() -> str:
@@ -584,7 +589,8 @@ def send_donate_event(
         Lifetime-photos milestone the prompt was shown for (0 for the
         top-strip button).
     trigger : str
-        'analysis' (after a folder finished) or 'startup'; '' for the button.
+        'analysis' (after a folder finished) or 'startup' for the pop-up, the
+        kind of ask for a corner card; '' for the button.
     donate_link : bool, optional
         Whether this build's Support link includes a payment path
         (``get_support_url()['donate']``).
@@ -605,57 +611,6 @@ def send_donate_event(
             'milestone': milestone,
             'trigger': trigger if trigger in DONATE_TRIGGERS else '',
             'donate_link': donate_link if isinstance(donate_link, bool) else None,
-        }
-        _post_json_async('/api/ui_event', payload)
-        return True
-    except Exception:
-        return False
-
-
-# "Did Kestrel sort by sharpness well?" thumbs-up in the scene viewer. Sent as
-# one /api/ui_event with only aggregate counts and the active scorer name:
-# no filenames, paths, species, image data or scene ids. The worker keeps the
-# same allowlist and rejects anything else.
-QUALITY_THUMBS_UP_EVENT = 'quality_thumbs_up'
-QUALITY_THUMBS_SCORERS = frozenset({'v5'})
-
-
-def send_quality_thumbs_up(
-    scene_images: int,
-    scene_crops: int = 0,
-    scorer: str = '',
-    machine_id: str = '',
-    version: str = '',
-) -> bool:
-    """Record one scene-viewer thumbs-up (async, failsafe).
-
-    Only called when the user has opted in to analytics. Returns True when an
-    event was queued, False when building it failed.
-
-    Parameters
-    ----------
-    scene_images : int
-        Number of images in the scene.
-    scene_crops : int
-        How many of them have a bird crop.
-    scorer : str
-        Sharpness scorer, ``'v5'`` ('' if unknown).
-    """
-    try:
-        def _count(v) -> int:
-            try:
-                return max(0, min(int(v or 0), 100_000))
-            except (TypeError, ValueError):
-                return 0
-        payload = {
-            'machine_id': machine_id,
-            'version': version or _read_version(),
-            'os': _get_os_info(),
-            'build': get_build_label(),
-            'event': QUALITY_THUMBS_UP_EVENT,
-            'scene_images': _count(scene_images),
-            'scene_crops': _count(scene_crops),
-            'scorer': scorer if scorer in QUALITY_THUMBS_SCORERS else '',
         }
         _post_json_async('/api/ui_event', payload)
         return True

@@ -31,6 +31,21 @@
           ],
         },
         {
+          icon: 'lightbulb',
+          name: T('Suggested by you'),
+          tag: T('Ideas from Kestrel users, now in the app'),
+          bullets: [
+            T('<b>Reject undecided</b> in Cull mode.'),
+            T('<b>Best picks</b>, one step above Favorite.'),
+            T('The <b>species row</b> for fixing species above the photo.'),
+            T('<b>Select all</b> in the Analyze folders dialog.'),
+          ],
+          feedbackButtons: [
+            { label: T('Suggest something'), type: 'suggestion' },
+            { label: T('Tell me how you use Kestrel'), type: 'story' },
+          ],
+        },
+        {
           // Perch logo (rufous hummingbird) — bundled at the static-server root.
           iconImg: 'perch-logo.png',
           name: T('Perch'),
@@ -183,7 +198,12 @@
           return '<a class="wln-card-link" href="' + escapeHtml(href) +
             '" target="_blank" rel="noopener noreferrer">' + sr(lk.label || T('Learn more →')) + '</a>';
         }).filter(Boolean).join('');
+        // Buttons that open the feedback form with a type already chosen.
+        var feedbackHtml = (c.feedbackButtons || []).map(function(b) {
+          return '<button type="button" class="k-btn--sm" data-wln-feedback="' + escapeHtml(b.type) + '">' + sr(b.label) + '</button>';
+        }).join('');
         cta = (c.hint ? '<div class="wln-card-hint">' + sr(c.hint) + '</div>' : '') +
+              (feedbackHtml ? '<div class="wln-card-links">' + feedbackHtml + '</div>' : '') +
               (linkHtml ? '<div class="wln-card-links">' + linkHtml + '</div>' : '');
         var bodyHtml = '';
         if (Array.isArray(c.bullets) && c.bullets.length) {
@@ -250,6 +270,9 @@
       function showNote(note, channel) {
         banner.innerHTML = buildNoteHTML(note, channel);
         banner.classList.remove('hidden');
+        banner.querySelectorAll('[data-wln-feedback]').forEach(function(b) {
+          b.addEventListener('click', function() { openFeedbackDialog(b.dataset.wlnFeedback); });
+        });
         var dismiss = banner.querySelector('#wwnDismiss');
         if (dismiss) dismiss.addEventListener('click', async function() {
           banner.classList.add('hidden');
@@ -377,16 +400,17 @@
       document.getElementById('donateDlgGoBtn').addEventListener('click', function() {
         noteDonatePromptChoice('support');
         dlg.close();
-        openSupportLink();
+        openSupportLink('app_milestone');
       });
       document.getElementById('donateDlgFeedbackBtn').addEventListener('click', function() {
         noteDonatePromptChoice('feedback');
         dlg.close();
         setTimeout(function() {
-          document.getElementById('feedbackDlg').showModal();
+          openFeedbackDialog();
         }, 150);
       });
       document.getElementById('donateDlgShareBtn').addEventListener('click', function() {
+        noteDonatePromptChoice('share');
         dlg.close();
         if (window.KestrelStats) window.KestrelStats.openAtShare();
         setTimeout(function() { void showSettings('stats'); }, 150);

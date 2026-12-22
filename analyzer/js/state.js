@@ -255,6 +255,7 @@
       loadSpeciesFamilyMap();
       // Then check donation threshold (after settings are loaded into localStorage)
       checkDonationThresholdOnStartup();
+      window.KestrelAsks.start();
     })();
 
     // Utilities

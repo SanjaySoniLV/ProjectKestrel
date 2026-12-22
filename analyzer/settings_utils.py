@@ -71,10 +71,6 @@ _ALLOWED_WILDLIFE_MODEL_MODES = {'fast', 'accurate'}
 _ALLOWED_QUALITY_INFLUENCE = {'none', 'slight', 'moderate', 'strong'}
 DEFAULT_QUALITY_INFLUENCE = 'slight'
 _ALLOWED_TOWER_DEVICES = {'auto', 'cpu', 'gpu'}
-# Quality feedback (scene viewer "sort these by sharpness" prompt): whether to
-# ask before sharing, always share, or never show the prompt. Default "ask";
-# nothing is ever sent without the user's say-so.
-_ALLOWED_QUALITY_FEEDBACK_MODES = {'ask', 'always', 'never'}
 _ALLOWED_SCENE_FILMSTRIP_ORDERS = {'quality', 'time'}
 # Main scene grid spacing (View menu → Layout); js/grid-density.js applies it.
 _ALLOWED_GRID_DENSITIES = {'relaxed', 'compact'}
@@ -315,6 +311,27 @@ def _sanitize_keybindings(value: Any) -> dict[str, list[str]]:
             if isinstance(key, str) and _KEY_ID_RE.match(key) and key not in cleaned:
                 cleaned.append(key)
         out[action] = cleaned[:_MAX_KEYS_PER_ACTION]
+    return out
+
+
+_DAY_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+_ASK_HISTORY_DAYS = ('first_day', 'last_ask', 'donated', 'next_feedback', 'next_donate', 'next_story')
+
+
+def _sanitize_ask_history(value: Any) -> dict:
+    """When Kestrel last asked for feedback, a donation or a story (js/asks.js).
+
+    Only ``YYYY-MM-DD`` strings survive, so a damaged entry reads as "not yet".
+    """
+    if not isinstance(value, dict):
+        return {}
+    def _is_day(v: Any) -> bool:
+        return isinstance(v, str) and bool(_DAY_RE.match(v))
+
+    out: dict = {k: value[k] for k in _ASK_HISTORY_DAYS if _is_day(value.get(k))}
+    used = value.get('used_days')
+    if isinstance(used, list):
+        out['used_days'] = [d for d in used if _is_day(d)][:10]
     return out
 
 
@@ -598,13 +615,9 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
             out[key] = _coerce_enum(data.get(key), _ALLOWED_QUALITY_INFLUENCE, default=DEFAULT_QUALITY_INFLUENCE)
     if 'tower_device' in data:
         out['tower_device'] = _coerce_enum(data.get('tower_device'), _ALLOWED_TOWER_DEVICES, default='auto')
-    if 'quality_feedback_mode' in data:
-        out['quality_feedback_mode'] = _coerce_enum(
-            data.get('quality_feedback_mode'), _ALLOWED_QUALITY_FEEDBACK_MODES, default='ask',
-        )
     if 'quality_feedback_install_id' in data:
-        # Anonymous random id; anything that isn't the exact shape is dropped
-        # (a fresh one is generated on the next share).
+        # Anonymous random id, needed to delete crops shared by an earlier
+        # release; anything that isn't the exact shape is dropped.
         iid = data.get('quality_feedback_install_id')
         out['quality_feedback_install_id'] = (
             iid if isinstance(iid, str) and _QUALITY_FEEDBACK_INSTALL_ID_RE.match(iid) else ''
@@ -736,6 +749,9 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     # opened. Showing the notice does not, so it comes back on the next launch.
     _set_str('rewind_prompt_dismissed_year', max_len=4)
     _set_str('rewind_opened_year', max_len=4)
+
+    if 'ask_history' in data:
+        out['ask_history'] = _sanitize_ask_history(data.get('ask_history'))
 
     _set_bool('main_tutorial_seen', default=False)
     if 'kestrel_donate_thresholds_shown' in data:
