@@ -315,11 +315,11 @@ def _sanitize_keybindings(value: Any) -> dict[str, list[str]]:
 
 
 _DAY_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
-_ASK_HISTORY_DAYS = ('first_day', 'last_ask', 'donated', 'next_feedback', 'next_donate', 'next_story')
+_ASK_HISTORY_DAYS = ('first_day', 'last_ask', 'donated', 'next_feedback', 'next_donate', 'next_perch', 'next_story')
 
 
 def _sanitize_ask_history(value: Any) -> dict:
-    """When Kestrel last asked for feedback, a donation or a story (js/asks.js).
+    """When Kestrel last showed each kind of card, and any card (js/asks.js).
 
     Only ``YYYY-MM-DD`` strings survive, so a damaged entry reads as "not yet".
     """

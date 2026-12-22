@@ -1647,9 +1647,9 @@
      *  linked    -> linked-state takeover view (live status probed async)
      *  unlinked  -> upload form (existing _perchOpenDialog flow)
      *
-     *  Also handles the upload-already-running gate and the dirty-CSV save
-     *  prompt. */
+     *  Also gates on a running upload and prompts to save a dirty CSV. */
     async function openPerchDialog(rootPath) {
+      window.KestrelAsks.noteAnswered('perch');
       if (!window.pywebview?.api) {
         showToast(T('Share with Perch requires desktop mode'), 4000);
         return;

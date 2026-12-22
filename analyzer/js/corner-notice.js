@@ -43,7 +43,8 @@
   }
 
   /** Show a card and return true, or return false when one is already open.
-   *  opts: { title, body, buttons: [{ label, primary, cls, onClick }], onClose, timeoutMs }.
+   *  opts: { title, body, media, buttons: [{ label, primary, cls, onClick }], onClose, timeoutMs }.
+   *  media is an optional element shown between the title and the body.
    *  A button closes the card before its onClick runs. onClose runs only for the ×. */
   function show(opts) {
     if (current) return false;
@@ -67,7 +68,7 @@
       btn.addEventListener('click', () => { hide(); b.onClick(); });
       actions.append(btn);
     }
-    el.append(top, h('p', '', opts.body), actions);
+    el.append(top, ...(opts.media ? [opts.media] : []), h('p', '', opts.body), actions);
     document.body.append(el);
     current = {
       el,

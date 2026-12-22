@@ -541,7 +541,7 @@ DONATE_EVENTS = frozenset({
     'ask_later',
     'ask_donated',
 })
-DONATE_TRIGGERS = frozenset({'analysis', 'startup', 'feedback', 'donate', 'story'})
+DONATE_TRIGGERS = frozenset({'analysis', 'startup', 'feedback', 'donate', 'perch', 'story'})
 
 
 def get_build_label() -> str:
