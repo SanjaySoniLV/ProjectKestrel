@@ -344,6 +344,33 @@
   color: var(--muted);
 }
 
+/* Collapsed card: a chevron on the heading shows it opens. */
+details.wln-card > summary { cursor: pointer; list-style: none; }
+details.wln-card > summary::-webkit-details-marker { display: none; }
+details.wln-card > summary::after { content: '›'; margin-left: auto; font-size: var(--fs-xl); color: var(--muted); transform: rotate(90deg); }
+details.wln-card[open] > summary::after { transform: rotate(-90deg); }
+
+/* Changes that came from users' suggestions, grouped inside a card. */
+.wln-suggested {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(74, 163, 255, 0.28);
+  border-radius: var(--radius-md);
+  background: rgba(74, 163, 255, 0.07);
+}
+.wln-suggested-head { font-size: var(--fs-sm); font-weight: 700; color: var(--brand); }
+.wln-suggested .wln-card-list { margin-top: 6px; }
+
+.wln-ideas {
+  margin: 12px 0 0;
+  padding: 14px 15px;
+  border: 1px solid rgba(74, 163, 255, 0.28);
+  border-radius: 12px;
+  background: rgba(74, 163, 255, 0.07);
+}
+.wln-ideas p { margin: 0; font-size: var(--fs-md); line-height: 1.55; color: var(--text); }
+.wln-ideas-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: 10px; }
+
 .wln-note {
   margin: 16px 0 0;
   padding: 11px 14px;

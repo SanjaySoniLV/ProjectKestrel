@@ -38,7 +38,7 @@
     },
     story: {
       title: T('How do you use Kestrel?'),
-      body: T('I’d love to hear what you photograph and how Kestrel fits in.'),
+      body: T('I’d love to hear what you photograph and how Kestrel fits in. I read every message.'),
       yes: T('Tell my story'),
     },
     notNow: T('Not now'),
@@ -143,7 +143,7 @@
     const text = TEXT[kind];
     const later = () => _record('ask_later', kind);
     const buttons = [
-      { label: text.yes, primary: true, onClick: () => _answerYes(kind) },
+      { label: text.yes, primary: true, cls: kind === 'donate' ? 'corner-notice-donate' : '', onClick: () => _answerYes(kind) },
       { label: TEXT.notNow, onClick: later },
     ];
     if (kind === 'donate') {

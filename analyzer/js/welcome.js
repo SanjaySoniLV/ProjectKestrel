@@ -25,24 +25,12 @@
           tag: T('New in v(Arctic Tern (FP 6))'),
           bullets: [
             T('<b>Much faster large libraries</b>: scene cards are built as you scroll, so big libraries scroll, search and sort far more smoothly. Reject moves also handle read-only photos on Windows, and analysis falls back to the CPU when a GPU refuses a model.'),
+          ],
+          // Shown as their own group: ideas that came from users.
+          suggested: [
             T('<b>Best picks</b>: Favorite is now a three-step button, with <b>Shift+F</b> marking a <b>Best</b> photo in the gold ribbon style. Best shows first in the <b>Favorites</b> strip and can be copied on its own.'),
             T('<b>Species row</b>: check and fix each species above the photo with confidence dots, a keyboard picker (press <b>T</b>), and <b>Check species</b> in Cull mode. Wildlife appears in the picker too.'),
             T('<b>Reject undecided</b> in Cull mode rejects only the photos you haven’t decided yourself, so your accepts and favorites stay. Tap <b>Alt</b> in the scene viewer or Cull mode to see the key hints on the controls.'),
-          ],
-        },
-        {
-          icon: 'lightbulb',
-          name: T('Suggested by you'),
-          tag: T('Ideas from Kestrel users, now in the app'),
-          bullets: [
-            T('<b>Reject undecided</b> in Cull mode.'),
-            T('<b>Best picks</b>, one step above Favorite.'),
-            T('The <b>species row</b> for fixing species above the photo.'),
-            T('<b>Select all</b> in the Analyze folders dialog.'),
-          ],
-          feedbackButtons: [
-            { label: T('Suggest something'), type: 'suggestion' },
-            { label: T('Tell me how you use Kestrel'), type: 'story' },
           ],
         },
         {
@@ -59,6 +47,7 @@
         },
         {
           icon: 'bolt',
+          collapsed: true,
           name: T('Cloud Compute'),
           tag: T('What’s new'),
           bullets: [
@@ -69,6 +58,13 @@
           hint: T('Find it in the Analyze Folders dialog.'),
         },
       ],
+      ideas: {
+        text: T('Features you suggest tend to ship within a month. I truly read everything you send, so <b>send me your ideas!</b>'),
+        buttons: [
+          { label: T('Suggest something'), type: 'suggestion' },
+          { label: T('Tell me how you use Kestrel'), type: 'story' },
+        ],
+      },
       note: T('Thank you for supporting the solo dev of Project Kestrel.'),
       sign: T('— Sanjay'),
       blogLink: { label: T('Read the full v(Arctic Tern (FP 6)) release notes →'), href: 'https://projectkestrel.org/notes/arctic-tern-fp-6/' },
@@ -198,12 +194,7 @@
           return '<a class="wln-card-link" href="' + escapeHtml(href) +
             '" target="_blank" rel="noopener noreferrer">' + sr(lk.label || T('Learn more →')) + '</a>';
         }).filter(Boolean).join('');
-        // Buttons that open the feedback form with a type already chosen.
-        var feedbackHtml = (c.feedbackButtons || []).map(function(b) {
-          return '<button type="button" class="k-btn--sm" data-wln-feedback="' + escapeHtml(b.type) + '">' + sr(b.label) + '</button>';
-        }).join('');
         cta = (c.hint ? '<div class="wln-card-hint">' + sr(c.hint) + '</div>' : '') +
-              (feedbackHtml ? '<div class="wln-card-links">' + feedbackHtml + '</div>' : '') +
               (linkHtml ? '<div class="wln-card-links">' + linkHtml + '</div>' : '');
         var bodyHtml = '';
         if (Array.isArray(c.bullets) && c.bullets.length) {
@@ -215,22 +206,30 @@
         } else if (c.body) {
           bodyHtml = '<p class="wln-card-body">' + sr(c.body) + '</p>';
         }
+        if (Array.isArray(c.suggested) && c.suggested.length) {
+          bodyHtml += '<div class="wln-suggested">' +
+            '<div class="wln-suggested-head">' + KestrelIcon('lightbulb') + ' ' + T('Suggested by you') + '</div>' +
+            '<ul class="wln-card-list">' + c.suggested.map(function(b) { return '<li>' + sr(b) + '</li>'; }).join('') + '</ul>' +
+            '</div>';
+        }
         var iconFile = safeAssetFile(c.iconImg);
         var iconHtml = iconFile
           ? '<span class="wln-card-icon wln-card-icon-img"><img src="' + escapeHtml(iconFile) + '" alt="" /></span>'
           : '<span class="wln-card-icon">' + (/^[a-z-]+$/.test(c.icon || '') ? KestrelIcon(c.icon) : sr(c.icon || '•')) + '</span>';
+        // A collapsed card shows only its heading until it is clicked.
+        var cardTag = c.collapsed ? 'details' : 'div', topTag = c.collapsed ? 'summary' : 'div';
         return '' +
-          '<div class="wln-card">' +
-            '<div class="wln-card-top">' +
+          '<' + cardTag + ' class="wln-card">' +
+            '<' + topTag + ' class="wln-card-top">' +
               iconHtml +
               '<div class="wln-card-heading">' +
                 '<div class="wln-card-name">' + sr(c.name || '') + '</div>' +
                 '<div class="wln-card-tag">' + sr(c.tag || '') + '</div>' +
               '</div>' +
-            '</div>' +
+            '</' + topTag + '>' +
             bodyHtml +
             cta +
-          '</div>';
+          '</' + cardTag + '>';
       }).join('');
 
       var heroFile = safeAssetFile(note.heroImg);
@@ -246,6 +245,14 @@
           '" target="_blank" rel="noopener noreferrer">' + sr(note.blogLink.label || T('Read more →')) + '</a>';
       }
 
+      // The invitation to write in: each button opens the feedback form with a type chosen.
+      var ideasHtml = note.ideas
+        ? '<div class="wln-ideas"><p>' + sr(note.ideas.text) + '</p><div class="wln-ideas-btns">' +
+            note.ideas.buttons.map(function(b) {
+              return '<button type="button" class="k-btn--sm" data-wln-feedback="' + escapeHtml(b.type) + '">' + sr(b.label) + '</button>';
+            }).join('') + '</div></div>'
+        : '';
+
       return '' +
         '<div class="wln">' +
           '<button data-i18n-attr="aria-label" type="button" class="wln-dismiss" id="wwnDismiss" aria-label="Dismiss">✕</button>' +
@@ -254,6 +261,7 @@
           '<h2 class="wln-title">' + sr(note.title || '') + '</h2>' +
           (note.subtitle ? '<div class="wln-subtitle">' + sr(note.subtitle) + '</div>' : '') +
           '<div class="wln-cards">' + cards + '</div>' +
+          ideasHtml +
           ((note.note || note.sign)
             ? '<div class="wln-note">' + sr(note.note || '') +
                 (note.sign ? ' <span class="wln-sign">' + sr(note.sign) + '</span>' : '') +
