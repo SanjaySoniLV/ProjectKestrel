@@ -43,7 +43,9 @@ function page(opts) {
       querySelector: () => (s.busy ? {} : null),
       body: { classList: { contains: () => false } },
     },
-    window: { KestrelNotice: { isOpen: () => false, show: (o) => { s.cards.push(o); return true; } } },
+    window: { pywebview: { api: { open_url: async (u) => { s.links.push(u); return { success: true }; } } },
+      KestrelPerchNudge: { build: () => 'animation' },
+      KestrelNotice: { isOpen: () => false, show: (o) => { s.cards.push(o); return true; } } },
   });
   vm.runInContext(src, ctx);
   s.asks = ctx.window.KestrelAsks;
@@ -80,7 +82,7 @@ def test_first_asks(days, today, can_donate, expected):
 
 
 def test_donation_waits_for_a_month_and_a_donation_page():
-    h = _hist(6, next_feedback="2027-07-04")
+    h = _hist(6, next_feedback="2027-07-04", next_perch="2027-07-04")
     assert js(f"return A.dueKind({h}, '2027-01-30', true)") == ""
     assert js(f"return A.dueKind({h}, '2027-01-31', true)") == "donate"
     assert js(f"return A.dueKind({h}, '2027-01-31', false)") == ""
@@ -95,14 +97,14 @@ def test_a_year_of_daily_use_asks_each_kind_about_every_six_months():
         if (k) { h = A.afterShown(h, d, k); out.push([i, k]); }
       }
       return out;""")
-    assert [k for _, k in asked] == ["feedback", "donate", "story"] * 2
+    assert [k for _, k in asked] == ["feedback", "donate", "perch", "story"] * 2
     days = [i for i, _ in asked]
     assert days[0] == 2 and all(b - a >= 30 for a, b in zip(days, days[1:], strict=False))
-    assert all(days[i + 3] - days[i] >= 182 for i in range(3))
+    assert all(days[i + 4] - days[i] >= 182 for i in range(4))
 
 
 def test_donating_holds_donation_asks_for_six_months():
-    h = f"A.afterDonated({_hist(6, next_feedback='2028-01-01')}, '2027-02-01')"
+    h = f"A.afterDonated({_hist(6, next_feedback='2028-01-01', next_perch='2028-01-01')}, '2027-02-01')"
     assert js(f"return [A.dueKind({h}, '2027-08-01', true), A.dueKind({h}, '2027-08-02', true)]") == ["", "donate"]
     assert js(f"return [A.donatedRecently({h}, '2027-08-01'), A.donatedRecently({h}, '2027-08-02')]") == [True, False]
 
@@ -140,6 +142,27 @@ def test_already_donated_is_remembered():
     assert r == {"events": ["ask_shown:donate", "ask_donated:donate"], "donated": True}
 
 
+@pytest.mark.parametrize("can_donate, url", [
+    (True, "https://projectkestrel.org/perch/"),
+    (False, "https://perch.projectkestrel.org/"),   # the other page mentions donations
+])
+def test_perch_card_opens_a_page_the_build_may_link_to(can_donate, url):
+    r = js(f"""
+      const p = page({{ now: '2027-03-01', canDonate: {json.dumps(can_donate)},
+                       hist: {_hist(6, next_feedback='2027-07-01', next_donate='2027-08-01')} }});
+      p.asks.start(); await p.flush(); await p.click();
+      p.cards[0].buttons[0].onClick(); await p.flush();
+      return {{ media: p.cards[0].media, links: p.links, events: p.events, next: p.settings.ask_history.next_perch }};""")
+    assert r == {"media": "animation", "links": [url], "events": ["ask_shown:perch", "ask_yes:perch"],
+                 "next": "2027-08-30"}
+
+
+def test_someone_who_opens_share_with_perch_is_not_told_about_it():
+    h = _hist(6, next_feedback="2027-08-01", next_donate="2027-08-01")
+    assert js(f"return A.dueKind({h}, '2027-03-01', true)") == "perch"
+    assert js(f"return A.dueKind(A.afterAnswered({h}, '2027-02-28', 'perch'), '2027-03-01', true)") == ""
+
+
 def test_milestone_shares_the_thirty_day_gap():
     body = """
       const p = page({{ now: '2027-03-01', hist: {hist} }});
@@ -158,7 +181,7 @@ def test_milestone_shares_the_thirty_day_gap():
 
 def test_ask_history_is_sanitized():
     clean = settings_utils._sanitize_settings_payload
-    good = {"first_day": "2027-01-01", "last_ask": "2027-02-01", "used_days": ["2027-01-01"]}
+    good = {"first_day": "2027-01-01", "last_ask": "2027-02-01", "next_perch": "2027-08-01", "used_days": ["2027-01-01"]}
     assert clean({"ask_history": good})["ask_history"] == good
     bad = {"first_day": "soon", "donated": 5, "extra": "x", "used_days": ["2027-01-01", 3, "x"] + ["2027-01-02"] * 20}
     assert clean({"ask_history": bad})["ask_history"] == {"used_days": ["2027-01-01"] + ["2027-01-02"] * 9}

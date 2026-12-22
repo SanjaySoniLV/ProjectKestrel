@@ -1,6 +1,7 @@
-// When Kestrel may ask for something: feedback, a donation, or how someone uses
-// the app. All three share one schedule, so nobody is asked twice in a row, and
-// a card appears only after a click or key press, never to an empty chair.
+// When Kestrel may show a card: asking for feedback, a donation or how someone
+// uses the app, or telling them about Perch. All four share one schedule, so
+// nobody gets two in a row, and a card appears only after a click or key press,
+// never to an empty chair.
 //
 // The history lives in the ask_history setting: YYYY-MM-DD strings, sanitized by
 // settings_utils._sanitize_ask_history.
@@ -21,6 +22,7 @@
   const KINDS = [
     { kind: 'feedback', usedDays: 3, age: 0 },
     { kind: 'donate', usedDays: 5, age: 30 },
+    { kind: 'perch', usedDays: 5, age: 0 },
     { kind: 'story', usedDays: 10, age: 0 },
   ];
   const MAX_USED_DAYS = 10;
@@ -36,6 +38,11 @@
       body: T('I’m a student and a bird photographer, and I build Kestrel on my own. If it has been useful to you, please consider donating.'),
       yes: T('Donate'),
     },
+    perch: {
+      title: T('Share your whole outing on Perch'),
+      body: T('Send the whole timeline, not just your keepers. A perch is a free web page that shows every scene from your outing, in order.'),
+      yes: T('Learn more'),
+    },
     story: {
       title: T('How do you use Kestrel?'),
       body: T('I’d love to hear what you photograph and how Kestrel fits in. I read every message.'),
@@ -43,6 +50,7 @@
     },
     notNow: T('Not now'),
     alreadyDonated: T('I’ve already donated'),
+    linkFailed: T('Could not open the link.'),
     thanks: T('Thank you for keeping Kestrel going!'),
   };
 
@@ -133,9 +141,18 @@
 
   function _record(event, kind) { void recordDonateEvent(event, 0, kind); }
 
+  /** The Kestrel website's Perch page mentions donations, so builds that may not
+   *  link to a donation page open the Perch website instead. */
+  async function _openPerchPage() {
+    const url = await canShowDonate() ? 'https://projectkestrel.org/perch/' : 'https://perch.projectkestrel.org/';
+    const r = await window.pywebview?.api?.open_url?.(url);
+    if (!r?.success) showToast(TEXT.linkFailed, 5000);
+  }
+
   function _answerYes(kind) {
     _record('ask_yes', kind);
     if (kind === 'donate') void openSupportLink('app_card');
+    else if (kind === 'perch') void _openPerchPage();
     else openFeedbackDialog(kind === 'story' ? 'story' : 'suggestion');
   }
 
@@ -152,7 +169,8 @@
         onClick: () => { _record('ask_donated', kind); noteDonated(); showToast(TEXT.thanks, 4000); },
       });
     }
-    if (!window.KestrelNotice.show({ title: text.title, body: text.body, buttons, onClose: later })) return;
+    const media = kind === 'perch' ? window.KestrelPerchNudge.build() : null;
+    if (!window.KestrelNotice.show({ title: text.title, body: text.body, media, buttons, onClose: later })) return;
     _update((hist) => afterShown(hist, _today(), kind));
     _record('ask_shown', kind);
   }
