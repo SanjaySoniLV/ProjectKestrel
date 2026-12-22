@@ -463,7 +463,7 @@
   async function open(year) {
     const prompted = promptYear(new Date());
     if (prompted) _remember(OPENED_KEY, prompted);
-    _hideNotice();
+    window.KestrelNotice.hide();
     await load(year);
     index = 0;
     _ensureDialog();
@@ -546,63 +546,18 @@
     Promise.resolve(a.save_settings_data(s)).catch((e) => console.warn('[rewind] could not save the notice:', e));
   }
 
-  let noticeEl = null;
-  let noticeTimer = 0;
-
-  function _hideNotice() {
-    if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = 0; }
-    if (noticeEl) {
-      if (noticeEl._toastObs) noticeEl._toastObs.disconnect();
-      noticeEl.remove();
-      noticeEl = null;
-    }
-  }
-
-  /** Bottom-right, just above #toastContainer, so a toast does not cover it.
-   *  Dialogs stay above this (z-index 9000 vs 11000). */
-  function _liftNotice(el) {
-    const place = () => {
-      const stack = document.getElementById('toastContainer');
-      let bottom = 18;
-      if (stack && stack.children.length) {
-        const top = stack.getBoundingClientRect().top;
-        if (top < window.innerHeight) bottom = Math.max(18, Math.round(window.innerHeight - top) + 8);
-      }
-      el.style.bottom = bottom + 'px';
-    };
-    place();
-    const stack = document.getElementById('toastContainer');
-    if (!stack || typeof MutationObserver === 'undefined') return;
-    const obs = new MutationObserver(place);
-    obs.observe(stack, { childList: true });
-    el._toastObs = obs;
-  }
-
   function showNotice(year) {
-    _hideNotice();
-    const el = h('div', 'rewind-notice');
-    el.setAttribute('role', 'status');
-    el.setAttribute('aria-live', 'polite');
-    const top = h('div', 'rewind-notice-top');
-    top.append(h('strong', '', T('View your {year} Kestrel Rewind!', { year })));
-    const close = h('button', 'k-btn--icon');
-    close.type = 'button';
-    close.setAttribute('aria-label', TEXT.close);
-    close.append(Object.assign(h('i', 'k-icon k-icon--x'), { ariaHidden: 'true' }));
-    close.addEventListener('click', () => { _hideNotice(); _remember(DISMISSED_KEY, year); });
-    top.append(close);
-    const openBtn = h('button', 'primary', TEXT.noticeOpen);
-    openBtn.type = 'button';
-    openBtn.addEventListener('click', () => {
-      _hideNotice();
-      _remember(OPENED_KEY, year);
-      if (typeof showSettings === 'function') showSettings('stats');
+    window.KestrelNotice.show({
+      title: T('View your {year} Kestrel Rewind!', { year }),
+      body: TEXT.noticeBody,
+      buttons: [{
+        label: TEXT.noticeOpen,
+        primary: true,
+        onClick: () => { _remember(OPENED_KEY, year); showSettings('stats'); },
+      }],
+      onClose: () => _remember(DISMISSED_KEY, year),
+      timeoutMs: 5000,
     });
-    el.append(top, h('p', '', TEXT.noticeBody), openBtn);
-    document.body.append(el);
-    _liftNotice(el);
-    noticeEl = el;
-    noticeTimer = setTimeout(() => _hideNotice(), 5000);
   }
 
   async function maybePrompt() {

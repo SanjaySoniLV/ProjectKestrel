@@ -526,17 +526,22 @@ def send_folder_analytics(
         pass  # failsafe
 
 
-# Donate-prompt and Support-button interactions, counted so the prompt's
-# conversion can be measured. The worker keeps the same allowlist and drops
-# anything else.
+# Milestone pop-up, corner card (js/asks.js) and Donate/Support button
+# interactions, counted so each ask's conversion can be measured. The worker
+# keeps the same allowlists and drops anything else.
 DONATE_EVENTS = frozenset({
     'donate_prompt_shown',
     'donate_prompt_support',
     'donate_prompt_feedback',
+    'donate_prompt_share',
     'donate_prompt_close',
     'support_button_click',
+    'ask_shown',
+    'ask_yes',
+    'ask_later',
+    'ask_donated',
 })
-DONATE_TRIGGERS = frozenset({'analysis', 'startup'})
+DONATE_TRIGGERS = frozenset({'analysis', 'startup', 'feedback', 'donate', 'story'})
 
 
 def get_build_label() -> str:
@@ -584,7 +589,8 @@ def send_donate_event(
         Lifetime-photos milestone the prompt was shown for (0 for the
         top-strip button).
     trigger : str
-        'analysis' (after a folder finished) or 'startup'; '' for the button.
+        'analysis' (after a folder finished) or 'startup' for the pop-up, the
+        kind of ask for a corner card; '' for the button.
     donate_link : bool, optional
         Whether this build's Support link includes a payment path
         (``get_support_url()['donate']``).

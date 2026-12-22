@@ -314,6 +314,27 @@ def _sanitize_keybindings(value: Any) -> dict[str, list[str]]:
     return out
 
 
+_DAY_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+_ASK_HISTORY_DAYS = ('first_day', 'last_ask', 'donated', 'next_feedback', 'next_donate', 'next_story')
+
+
+def _sanitize_ask_history(value: Any) -> dict:
+    """When Kestrel last asked for feedback, a donation or a story (js/asks.js).
+
+    Only ``YYYY-MM-DD`` strings survive, so a damaged entry reads as "not yet".
+    """
+    if not isinstance(value, dict):
+        return {}
+    def _is_day(v: Any) -> bool:
+        return isinstance(v, str) and bool(_DAY_RE.match(v))
+
+    out: dict = {k: value[k] for k in _ASK_HISTORY_DAYS if _is_day(value.get(k))}
+    used = value.get('used_days')
+    if isinstance(used, list):
+        out['used_days'] = [d for d in used if _is_day(d)][:10]
+    return out
+
+
 def _sanitize_int_list(value: Any, max_items: int = 128, min_value: int = 0, max_value: int = 1_000_000_000) -> list[int]:
     if not isinstance(value, list):
         return []
@@ -728,6 +749,9 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     # opened. Showing the notice does not, so it comes back on the next launch.
     _set_str('rewind_prompt_dismissed_year', max_len=4)
     _set_str('rewind_opened_year', max_len=4)
+
+    if 'ask_history' in data:
+        out['ask_history'] = _sanitize_ask_history(data.get('ask_history'))
 
     _set_bool('main_tutorial_seen', default=False)
     if 'kestrel_donate_thresholds_shown' in data:

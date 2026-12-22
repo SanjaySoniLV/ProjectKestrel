@@ -23,7 +23,7 @@ NODE = shutil.which("node")
 _HARNESS = r"""
 const vm = require('vm'), fs = require('fs');
 const [utilPath, path, channel] = process.argv.slice(1);
-const banner = { innerHTML: '', classList: { remove() {}, add() {} }, querySelector: () => null };
+const banner = { innerHTML: '', classList: { remove() {}, add() {} }, querySelector: () => null, querySelectorAll: () => [] };
 const ctx = vm.createContext({ T: globalThis.T, 
   console,
   hasPywebviewApi: true,
@@ -61,6 +61,12 @@ def _render(channel):
 @pytest.mark.skipif(NODE is None, reason="node not installed")
 def test_pricing_bullet_shown_on_direct_builds():
     assert PRICING in _render("direct")
+
+
+@pytest.mark.skipif(NODE is None, reason="node not installed")
+def test_suggestions_card_offers_the_feedback_form():
+    html = _render("direct")
+    assert 'data-wln-feedback="suggestion"' in html and 'data-wln-feedback="story"' in html
 
 
 @pytest.mark.skipif(NODE is None, reason="node not installed")

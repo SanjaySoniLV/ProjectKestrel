@@ -42,6 +42,7 @@
   <link rel="stylesheet" href="css/dialogs/feedback-consent.css" />
   <link rel="stylesheet" href="css/dialogs/shared-crops.css" />
   <link rel="stylesheet" href="css/dialogs/donate.css" />
+  <link rel="stylesheet" href="css/dialogs/corner-notice.css" />
   <link rel="stylesheet" href="css/dialogs/tutorial-chooser.css" />
   <link rel="stylesheet" href="css/tutorial.css" />
   <link rel="stylesheet" href="css/perch.css" />
@@ -167,7 +168,7 @@
         <button data-i18n data-i18n-attr="title aria-label" id="openSettings" class="k-btn--quiet k-btn--sm" title="Open Kestrel settings" aria-label="Settings"><i class="k-icon k-icon--gear" aria-hidden="true"></i> Settings</button>
         <button data-i18n data-i18n-attr="title" id="openFeedback" class="k-btn--quiet k-btn--sm" title="Send feedback, report a bug, or share a suggestion"><i class="k-icon k-icon--message" aria-hidden="true"></i> Feedback</button>
         <button data-i18n data-i18n-attr="title" id="helpBtnMain" class="k-btn--quiet k-btn--sm" title="Start guided tutorial"><i class="k-icon k-icon--help" aria-hidden="true"></i> Tutorial</button>
-        <button data-i18n data-i18n-attr="title" id="donateBtnMain" class="k-btn--quiet k-btn--sm donate-item" title="Support Project Kestrel"><i class="k-icon k-icon--heart" aria-hidden="true"></i> Support</button>
+        <button data-i18n-attr="title" id="donateBtnMain" class="k-btn--quiet k-btn--sm donate-item" title="Support Project Kestrel"><i class="k-icon k-icon--heart" aria-hidden="true"></i> <span data-i18n id="donateBtnLabel">Support</span></button>
       </div>
     </div>
   </header>
@@ -1522,12 +1523,27 @@
           <button data-i18n type="button" role="radio" data-feedback-type="liked"><i class="k-icon k-icon--heart" aria-hidden="true"></i>Something I like</button>
           <button data-i18n type="button" role="radio" data-feedback-type="general"><i class="k-icon k-icon--message" aria-hidden="true"></i>Something else</button>
           <button data-i18n type="button" role="radio" data-feedback-type="translation"><i class="k-icon k-icon--globe" aria-hidden="true"></i>A translation problem</button>
+          <button data-i18n type="button" role="radio" data-feedback-type="story"><i class="k-icon k-icon--book" aria-hidden="true"></i>My story</button>
         </div>
         <input type="hidden" id="feedbackType" value="general" />
       </div>
       <div>
         <label data-i18n class="f-label" for="feedbackDesc">Tell us more</label>
         <textarea data-i18n-attr="placeholder" id="feedbackDesc" placeholder="What happened, or what you'd like to see…"></textarea>
+        <p data-i18n class="feedback-note" id="feedbackShipsNote">Suggestions often ship in the app within a month.</p>
+        <label class="feedback-share hidden" id="feedbackStoryShareRow"><input type="checkbox" id="feedbackStoryShare" />
+          <span data-i18n>Sanjay may share this on the Kestrel website</span></label>
+      </div>
+      <div class="feedback-pair">
+        <div>
+          <label data-i18n class="f-label" for="feedbackContact">Your email (optional)</label>
+          <input data-i18n-attr="placeholder" type="email" id="feedbackContact" placeholder="you@example.com" />
+        </div>
+        <div>
+          <label data-i18n class="f-label" for="feedbackCaseRef">Case reference, if any</label>
+          <input type="text" id="feedbackCaseRef" placeholder="K-1042" maxlength="20" autocomplete="off" spellcheck="false" />
+        </div>
+        <p class="feedback-note" id="feedbackContactNote"></p>
       </div>
       <div class="feedback-group">
         <div class="k-row">
@@ -1546,16 +1562,6 @@
           <label class="k-row-label" for="feedbackSendAsUser"><span data-i18n id="feedbackSendAsUserLabel">Send as my account</span>
             <span class="k-row-hint feedback-signin-hint" id="feedbackSignInHint"></span></label>
           <input type="checkbox" class="k-switch" id="feedbackSendAsUser" />
-        </div>
-      </div>
-      <div class="feedback-pair">
-        <div>
-          <label data-i18n class="f-label" for="feedbackContact">Email for a reply (optional)</label>
-          <input data-i18n-attr="placeholder" type="email" id="feedbackContact" placeholder="you@example.com" />
-        </div>
-        <div>
-          <label data-i18n class="f-label" for="feedbackCaseRef">Case reference, if any</label>
-          <input type="text" id="feedbackCaseRef" placeholder="K-1042" maxlength="20" autocomplete="off" spellcheck="false" />
         </div>
       </div>
     </div>
@@ -1636,13 +1642,13 @@
       <button data-i18n-attr="title aria-label" id="donateDlgClose" type="button" class="k-btn--icon donate-dlg-x" title="Close" aria-label="Close"><i class="k-icon k-icon--x" aria-hidden="true"></i></button>
       <div class="donate-dlg-icon"><img data-i18n-attr="alt" src="logo.png" alt="Kestrel Logo" /></div>
       <!-- Heading, subline and the stats block are filled in by showDonatePrompt() (js/feedback-donate.js). -->
-      <h3 data-i18n id="donateDlgHeading">You’ve organized over 1,000 photos with Kestrel!</h3>
+      <h3 id="donateDlgHeading"></h3>
       <p id="donateDlgSubline" class="donate-dlg-subline" hidden></p>
       <div id="donateDlgStats" class="donate-dlg-stats" hidden></div>
-      <p data-i18n>I’m a student and a bird photographer. Kestrel is my passion project!</p>
+      <p id="donateDlgLine"></p>
       <div class="donate-dlg-btns">
         <button data-i18n class="primary" id="donateDlgShareBtn" hidden><i class="k-icon k-icon--chart" aria-hidden="true"></i> Share your stats</button>
-        <button data-i18n class="donate-main-btn" id="donateDlgGoBtn"><i class="k-icon k-icon--heart" aria-hidden="true"></i> Support Project Kestrel</button>
+        <button data-i18n class="donate-main-btn" id="donateDlgGoBtn" hidden><i class="k-icon k-icon--heart" aria-hidden="true"></i> Donate</button>
         <button data-i18n class="donate-feedback-btn" id="donateDlgFeedbackBtn"><i class="k-icon k-icon--message" aria-hidden="true"></i> Feedback</button>
       </div>
     </div>
@@ -1698,6 +1704,7 @@
   <script src="js/favorites.js"></script>
   <script src="js/videos.js"></script>
   <script src="js/photo-stats.js"></script>
+  <script src="js/corner-notice.js"></script>
   <script src="js/favorites-export.js"></script>
   <script src="js/rewind.js"></script>
   <script src="js/cull-logic.js"></script>
@@ -1706,6 +1713,7 @@
   <script src="js/cull-mode.js"></script>
   <script src="js/cull-tour.js"></script>
   <script src="js/feedback-donate.js"></script>
+  <script src="js/asks.js"></script>
   <script src="js/shared-crops.js"></script>
   <script src="js/folder-access.js"></script>
   <script src="js/folder-tree.js"></script>
