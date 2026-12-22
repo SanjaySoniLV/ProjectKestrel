@@ -62,7 +62,7 @@
       liked: T('What do you like? It helps to know what to keep.'),
       general: T('What would you like to tell us?'),
       translation: T('Which text is wrong or unclear, and what should it say? A screenshot helps.'),
-      story: T('What do you photograph, and how does Kestrel fit in?'),
+      story: T('What do you photograph, and how does Kestrel fit in? Add your first name if you’d like it shown with your story.'),
     };
     let _feedbackScreen = '';
     // Set when a diagnostics button (GPU mode, advanced diagnostics) opened the dialog: the detail
