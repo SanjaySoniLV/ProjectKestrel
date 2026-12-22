@@ -1,6 +1,7 @@
 """A capture time correction made in the app reaches Perch exactly as made."""
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -50,7 +51,7 @@ def _correct(tmp_path, times, typed, zone):
     harness.write_text(_HARNESS, encoding="utf-8")
     proc = subprocess.run(
         [_NODE, str(harness), str(_JS / "culling.js"), str(_JS / "blob-zoom.js"), json.dumps(times), typed],
-        capture_output=True, text=True, encoding="utf-8", timeout=60, env={"TZ": zone, "PATH": str(Path(_NODE).parent)})
+        capture_output=True, text=True, encoding="utf-8", timeout=60, env={**os.environ, "TZ": zone})
     assert proc.returncode == 0, proc.stderr
     out = json.loads(proc.stdout)
     assert out["saved"]
