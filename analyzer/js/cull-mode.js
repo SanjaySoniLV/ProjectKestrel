@@ -98,6 +98,7 @@
     favView: false, view: null, notice: '',
     snaps: new Map(), drag: false, zoom: null, rawZoom: 5,
     focus: null, saveTimer: null, sessionTimer: null,
+    keyboardPreview: false, pointer: null,
   };
 
   const el = (sel) => S.el?.querySelector(sel);
@@ -1059,7 +1060,14 @@
     const fav = e.target.closest('.fav-heart');
     if (fav) return;
     const card = e.target.closest('.cm-strip .cm-card');
-    if (card) { const r = rowByKey(card.dataset.key); S.sel = r; flip(r); refreshSel(); return; }
+    if (card) {
+      S.keyboardPreview = false;
+      const r = rowByKey(card.dataset.key);
+      S.sel = r;
+      flip(r);
+      refreshSel();
+      return;
+    }
     const seg = e.target.closest('[data-seg] > button');
     if (seg) { onSeg(seg.parentElement.dataset.seg, seg.dataset.v); return; }
     const sc = e.target.closest('.cm-sc');
@@ -1125,6 +1133,7 @@
     };
     const fn = map[hit.id];
     if (!fn) return;
+    S.keyboardPreview = true;
     e.preventDefault();
     e.stopPropagation();
     fn();
@@ -1132,7 +1141,8 @@
 
   function onMouseOver(e) {
     const card = e.target.closest('.cm-strip .cm-card');
-    if (!card || S.drag || S.zoom) return;
+    S.pointer ??= [e.clientX, e.clientY];
+    if (!card || S.drag || S.zoom || S.keyboardPreview) return;
     const r = rowByKey(card.dataset.key);
     if (r && r !== S.sel) { S.sel = r; refreshSel(); }
   }
@@ -1146,7 +1156,21 @@
   }
 
   function onMouseMove(e) {
-    if (!S.drag || !S.cur) return;
+    const previous = S.pointer;
+    S.pointer = [e.clientX, e.clientY];
+    if (!S.drag) {
+      // Scrolling and rebuilding the strip can fire hover events without any
+      // physical motion. Compare both points against the current card layout.
+      if (!S.keyboardPreview || S.zoom || !previous) return;
+      if (previous[0] === e.clientX && previous[1] === e.clientY) return;
+      const card = e.target.closest?.('.cm-strip .cm-card');
+      if (!card || !S.el.contains(card)) return;
+      if (document.elementFromPoint(...previous)?.closest('.cm-strip .cm-card') === card) return;
+      S.keyboardPreview = false;
+      onMouseOver(e);
+      return;
+    }
+    if (!S.cur) return;
     const photos = S.cur.rows.map(photoOf);
     const left = [];
     for (const card of S.el.querySelectorAll('.cm-strip .cm-card')) {
@@ -1238,6 +1262,7 @@
     if (!liveRows().length) { showToast(T('No photos loaded for this folder'), 3000); return; }
     S.active = true;
     S.view = null; S.favView = false; S.filter = 'all'; S.notice = ''; S.cur = null; S.sel = null;
+    S.keyboardPreview = false; S.pointer = null;
     S.order = getSetting('cull_mode_order', 'quality') === 'time' ? 'time' : 'quality';
     S.thumb = getSetting('cull_mode_thumb', 'frame') === 'bird' ? 'bird' : 'frame';
     ensureRatingColumns();
