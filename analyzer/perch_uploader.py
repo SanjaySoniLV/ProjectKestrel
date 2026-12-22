@@ -345,12 +345,26 @@ def _tag_names(value) -> List[str]:
     return [x.strip() for x in value if isinstance(x, str) and x.strip()]
 
 
-def clean_suggested_tags(value) -> Dict[str, Dict[str, List[str]]]:
-    """Normalize the UI's ``{scene_id: {species, families}}`` map; drop anything else."""
+def _tag_confidence(value) -> Dict[str, float]:
     if not isinstance(value, dict):
         return {}
     return {
-        str(sid): {"species": _tag_names(tags.get("species")), "families": _tag_names(tags.get("families"))}
+        name.strip(): round(float(score), 3)
+        for name, score in value.items()
+        if isinstance(name, str) and isinstance(score, (int, float)) and 0 <= score <= 1
+    }
+
+
+def clean_suggested_tags(value) -> Dict[str, Dict[str, Any]]:
+    """Normalize the UI's ``{scene_id: {species, families, confidence}}`` map; drop anything else."""
+    if not isinstance(value, dict):
+        return {}
+    return {
+        str(sid): {
+            "species": _tag_names(tags.get("species")),
+            "families": _tag_names(tags.get("families")),
+            "confidence": _tag_confidence(tags.get("confidence")),
+        }
         for sid, tags in value.items()
         if isinstance(tags, dict)
     }
@@ -897,7 +911,7 @@ class PerchKestrelUploader:
         rows: List[_Row],
         scenedata: Dict[str, Any],
         session_root: Path,
-        suggested: Optional[Dict[str, Dict[str, List[str]]]] = None,
+        suggested: Optional[Dict[str, Dict[str, Any]]] = None,
     ) -> tuple[Dict[str, Any], List[Path]]:
         """Group rows into scenes and build the nested presign payload.
 
@@ -918,9 +932,8 @@ class PerchKestrelUploader:
             srows = by_scene[sc]
             sd = (scenedata.get("scenes") or {}).get(str(sc), {})
             user_tags = sd.get("user_tags") if isinstance(sd, dict) else None
-            species, families, user_tags_finalized = scene_tags_for_upload(
-                user_tags, (suggested or {}).get(str(sc))
-            )
+            guess = (suggested or {}).get(str(sc)) or {}
+            species, families, user_tags_finalized = scene_tags_for_upload(user_tags, guess)
 
             # Earliest capture time within the scene.
             cap_times = [ru.capture_time_ms for ru in srows if ru.capture_time_ms is not None]
@@ -987,6 +1000,8 @@ class PerchKestrelUploader:
                 "speciesList": species or None,
                 "familyList": families or None,
                 "userTagsFinalized": user_tags_finalized,
+                # Perch shows how sure Kestrel is of names nobody has confirmed.
+                "tagConfidence": None if user_tags_finalized else guess.get("confidence") or None,
                 "exports": exports_out,
             })
 

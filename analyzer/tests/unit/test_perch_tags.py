@@ -49,11 +49,13 @@ def _payload(folder, suggested):
 
 
 def test_unconfirmed_scene_uploads_the_suggested_names(folder):
-    suggested = {s: {"species": ["Mallard"], "families": ["Ducks"]} for s in ("1", "2", "3")}
+    suggested = {s: {"species": ["Mallard"], "families": ["Ducks"], "confidence": {"Mallard": 0.82}} for s in ("1", "2", "3")}
     _, scenes = _payload(folder, suggested)
     assert (scenes["1"]["speciesList"], scenes["1"]["userTagsFinalized"]) == (["Osprey"], True)
     assert (scenes["2"]["speciesList"], scenes["2"]["familyList"]) == (["Mallard"], ["Ducks"])
     assert scenes["2"]["userTagsFinalized"] is False
+    assert scenes["2"]["tagConfidence"] == {"Mallard": 0.82}
+    assert scenes["1"]["tagConfidence"] is None
     # Confirmed as having no species: a suggestion must not fill it back in.
     assert (scenes["3"]["speciesList"], scenes["3"]["userTagsFinalized"]) == (None, True)
 
@@ -73,21 +75,23 @@ def test_favorites_map_to_the_export_assets(folder):
 
 def test_malformed_suggestions_are_dropped():
     assert clean_suggested_tags("x") == {}
-    assert clean_suggested_tags({"1": "x", 2: {"species": [" Wren ", "", None], "families": 5}}) == {
-        "2": {"species": ["Wren"], "families": []}}
+    messy = {"species": [" Wren ", "", None], "families": 5, "confidence": {"Wren": 0.91234, "Owl": "x", "Tern": 7}}
+    assert clean_suggested_tags({"1": "x", 2: messy}) == {
+        "2": {"species": ["Wren"], "families": [], "confidence": {"Wren": 0.912}}}
     assert scene_tags_for_upload(None, None) == ([], [], False)
 
 
 _HARNESS = r"""
 const vm = require('vm'), fs = require('fs');
-const row = (root, scene, sp, culled) => ({ __rootPath: root, scene_count: scene, sp, culled });
+const row = (root, scene, species, culled) => ({ __rootPath: root, scene_count: scene, species, species_confidence: '0.8', culled });
 const ctx = vm.createContext({
   window: {}, T: s => s,
   rows: [row('A', 1, 'Osprey'), row('A', 2, 'Mallard'), row('A', 2, 'Gadwall', 'reject'), row('B', 2, 'Wren')],
   _scenedata: { A: { scenes: { 1: { user_tags: { finalized: true } } } } },
   getRawCullStatus: r => r.culled || '',
   _currentSceneTagSettings: () => ({ confThreshold: 0.5, includeSecondary: false }),
-  _computeSceneTagsFromRows: rs => ({ species: rs.map(r => r.sp), families: [] }),
+  _computeSceneTagsFromRows: rs => ({ species: rs.map(r => r.species), families: [] }),
+  parseSecondarySpecies: () => [{ name: 'Mallard', score: 0.9 }], parseSecondaryFamilies: () => [],
 });
 vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
 const P = ctx.window.KestrelPerchTags;
@@ -99,5 +103,6 @@ process.stdout.write(JSON.stringify([P.suggested('A', true), P.suggested('A', fa
 def test_suggestions_cover_only_this_folders_unconfirmed_kept_photos():
     out = subprocess.run([NODE, "-e", _HARNESS, TAGS_JS], capture_output=True, text=True, check=True)
     kept, everything = json.loads(out.stdout)
-    assert kept == {"2": {"species": ["Mallard"], "families": []}}
-    assert everything == {"2": {"species": ["Mallard", "Gadwall"], "families": []}}
+    assert kept == {"2": {"species": ["Mallard"], "families": [], "confidence": {"Mallard": 0.9}}}
+    assert everything == {"2": {
+        "species": ["Mallard", "Gadwall"], "families": [], "confidence": {"Mallard": 0.9, "Gadwall": 0.8}}}
