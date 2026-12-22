@@ -69,7 +69,7 @@ def test_api_base_env_override(monkeypatch):
 
 def test_log_is_newest_first_and_skips_broken_lines(bridge):
     api, _, log = bridge
-    assert api.get_quality_feedback_log() == {"success": True, "entries": []}
+    assert api.get_quality_feedback_log() == {"success": True, "entries": [], "shared": False}
     log.write_text('{"submission_id": "one"}\nnot json\n{"submission_id": "two"}\n', encoding="utf-8")
     assert [e["submission_id"] for e in api.get_quality_feedback_log()["entries"]] == ["two", "one"]
 
@@ -92,6 +92,19 @@ def test_forget_failure_keeps_id_and_log(bridge, monkeypatch):
     log.write_text('{"submission_id": "x"}\n', encoding="utf-8")
     assert api.forget_quality_feedback() == {"success": False, "error": "network"}
     assert store["quality_feedback_install_id"] == IID and log.exists()
+
+
+def test_forget_without_an_id_keeps_the_log_and_reports_failure(bridge):
+    api, _, log = bridge
+    log.write_text('{"submission_id": "x"}\n', encoding="utf-8")
+    assert api.forget_quality_feedback() == {"success": False, "error": "no_install_id"}
+    assert log.exists()
+
+
+def test_an_id_without_a_log_still_counts_as_shared(bridge):
+    api, store, _ = bridge
+    store["quality_feedback_install_id"] = IID
+    assert api.get_quality_feedback_log() == {"success": True, "entries": [], "shared": True}
 
 
 def test_install_id_never_round_trips_through_js(bridge):

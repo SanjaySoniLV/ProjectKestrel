@@ -10,25 +10,25 @@
     return n;
   }
 
-  async function sharedEntries() {
+  async function readShared() {
     try {
       const r = await window.pywebview?.api?.get_quality_feedback_log?.();
-      return (r && Array.isArray(r.entries)) ? r.entries : [];
+      return { entries: (r && Array.isArray(r.entries)) ? r.entries : [], shared: !!(r && r.shared) };
     } catch (e) {
       console.warn('[shared crops] could not read the list:', e);
-      return [];
+      return { entries: [], shared: false };
     }
   }
 
   /** Show the Settings row only when this computer has shared something. */
   async function refreshRow() {
     const row = document.getElementById('settingsQfRow');
-    if (row) row.classList.toggle('hidden', !(await sharedEntries()).length);
+    if (row) row.classList.toggle('hidden', !(await readShared()).shared);
   }
 
   async function showLog() {
     const list = document.getElementById('qfLogList');
-    const rows = (await sharedEntries()).map((en) => {
+    const rows = (await readShared()).entries.map((en) => {
       const row = el('div', 'qf-log-row');
       const sp = Array.isArray(en.species) && en.species.length ? en.species.join(', ') : T('Unknown species');
       row.append(

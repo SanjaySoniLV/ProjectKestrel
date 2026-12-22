@@ -126,7 +126,7 @@ from kestrel_analyzer.config import (
     JPEG_EXTENSIONS as _JPEG_EXTENSIONS,
     RAW_EXTENSIONS as _RAW_EXTENSIONS,
 )
-from kestrel_analyzer.database import copy_file_atomic
+from kestrel_analyzer.database import complete_scenedata, copy_file_atomic, update_scenedata
 from kestrel_analyzer.atomic_io import move_unless_conflict as _move_unless_conflict
 import cull_session
 from kestrel_analyzer.pipeline_version import read_app_version, scan_summary
@@ -2207,12 +2207,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                 return {'success': True, 'data': {'version': '2.0', 'image_ratings': {}, 'scenes': {}}, 'error': ''}
 
             with open(scenedata_path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-            # Ensure expected keys
-            data.setdefault('version', '2.0')
-            data.setdefault('image_ratings', {})
-            data.setdefault('scenes', {})
-            
+                data = complete_scenedata(json.load(f))
             return {'success': True, 'data': data, 'error': ''}
         except Exception as e:
             error(f'[API] read_kestrel_scenedata({folder_path!r}) error: {e}')
@@ -3177,9 +3172,12 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
         return qfc
 
     def get_quality_feedback_log(self):
-        """The local record of what this install has shared, newest first."""
+        """What this install has shared, newest first. ``shared`` is also true when
+        only the id is left: an upload that failed halfway was never logged."""
         try:
-            return {'success': True, 'entries': self._qf_client().read_log()}
+            entries = self._qf_client().read_log()
+            iid = str((load_persisted_settings() or {}).get(_QF_INSTALL_ID_KEY) or '')
+            return {'success': True, 'entries': entries, 'shared': bool(entries or self._qf_client().INSTALL_ID_RE.match(iid))}
         except Exception as e:
             error(f'[API] get_quality_feedback_log error: {e}')
             return {'success': False, 'entries': [], 'error': str(e)}
@@ -3198,6 +3196,8 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                     deleted = qfc.forget(iid)
                 except qfc.QualityFeedbackError as e:
                     return {'success': False, 'error': e.code}
+            elif qfc.read_log():  # nothing to delete by: keep the submission ids
+                return {'success': False, 'error': 'no_install_id'}
             settings = load_persisted_settings() or {}
             settings[_QF_INSTALL_ID_KEY] = ''
             save_persisted_settings(settings)
@@ -6657,7 +6657,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
             import json as _json
             with open(sp, "r", encoding="utf-8") as f:
                 data = _json.load(f)
-            return data if isinstance(data, dict) else {}
+            return update_scenedata(data) if isinstance(data, dict) else {}
         except Exception:
             return {}
 

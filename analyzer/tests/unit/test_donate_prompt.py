@@ -166,6 +166,12 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
   await flush();
   out.already = { calls: e.calls, shown: e.state.shown };
 
+  // Already saw 40,000 on the old list: 25,000 is new, but smaller.
+  e = makeEnv({ shown: [30000, 40000] });
+  e._showNextDonateMilestone(45000, null, 'startup');
+  await flush();
+  out.sawLarger = { calls: e.calls, shown: e.state.shown };
+
   // Existing user who saw every pre-300k milestone, now past 300k.
   e = makeEnv({ shown: [1000, 5000, 10000, 25000, 50000, 100000, 200000] });
   e._showNextDonateMilestone(310000, null, 'startup', { bird_photos: 52314, species_count: 143, top_by_photos: [{ name: 'Song Sparrow', count: 900 }] });
@@ -295,6 +301,9 @@ class TestPromptEvents:
         res = js_results["already"]
         assert res["calls"] == []
         assert res["shown"] == [2500, 5000]
+
+    def test_no_smaller_milestone_after_a_larger_one(self, js_results):
+        assert js_results["sawLarger"] == {"calls": [], "shown": [30000, 40000]}
 
     def test_existing_user_sees_one_prompt_at_the_new_cadence(self, js_results):
         res = js_results["past300k"]

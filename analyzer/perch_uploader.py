@@ -32,6 +32,8 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 
 import requests
 
+from kestrel_analyzer.family_names import update_scenedata
+
 try:
     import pandas as pd
 except ImportError:  # pragma: no cover
@@ -533,7 +535,7 @@ class PerchKestrelUploader:
         scenedata: Dict[str, Any] = {"version": "2.0", "scenes": {}}
         if scenedata_path.is_file():
             with open(scenedata_path, "r", encoding="utf-8") as f:
-                scenedata = json.load(f)
+                scenedata = update_scenedata(json.load(f))
 
         if pd is None:
             raise RuntimeError("pandas is required for PerchKestrelUploader")

@@ -35,6 +35,7 @@ import uuid
 from collections import Counter
 
 from kestrel_analyzer.atomic_io import write_bytes_atomic, write_json_atomic
+from kestrel_analyzer.family_names import current_family
 from settings_utils import _get_user_data_dir, info, warn
 
 #: Bump when an entry's meaning or shape changes; older entries are backfilled.
@@ -356,7 +357,7 @@ def _families(rows: list[dict], species: set[str]) -> dict[str, str]:
     for r in rows:
         for c in [r] + _crops(r):
             name = str(c.get('species') or '').strip()
-            fam = str(c.get('family') or '').strip()
+            fam = current_family(str(c.get('family') or '').strip())
             if name in species and name not in out and fam and fam.lower() not in ('unknown', 'none'):
                 out[name] = fam
     return out

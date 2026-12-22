@@ -484,7 +484,8 @@
       // Only the newest milestone is shown; ones skipped past (a large first
       // analysis, or milestones added in an update) are marked shown with it.
       const t = donateMilestoneFor(total);
-      if (!t || shown.includes(t)) return false;
+      // Someone who has seen a larger one never gets a smaller one.
+      if (!t || shown.some(x => x >= t)) return false;
       kdebug('[donation] Milestone crossed:', t, '- showing dialog');
       if (!showDonatePrompt(total, run, trigger, stats)) return false;
       const below = DONATE_THRESHOLDS.filter(x => x < t);
