@@ -52,7 +52,7 @@ def test_toggle_sorts_in_place_and_keeps_the_selected_image():
 def test_toggle_buttons_exist_in_the_filmstrip_bar():
     bar = HTML[HTML.index('id="sceneFilmstripBar"'):HTML.index('class="scene-filmstrip-wrap"')]
     assert 'data-order="quality"' in bar and 'data-order="time"' in bar
-    for ident in ("sceneQf", "sceneRejectUndecidedBtn", "splitSceneBtn"):
+    for ident in ("sceneRejectUndecidedBtn", "splitSceneBtn"):
         assert f'id="{ident}"' in bar
 
 

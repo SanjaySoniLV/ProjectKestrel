@@ -1102,7 +1102,6 @@
 #sceneDlg.is-custom-scene #scenePencilBtn,
 #sceneDlg.is-custom-scene #splitSceneBtn,
 #sceneDlg.is-custom-scene #sceneRejectUndecidedBtn,
-#sceneDlg.is-custom-scene #sceneQf { display: none; }
 #sceneDlg.is-custom-scene #sceneTopbarTags { visibility: hidden; }
 #sceneDlg.is-custom-scene #sceneOrderToggle { opacity: .45; }
 .scene-view-in-scene-btn { margin-left: var(--space-2); }

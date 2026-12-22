@@ -71,10 +71,6 @@ _ALLOWED_WILDLIFE_MODEL_MODES = {'fast', 'accurate'}
 _ALLOWED_QUALITY_INFLUENCE = {'none', 'slight', 'moderate', 'strong'}
 DEFAULT_QUALITY_INFLUENCE = 'slight'
 _ALLOWED_TOWER_DEVICES = {'auto', 'cpu', 'gpu'}
-# Quality feedback (scene viewer "sort these by sharpness" prompt): whether to
-# ask before sharing, always share, or never show the prompt. Default "ask";
-# nothing is ever sent without the user's say-so.
-_ALLOWED_QUALITY_FEEDBACK_MODES = {'ask', 'always', 'never'}
 _ALLOWED_SCENE_FILMSTRIP_ORDERS = {'quality', 'time'}
 # Main scene grid spacing (View menu → Layout); js/grid-density.js applies it.
 _ALLOWED_GRID_DENSITIES = {'relaxed', 'compact'}
@@ -598,13 +594,9 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
             out[key] = _coerce_enum(data.get(key), _ALLOWED_QUALITY_INFLUENCE, default=DEFAULT_QUALITY_INFLUENCE)
     if 'tower_device' in data:
         out['tower_device'] = _coerce_enum(data.get('tower_device'), _ALLOWED_TOWER_DEVICES, default='auto')
-    if 'quality_feedback_mode' in data:
-        out['quality_feedback_mode'] = _coerce_enum(
-            data.get('quality_feedback_mode'), _ALLOWED_QUALITY_FEEDBACK_MODES, default='ask',
-        )
     if 'quality_feedback_install_id' in data:
-        # Anonymous random id; anything that isn't the exact shape is dropped
-        # (a fresh one is generated on the next share).
+        # Anonymous random id, needed to delete crops shared by an earlier
+        # release; anything that isn't the exact shape is dropped.
         iid = data.get('quality_feedback_install_id')
         out['quality_feedback_install_id'] = (
             iid if isinstance(iid, str) and _QUALITY_FEEDBACK_INSTALL_ID_RE.match(iid) else ''

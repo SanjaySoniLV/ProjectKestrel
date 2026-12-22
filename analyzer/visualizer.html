@@ -40,7 +40,7 @@
   <link rel="stylesheet" href="css/dialogs/live-analysis.css" />
   <link rel="stylesheet" href="css/dialogs/cloud-compute.css" />
   <link rel="stylesheet" href="css/dialogs/feedback-consent.css" />
-  <link rel="stylesheet" href="css/dialogs/quality-feedback.css" />
+  <link rel="stylesheet" href="css/dialogs/shared-crops.css" />
   <link rel="stylesheet" href="css/dialogs/donate.css" />
   <link rel="stylesheet" href="css/dialogs/tutorial-chooser.css" />
   <link rel="stylesheet" href="css/tutorial.css" />
@@ -465,8 +465,7 @@
           <button data-i18n data-i18n-attr="title" type="button" data-order="quality" title="Order photos by quality score, best first">Best quality first</button>
           <button data-i18n data-i18n-attr="title" type="button" data-order="time" title="Order photos by capture time (filename if no time)">Capture order</button>
         </div>
-        <!-- Quality feedback prompt (js/quality-feedback.js) -->
-        <div data-i18n-attr="aria-label" class="scene-qf hidden" id="sceneQf" role="group" aria-label="Quality feedback"></div>
+        <!-- Quality feedback prompt (js/shared-crops.js) -->
         <div class="scene-filmstrip-bar-spacer"></div>
         <button data-i18n data-i18n-attr="title" class="scene-filmstrip-bar-btn" id="sceneRejectUndecidedBtn" title="Reject every photo in this scene that has no decision yet (accepted and rejected photos are kept), then accept the keepers with Z">⊘ Reject Undecided</button>
         <button data-i18n data-i18n-attr="title" class="scene-filmstrip-bar-btn" id="splitSceneBtn" title="Split this scene into multiple scenes"><i class="k-icon k-icon--scissors" aria-hidden="true"></i> Split Scene…</button>
@@ -973,16 +972,11 @@
             <span data-i18n class="k-row-hint">Sends a report if Kestrel crashes, so the problem can be found and fixed.</span></label>
           <input type="checkbox" class="k-switch" id="settingsCrashReports" />
         </div>
-        <div class="k-row">
-          <label data-i18n class="k-row-label" for="settingsQualityFeedbackMode">Quality feedback
-            <span data-i18n-rich class="k-row-hint">Now and then the scene viewer asks you to sort a few bird crops by sharpness. Anonymous.
+        <div class="k-row hidden" id="settingsQfRow">
+          <div data-i18n class="k-row-label">Bird crops you shared
+            <span data-i18n-rich class="k-row-hint">An earlier version let you send bird crops ranked by sharpness.
               <a href="#" class="qf-link" id="settingsQfViewLog">View what I've shared</a> &middot;
-              <a href="#" class="qf-link" id="settingsQfForget">Forget my shared feedback</a></span></label>
-          <select id="settingsQualityFeedbackMode">
-            <option data-i18n value="ask">Always ask</option>
-            <option data-i18n value="always">Always share</option>
-            <option data-i18n value="never">Never</option>
-          </select>
+              <a href="#" class="qf-link" id="settingsQfForget">Delete it</a></span></div>
         </div>
       </section>
     </div>
@@ -1505,16 +1499,7 @@
   </dialog>
 
   <!-- Feedback / Bug Report dialog -->
-  <!-- Quality feedback: sort a burst's crops by sharpness (js/quality-feedback.js) -->
-  <dialog id="qfDlg" class="kdlg kdlg--flex qf-dlg" aria-labelledby="qfTitle">
-    <div class="kdlg-body">
-      <h3 data-i18n class="qf-title" id="qfTitle">Help Kestrel learn</h3>
-      <div class="qf-subtitle muted" id="qfSubtitle"></div>
-      <div class="qf-body" id="qfBody"></div>
-    </div>
-    <div class="kdlg-footer qf-footer" id="qfFooter"></div>
-  </dialog>
-
+  <!-- Quality feedback: sort a burst's crops by sharpness (js/shared-crops.js) -->
   <dialog id="qfLogDlg" class="kdlg kdlg--md kdlg--flex" aria-labelledby="qfLogTitle">
     <div class="kdlg-body">
       <h3 data-i18n class="qf-title" id="qfLogTitle">Feedback you've shared</h3>
@@ -1721,7 +1706,7 @@
   <script src="js/cull-mode.js"></script>
   <script src="js/cull-tour.js"></script>
   <script src="js/feedback-donate.js"></script>
-  <script src="js/quality-feedback.js"></script>
+  <script src="js/shared-crops.js"></script>
   <script src="js/folder-access.js"></script>
   <script src="js/folder-tree.js"></script>
   <script src="js/analyze-estimate.js"></script>
