@@ -8,7 +8,7 @@ Aberdare Cisticola,Cisticola aberdare,Cisticolidae,Cisticolas & Allies,Passerifo
 Aberrant Bush Warbler,Horornis flavolivaceus,Cettiidae,Cettia Bush Warblers & Allies,Passeriformes,OR,,,0
 Abert's Towhee,Melozone aberti,Passerellidae,Sparrow sp.,Passeriformes,"NA,MA",ABTO,,1
 Abyssinian Catbird,Sylvia galinieri,Sylviidae,Sylviid Babblers,Passeriformes,AF,,,0
-Abyssinian Crimsonwing,Cryptospiza salvadorii,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Abyssinian Crimsonwing,Cryptospiza salvadorii,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Abyssinian Ground Hornbill,Bucorvus abyssinicus,Bucorvidae,Ground Hornbills,Bucerotiformes,AF,,,0
 Abyssinian Ground Thrush,Geokichla piaggiae,Turdidae,Thrush sp.,Passeriformes,AF,,,0
 Abyssinian Longclaw,Macronyx flavicollis,Motacillidae,Pipit/Wagtail sp.,Passeriformes,AF,,,0
@@ -53,7 +53,7 @@ African Dusky Flycatcher,Muscicapa adusta,Muscicapidae,"Chats, Old World Flycatc
 African Dwarf Kingfisher,Ispidina lecontei,Alcedinidae,Kingfisher sp.,Coraciiformes,AF,,,0
 African Emerald Cuckoo,Chrysococcyx cupreus,Cuculidae,Cuckoo/Roadrunner sp.,Cuculiformes,AF,,,0
 African Finfoot,Podica senegalensis,Heliornithidae,Finfoots,Gruiformes,AF,,,0
-African Firefinch,Lagonosticta rubricata,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+African Firefinch,Lagonosticta rubricata,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 African Fish Eagle,Icthyophaga vocifer,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,AF,,,0
 African Golden Oriole,Oriolus auratus,Oriolidae,"Figbirds, Old World Orioles, Piopios",Passeriformes,AF,,,0
 African Goshawk,Aerospiza tachiro,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,AF,,,0
@@ -90,7 +90,7 @@ African Rock Pipit,Anthus crenatus,Motacillidae,Pipit/Wagtail sp.,Passeriformes,
 African Sacred Ibis,Threskiornis aethiopicus,Threskiornithidae,Ibis/Spoonbill sp.,Pelecaniformes,AF,,,0
 African Scops Owl,Otus senegalensis,Strigidae,Owl sp.,Strigiformes,AF,,,0
 African Shrike-flycatcher,Megabyas flammulatus,Vangidae,Vangas & Allies,Passeriformes,AF,,,0
-African Silverbill,Euodice cantans,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,AFSI,,0
+African Silverbill,Euodice cantans,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,AFSI,,0
 African Skimmer,Rynchops flavirostris,Laridae,Gull/Tern/Skimmer sp.,Charadriiformes,AF,,,0
 African Snipe,Gallinago nigripennis,Scolopacidae,Sandpiper sp.,Charadriiformes,AF,,,0
 African Spoonbill,Platalea alba,Threskiornithidae,Ibis/Spoonbill sp.,Pelecaniformes,AF,,,0
@@ -203,7 +203,7 @@ Amsterdam Wigeon,Mareca marecula ††,Anatidae,Waterfowl sp.,Anseriformes,IO,,
 Amur Falcon,Falco amurensis,Falconidae,Falcon/Caracara sp.,Falconiformes,PAL,,,0
 Amur Paradise Flycatcher,Terpsiphone incei,Monarchidae,Monarchs,Passeriformes,OR,,,0
 Amur Stonechat,Saxicola stejnegeri,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,PAL,,,0
-Anambra Waxbill,Estrilda poliopareia,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Anambra Waxbill,Estrilda poliopareia,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Ancash Tapaculo,Scytalopus affinis,Rhinocryptidae,Tapaculos,Passeriformes,SA,,,0
 Anchieta's Barbet,Stactolaema anchietae,Lybiidae,African Barbets,Piciformes,AF,,,0
 Anchieta's Sunbird,Anthreptes anchietae,Nectariniidae,Sunbirds,Passeriformes,AF,,,0
@@ -261,7 +261,7 @@ Angola Greenbul,Phyllastrephus viridiceps,Pycnonotidae,Bulbuls,Passeriformes,AF,
 Angola Lark,Amirafra angolensis,Alaudidae,Horned Lark,Passeriformes,AF,,,0
 Angola Slaty Flycatcher,Melaenornis brunneus,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,AF,,,0
 Angola Swallow,Hirundo angolensis,Hirundinidae,Swallow sp.,Passeriformes,AF,,,0
-Angola Waxbill,Coccopygia bocagei,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Angola Waxbill,Coccopygia bocagei,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Angola White-eye,Zosterops kasaicus,Zosteropidae,White-eyes,Passeriformes,AF,,,0
 Anhinga,Anhinga anhinga,Anhingidae,Anhinga,Suliformes,"NA,MA,SA",ANHI,,1
 Anianiau,Magumma parva,Fringillidae,Finch sp.,Passeriformes,PO,ANIA,,0
@@ -317,7 +317,7 @@ Arabian Scops Owl,Otus pamelae,Strigidae,Owl sp.,Strigiformes,PAL,,,0
 Arabian Serin,Crithagra rothschildi,Fringillidae,Finch sp.,Passeriformes,PAL,,,0
 Arabian Sunbird,Cinnyris hellmayri,Nectariniidae,Sunbirds,Passeriformes,PAL,,,0
 Arabian Warbler,Curruca leucomelaena,Sylviidae,Sylviid Babblers,Passeriformes,AF,,,0
-Arabian Waxbill,Estrilda rufibarba,Estrildidae,Scaly-breasted Munia,Passeriformes,PAL,,,0
+Arabian Waxbill,Estrilda rufibarba,Estrildidae,Waxbill/Munia sp.,Passeriformes,PAL,,,0
 Arabian Wheatear,Oenanthe lugentoides,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,PAL,,,0
 Arabian Woodpecker,Dendrocoptes dorae,Picidae,Woodpecker sp.,Piciformes,PAL,,,0
 Arafura Fantail,Rhipidura dryas,Rhipiduridae,Fantails,Passeriformes,AU,,,0
@@ -472,7 +472,7 @@ Australian Shelduck,Tadorna tadornoides,Anatidae,Waterfowl sp.,Anseriformes,AU,,
 Australian Swiftlet,Aerodramus terraereginae,Apodidae,Swift sp.,Apodiformes,AU,,,0
 Australian Tern,Gelochelidon macrotarsa,Laridae,Gull/Tern/Skimmer sp.,Charadriiformes,AU,,,0
 Australian White Ibis,Threskiornis molucca,Threskiornithidae,Ibis/Spoonbill sp.,Pelecaniformes,AU,,,0
-Australian Zebra Finch,Taeniopygia castanotis,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Australian Zebra Finch,Taeniopygia castanotis,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Ayacucho Antpitta,Grallaria ayacuchensis,Grallariidae,Antpittas,Passeriformes,SA,,,0
 Ayacucho Thistletail,Asthenes ayacuchensis,Furnariidae,Ovenbirds,Passeriformes,SA,,,0
 Ayeyarwady Bulbul,Pycnonotus blanfordi,Pycnonotidae,Bulbuls,Passeriformes,OR,,,0
@@ -607,7 +607,7 @@ Bar-bellied Cuckooshrike,Coracina striata,Campephagidae,Cuckooshrikes,Passerifor
 Bar-bellied Pitta,Hydrornis elliotii,Pittidae,Pittas,Passeriformes,OR,,,0
 Bar-bellied Woodcreeper,Hylexetastes stresemanni,Furnariidae,Ovenbirds,Passeriformes,SA,,,0
 Bar-bellied Woodpecker,Veniliornis nigriceps,Picidae,Woodpecker sp.,Piciformes,SA,,,0
-Bar-breasted Firefinch,Lagonosticta rufopicta,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Bar-breasted Firefinch,Lagonosticta rufopicta,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Bar-breasted Honeyeater,Ramsayornis fasciatus,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
 Bar-breasted Piculet,Picumnus aurifrons,Picidae,Woodpecker sp.,Piciformes,SA,,,0
 Bar-crested Antshrike,Thamnophilus multistriatus,Thamnophilidae,Antbirds,Passeriformes,SA,,,0
@@ -732,7 +732,7 @@ Bearded Vulture,Gypaetus barbatus,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriform
 Bearded Wood Partridge,Dendrortyx barbatus,Odontophoridae,New World Quail sp.,Galliformes,MA,BEWP,,0
 Bearded Woodpecker,Chloropicus namaquus,Picidae,Woodpecker sp.,Piciformes,AF,,,0
 Beaudouin's Snake Eagle,Circaetus beaudouini,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,AF,,,0
-Beautiful Firetail,Stagonopleura bella,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Beautiful Firetail,Stagonopleura bella,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Beautiful Fruit Dove,Ptilinopus pulchellus,Columbidae,Pigeon/Dove sp.,Columbiformes,AU,,,0
 Beautiful Jay,Cyanolyca pulchra,Corvidae,Corvid sp.,Passeriformes,SA,,,0
 Beautiful Nuthatch,Sitta formosa,Sittidae,Nuthatch sp.,Passeriformes,OR,,,0
@@ -866,7 +866,7 @@ Black Laughingthrush,Melanocichla lugubris,Timaliidae,"Babblers, Scimitar Babble
 Black Lory,Chalcopsitta atra,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
 Black Mamo,Drepanis funerea †,Fringillidae,Finch sp.,Passeriformes,PO,BLMA,,0
 Black Manakin,Xenopipo atronitens,Pipridae,Manakins,Passeriformes,SA,,,0
-Black Mannikin,Lonchura stygia,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Black Mannikin,Lonchura stygia,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Black Metaltail,Metallura phoebe,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
 Black Monarch,Symposiachrus axillaris,Monarchidae,Monarchs,Passeriformes,AU,,,0
 Black Noddy,Anous minutus,Laridae,Gull/Tern/Skimmer sp.,Charadriiformes,"PO,AO",BLNO,,0
@@ -926,7 +926,7 @@ Black-and-white Antbird,Myrmochanes hemileucus,Thamnophilidae,Antbirds,Passerifo
 Black-and-white Becard,Pachyramphus albogriseus,Tityridae,"Tityras, Becards & Allies",Passeriformes,"MA,SA",BAWB,,0
 Black-and-white Bulbul,Microtarsus melanoleucos,Pycnonotidae,Bulbuls,Passeriformes,OR,,,0
 Black-and-white Hawk-Eagle,Spizaetus melanoleucus,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,"MA,SA",BAWH,,0
-Black-and-white Mannikin,Spermestes bicolor,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Black-and-white Mannikin,Spermestes bicolor,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Black-and-white Monjita,Heteroxolmis dominicana,Tyrannidae,Flycatcher sp.,Passeriformes,SA,,,0
 Black-and-white Owl,Strix nigrolineata,Strigidae,Owl sp.,Strigiformes,"MA,SA",BLWO,,0
 Black-and-white Seedeater,Sporophila luctuosa,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
@@ -967,14 +967,14 @@ Black-bellied Antwren,Formicivora melanogaster,Thamnophilidae,Antbirds,Passerifo
 Black-bellied Bustard,Lissotis melanogaster,Otididae,Bustards,Otidiformes,AF,,,0
 Black-bellied Cuckoo,Piaya melanogaster,Cuculidae,Cuckoo/Roadrunner sp.,Cuculiformes,SA,,,0
 Black-bellied Cuckooshrike,Edolisoma montanum,Campephagidae,Cuckooshrikes,Passeriformes,AU,,,0
-Black-bellied Firefinch,Lagonosticta rara,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Black-bellied Firefinch,Lagonosticta rara,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Black-bellied Gnateater,Conopophaga melanogaster,Conopophagidae,Gnateaters,Passeriformes,SA,,,0
 Black-bellied Hummingbird,Eupherusa nigriventris,Trochilidae,Hummingbird sp.,Apodiformes,MA,BLBH,,0
 Black-bellied Malkoha,Phaenicophaeus diardi,Cuculidae,Cuckoo/Roadrunner sp.,Cuculiformes,OR,,,0
 Black-bellied Myzomela,Myzomela erythromelas,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
 Black-bellied Plover,Pluvialis squatarola,Charadriidae,Plover sp.,Charadriiformes,"NA,PAL",BBPL,Grey Plover,1
 Black-bellied Sandgrouse,Pterocles orientalis,Pteroclidae,Sandgrouse,Pterocliformes,PAL,,,0
-Black-bellied Seedcracker,Pyrenestes ostrinus,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Black-bellied Seedcracker,Pyrenestes ostrinus,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Black-bellied Seedeater,Sporophila melanogaster,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Black-bellied Starling,Notopholia corusca,Sturnidae,Starling/Myna sp.,Passeriformes,AF,,,0
 Black-bellied Storm Petrel,Fregetta tropica,Oceanitidae,Austral Storm Petrels,Procellariiformes,SO,BBSP,,0
@@ -1018,7 +1018,7 @@ Black-breasted Buttonquail,Turnix melanogaster,Turnicidae,Buttonquail,Charadriif
 Black-breasted Buzzard,Hamirostra melanosternon,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,AU,,,0
 Black-breasted Gnateater,Conopophaga snethlageae,Conopophagidae,Gnateaters,Passeriformes,SA,,,0
 Black-breasted Hillstar,Oreotrochilus melanogaster,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
-Black-breasted Mannikin,Lonchura teerinki,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Black-breasted Mannikin,Lonchura teerinki,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Black-breasted Myzomela,Myzomela vulnerata,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
 Black-breasted Parrotbill,Paradoxornis flavirostris,Paradoxornithidae,Wrentit,Passeriformes,OR,,,0
 Black-breasted Puffbird,Notharchus pectoralis,Bucconidae,Puffbirds,Piciformes,"MA,SA",BBPU,,0
@@ -1071,7 +1071,7 @@ Black-cheeked Ant Tanager,Driophlox atrimaxillaris,Cardinalidae,Cardinal/Grosbea
 Black-cheeked Gnateater,Conopophaga melanops,Conopophagidae,Gnateaters,Passeriformes,SA,,,0
 Black-cheeked Lovebird,Agapornis nigrigenis,Psittaculidae,Old World Parrots,Psittaciformes,AF,,,0
 Black-cheeked Warbler,Basileuterus melanogenys,Parulidae,Warbler sp.,Passeriformes,MA,BCWA,,0
-Black-cheeked Waxbill,Brunhilda charmosyna,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Black-cheeked Waxbill,Brunhilda charmosyna,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Black-cheeked Woodpecker,Melanerpes pucherani,Picidae,Woodpecker sp.,Piciformes,"MA,SA",BCWO,,0
 Black-chested Buzzard-Eagle,Geranoaetus melanoleucus,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,SA,,,0
 Black-chested Fruiteater,Pipreola lubomirskii,Cotingidae,Cotingas,Passeriformes,SA,,,0
@@ -1122,7 +1122,7 @@ Black-crowned Scimitar Babbler,Pomatorhinus ferruginosus,Timaliidae,"Babblers, S
 Black-crowned Sparrow-Lark,Eremopterix nigriceps,Alaudidae,Horned Lark,Passeriformes,"AF,PAL",,,0
 Black-crowned Tchagra,Tchagra senegalus,Malaconotidae,Bushshrikes,Passeriformes,AF,,,0
 Black-crowned Tityra,Tityra inquisitor,Tityridae,"Tityras, Becards & Allies",Passeriformes,"MA,SA",BCRT,,0
-Black-crowned Waxbill,Estrilda nonnula,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Black-crowned Waxbill,Estrilda nonnula,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Black-crowned White-eye,Zosterops atrifrons,Zosteropidae,White-eyes,Passeriformes,AU,,,0
 Black-eared Barbet,Psilopogon duvaucelii,Megalaimidae,Asian Barbets,Piciformes,OR,,,0
 Black-eared Catbird,Ailuroedus melanotis,Ptilonorhynchidae,Bowerbirds,Passeriformes,AU,,,0
@@ -1147,14 +1147,14 @@ Black-faced Cotinga,Conioptilon mcilhennyi,Cotingidae,Cotingas,Passeriformes,SA,
 Black-faced Coucal,Centropus melanops,Cuculidae,Cuckoo/Roadrunner sp.,Cuculiformes,OR,,,0
 Black-faced Cuckooshrike,Coracina novaehollandiae,Campephagidae,Cuckooshrikes,Passeriformes,AU,,,0
 Black-faced Dacnis,Dacnis lineata,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
-Black-faced Firefinch,Lagonosticta larvata,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Black-faced Firefinch,Lagonosticta larvata,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Black-faced Grassquit,Melanospiza bicolor,Thraupidae,Tanagers & Allies,Passeriformes,"NA,SA",BFGR,,0
 Black-faced Grosbeak,Caryothraustes poliogaster,Cardinalidae,Cardinal/Grosbeak/Bunting sp.,Passeriformes,MA,BFAG,,0
 Black-faced Hawk,Leucopternis melanops,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,SA,,,0
 Black-faced Ibis,Theristicus melanopis,Threskiornithidae,Ibis/Spoonbill sp.,Pelecaniformes,SA,,,0
 Black-faced Laughingthrush,Trochalopteron affine,Leiothrichidae,Laughingthrushes & Allies,Passeriformes,OR,,,0
 Black-faced Monarch,Monarcha melanopsis,Monarchidae,Monarchs,Passeriformes,AU,,,0
-Black-faced Munia,Lonchura molucca,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Black-faced Munia,Lonchura molucca,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Black-faced Pitta,Pitta anerythra,Pittidae,Pittas,Passeriformes,AU,,,0
 Black-faced Rufous Warbler,Bathmocercus rufus,Cisticolidae,Cisticolas & Allies,Passeriformes,AF,,,0
 Black-faced Sandgrouse,Pterocles decoratus,Pteroclidae,Sandgrouse,Pterocliformes,AF,,,0
@@ -1163,7 +1163,7 @@ Black-faced Solitaire,Myadestes melanops,Turdidae,Thrush sp.,Passeriformes,MA,BF
 Black-faced Spoonbill,Platalea minor,Threskiornithidae,Ibis/Spoonbill sp.,Pelecaniformes,PAL,,,0
 Black-faced Tanager,Schistochlamys melanopis,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Black-faced Warbler,Abroscopus schisticeps,Cettiidae,Cettia Bush Warblers & Allies,Passeriformes,OR,,,0
-Black-faced Waxbill,Brunhilda erythronotos,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Black-faced Waxbill,Brunhilda erythronotos,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Black-faced Woodswallow,Artamus cinereus,Artamidae,"Woodswallows, Butcherbirds & Allies",Passeriformes,AU,,,0
 Black-footed Albatross,Phoebastria nigripes,Diomedeidae,Albatrosses,Procellariiformes,PO,BFAL,,0
 Black-fronted Brushfinch,Atlapetes nigrifrons,Passerellidae,Sparrow sp.,Passeriformes,SA,,,0
@@ -1218,7 +1218,7 @@ Black-headed Tailorbird,Orthotomus nigriceps,Cisticolidae,Cisticolas & Allies,Pa
 Black-headed Tanager,Stilpnia cyanoptera,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Black-headed Tody-Flycatcher,Todirostrum nigriceps,Tyrannidae,Flycatcher sp.,Passeriformes,"MA,SA",BHTF,,0
 Black-headed Trogon,Trogon melanocephalus,Trogonidae,Trogons,Trogoniformes,MA,BHTR,,0
-Black-headed Waxbill,Estrilda atricapilla,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Black-headed Waxbill,Estrilda atricapilla,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Black-headed Weaver,Ploceus melanocephalus,Ploceidae,"Weavers, Widowbirds",Passeriformes,AF,,,0
 Black-headed Whistler,Pachycephala monacha,Pachycephalidae,Whistlers & Allies,Passeriformes,AU,,,0
 Black-headed Woodpecker,Picus erythropygius,Picidae,Woodpecker sp.,Piciformes,OR,,,0
@@ -1237,7 +1237,7 @@ Black-legged Seriema,Chunga burmeisteri,Cariamidae,Seriemas,Cariamiformes,SA,,,0
 Black-lored Babbler,Turdoides sharpei,Leiothrichidae,Laughingthrushes & Allies,Passeriformes,AF,,,0
 Black-lored Cisticola,Cisticola nigriloris,Cisticolidae,Cisticolas & Allies,Passeriformes,AF,,,0
 Black-lored Parrot,Tanygnathus gramineus,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
-Black-lored Waxbill,Estrilda nigriloris,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Black-lored Waxbill,Estrilda nigriloris,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Black-lored Yellowthroat,Geothlypis auricularis,Parulidae,Warbler sp.,Passeriformes,SA,,,0
 Black-mantled Goshawk,Tachyspiza melanochlamys,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,AU,,,0
 Black-masked Finch,Coryphaspiza melanotis,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
@@ -1263,7 +1263,7 @@ Black-ringed White-eye,Zosterops anomalus,Zosteropidae,White-eyes,Passeriformes,
 Black-rumped Buttonquail,Turnix nanus,Turnicidae,Buttonquail,Charadriiformes,AF,,,0
 Black-rumped Flameback,Dinopium benghalense,Picidae,Woodpecker sp.,Piciformes,OR,,,0
 Black-rumped Magpie,Pica bottanensis,Corvidae,Corvid sp.,Passeriformes,OR,,,0
-Black-rumped Waxbill,Estrilda troglodytes,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,BLRW,,0
+Black-rumped Waxbill,Estrilda troglodytes,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,BLRW,,0
 Black-shouldered Cicadabird,Edolisoma incertum,Campephagidae,Cuckooshrikes,Passeriformes,AU,,,0
 Black-shouldered Kite,Elanus axillaris,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,AU,,,0
 Black-sided Flowerpecker,Dicaeum monticolum,Dicaeidae,Flowerpeckers,Passeriformes,OR,,,0
@@ -1302,7 +1302,7 @@ Black-throated Brilliant,Heliodoxa schreibersii,Trochilidae,Hummingbird sp.,Apod
 Black-throated Bushtit,Aegithalos concinnus,Aegithalidae,Bushtit sp.,Passeriformes,OR,,,0
 Black-throated Canary,Crithagra atrogularis,Fringillidae,Finch sp.,Passeriformes,AF,,,0
 Black-throated Coucal,Centropus leucogaster,Cuculidae,Cuckoo/Roadrunner sp.,Cuculiformes,AF,,,0
-Black-throated Finch,Poephila cincta,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Black-throated Finch,Poephila cincta,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Black-throated Flowerpiercer,Diglossa brunneiventris,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Black-throated Gray Warbler,Setophaga nigrescens,Parulidae,Warbler sp.,Passeriformes,NA,BTYW,Black-throated Grey Warbler,1
 Black-throated Green Warbler,Setophaga virens,Parulidae,Warbler sp.,Passeriformes,NA,BTNW,,1
@@ -1315,7 +1315,7 @@ Black-throated Laughingthrush,Pterorhinus chinensis,Leiothrichidae,Laughingthrus
 Black-throated Loon,Gavia arctica,Gaviidae,Loon sp.,Gaviiformes,"PAL,NA",ARLO,,0
 Black-throated Magpie-Jay,Cyanocorax colliei,Corvidae,Corvid sp.,Passeriformes,MA,BTMJ,,0
 Black-throated Mango,Anthracothorax nigricollis,Trochilidae,Hummingbird sp.,Apodiformes,"MA,SA",BTMA,,0
-Black-throated Munia,Lonchura kelaarti,Estrildidae,Scaly-breasted Munia,Passeriformes,OR,,,0
+Black-throated Munia,Lonchura kelaarti,Estrildidae,Waxbill/Munia sp.,Passeriformes,OR,,,0
 Black-throated Parrotbill,Suthora nipalensis,Paradoxornithidae,Wrentit,Passeriformes,OR,,,0
 Black-throated Prinia,Prinia atrogularis,Cisticolidae,Cisticolas & Allies,Passeriformes,OR,,,0
 Black-throated Robin,Plesiodryas albonotata,Petroicidae,Australasian Robins,Passeriformes,AU,,,0
@@ -1412,7 +1412,7 @@ Blue Quail,Synoicus adansonii,Phasianidae,Grouse/Pheasant sp.,Galliformes,AF,,,0
 Blue Rock Thrush,Monticola solitarius,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,"PAL,OR",BLRT,,0
 Blue Seedeater,Amaurospiza concolor,Cardinalidae,Cardinal/Grosbeak/Bunting sp.,Passeriformes,MA,BLSE,,0
 Blue Swallow,Hirundo atrocaerulea,Hirundinidae,Swallow sp.,Passeriformes,AF,,,0
-Blue Waxbill,Uraeginthus angolensis,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Blue Waxbill,Uraeginthus angolensis,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Blue Whistling Thrush,Myophonus caeruleus,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,OR,,,0
 Blue-and-black Tanager,Tangara vassorii,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Blue-and-gold Tanager,Bangsia arcaei,Thraupidae,Tanagers & Allies,Passeriformes,MA,BAGT,,0
@@ -1445,7 +1445,7 @@ Blue-breasted Blue Flycatcher,Cyornis herioti,Muscicapidae,"Chats, Old World Fly
 Blue-breasted Fairywren,Malurus pulcherrimus,Maluridae,Australasian Wrens,Passeriformes,AU,,,0
 Blue-breasted Kingfisher,Halcyon malimbica,Alcedinidae,Kingfisher sp.,Coraciiformes,AF,,,0
 Blue-browed Tanager,Tangara cyanotis,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
-Blue-capped Cordon-bleu,Uraeginthus cyanocephalus,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Blue-capped Cordon-bleu,Uraeginthus cyanocephalus,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Blue-capped Fruit Dove,Ptilinopus monacha,Columbidae,Pigeon/Dove sp.,Columbiformes,AU,,,0
 Blue-capped Ifrit,Ifrita kowaldi,Ifritidae,Ifrit,Passeriformes,AU,,,0
 Blue-capped Kingfisher,Actenoides hombroni,Alcedinidae,Kingfisher sp.,Coraciiformes,OR,,,0
@@ -1474,7 +1474,7 @@ Blue-eyed Cockatoo,Cacatua ophthalmica,Cacatuidae,Cockatoos,Psittaciformes,AU,,,
 Blue-eyed Ground Dove,Columbina cyanopis,Columbidae,Pigeon/Dove sp.,Columbiformes,SA,,,0
 Blue-faced Honeyeater,Entomyzon cyanotis,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
 Blue-faced Malkoha,Phaenicophaeus viridirostris,Cuculidae,Cuckoo/Roadrunner sp.,Cuculiformes,OR,,,0
-Blue-faced Parrotfinch,Erythrura trichroa,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Blue-faced Parrotfinch,Erythrura trichroa,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Blue-faced Rail,Gymnocrex rosenbergii,Rallidae,Rail/Gallinule/Coot sp.,Gruiformes,AU,,,0
 Blue-footed Booby,Sula nebouxii,Sulidae,Gannet/Booby sp.,Suliformes,PO,BFBO,,0
 Blue-fronted Blue Flycatcher,Eumyias hoevelli,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,AU,,,0
@@ -1709,7 +1709,7 @@ Broad-tipped Hermit,Anopetia gounellei,Trochilidae,Hummingbird sp.,Apodiformes,S
 Broad-winged Hawk,Buteo platypterus,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,NA,BWHA,,1
 Brolga,Antigone rubicunda,Gruidae,Crane sp.,Gruiformes,AU,,,0
 Bronze Ground Dove,Pampusana beccarii,Columbidae,Pigeon/Dove sp.,Columbiformes,AU,,,0
-Bronze Mannikin,Spermestes cucullata,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,BRMA,,0
+Bronze Mannikin,Spermestes cucullata,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,BRMA,,0
 Bronze Parotia,Parotia berlepschi,Paradisaeidae,Birds-of-paradise,Passeriformes,AU,,,0
 Bronze Sunbird,Nectarinia kilimensis,Nectariniidae,Sunbirds,Passeriformes,AF,,,0
 Bronze-brown Cowbird,Molothrus armenti,Icteridae,Blackbird/Oriole sp.,Passeriformes,SA,,,0
@@ -1746,7 +1746,7 @@ Brown Dipper,Cinclus pallasii,Cinclidae,American Dipper,Passeriformes,PAL,,,0
 Brown Eared Pheasant,Crossoptilon mantchuricum,Phasianidae,Grouse/Pheasant sp.,Galliformes,PAL,,,0
 Brown Emutail,Bradypterus brunneus,Locustellidae,Grassbirds & Allies,Passeriformes,AF,,,0
 Brown Falcon,Falco berigora,Falconidae,Falcon/Caracara sp.,Falconiformes,AU,,,0
-Brown Firefinch,Lagonosticta nitidula,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Brown Firefinch,Lagonosticta nitidula,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Brown Fish Owl,Ketupa zeylonensis,Strigidae,Owl sp.,Strigiformes,"OR,PAL",,,0
 Brown Fulvetta,Alcippe brunneicauda,Alcippeidae,Alcippe Fulvettas,Passeriformes,OR,,,0
 Brown Gerygone,Gerygone mouki,Acanthizidae,Australasian Warblers,Passeriformes,AU,,,0
@@ -1782,7 +1782,7 @@ Brown Tinamou,Crypturellus obsoletus,Tinamidae,Tinamous,Tinamiformes,SA,,,0
 Brown Tit-Babbler,Macronus striaticeps,Timaliidae,"Babblers, Scimitar Babblers",Passeriformes,OR,,,0
 Brown Treecreeper,Climacteris picumnus,Climacteridae,Australasian Treecreepers,Passeriformes,AU,,,0
 Brown Trembler,Cinclocerthia ruficauda,Mimidae,Mockingbird/Thrasher sp.,Passeriformes,NA,BRTR,,0
-Brown Twinspot,Clytospiza monteiri,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Brown Twinspot,Clytospiza monteiri,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Brown Violetear,Colibri delphinae,Trochilidae,Hummingbird sp.,Apodiformes,"MA,SA",BRVI,,0
 Brown Wood Owl,Strix leptogrammica,Strigidae,Owl sp.,Strigiformes,OR,,,0
 Brown Wood Rail,Aramides wolfi,Rallidae,Rail/Gallinule/Coot sp.,Gruiformes,SA,,,0
@@ -1891,7 +1891,7 @@ Buff-banded Tyrannulet,Mecocerculus hellmayri,Tyrannidae,Flycatcher sp.,Passerif
 Buff-barred Warbler,Phylloscopus pulcher,Phylloscopidae,Leaf Warblers,Passeriformes,OR,,,0
 Buff-bellied Hermit,Phaethornis subochraceus,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
 Buff-bellied Hummingbird,Amazilia yucatanensis,Trochilidae,Hummingbird sp.,Apodiformes,MA,BBEH,,0
-Buff-bellied Mannikin,Lonchura melaena,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Buff-bellied Mannikin,Lonchura melaena,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Buff-bellied Monarch,Neolalage banksiana,Monarchidae,Monarchs,Passeriformes,AU,,,0
 Buff-bellied Puffbird,Notharchus swainsoni,Bucconidae,Puffbirds,Piciformes,SA,,,0
 Buff-bellied Tanager,Thlypopsis inornata,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
@@ -2187,7 +2187,7 @@ Chaco Eagle,Buteogallus coronatus,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriform
 Chaco Earthcreeper,Tarphonomus certhioides,Furnariidae,Ovenbirds,Passeriformes,SA,,,0
 Chaco Owl,Strix chacoensis,Strigidae,Owl sp.,Strigiformes,SA,,,0
 Chaco Sparrow,Rhynchospiza strigiceps,Passerellidae,Sparrow sp.,Passeriformes,SA,,,0
-Chad Firefinch,Lagonosticta umbrinodorsalis,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Chad Firefinch,Lagonosticta umbrinodorsalis,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Chalk-browed Mockingbird,Mimus saturninus,Mimidae,Mockingbird/Thrasher sp.,Passeriformes,SA,,,0
 Chami Antpitta,Grallaria alvarezi,Grallariidae,Antpittas,Passeriformes,SA,,,0
 Changeable Hawk-Eagle,Nisaetus cirrhatus,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,OR,,,0
@@ -2229,7 +2229,7 @@ Chestnut Antpitta,Grallaria blakei,Grallariidae,Antpittas,Passeriformes,SA,,,0
 Chestnut Bulbul,Hemixos castanonotus,Pycnonotidae,Bulbuls,Passeriformes,OR,,,0
 Chestnut Bunting,Emberiza rutila,Emberizidae,Buntings,Passeriformes,PAL,,,0
 Chestnut Forest Rail,Rallicula rubra,Sarothruridae,Flufftails & Forest Rails,Gruiformes,AU,,,0
-Chestnut Munia,Lonchura atricapilla,Estrildidae,Scaly-breasted Munia,Passeriformes,"OR,AU",CHMU,,0
+Chestnut Munia,Lonchura atricapilla,Estrildidae,Waxbill/Munia sp.,Passeriformes,"OR,AU",CHMU,,0
 Chestnut Piculet,Picumnus cinnamomeus,Picidae,Woodpecker sp.,Piciformes,SA,,,0
 Chestnut Quail-thrush,Cinclosoma castanotum,Cinclosomatidae,"Jewel-babblers, Quail-thrushes",Passeriformes,AU,,,0
 Chestnut Rail,Eulabeornis castaneoventris,Rallidae,Rail/Gallinule/Coot sp.,Gruiformes,AU,,,0
@@ -2280,9 +2280,9 @@ Chestnut-breasted Chlorophonia,Chlorophonia pyrrhophrys,Fringillidae,Finch sp.,P
 Chestnut-breasted Coronet,Boissonneaua matthewsii,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
 Chestnut-breasted Cuckoo,Cacomantis castaneiventris,Cuculidae,Cuckoo/Roadrunner sp.,Cuculiformes,AU,,,0
 Chestnut-breasted Malkoha,Phaenicophaeus curvirostris,Cuculidae,Cuckoo/Roadrunner sp.,Cuculiformes,OR,,,0
-Chestnut-breasted Mannikin,Lonchura castaneothorax,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Chestnut-breasted Mannikin,Lonchura castaneothorax,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Chestnut-breasted Mountain Finch,Poospizopsis caesar,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
-Chestnut-breasted Nigrita,Nigrita bicolor,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Chestnut-breasted Nigrita,Nigrita bicolor,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Chestnut-breasted Partridge,Arborophila mandellii,Phasianidae,Grouse/Pheasant sp.,Galliformes,OR,,,0
 Chestnut-breasted Quail-thrush,Cinclosoma castaneothorax,Cinclosomatidae,"Jewel-babblers, Quail-thrushes",Passeriformes,AU,,,0
 Chestnut-breasted Whiteface,Aphelocephala pectoralis,Acanthizidae,Australasian Warblers,Passeriformes,AU,,,0
@@ -2462,7 +2462,7 @@ Churring Cisticola,Cisticola njombe,Cisticolidae,Cisticolas & Allies,Passeriform
 Chusquea Tapaculo,Scytalopus parkeri,Rhinocryptidae,Tapaculos,Passeriformes,SA,,,0
 Chuuk Flycatcher,Myiagra oceanica,Monarchidae,Monarchs,Passeriformes,PO,,,0
 Chuuk Monarch,Metabolus rugensis,Monarchidae,Monarchs,Passeriformes,PO,,,0
-Cinderella Waxbill,Glaucestrilda thomensis,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Cinderella Waxbill,Glaucestrilda thomensis,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Cinereous Antshrike,Thamnomanes caesius,Thamnophilidae,Antbirds,Passeriformes,SA,,,0
 Cinereous Becard,Pachyramphus rufus,Tityridae,"Tityras, Becards & Allies",Passeriformes,"MA,SA",CIRB,,0
 Cinereous Bulbul,Hemixos cinereus,Pycnonotidae,Bulbuls,Passeriformes,OR,,,0
@@ -2684,7 +2684,7 @@ Common Swift,Apus apus,Apodidae,Swift sp.,Apodiformes,PAL,COSW,,0
 Common Tailorbird,Orthotomus sutorius,Cisticolidae,Cisticolas & Allies,Passeriformes,OR,,,0
 Common Tern,Sterna hirundo,Laridae,Gull/Tern/Skimmer sp.,Charadriiformes,"PAL,NA",COTE,,1
 Common Tody-Flycatcher,Todirostrum cinereum,Tyrannidae,Flycatcher sp.,Passeriformes,"MA,SA",COTF,,0
-Common Waxbill,Estrilda astrild,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,COMW,,0
+Common Waxbill,Estrilda astrild,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,COMW,,0
 Common Whitethroat,Curruca communis,Sylviidae,Sylviid Babblers,Passeriformes,PAL,,,0
 Common Wood Pigeon,Columba palumbus,Columbidae,Pigeon/Dove sp.,Columbiformes,PAL,CWPI,,0
 Common Woodshrike,Tephrodornis pondicerianus,Vangidae,Vangas & Allies,Passeriformes,OR,,,0
@@ -2823,10 +2823,10 @@ Crestless Curassow,Mitu tomentosum,Cracidae,"Chachalacas, Curassows, Guans",Gall
 Cretzschmar's Bunting,Emberiza caesia,Emberizidae,Buntings,Passeriformes,PAL,,,0
 Cricket Warbler,Spiloptila clamans,Cisticolidae,Cisticolas & Allies,Passeriformes,AF,,,0
 Crimson Chat,Epthianura tricolor,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
-Crimson Finch,Neochmia phaeton,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Crimson Finch,Neochmia phaeton,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Crimson Fruitcrow,Haematoderus militaris,Cotingidae,Cotingas,Passeriformes,SA,,,0
 Crimson Rosella,Platycercus elegans,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
-Crimson Seedcracker,Pyrenestes sanguineus,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Crimson Seedcracker,Pyrenestes sanguineus,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Crimson Shining Parrot,Prosopeia splendens,Psittaculidae,Old World Parrots,Psittaciformes,PO,,,0
 Crimson Sunbird,Aethopyga siparaja,Nectariniidae,Sunbirds,Passeriformes,"OR,AU",,,0
 Crimson Topaz,Topaza pella,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
@@ -2852,7 +2852,7 @@ Crimson-mantled Woodpecker,Colaptes rivolii,Picidae,Woodpecker sp.,Piciformes,SA
 Crimson-naped Woodpecker,Dryobates cathpharius,Picidae,Woodpecker sp.,Piciformes,"OR,PAL",,,0
 Crimson-rumped Myzomela,Myzomela eichhorni,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
 Crimson-rumped Toucanet,Aulacorhynchus haematopygus,Ramphastidae,Toucans,Piciformes,SA,,,0
-Crimson-rumped Waxbill,Estrilda rhodopyga,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Crimson-rumped Waxbill,Estrilda rhodopyga,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Crimson-winged Finch,Rhodopechys sanguineus,Fringillidae,Finch sp.,Passeriformes,"PAL,AF",,,0
 Crimson-winged Woodpecker,Picus puniceus,Picidae,Woodpecker sp.,Piciformes,OR,,,0
 Crinkle-collared Manucode,Manucodia chalybatus,Paradisaeidae,Birds-of-paradise,Passeriformes,AU,,,0
@@ -2914,7 +2914,7 @@ Curve-billed Scythebill,Campylorhamphus procurvoides,Furnariidae,Ovenbirds,Passe
 Curve-billed Thrasher,Toxostoma curvirostre,Mimidae,Mockingbird/Thrasher sp.,Passeriformes,"NA,MA",CBTH,,1
 Curve-billed Tinamou,Nothoprocta curvirostris,Tinamidae,Tinamous,Tinamiformes,SA,,,0
 Curve-winged Sabrewing,Pampa curvipennis,Trochilidae,Hummingbird sp.,Apodiformes,MA,WTSA,,0
-Cut-throat Finch,Amadina fasciata,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Cut-throat Finch,Amadina fasciata,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Cuzco Brushfinch,Atlapetes canigenis,Passerellidae,Sparrow sp.,Passeriformes,SA,,,0
 Cuzco Warbler,Myiothlypis chrysogaster,Parulidae,Warbler sp.,Passeriformes,SA,,,0
 Cyprus Scops Owl,Otus cyprius,Strigidae,Owl sp.,Strigiformes,PAL,,,0
@@ -2989,7 +2989,7 @@ Diademed Tapaculo,Scytalopus schulenbergi,Rhinocryptidae,Tapaculos,Passeriformes
 Diamantina Sabrewing,Campylopterus diamantinensis,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
 Diamantina Tapaculo,Scytalopus diamantinensis,Rhinocryptidae,Tapaculos,Passeriformes,SA,,,0
 Diamond Dove,Geopelia cuneata,Columbidae,Pigeon/Dove sp.,Columbiformes,AU,,,0
-Diamond Firetail,Stagonopleura guttata,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Diamond Firetail,Stagonopleura guttata,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Diard's Trogon,Harpactes diardii,Trogonidae,Trogons,Trogoniformes,OR,,,0
 Dickcissel,Spiza americana,Cardinalidae,Cardinal/Grosbeak/Bunting sp.,Passeriformes,"NA,MA,SA",DICK,,1
 Dickinson's Kestrel,Falco dickinsoni,Falconidae,Falcon/Caracara sp.,Falconiformes,AF,,,0
@@ -3021,7 +3021,7 @@ Double-banded Greytail,Xenerpestes minlosi,Furnariidae,Ovenbirds,Passeriformes,"
 Double-banded Plover,Anarhynchus bicinctus,Charadriidae,Plover sp.,Charadriiformes,AU,,,0
 Double-banded Pygmy Tyrant,Lophotriccus vitiosus,Tyrannidae,Flycatcher sp.,Passeriformes,SA,,,0
 Double-banded Sandgrouse,Pterocles bicinctus,Pteroclidae,Sandgrouse,Pterocliformes,AF,,,0
-Double-barred Finch,Stizoptera bichenovii,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Double-barred Finch,Stizoptera bichenovii,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Double-collared Seedeater,Sporophila caerulescens,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Double-crested Cormorant,Nannopterum auritum,Phalacrocoracidae,Cormorant sp.,Suliformes,"NA,MA",DCCO,,1
 Double-eyed Fig Parrot,Cyclopsitta diophthalma,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
@@ -3064,7 +3064,7 @@ Dusky Broadbill,Corydon sumatranus,Eurylaimidae,Typical Broadbills,Passeriformes
 Dusky Chlorospingus,Chlorospingus semifuscus,Passerellidae,Sparrow sp.,Passeriformes,SA,,,0
 Dusky Crag Martin,Ptyonoprogne concolor,Hirundinidae,Swallow sp.,Passeriformes,OR,,,0
 Dusky Crested Flycatcher,Elminia nigromitrata,Stenostiridae,Fairy Flycatchers,Passeriformes,AF,,,0
-Dusky Crimsonwing,Cryptospiza jacksoni,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Dusky Crimsonwing,Cryptospiza jacksoni,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Dusky Eagle-Owl,Ketupa coromanda,Strigidae,Owl sp.,Strigiformes,OR,,,0
 Dusky Flycatcher,Empidonax oberholseri,Tyrannidae,Flycatcher sp.,Passeriformes,NA,DUFL,American Dusky Flycatcher,1
 Dusky Fulvetta,Schoeniparus brunneus,Pellorneidae,Ground Babblers,Passeriformes,OR,,,0
@@ -3079,7 +3079,7 @@ Dusky Long-tailed Cuckoo,Cercococcyx mechowi,Cuculidae,Cuckoo/Roadrunner sp.,Cuc
 Dusky Lory,Pseudeos fuscata,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
 Dusky Megapode,Megapodius freycinet,Megapodiidae,Megapodes,Galliformes,AU,,,0
 Dusky Moorhen,Gallinula tenebrosa,Rallidae,Rail/Gallinule/Coot sp.,Gruiformes,AU,,,0
-Dusky Munia,Lonchura fuscans,Estrildidae,Scaly-breasted Munia,Passeriformes,OR,,,0
+Dusky Munia,Lonchura fuscans,Estrildidae,Waxbill/Munia sp.,Passeriformes,OR,,,0
 Dusky Myzomela,Myzomela obscura,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
 Dusky Nightjar,Antrostomus saturatus,Caprimulgidae,Nightjar sp.,Caprimulgiformes,MA,DUNI,,0
 Dusky Parrot,Pionus fuscus,Psittacidae,Parrot sp.,Psittaciformes,SA,,,0
@@ -3095,7 +3095,7 @@ Dusky Tetraka,Crossleyia tenebrosa,Bernieridae,Tetrakas & Allies,Passeriformes,A
 Dusky Thrush,Turdus eunomus,Turdidae,Thrush sp.,Passeriformes,PAL,DUTH,,0
 Dusky Tit,Melaniparus funereus,Paridae,Titmouse/Chickadee sp.,Passeriformes,AF,,,0
 Dusky Turtle Dove,Streptopelia lugens,Columbidae,Pigeon/Dove sp.,Columbiformes,"AF,PAL",,,0
-Dusky Twinspot,Euschistospiza cinereovinacea,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Dusky Twinspot,Euschistospiza cinereovinacea,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Dusky Warbler,Phylloscopus fuscatus,Phylloscopidae,Leaf Warblers,Passeriformes,PAL,DUWA,,0
 Dusky White-eye,Zosterops finschii,Zosteropidae,White-eyes,Passeriformes,PO,,,0
 Dusky Woodswallow,Artamus cyanopterus,Artamidae,"Woodswallows, Butcherbirds & Allies",Passeriformes,AU,,,0
@@ -3129,7 +3129,7 @@ Dwarf Sparrowhawk,Tachyspiza nanus,Accipitridae,Hawk/Eagle/Kite sp.,Accipitrifor
 Dwarf Tinamou,Taoniscus nanus,Tinamidae,Tinamous,Tinamiformes,SA,,,0
 Dwarf Tyrant-Manakin,Tyranneutes stolzmanni,Pipridae,Manakins,Passeriformes,SA,,,0
 Dwarf Vireo,Vireo nelsoni,Vireonidae,Vireo sp.,Passeriformes,MA,DWVI,,0
-Dybowski's Twinspot,Euschistospiza dybowskii,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Dybowski's Twinspot,Euschistospiza dybowskii,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Eared Dove,Zenaida auriculata,Columbidae,Pigeon/Dove sp.,Columbiformes,SA,EADO,,0
 Eared Grebe,Podiceps nigricollis,Podicipedidae,Grebe sp.,Podicipediformes,"PAL,AF,NA,MA",EAGR,Black-necked Grebe,1
 Eared Pitta,Hydrornis phayrei,Pittidae,Pittas,Passeriformes,OR,,,0
@@ -3142,7 +3142,7 @@ East Brazilian Chachalaca,Ortalis araucuan,Cracidae,"Chachalacas, Curassows, Gua
 East Brazilian Pygmy Owl,Glaucidium minutissimum,Strigidae,Owl sp.,Strigiformes,SA,,,0
 East Coast Akalat,Sheppardia gunningi,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,AF,,,0
 East Coast Boubou,Laniarius sublacteus,Malaconotidae,Bushshrikes,Passeriformes,AF,,,0
-Eastern Alpine Mannikin,Lonchura monticola,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Eastern Alpine Mannikin,Lonchura monticola,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Eastern Barn Owl,Tyto javanica,Tytonidae,Barn Owl,Strigiformes,"OR,AU,PO",,,0
 Eastern Bearded Greenbul,Criniger chloronotus,Pycnonotidae,Bulbuls,Passeriformes,AF,,,0
 Eastern Black-eared Wheatear,Oenanthe melanoleuca,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,PAL,,,0
@@ -3386,7 +3386,7 @@ Fawn-breasted Bowerbird,Chlamydera cerviniventris,Ptilonorhynchidae,Bowerbirds,P
 Fawn-breasted Brilliant,Heliodoxa rubinoides,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
 Fawn-breasted Tanager,Pipraeidea melanonota,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Fawn-breasted Thrush,Zoothera machiki,Turdidae,Thrush sp.,Passeriformes,OR,,,0
-Fawn-breasted Waxbill,Estrilda paludicola,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Fawn-breasted Waxbill,Estrilda paludicola,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Fawn-breasted Whistler,Pachycephala orpheus,Pachycephalidae,Whistlers & Allies,Passeriformes,AU,,,0
 Fawn-breasted Wren,Cantorchilus guarayanus,Troglodytidae,Wren sp.,Passeriformes,SA,,,0
 Fawn-colored Lark,Calendulauda africanoides,Alaudidae,Horned Lark,Passeriformes,AF,,,0
@@ -3426,7 +3426,7 @@ Fiery-throated Metaltail,Metallura eupogon,Trochilidae,Hummingbird sp.,Apodiform
 Fiji Bush Warbler,Horornis ruficapilla,Cettiidae,Cettia Bush Warblers & Allies,Passeriformes,PO,,,0
 Fiji Goshawk,Tachyspiza rufitorques,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,PO,,,0
 Fiji Island Thrush,Turdus ruficeps,Turdidae,Thrush sp.,Passeriformes,PO,,,0
-Fiji Parrotfinch,Erythrura pealii,Estrildidae,Scaly-breasted Munia,Passeriformes,PO,,,0
+Fiji Parrotfinch,Erythrura pealii,Estrildidae,Waxbill/Munia sp.,Passeriformes,PO,,,0
 Fiji Petrel,Pseudobulweria macgillivrayi,Procellariidae,Shearwater/Petrel sp.,Procellariiformes,PO,,,0
 Fiji Shrikebill,Clytorhynchus vitiensis,Monarchidae,Monarchs,Passeriformes,PO,,,0
 Fiji Streaked Fantail,Rhipidura layardi,Rhipiduridae,Fantails,Passeriformes,PO,,,0
@@ -3467,7 +3467,7 @@ Fischer's Starling,Lamprotornis fischeri,Sturnidae,Starling/Myna sp.,Passeriform
 Fischer's Turaco,Tauraco fischeri,Musophagidae,Turacos,Musophagiformes,AF,,,0
 Fish Crow,Corvus ossifragus,Corvidae,Corvid sp.,Passeriformes,NA,FICR,,1
 Five-colored Barbet,Capito quinticolor,Capitonidae,New World Barbets,Piciformes,SA,,,0
-Five-colored Munia,Lonchura quinticolor,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Five-colored Munia,Lonchura quinticolor,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Five-striped Sparrow,Amphispizopsis quinquestriata,Passerellidae,Sparrow sp.,Passeriformes,MA,FSSP,,0
 Flame Bowerbird,Sericulus ardens,Ptilonorhynchidae,Bowerbirds,Passeriformes,AU,,,0
 Flame Robin,Petroica phoenicea,Petroicidae,Australasian Robins,Passeriformes,AU,,,0
@@ -3525,7 +3525,7 @@ Foothill Screech Owl,Megascops roraimae,Strigidae,Owl sp.,Strigiformes,SA,,,0
 Foothill Stipplethroat,Epinecrophylla spodionota,Thamnophilidae,Antbirds,Passeriformes,SA,,,0
 Forbes's Blackbird,Anumara forbesi,Icteridae,Blackbird/Oriole sp.,Passeriformes,SA,,,0
 Forbes's Forest Rail,Rallicula forbesi,Sarothruridae,Flufftails & Forest Rails,Gruiformes,AU,,,0
-Forbes's Mannikin,Lonchura forbesi,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Forbes's Mannikin,Lonchura forbesi,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Forbes's Plover,Charadrius forbesi,Charadriidae,Plover sp.,Charadriiformes,AF,,,0
 Forbes-Watson's Swift,Apus berliozi,Apodidae,Swift sp.,Apodiformes,AF,,,0
 Forest Batis,Batis mixta,Platysteiridae,"Wattle-eyes, Batises",Passeriformes,AF,,,0
@@ -3834,7 +3834,7 @@ Gould's Jewelfront,Heliodoxa aurescens,Trochilidae,Hummingbird sp.,Apodiformes,S
 Gould's Petrel,Pterodroma leucoptera,Procellariidae,Shearwater/Petrel sp.,Procellariiformes,PO,,,0
 Gould's Shortwing,Heteroxenicus stellatus,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,OR,,,0
 Gould's Toucanet,Selenidera gouldii,Ramphastidae,Toucans,Piciformes,SA,,,0
-Gouldian Finch,Chloebia gouldiae,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Gouldian Finch,Chloebia gouldiae,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Grace's Warbler,Setophaga graciae,Parulidae,Warbler sp.,Passeriformes,NA,GRWA,,0
 Graceful Honeyeater,Microptilotis gracilis,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
 Graceful Pitta,Erythropitta venusta,Pittidae,Pittas,Passeriformes,OR,,,0
@@ -3847,7 +3847,7 @@ Grandala,Grandala coelicolor,Turdidae,Thrush sp.,Passeriformes,OR,,,0
 Grande Comore Brush Warbler,Nesillas brevicaudata,Acrocephalidae,Reed Warblers & Allies,Passeriformes,AF,,,0
 Grande Comore Bulbul,Hypsipetes parvirostris,Pycnonotidae,Bulbuls,Passeriformes,AF,,,0
 Grande Comore Drongo,Dicrurus fuscipennis,Dicruridae,Drongos,Passeriformes,AF,,,0
-Grant's Bluebill,Spermophaga poliogenys,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Grant's Bluebill,Spermophaga poliogenys,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Grass Wren,Cistothorus platensis,Troglodytidae,Wren sp.,Passeriformes,"MA,SA",GWRE,,0
 Grass-green Tanager,Chlorornis riefferii,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Grasshopper Buzzard,Butastur rufipennis,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,AF,,,0
@@ -3929,7 +3929,7 @@ Great Xenops,Megaxenops parnaguae,Furnariidae,Ovenbirds,Passeriformes,SA,,,0
 Great-billed Hermit,Phaethornis malaris,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
 Great-billed Heron,Ardea sumatrana,Ardeidae,Heron/Egret/Bittern sp.,Pelecaniformes,"OR,AU",,,0
 Great-billed Kingfisher,Pelargopsis melanorhyncha,Alcedinidae,Kingfisher sp.,Coraciiformes,AU,,,0
-Great-billed Mannikin,Lonchura grandis,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Great-billed Mannikin,Lonchura grandis,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Great-billed Parrot,Tanygnathus megalorynchos,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
 Great-billed Seed Finch,Sporophila maximiliani,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Great-tailed Grackle,Quiscalus mexicanus,Icteridae,Blackbird/Oriole sp.,Passeriformes,"NA,MA,SA",GTGR,,1
@@ -3980,7 +3980,7 @@ Greater Yellow-headed Vulture,Cathartes melambrotus,Cathartidae,New World Vultur
 Greater Yellowlegs,Tringa melanoleuca,Scolopacidae,Sandpiper sp.,Charadriiformes,NA,GRYE,,1
 Greater Yellownape,Chrysophlegma flavinucha,Picidae,Woodpecker sp.,Piciformes,OR,,,0
 Green Aracari,Pteroglossus viridis,Ramphastidae,Toucans,Piciformes,SA,,,0
-Green Avadavat,Amandava formosa,Estrildidae,Scaly-breasted Munia,Passeriformes,OR,,,0
+Green Avadavat,Amandava formosa,Estrildidae,Waxbill/Munia sp.,Passeriformes,OR,,,0
 Green Barbet,Cryptolybia olivacea,Lybiidae,African Barbets,Piciformes,AF,,,0
 Green Broadbill,Calyptomena viridis,Calyptomenidae,African & Green Broadbills,Passeriformes,OR,,,0
 Green Catbird,Ailuroedus crassirostris,Ptilonorhynchidae,Bowerbirds,Passeriformes,AU,,,0
@@ -4016,7 +4016,7 @@ Green Shrike-babbler,Pteruthius xanthochlorus,Vireonidae,Vireo sp.,Passeriformes
 Green Shrike-Vireo,Vireolanius pulchellus,Vireonidae,Vireo sp.,Passeriformes,MA,GRSV,,0
 Green Thorntail,Discosura conversii,Trochilidae,Hummingbird sp.,Apodiformes,"MA,SA",GRET,,0
 Green Tinkerbird,Pogoniulus simplex,Lybiidae,African Barbets,Piciformes,AF,,,0
-Green Twinspot,Mandingoa nitidula,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Green Twinspot,Mandingoa nitidula,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Green Warbler,Phylloscopus nitidus,Phylloscopidae,Leaf Warblers,Passeriformes,PAL,,,0
 Green Warbler-Finch,Certhidea olivacea,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Green White-eye,Zosterops stuhlmanni,Zosteropidae,White-eyes,Passeriformes,AF,,,0
@@ -4059,7 +4059,7 @@ Green-crowned Brilliant,Heliodoxa jacula,Trochilidae,Hummingbird sp.,Apodiformes
 Green-crowned Plovercrest,Stephanoxis lalandi,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
 Green-crowned Warbler,Phylloscopus burkii,Phylloscopidae,Leaf Warblers,Passeriformes,OR,,,0
 Green-eared Barbet,Psilopogon faiostrictus,Megalaimidae,Asian Barbets,Piciformes,OR,,,0
-Green-faced Parrotfinch,Erythrura viridifacies,Estrildidae,Scaly-breasted Munia,Passeriformes,OR,,,0
+Green-faced Parrotfinch,Erythrura viridifacies,Estrildidae,Waxbill/Munia sp.,Passeriformes,OR,,,0
 Green-fronted Hummingbird,Ramosomyia viridifrons,Trochilidae,Hummingbird sp.,Apodiformes,MA,GFHU,,0
 Green-fronted Lancebill,Doryfera ludovicae,Trochilidae,Hummingbird sp.,Apodiformes,"MA,SA",GFRL,,0
 Green-fronted White-eye,Zosterops minor,Zosteropidae,White-eyes,Passeriformes,AU,,,0
@@ -4083,7 +4083,7 @@ Green-throated Carib,Eulampis holosericeus,Trochilidae,Hummingbird sp.,Apodiform
 Green-throated Mango,Anthracothorax viridigula,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
 Green-throated Mountaingem,Lampornis viridipallens,Trochilidae,Hummingbird sp.,Apodiformes,MA,GTMG,,0
 Green-throated Sunbird,Chalcomitra rubescens,Nectariniidae,Sunbirds,Passeriformes,AF,,,0
-Green-winged Pytilia,Pytilia melba,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Green-winged Pytilia,Pytilia melba,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Green-winged Saltator,Saltator similis,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Green-winged Teal,Anas carolinensis,Anatidae,Waterfowl sp.,Anseriformes,NA,GWTE,,1
 Greenish Elaenia,Myiopagis viridicata,Tyrannidae,Flycatcher sp.,Passeriformes,"MA,SA",GREL,,0
@@ -4151,7 +4151,7 @@ Grey Trembler,Cinclocerthia gutturalis,Mimidae,Mockingbird/Thrasher sp.,Passerif
 Grey Vireo,Vireo vicinior,Vireonidae,Vireo sp.,Passeriformes,"NA,MA",GRVI,,0
 Grey Wagtail,Motacilla cinerea,Motacillidae,Pipit/Wagtail sp.,Passeriformes,"PAL,OR",GRAW,,0
 Grey Warbler-Finch,Certhidea fusca,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
-Grey Waxbill,Glaucestrilda perreini,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Grey Waxbill,Glaucestrilda perreini,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Grey Whistler,Pachycephala simplex,Pachycephalidae,Whistlers & Allies,Passeriformes,AU,,,0
 Grey Wren,Cantorchilus griseus,Troglodytidae,Wren sp.,Passeriformes,SA,,,0
 Grey Wren-Warbler,Calamonastes simplex,Cisticolidae,Cisticolas & Allies,Passeriformes,AF,,,0
@@ -4169,7 +4169,7 @@ Grey-backed Storm Petrel,Garrodia nereis,Oceanitidae,Austral Storm Petrels,Proce
 Grey-backed Tachuri,Polystictus superciliaris,Tyrannidae,Flycatcher sp.,Passeriformes,SA,,,0
 Grey-backed Tailorbird,Orthotomus derbianus,Cisticolidae,Cisticolas & Allies,Passeriformes,OR,,,0
 Grey-backed Thrush,Turdus hortulorum,Turdidae,Thrush sp.,Passeriformes,PAL,,,0
-Grey-banded Mannikin,Lonchura vana,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Grey-banded Mannikin,Lonchura vana,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Grey-barred Wren,Campylorhynchus megalopterus,Troglodytidae,Wren sp.,Passeriformes,MA,GBWR,,0
 Grey-bellied Antbird,Ammonastes pelzelni,Thamnophilidae,Antbirds,Passeriformes,SA,,,0
 Grey-bellied Bulbul,Ixodia cyaniventris,Pycnonotidae,Bulbuls,Passeriformes,OR,,,0
@@ -4230,7 +4230,7 @@ Grey-crowned Babbler,Pomatostomus temporalis,Pomatostomidae,Australasian Babbler
 Grey-crowned Crocias,Laniellus langbianis,Leiothrichidae,Laughingthrushes & Allies,Passeriformes,OR,,,0
 Grey-crowned Flatbill,Tolmomyias poliocephalus,Tyrannidae,Flycatcher sp.,Passeriformes,SA,,,0
 Grey-crowned Goldfinch,Carduelis caniceps,Fringillidae,Finch sp.,Passeriformes,PAL,,,0
-Grey-crowned Mannikin,Lonchura nevermanni,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Grey-crowned Mannikin,Lonchura nevermanni,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Grey-crowned Palm-tanager,Phaenicophilus poliocephalus,Phaenicophilidae,Hispaniolan Palm-tanagers,Passeriformes,NA,GCPT,,0
 Grey-crowned Prinia,Prinia cinereocapilla,Cisticolidae,Cisticolas & Allies,Passeriformes,OR,,,0
 Grey-crowned Tetraka,Xanthomixis cinereiceps,Bernieridae,Tetrakas & Allies,Passeriformes,AF,,,0
@@ -4277,14 +4277,14 @@ Grey-headed Kingfisher,Halcyon leucocephala,Alcedinidae,Kingfisher sp.,Coraciifo
 Grey-headed Kite,Leptodon cayanensis,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,"MA,SA",GHKI,,0
 Grey-headed Lapwing,Vanellus cinereus,Charadriidae,Plover sp.,Charadriiformes,PAL,,,0
 Grey-headed Lovebird,Agapornis canus,Psittaculidae,Old World Parrots,Psittaciformes,AF,,,0
-Grey-headed Mannikin,Lonchura caniceps,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
-Grey-headed Nigrita,Nigrita canicapillus,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
-Grey-headed Oliveback,Delacourella capistrata,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Grey-headed Mannikin,Lonchura caniceps,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
+Grey-headed Nigrita,Nigrita canicapillus,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
+Grey-headed Oliveback,Delacourella capistrata,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Grey-headed Parakeet,Psittacula finschii,Psittaculidae,Old World Parrots,Psittaciformes,OR,,,0
 Grey-headed Parrotbill,Paradoxornis gularis,Paradoxornithidae,Wrentit,Passeriformes,OR,,,0
 Grey-headed Piprites,Piprites griseiceps,Tyrannidae,Flycatcher sp.,Passeriformes,MA,GHPI,,0
 Grey-headed Robin,Heteromyias cinereifrons,Petroicidae,Australasian Robins,Passeriformes,AU,,,0
-Grey-headed Silverbill,Spermestes griseicapilla,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Grey-headed Silverbill,Spermestes griseicapilla,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Grey-headed Spinetail,Cranioleuca semicinerea,Furnariidae,Ovenbirds,Passeriformes,SA,,,0
 Grey-headed Sunbird,Deleornis axillaris,Nectariniidae,Sunbirds,Passeriformes,AF,,,0
 Grey-headed Swamphen,Porphyrio poliocephalus,Rallidae,Rail/Gallinule/Coot sp.,Gruiformes,"PAL,OR",,,0
@@ -4568,7 +4568,7 @@ Hooded Cuckooshrike,Coracina longicauda,Campephagidae,Cuckooshrikes,Passeriforme
 Hooded Gnateater,Conopophaga roberti,Conopophagidae,Gnateaters,Passeriformes,SA,,,0
 Hooded Grebe,Podiceps gallardoi,Podicipedidae,Grebe sp.,Podicipediformes,SA,,,0
 Hooded Grosbeak,Hesperiphona abeillei,Fringillidae,Finch sp.,Passeriformes,MA,HOOG,,0
-Hooded Mannikin,Lonchura spectabilis,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Hooded Mannikin,Lonchura spectabilis,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Hooded Merganser,Lophodytes cucullatus,Anatidae,Waterfowl sp.,Anseriformes,NA,HOME,,1
 Hooded Monarch,Symposiachrus manadensis,Monarchidae,Monarchs,Passeriformes,AU,,,0
 Hooded Mountain Tanager,Buthraupis montana,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
@@ -4699,7 +4699,7 @@ Indian Robin,Copsychus fulicatus,Muscicapidae,"Chats, Old World Flycatchers",Pas
 Indian Roller,Coracias benghalensis,Coraciidae,Rollers,Coraciiformes,PAL,,,0
 Indian Scimitar Babbler,Pomatorhinus horsfieldii,Timaliidae,"Babblers, Scimitar Babblers",Passeriformes,OR,,,0
 Indian Scops Owl,Otus bakkamoena,Strigidae,Owl sp.,Strigiformes,"PAL,OR",,,0
-Indian Silverbill,Euodice malabarica,Estrildidae,Scaly-breasted Munia,Passeriformes,OR,INSI,,0
+Indian Silverbill,Euodice malabarica,Estrildidae,Waxbill/Munia sp.,Passeriformes,OR,INSI,,0
 Indian Skimmer,Rynchops albicollis,Laridae,Gull/Tern/Skimmer sp.,Charadriiformes,OR,,,0
 Indian Spot-billed Duck,Anas poecilorhyncha,Anatidae,Waterfowl sp.,Anseriformes,OR,,,0
 Indian Spotted Creeper,Salpornis spilonota,Salpornithidae,Spotted Creepers,Passeriformes,OR,,,0
@@ -4787,8 +4787,8 @@ Jamaican Woodpecker,Melanerpes radiolatus,Picidae,Woodpecker sp.,Piciformes,NA,J
 Jambandu Indigobird,Vidua raricola,Viduidae,"Indigobirds, Whydahs",Passeriformes,AF,,,0
 Jambu Fruit Dove,Ptilinopus jambu,Columbidae,Pigeon/Dove sp.,Columbiformes,OR,,,0
 James's Flamingo,Phoenicoparrus jamesi,Phoenicopteridae,Flamingos,Phoenicopteriformes,SA,,,0
-Jameson's Antpecker,Parmoptila jamesoni,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
-Jameson's Firefinch,Lagonosticta rhodopareia,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Jameson's Antpecker,Parmoptila jamesoni,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
+Jameson's Firefinch,Lagonosticta rhodopareia,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Jameson's Snipe,Gallinago jamesoni,Scolopacidae,Sandpiper sp.,Charadriiformes,SA,,,0
 Jameson's Wattle-eye,Platysteira jamesoni,Platysteiridae,"Wattle-eyes, Batises",Passeriformes,AF,,,0
 Jandaya Parakeet,Aratinga jandaya,Psittacidae,Parrot sp.,Psittaciformes,SA,,,0
@@ -4809,7 +4809,7 @@ Japanese Sparrowhawk,Tachyspiza gularis,Accipitridae,Hawk/Eagle/Kite sp.,Accipit
 Japanese Thrush,Turdus cardis,Turdidae,Thrush sp.,Passeriformes,PAL,,,0
 Japanese Wagtail,Motacilla grandis,Motacillidae,Pipit/Wagtail sp.,Passeriformes,PAL,,,0
 Japanese Waxwing,Bombycilla japonica,Bombycillidae,Waxwing sp.,Passeriformes,PAL,,,0
-Java Sparrow,Padda oryzivora,Estrildidae,Scaly-breasted Munia,Passeriformes,"OR,PO",JASP,,0
+Java Sparrow,Padda oryzivora,Estrildidae,Waxbill/Munia sp.,Passeriformes,"OR,PO",JASP,,0
 Javan Banded Pitta,Hydrornis guajanus,Pittidae,Pittas,Passeriformes,OR,,,0
 Javan Black-capped Babbler,Pellorneum capistratum,Pellorneidae,Ground Babblers,Passeriformes,OR,,,0
 Javan Blue Flycatcher,Cyornis banyumas,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,OR,,,0
@@ -4828,7 +4828,7 @@ Javan Heleia,Heleia javanica,Zosteropidae,White-eyes,Passeriformes,OR,,,0
 Javan Kingfisher,Halcyon cyanoventris,Alcedinidae,Kingfisher sp.,Coraciiformes,OR,,,0
 Javan Lapwing,Vanellus macropterus †,Charadriidae,Plover sp.,Charadriiformes,OR,,,0
 Javan Leafbird,Chloropsis cochinchinensis,Chloropseidae,Leafbirds,Passeriformes,OR,,,0
-Javan Munia,Lonchura leucogastroides,Estrildidae,Scaly-breasted Munia,Passeriformes,OR,,,0
+Javan Munia,Lonchura leucogastroides,Estrildidae,Waxbill/Munia sp.,Passeriformes,OR,,,0
 Javan Myna,Acridotheres javanicus,Sturnidae,Starling/Myna sp.,Passeriformes,OR,,,0
 Javan Oriole,Oriolus cruentus,Oriolidae,"Figbirds, Old World Orioles, Piopios",Passeriformes,OR,,,0
 Javan Owlet,Glaucidium castanopterum,Strigidae,Owl sp.,Strigiformes,OR,,,0
@@ -4903,7 +4903,7 @@ Kalinowski's Chat-Tyrant,Silvicultrix spodionota,Tyrannidae,Flycatcher sp.,Passe
 Kalkadoon Grasswren,Amytornis ballarae,Maluridae,Australasian Wrens,Passeriformes,AU,,,0
 Kamao,Myadestes myadestinus †,Turdidae,Thrush sp.,Passeriformes,PO,KAMA,,0
 Kamchatka Leaf Warbler,Phylloscopus examinandus,Phylloscopidae,Leaf Warblers,Passeriformes,PAL,KLWA,,0
-Kandt's Waxbill,Estrilda kandti,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Kandt's Waxbill,Estrilda kandti,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Kangean Shama,Copsychus nigricauda,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,OR,,,0
 Kangean Tit-Babbler,Mixornis prillwitzi,Timaliidae,"Babblers, Scimitar Babblers",Passeriformes,OR,,,0
 Karamoja Apalis,Apalis karamojae,Cisticolidae,Cisticolas & Allies,Passeriformes,AF,,,0
@@ -5068,7 +5068,7 @@ Laura's Woodland Warbler,Phylloscopus laurae,Phylloscopidae,Leaf Warblers,Passer
 Laurel Pigeon,Columba junoniae,Columbidae,Pigeon/Dove sp.,Columbiformes,AF,,,0
 Lava Gull,Leucophaeus fuliginosus,Laridae,Gull/Tern/Skimmer sp.,Charadriiformes,SA,,,0
 Lava Heron,Butorides sundevalli,Ardeidae,Heron/Egret/Bittern sp.,Pelecaniformes,SA,,,0
-Lavender Waxbill,Glaucestrilda caerulescens,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,LAVW,,0
+Lavender Waxbill,Glaucestrilda caerulescens,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,LAVW,,0
 Lawes's Parotia,Parotia lawesii,Paradisaeidae,Birds-of-paradise,Passeriformes,AU,,,0
 Lawrence's Goldfinch,Spinus lawrencei,Fringillidae,Finch sp.,Passeriformes,"NA,MA",LAGO,,0
 Lawrence's Thrush,Turdus lawrencii,Turdidae,Thrush sp.,Passeriformes,SA,,,0
@@ -5167,7 +5167,7 @@ Lesser Racket-tailed Drongo,Dicrurus remifer,Dicruridae,Drongos,Passeriformes,OR
 Lesser Rhea,Rhea pennata,Rheidae,Rheas,Rheiformes,SA,,,0
 Lesser Roadrunner,Geococcyx velox,Cuculidae,Cuckoo/Roadrunner sp.,Cuculiformes,MA,LERO,,0
 Lesser Scaup,Aythya affinis,Anatidae,Waterfowl sp.,Anseriformes,NA,LESC,,1
-Lesser Seedcracker,Pyrenestes minor,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Lesser Seedcracker,Pyrenestes minor,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Lesser Shortwing,Brachypteryx leucophris,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,"OR,AU",,,0
 Lesser Shrike-Tyrant,Agriornis murinus,Tyrannidae,Flycatcher sp.,Passeriformes,SA,,,0
 Lesser Sooty Owl,Tyto multipunctata,Tytonidae,Barn Owl,Strigiformes,AU,,,0
@@ -5294,7 +5294,7 @@ Livingstone's Flycatcher,Erythrocercus livingstonei,Erythrocercidae,Yellow Flyca
 Livingstone's Turaco,Tauraco livingstonii,Musophagidae,Turacos,Musophagiformes,AF,,,0
 Lizard Buzzard,Kaupifalco monogrammicus,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,AF,,,0
 Loango Weaver,Ploceus subpersonatus,Ploceidae,"Weavers, Widowbirds",Passeriformes,AF,,,0
-Locust Finch,Paludipasser locustella,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Locust Finch,Paludipasser locustella,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Loggerhead Kingbird,Tyrannus caudifasciatus,Tyrannidae,Flycatcher sp.,Passeriformes,NA,LOKI,,0
 Loggerhead Shrike,Lanius ludovicianus,Laniidae,Shrike sp.,Passeriformes,"NA,MA",LOSH,,1
 Loja Tapaculo,Scytalopus androstictus,Rhinocryptidae,Tapaculos,Passeriformes,SA,,,0
@@ -5339,7 +5339,7 @@ Long-tailed Cinclodes,Cinclodes pabsti,Furnariidae,Ovenbirds,Passeriformes,SA,,,
 Long-tailed Cisticola,Cisticola angusticauda,Cisticolidae,Cisticolas & Allies,Passeriformes,AF,,,0
 Long-tailed Duck,Clangula hyemalis,Anatidae,Waterfowl sp.,Anseriformes,"NA,PAL",LTDU,,1
 Long-tailed Fantail,Rhipidura opistherythra,Rhipiduridae,Fantails,Passeriformes,AU,,,0
-Long-tailed Finch,Poephila acuticauda,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Long-tailed Finch,Poephila acuticauda,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Long-tailed Fiscal,Lanius cabanisi,Laniidae,Shrike sp.,Passeriformes,AF,,,0
 Long-tailed Glossy Starling,Lamprotornis caudatus,Sturnidae,Starling/Myna sp.,Passeriformes,AF,,,0
 Long-tailed Ground Dove,Uropelia campestris,Columbidae,Pigeon/Dove sp.,Columbiformes,SA,,,0
@@ -5457,7 +5457,7 @@ Madagascar Ibis,Lophotibis cristata,Threskiornithidae,Ibis/Spoonbill sp.,Pelecan
 Madagascar Jacana,Actophilornis albinucha,Jacanidae,Jacanas,Charadriiformes,AF,,,0
 Madagascar Lark,Eremopterix hova,Alaudidae,Horned Lark,Passeriformes,AF,,,0
 Madagascar Magpie-Robin,Copsychus albospecularis,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,AF,,,0
-Madagascar Mannikin,Lepidopygia nana,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Madagascar Mannikin,Lepidopygia nana,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Madagascar Martin,Riparia cowani,Hirundinidae,Swallow sp.,Passeriformes,AF,,,0
 Madagascar Nightjar,Caprimulgus madagascariensis,Caprimulgidae,Nightjar sp.,Caprimulgiformes,AF,,,0
 Madagascar Owl,Asio madagascariensis,Strigidae,Owl sp.,Strigiformes,AF,,,0
@@ -5501,7 +5501,7 @@ Magnificent Riflebird,Ptiloris magnificus,Paradisaeidae,Birds-of-paradise,Passer
 Magnificent Sunbird,Aethopyga magnifica,Nectariniidae,Sunbirds,Passeriformes,OR,,,0
 Magnolia Warbler,Setophaga magnolia,Parulidae,Warbler sp.,Passeriformes,NA,MAWA,,1
 Magpie Goose,Anseranas semipalmata,Anseranatidae,Magpie Goose,Anseriformes,AU,,,0
-Magpie Mannikin,Spermestes fringilloides,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Magpie Mannikin,Spermestes fringilloides,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Magpie Shrike,Lanius melanoleucus,Laniidae,Shrike sp.,Passeriformes,AF,,,0
 Magpie Starling,Speculipastor bicolor,Sturnidae,Starling/Myna sp.,Passeriformes,AF,,,0
 Magpie Tanager,Cissopis leverianus,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
@@ -5573,7 +5573,7 @@ Malaysian Pied Fantail,Rhipidura javanica,Rhipiduridae,Fantails,Passeriformes,OR
 Malaysian Plover,Anarhynchus peronii,Charadriidae,Plover sp.,Charadriiformes,OR,,,0
 Maleo,Macrocephalon maleo,Megapodiidae,Megapodes,Galliformes,AU,,,0
 Malherbe's Parakeet,Cyanoramphus malherbi,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
-Mali Firefinch,Lagonosticta virata,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Mali Firefinch,Lagonosticta virata,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Malia,Malia grata,Locustellidae,Grassbirds & Allies,Passeriformes,AU,,,0
 Malindi Pipit,Anthus melindae,Motacillidae,Pipit/Wagtail sp.,Passeriformes,AF,,,0
 Mallard,Anas platyrhynchos,Anatidae,Waterfowl sp.,Anseriformes,"NA,PAL,AU",MALL,,1
@@ -5713,7 +5713,7 @@ Masked Bunting,Emberiza personata,Emberizidae,Buntings,Passeriformes,PAL,,,0
 Masked Cardinal,Paroaria nigrogenis,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Masked Crimson Tanager,Ramphocelus nigrogularis,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Masked Duck,Nomonyx dominicus,Anatidae,Waterfowl sp.,Anseriformes,"MA,SA",MADU,,0
-Masked Finch,Poephila personata,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Masked Finch,Poephila personata,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Masked Finfoot,Heliopais personatus,Heliornithidae,Finfoots,Gruiformes,OR,,,0
 Masked Flowerpiercer,Diglossa cyanea,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Masked Fruiteater,Pipreola pulchra,Cotingidae,Cotingas,Passeriformes,SA,,,0
@@ -5941,7 +5941,7 @@ Mottle-cheeked Tyrannulet,Phylloscartes ventralis,Tyrannidae,Flycatcher sp.,Pass
 Mottled Berryhunter,Rhagologus leucostigma,Rhagologidae,Mottled Berryhunter,Passeriformes,AU,,,0
 Mottled Duck,Anas fulvigula,Anatidae,Waterfowl sp.,Anseriformes,NA,MODU,,1
 Mottled Flowerpecker,Dicaeum tristrami,Dicaeidae,Flowerpeckers,Passeriformes,AU,,,0
-Mottled Mannikin,Lonchura hunsteini,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Mottled Mannikin,Lonchura hunsteini,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Mottled Owl,Strix virgata,Strigidae,Owl sp.,Strigiformes,"MA,SA",MOOW,,0
 Mottled Petrel,Pterodroma inexpectata,Procellariidae,Shearwater/Petrel sp.,Procellariiformes,"PO,IO",MOPE,,0
 Mottled Piculet,Picumnus nebulosus,Picidae,Woodpecker sp.,Piciformes,SA,,,0
@@ -5965,7 +5965,7 @@ Mountain Chat,Myrmecocichla monticola,Muscicapidae,"Chats, Old World Flycatchers
 Mountain Chickadee,Poecile gambeli,Paridae,Titmouse/Chickadee sp.,Passeriformes,NA,MOCH,,1
 Mountain Chiffchaff,Phylloscopus sindianus,Phylloscopidae,Leaf Warblers,Passeriformes,PAL,,,0
 Mountain Elaenia,Elaenia frantzii,Tyrannidae,Flycatcher sp.,Passeriformes,"MA,SA",MOEL,,0
-Mountain Firetail,Oreostruthus fuliginosus,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Mountain Firetail,Oreostruthus fuliginosus,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Mountain Fulvetta,Alcippe peracensis,Alcippeidae,Alcippe Fulvettas,Passeriformes,OR,,,0
 Mountain Hawk-Eagle,Nisaetus nipalensis,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,OR,,,0
 Mountain Honeyeater,Microptilotis orientalis,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
@@ -6135,7 +6135,7 @@ New Guinea Flightless Rail,Megacrex inepta,Rallidae,Rail/Gallinule/Coot sp.,Grui
 New Guinea Scrubfowl,Megapodius decollatus,Megapodiidae,Megapodes,Galliformes,AU,,,0
 New Guinea Thornbill,Acanthiza murina,Acanthizidae,Australasian Warblers,Passeriformes,AU,,,0
 New Guinea Woodcock,Scolopax rosenbergii,Scolopacidae,Sandpiper sp.,Charadriiformes,AU,,,0
-New Hanover Mannikin,Lonchura nigerrima,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+New Hanover Mannikin,Lonchura nigerrima,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 New Holland Honeyeater,Phylidonyris novaehollandiae,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
 New Ireland Boobook,Ninox variegata,Strigidae,Owl sp.,Strigiformes,AU,,,0
 New Ireland Dwarf Kingfisher,Ceyx mulcatus,Alcedinidae,Kingfisher sp.,Coraciiformes,AU,,,0
@@ -6475,11 +6475,11 @@ Orange-breasted Laughingthrush,Garrulax annamensis,Leiothrichidae,Laughingthrush
 Orange-breasted Sunbird,Anthobaphes violacea,Nectariniidae,Sunbirds,Passeriformes,AF,,,0
 Orange-breasted Thornbird,Phacellodomus ferrugineigula,Furnariidae,Ovenbirds,Passeriformes,SA,,,0
 Orange-breasted Trogon,Harpactes oreskios,Trogonidae,Trogons,Trogoniformes,OR,,,0
-Orange-breasted Waxbill,Amandava subflava,Estrildidae,Scaly-breasted Munia,Passeriformes,"AF,PAL",,,0
+Orange-breasted Waxbill,Amandava subflava,Estrildidae,Waxbill/Munia sp.,Passeriformes,"AF,PAL",,,0
 Orange-browed Hemispingus,Kleinothraupis calophrys,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Orange-cheeked Honeyeater,Oreornis chrysogenys,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
 Orange-cheeked Parrot,Pyrilia barrabandi,Psittacidae,Parrot sp.,Psittaciformes,SA,,,0
-Orange-cheeked Waxbill,Estrilda melpoda,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,OCHW,,0
+Orange-cheeked Waxbill,Estrilda melpoda,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,OCHW,,0
 Orange-chinned Parakeet,Brotogeris jugularis,Psittacidae,Parrot sp.,Psittaciformes,"MA,SA",OCPA,,0
 Orange-collared Manakin,Manacus aurantiacus,Pipridae,Manakins,Passeriformes,MA,OCMA,,0
 Orange-crested Flycatcher,Myiophobus phoenicomitra,Tyrannidae,Flycatcher sp.,Passeriformes,SA,,,0
@@ -6508,7 +6508,7 @@ Orange-throated Tanager,Wetmorethraupis sterrhopteron,Thraupidae,Tanagers & Alli
 Orange-tufted Spiderhunter,Arachnothera flammifera,Nectariniidae,Sunbirds,Passeriformes,OR,,,0
 Orange-tufted Sunbird,Cinnyris bouvieri,Nectariniidae,Sunbirds,Passeriformes,AF,,,0
 Orange-winged Amazon,Amazona amazonica,Psittacidae,Parrot sp.,Psittaciformes,SA,,,0
-Orange-winged Pytilia,Pytilia afra,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Orange-winged Pytilia,Pytilia afra,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Orangequit,Euneornis campestris,Thraupidae,Tanagers & Allies,Passeriformes,NA,ORAN,,0
 Orchard Oriole,Icterus spurius,Icteridae,Blackbird/Oriole sp.,Passeriformes,"NA,MA",OROR,,1
 Oriental Bay Owl,Phodilus badius,Tytonidae,Barn Owl,Strigiformes,OR,,,0
@@ -6589,7 +6589,7 @@ Paint-billed Crake,Mustelirallus erythrops,Rallidae,Rail/Gallinule/Coot sp.,Grui
 Painted Bunting,Passerina ciris,Cardinalidae,Cardinal/Grosbeak/Bunting sp.,Passeriformes,"NA,MA",PABU,,1
 Painted Bush Quail,Perdicula erythrorhyncha,Phasianidae,Grouse/Pheasant sp.,Galliformes,OR,,,0
 Painted Buttonquail,Turnix varius,Turnicidae,Buttonquail,Charadriiformes,AU,,,0
-Painted Finch,Emblema pictum,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Painted Finch,Emblema pictum,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Painted Francolin,Francolinus pictus,Phasianidae,Grouse/Pheasant sp.,Galliformes,OR,,,0
 Painted Honeyeater,Grantiella picta,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
 Painted Manakin,Machaeropterus eckelberryi,Pipridae,Manakins,Passeriformes,SA,,,0
@@ -6672,10 +6672,10 @@ Pale-faced Bare-eye,Phlegopsis borbae,Thamnophilidae,Antbirds,Passeriformes,SA,,
 Pale-faced Bulbul,Pycnonotus leucops,Pycnonotidae,Bulbuls,Passeriformes,OR,,,0
 Pale-footed Bush Warbler,Hemitesia pallidipes,Cettiidae,Cettia Bush Warblers & Allies,Passeriformes,OR,,,0
 Pale-footed Swallow,Orochelidon flavipes,Hirundinidae,Swallow sp.,Passeriformes,SA,,,0
-Pale-fronted Nigrita,Nigrita luteifrons,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Pale-fronted Nigrita,Nigrita luteifrons,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Pale-headed Brushfinch,Atlapetes pallidiceps,Passerellidae,Sparrow sp.,Passeriformes,SA,,,0
 Pale-headed Jacamar,Brachygalba goeringi,Galbulidae,Jacamars,Piciformes,SA,,,0
-Pale-headed Munia,Lonchura pallida,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Pale-headed Munia,Lonchura pallida,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Pale-headed Rosella,Platycercus adscitus,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
 Pale-headed Woodpecker,Gecinulus grantia,Picidae,Woodpecker sp.,Piciformes,OR,,,0
 Pale-legged Hornero,Furnarius leucopus,Furnariidae,Ovenbirds,Passeriformes,SA,,,0
@@ -6746,7 +6746,7 @@ Papuan King Parrot,Alisterus chloropterus,Psittaculidae,Old World Parrots,Psitta
 Papuan Logrunner,Orthonyx novaeguineae,Orthonychidae,Logrunners,Passeriformes,AU,,,0
 Papuan Mountain Pigeon,Gymnophaps albertisii,Columbidae,Pigeon/Dove sp.,Columbiformes,AU,,,0
 Papuan Nightjar,Eurostopodus papuensis,Caprimulgidae,Nightjar sp.,Caprimulgiformes,AU,,,0
-Papuan Parrotfinch,Erythrura papuana,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Papuan Parrotfinch,Erythrura papuana,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Papuan Pitta,Erythropitta macklotii,Pittidae,Pittas,Passeriformes,AU,,,0
 Papuan Scrub Robin,Drymodes beccarii,Petroicidae,Australasian Robins,Passeriformes,AU,,,0
 Papuan Scrubwren,Aethomyias papuensis,Acanthizidae,Australasian Warblers,Passeriformes,AU,,,0
@@ -6907,7 +6907,7 @@ Philippine Trogon,Harpactes ardens,Trogonidae,Trogons,Trogoniformes,OR,,,0
 Phoenix Petrel,Pterodroma alba,Procellariidae,Shearwater/Petrel sp.,Procellariiformes,PO,,,0
 Piapiac,Ptilostomus afer,Corvidae,Corvid sp.,Passeriformes,AF,,,0
 Picazuro Pigeon,Patagioenas picazuro,Columbidae,Pigeon/Dove sp.,Columbiformes,SA,,,0
-Pictorella Mannikin,Heteromunia pectoralis,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Pictorella Mannikin,Heteromunia pectoralis,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Picui Ground Dove,Columbina picui,Columbidae,Pigeon/Dove sp.,Columbiformes,SA,,,0
 Pied Avocet,Recurvirostra avosetta,Recurvirostridae,Stilt/Avocet sp.,Charadriiformes,"AF,PAL",,,0
 Pied Bronze Cuckoo,Chalcites crassirostris,Cuculidae,Cuckoo/Roadrunner sp.,Cuculiformes,AU,,,0
@@ -6947,7 +6947,7 @@ Pilotbird,Pycnoptilus floccosus,Acanthizidae,Australasian Warblers,Passeriformes
 Pin-striped Tit-Babbler,Mixornis gularis,Timaliidae,"Babblers, Scimitar Babblers",Passeriformes,OR,,,0
 Pin-tailed Green Pigeon,Treron apicauda,Columbidae,Pigeon/Dove sp.,Columbiformes,OR,,,0
 Pin-tailed Manakin,Ilicura militaris,Pipridae,Manakins,Passeriformes,SA,,,0
-Pin-tailed Parrotfinch,Erythrura prasina,Estrildidae,Scaly-breasted Munia,Passeriformes,OR,,,0
+Pin-tailed Parrotfinch,Erythrura prasina,Estrildidae,Waxbill/Munia sp.,Passeriformes,OR,,,0
 Pin-tailed Sandgrouse,Pterocles alchata,Pteroclidae,Sandgrouse,Pterocliformes,"PAL,AF",,,0
 Pin-tailed Snipe,Gallinago stenura,Scolopacidae,Sandpiper sp.,Charadriiformes,PAL,PTSN,,0
 Pin-tailed Whydah,Vidua macroura,Viduidae,"Indigobirds, Whydahs",Passeriformes,AF,PTWH,,0
@@ -6963,7 +6963,7 @@ Pink Robin,Petroica rodinogaster,Petroicidae,Australasian Robins,Passeriformes,A
 Pink-backed Pelican,Pelecanus rufescens,Pelecanidae,Pelican sp.,Pelecaniformes,AF,,,0
 Pink-bellied Imperial Pigeon,Ducula poliocephala,Columbidae,Pigeon/Dove sp.,Columbiformes,OR,,,0
 Pink-billed Lark,Spizocorys conirostris,Alaudidae,Horned Lark,Passeriformes,AF,,,0
-Pink-billed Parrotfinch,Erythrura kleinschmidti,Estrildidae,Scaly-breasted Munia,Passeriformes,PO,,,0
+Pink-billed Parrotfinch,Erythrura kleinschmidti,Estrildidae,Waxbill/Munia sp.,Passeriformes,PO,,,0
 Pink-breasted Flowerpecker,Dicaeum keiense,Dicaeidae,Flowerpeckers,Passeriformes,AU,,,0
 Pink-breasted Lark,Calendulauda poecilosterna,Alaudidae,Horned Lark,Passeriformes,AF,,,0
 Pink-browed Rosefinch,Carpodacus rodochroa,Fringillidae,Finch sp.,Passeriformes,"PAL,OR",,,0
@@ -6982,7 +6982,7 @@ Pink-rumped Rosefinch,Carpodacus waltoni,Fringillidae,Finch sp.,Passeriformes,PA
 Pink-spotted Fruit Dove,Ptilinopus perlatus,Columbidae,Pigeon/Dove sp.,Columbiformes,AU,,,0
 Pink-throated Becard,Pachyramphus minor,Tityridae,"Tityras, Becards & Allies",Passeriformes,SA,,,0
 Pink-throated Brilliant,Heliodoxa gularis,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
-Pink-throated Twinspot,Hypargos margaritatus,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Pink-throated Twinspot,Hypargos margaritatus,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Pinnated Bittern,Botaurus pinnatus,Ardeidae,Heron/Egret/Bittern sp.,Pelecaniformes,"MA,SA",PIBI,,0
 Pinon's Imperial Pigeon,Ducula pinon,Columbidae,Pigeon/Dove sp.,Columbiformes,AU,,,0
 Pinsker's Hawk-Eagle,Nisaetus pinskeri,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,OR,,,0
@@ -7060,7 +7060,7 @@ Plate-billed Mountain Toucan,Andigena laminirostris,Ramphastidae,Toucans,Picifor
 Plateau Lark,Corypha nigrescens,Alaudidae,Horned Lark,Passeriformes,AF,,,0
 Plum-crowned Parrot,Pionus tumultuosus,Psittacidae,Parrot sp.,Psittaciformes,SA,,,0
 Plum-faced Lorikeet,Oreopsittacus arfaki,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
-Plum-headed Finch,Aidemosyne modesta,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Plum-headed Finch,Aidemosyne modesta,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Plum-headed Parakeet,Psittacula cyanocephala,Psittaculidae,Old World Parrots,Psittaciformes,OR,,,0
 Plum-throated Cotinga,Cotinga maynana,Cotingidae,Cotingas,Passeriformes,SA,,,0
 Plumbeous Antbird,Myrmelastes hyperythrus,Thamnophilidae,Antbirds,Passeriformes,SA,,,0
@@ -7172,7 +7172,7 @@ Puno Antpitta,Grallaria sinaensis,Grallariidae,Antpittas,Passeriformes,SA,,,0
 Purple Cochoa,Cochoa purpurea,Turdidae,Thrush sp.,Passeriformes,OR,,,0
 Purple Finch,Haemorhous purpureus,Fringillidae,Finch sp.,Passeriformes,NA,PUFI,,1
 Purple Gallinule,Porphyrio martinica,Rallidae,Rail/Gallinule/Coot sp.,Gruiformes,"NA,MA,SA",PUGA,,1
-Purple Grenadier,Granatina ianthinogaster,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Purple Grenadier,Granatina ianthinogaster,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Purple Heron,Ardea purpurea,Ardeidae,Heron/Egret/Bittern sp.,Pelecaniformes,"PAL,OR,AF",PUHE,,0
 Purple Honeycreeper,Cyanerpes caeruleus,Thraupidae,Tanagers & Allies,Passeriformes,"MA,SA",PUHO,,0
 Purple Indigobird,Vidua purpurascens,Viduidae,"Indigobirds, Whydahs",Passeriformes,AF,,,0
@@ -7247,7 +7247,7 @@ Pygmy Swiftlet,Collocalia troglodytes,Apodidae,Swift sp.,Apodiformes,OR,,,0
 Pyrrhuloxia,Cardinalis sinuatus,Cardinalidae,Cardinal/Grosbeak/Bunting sp.,Passeriformes,"NA,MA",PYRR,,1
 Qilian Bluetail,Tarsiger albocoeruleus,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,PAL,,,0
 Quail-plover,Ortyxelos meiffrenii,Turnicidae,Buttonquail,Charadriiformes,AF,,,0
-Quailfinch,Ortygospiza atricollis,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Quailfinch,Ortygospiza atricollis,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Quailfinch Indigobird,Vidua nigeriae,Viduidae,"Indigobirds, Whydahs",Passeriformes,AF,,,0
 Quebracho Crested Tinamou,Eudromia formosa,Tinamidae,Tinamous,Tinamiformes,SA,,,0
 Queen Carola's Parotia,Parotia carolae,Paradisaeidae,Birds-of-paradise,Passeriformes,AU,,,0
@@ -7285,7 +7285,7 @@ Rattling Cisticola,Cisticola chiniana,Cisticolidae,Cisticolas & Allies,Passerifo
 Razor-billed Curassow,Mitu tuberosum,Cracidae,"Chachalacas, Curassows, Guans",Galliformes,SA,,,0
 Razorbill,Alca torda,Alcidae,Auk/Murre/Puffin sp.,Charadriiformes,"NA,PAL",RAZO,,1
 Recurve-billed Bushbird,Clytoctantes alixii,Thamnophilidae,Antbirds,Passeriformes,SA,,,0
-Red Avadavat,Amandava amandava,Estrildidae,Scaly-breasted Munia,Passeriformes,OR,REAV,,0
+Red Avadavat,Amandava amandava,Estrildidae,Waxbill/Munia sp.,Passeriformes,OR,REAV,,0
 Red Bird-of-paradise,Paradisaea rubra,Paradisaeidae,Birds-of-paradise,Passeriformes,AU,,,0
 Red Collared Dove,Streptopelia tranquebarica,Columbidae,Pigeon/Dove sp.,Columbiformes,OR,,,0
 Red Crossbill,Loxia curvirostra,Fringillidae,Finch sp.,Passeriformes,"PAL,OR,NA,MA",RECR,,1
@@ -7343,7 +7343,7 @@ Red-billed Chough,Pyrrhocorax pyrrhocorax,Corvidae,Corvid sp.,Passeriformes,PAL,
 Red-billed Curassow,Crax blumenbachii,Cracidae,"Chachalacas, Curassows, Guans",Galliformes,SA,,,0
 Red-billed Dwarf Hornbill,Lophoceros camurus,Bucerotidae,Hornbills,Bucerotiformes,AF,,,0
 Red-billed Emerald,Chlorostilbon gibsoni,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
-Red-billed Firefinch,Lagonosticta senegala,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Red-billed Firefinch,Lagonosticta senegala,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Red-billed Ground Cuckoo,Neomorphus pucheranii,Cuculidae,Cuckoo/Roadrunner sp.,Cuculiformes,SA,,,0
 Red-billed Helmetshrike,Prionops caniceps,Vangidae,Vangas & Allies,Passeriformes,AF,,,0
 Red-billed Leiothrix,Leiothrix lutea,Leiothrichidae,Laughingthrushes & Allies,Passeriformes,OR,RBLE,,0
@@ -7353,7 +7353,7 @@ Red-billed Parrot,Pionus sordidus,Psittacidae,Parrot sp.,Psittaciformes,SA,,,0
 Red-billed Partridge,Arborophila rubrirostris,Phasianidae,Grouse/Pheasant sp.,Galliformes,OR,,,0
 Red-billed Pied Tanager,Lamprospiza melanoleuca,Mitrospingidae,Mitrospingid Tanagers,Passeriformes,SA,,,0
 Red-billed Pigeon,Patagioenas flavirostris,Columbidae,Pigeon/Dove sp.,Columbiformes,MA,RBPI,,0
-Red-billed Pytilia,Pytilia lineata,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Red-billed Pytilia,Pytilia lineata,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Red-billed Quelea,Quelea quelea,Ploceidae,"Weavers, Widowbirds",Passeriformes,AF,,,0
 Red-billed Scimitar Babbler,Pomatorhinus ochraceiceps,Timaliidae,"Babblers, Scimitar Babblers",Passeriformes,OR,,,0
 Red-billed Scythebill,Campylorhamphus trochilirostris,Furnariidae,Ovenbirds,Passeriformes,"MA,SA",RBSC,,0
@@ -7379,7 +7379,7 @@ Red-breasted Sapsucker,Sphyrapicus ruber,Picidae,Woodpecker sp.,Piciformes,NA,RB
 Red-breasted Swallow,Cecropis semirufa,Hirundinidae,Swallow sp.,Passeriformes,AF,,,0
 Red-breasted Toucan,Ramphastos dicolorus,Ramphastidae,Toucans,Piciformes,SA,,,0
 Red-browed Amazon,Amazona rhodocorytha,Psittacidae,Parrot sp.,Psittaciformes,SA,,,0
-Red-browed Finch,Neochmia temporalis,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Red-browed Finch,Neochmia temporalis,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Red-browed Pardalote,Pardalotus rubricatus,Pardalotidae,Pardalotes,Passeriformes,AU,,,0
 Red-browed Treecreeper,Climacteris erythrops,Climacteridae,Australasian Treecreepers,Passeriformes,AU,,,0
 Red-capped Cardinal,Paroaria gularis,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
@@ -7394,7 +7394,7 @@ Red-capped Parrot,Purpureicephalus spurius,Psittaculidae,Old World Parrots,Psitt
 Red-capped Plover,Anarhynchus ruficapillus,Charadriidae,Plover sp.,Charadriiformes,AU,,,0
 Red-capped Robin,Petroica goodenovii,Petroicidae,Australasian Robins,Passeriformes,AU,,,0
 Red-capped Robin-Chat,Cossypha natalensis,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,AF,,,0
-Red-cheeked Cordon-bleu,Uraeginthus bengalus,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Red-cheeked Cordon-bleu,Uraeginthus bengalus,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Red-cheeked Parrot,Geoffroyus geoffroyi,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
 Red-cheeked Wattle-eye,Platysteira blissetti,Platysteiridae,"Wattle-eyes, Batises",Passeriformes,AF,,,0
 Red-chested Buttonquail,Turnix pyrrhothorax,Turnicidae,Buttonquail,Charadriiformes,AU,,,0
@@ -7425,9 +7425,9 @@ Red-crowned Crane,Grus japonensis,Gruidae,Crane sp.,Gruiformes,PAL,,,0
 Red-crowned Malimbe,Malimbus coronatus,Ploceidae,"Weavers, Widowbirds",Passeriformes,AF,,,0
 Red-crowned Parakeet,Cyanoramphus novaezelandiae,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
 Red-crowned Woodpecker,Melanerpes rubricapillus,Picidae,Woodpecker sp.,Piciformes,"MA,SA",RCRW,,0
-Red-eared Firetail,Stagonopleura oculata,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Red-eared Firetail,Stagonopleura oculata,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Red-eared Fruit Dove,Ptilinopus fischeri,Columbidae,Pigeon/Dove sp.,Columbiformes,AU,,,0
-Red-eared Parrotfinch,Erythrura coloria,Estrildidae,Scaly-breasted Munia,Passeriformes,OR,,,0
+Red-eared Parrotfinch,Erythrura coloria,Estrildidae,Waxbill/Munia sp.,Passeriformes,OR,,,0
 Red-eyed Dove,Streptopelia semitorquata,Columbidae,Pigeon/Dove sp.,Columbiformes,"AF,PAL",,,0
 Red-eyed Puffback,Dryoscopus senegalensis,Malaconotidae,Bushshrikes,Passeriformes,AF,,,0
 Red-eyed Scimitar Babbler,Erythrogenys imberbis,Timaliidae,"Babblers, Scimitar Babblers",Passeriformes,OR,,,0
@@ -7435,7 +7435,7 @@ Red-eyed Vireo,Vireo olivaceus,Vireonidae,Vireo sp.,Passeriformes,NA,REVI,,1
 Red-faced Barbet,Lybius rubrifacies,Lybiidae,African Barbets,Piciformes,AF,,,0
 Red-faced Cisticola,Cisticola erythrops,Cisticolidae,Cisticolas & Allies,Passeriformes,AF,,,0
 Red-faced Cormorant,Urile urile,Phalacrocoracidae,Cormorant sp.,Suliformes,PO,RFCO,,0
-Red-faced Crimsonwing,Cryptospiza reichenovii,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Red-faced Crimsonwing,Cryptospiza reichenovii,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Red-faced Crombec,Sylvietta whytii,Macrosphenidae,"Crombecs, African Warblers",Passeriformes,AF,,,0
 Red-faced Guan,Penelope dabbenei,Cracidae,"Chachalacas, Curassows, Guans",Galliformes,SA,,,0
 Red-faced Liocichla,Liocichla phoenicea,Leiothrichidae,Laughingthrushes & Allies,Passeriformes,OR,,,0
@@ -7450,7 +7450,7 @@ Red-flanked Bluetail,Tarsiger cyanurus,Muscicapidae,"Chats, Old World Flycatcher
 Red-flanked Lorikeet,Hypocharmosyna placentis,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
 Red-footed Booby,Sula sula,Sulidae,Gannet/Booby sp.,Suliformes,TrO,RFBO,,0
 Red-footed Falcon,Falco vespertinus,Falconidae,Falcon/Caracara sp.,Falconiformes,PAL,RFFA,,0
-Red-fronted Antpecker,Parmoptila rubrifrons,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Red-fronted Antpecker,Parmoptila rubrifrons,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Red-fronted Barbet,Tricholaema diademata,Lybiidae,African Barbets,Piciformes,AF,,,0
 Red-fronted Coot,Fulica rufifrons,Rallidae,Rail/Gallinule/Coot sp.,Gruiformes,SA,,,0
 Red-fronted Coua,Coua reynaudii,Cuculidae,Cuckoo/Roadrunner sp.,Cuculiformes,AF,,,0
@@ -7463,16 +7463,16 @@ Red-fronted Rosefinch,Carpodacus puniceus,Fringillidae,Finch sp.,Passeriformes,"
 Red-fronted Serin,Serinus pusillus,Fringillidae,Finch sp.,Passeriformes,PAL,,,0
 Red-gartered Coot,Fulica armillata,Rallidae,Rail/Gallinule/Coot sp.,Gruiformes,SA,,,0
 Red-headed Barbet,Eubucco bourcierii,Capitonidae,New World Barbets,Piciformes,"MA,SA",RHBA,,0
-Red-headed Bluebill,Spermophaga ruficapilla,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Red-headed Bluebill,Spermophaga ruficapilla,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Red-headed Bullfinch,Pyrrhula erythrocephala,Fringillidae,Finch sp.,Passeriformes,OR,,,0
 Red-headed Bunting,Emberiza bruniceps,Emberizidae,Buntings,Passeriformes,PAL,,,0
-Red-headed Finch,Amadina erythrocephala,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Red-headed Finch,Amadina erythrocephala,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Red-headed Flameback,Chrysocolaptes erythrocephalus,Picidae,Woodpecker sp.,Piciformes,OR,,,0
 Red-headed Lovebird,Agapornis pullarius,Psittaculidae,Old World Parrots,Psittaciformes,AF,,,0
 Red-headed Malimbe,Malimbus rubricollis,Ploceidae,"Weavers, Widowbirds",Passeriformes,AF,,,0
 Red-headed Manakin,Ceratopipra rubrocapilla,Pipridae,Manakins,Passeriformes,SA,,,0
 Red-headed Myzomela,Myzomela erythrocephala,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
-Red-headed Parrotfinch,Erythrura cyaneovirens,Estrildidae,Scaly-breasted Munia,Passeriformes,PO,,,0
+Red-headed Parrotfinch,Erythrura cyaneovirens,Estrildidae,Waxbill/Munia sp.,Passeriformes,PO,,,0
 Red-headed Quelea,Quelea erythrops,Ploceidae,"Weavers, Widowbirds",Passeriformes,AF,,,0
 Red-headed Tanager,Piranga erythrocephala,Cardinalidae,Cardinal/Grosbeak/Bunting sp.,Passeriformes,MA,RHTA,,0
 Red-headed Trogon,Harpactes erythrocephalus,Trogonidae,Trogons,Trogoniformes,OR,,,0
@@ -7555,14 +7555,14 @@ Red-throated Caracara,Ibycter americanus,Falconidae,Falcon/Caracara sp.,Falconif
 Red-throated Cliff Swallow,Petrochelidon rufigula,Hirundinidae,Swallow sp.,Passeriformes,AF,,,0
 Red-throated Loon,Gavia stellata,Gaviidae,Loon sp.,Gaviiformes,"NA,PAL",RTLO,,1
 Red-throated Lorikeet,Vini amabilis,Psittaculidae,Old World Parrots,Psittaciformes,PO,,,0
-Red-throated Parrotfinch,Erythrura psittacea,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Red-throated Parrotfinch,Erythrura psittacea,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Red-throated Piping Guan,Pipile cujubi,Cracidae,"Chachalacas, Curassows, Guans",Galliformes,SA,,,0
 Red-throated Pipit,Anthus cervinus,Motacillidae,Pipit/Wagtail sp.,Passeriformes,"PAL,NA",RTPI,,0
 Red-throated Rock Martin,Ptyonoprogne rufigula,Hirundinidae,Swallow sp.,Passeriformes,AF,,,0
 Red-throated Sunbird,Anthreptes rhodolaemus,Nectariniidae,Sunbirds,Passeriformes,OR,,,0
 Red-throated Thrush,Turdus ruficollis,Turdidae,Thrush sp.,Passeriformes,PAL,,,0
 Red-throated Tit,Melaniparus fringillinus,Paridae,Titmouse/Chickadee sp.,Passeriformes,AF,,,0
-Red-throated Twinspot,Hypargos niveoguttatus,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Red-throated Twinspot,Hypargos niveoguttatus,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Red-throated Wryneck,Jynx ruficollis,Picidae,Woodpecker sp.,Piciformes,AF,,,0
 Red-tinged Myzomela,Myzomela rubrotincta,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
 Red-vented Barbet,Psilopogon lagrandieri,Megalaimidae,Asian Barbets,Piciformes,OR,,,0
@@ -7580,7 +7580,7 @@ Red-winged Lark,Corypha hypermetra,Alaudidae,Horned Lark,Passeriformes,AF,,,0
 Red-winged Laughingthrush,Trochalopteron formosum,Leiothrichidae,Laughingthrushes & Allies,Passeriformes,OR,,,0
 Red-winged Parrot,Aprosmictus erythropterus,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
 Red-winged Prinia,Prinia erythroptera,Cisticolidae,Cisticolas & Allies,Passeriformes,AF,,,0
-Red-winged Pytilia,Pytilia phoenicoptera,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Red-winged Pytilia,Pytilia phoenicoptera,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Red-winged Starling,Onychognathus morio,Sturnidae,Starling/Myna sp.,Passeriformes,AF,,,0
 Red-winged Tinamou,Rhynchotus rufescens,Tinamidae,Tinamous,Tinamiformes,SA,,,0
 Red-winged Wood Rail,Aramides calopterus,Rallidae,Rail/Gallinule/Coot sp.,Gruiformes,SA,,,0
@@ -7677,7 +7677,7 @@ Robust Woodpecker,Campephilus robustus,Picidae,Woodpecker sp.,Piciformes,SA,,,0
 Rock Bunting,Emberiza cia,Emberizidae,Buntings,Passeriformes,PAL,,,0
 Rock Bush Quail,Perdicula argoondah,Phasianidae,Grouse/Pheasant sp.,Galliformes,OR,,,0
 Rock Earthcreeper,Ochetorhynchus andaecola,Furnariidae,Ovenbirds,Passeriformes,SA,,,0
-Rock Firefinch,Lagonosticta sanguinodorsalis,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Rock Firefinch,Lagonosticta sanguinodorsalis,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Rock Kestrel,Falco rupicolus,Falconidae,Falcon/Caracara sp.,Falconiformes,AF,,,0
 Rock Parrot,Neophema petrophila,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
 Rock Partridge,Alectoris graeca,Phasianidae,Grouse/Pheasant sp.,Galliformes,PAL,,,0
@@ -7753,7 +7753,7 @@ Rough-legged Tyrannulet,Acrochordopus burmeisteri,Tyrannidae,Flycatcher sp.,Pass
 Round-tailed Manakin,Ceratopipra chloromeros,Pipridae,Manakins,Passeriformes,SA,,,0
 Roviana Rail,Hypotaenidia rovianae,Rallidae,Rail/Gallinule/Coot sp.,Gruiformes,AU,,,0
 Royal Cinclodes,Cinclodes aricomae,Furnariidae,Ovenbirds,Passeriformes,SA,,,0
-Royal Parrotfinch,Erythrura regia,Estrildidae,Scaly-breasted Munia,Passeriformes,PO,,,0
+Royal Parrotfinch,Erythrura regia,Estrildidae,Waxbill/Munia sp.,Passeriformes,PO,,,0
 Royal Penguin,Eudyptes schlegeli,Spheniscidae,Penguins,Sphenisciformes,AU,,,0
 Royal Spoonbill,Platalea regia,Threskiornithidae,Ibis/Spoonbill sp.,Pelecaniformes,AU,,,0
 Royal Sunangel,Heliangelus regalis,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
@@ -8303,7 +8303,7 @@ Scaly-breasted Hummingbird,Phaeochroa cuvierii,Trochilidae,Hummingbird sp.,Apodi
 Scaly-breasted Illadopsis,Illadopsis albipectus,Pellorneidae,Ground Babblers,Passeriformes,AF,,,0
 Scaly-breasted Kingfisher,Actenoides princeps,Alcedinidae,Kingfisher sp.,Coraciiformes,AU,,,0
 Scaly-breasted Lorikeet,Trichoglossus chlorolepidotus,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
-Scaly-breasted Munia,Lonchura punctulata,Estrildidae,Scaly-breasted Munia,Passeriformes,"OR,AU,NA",SBMU,,1
+Scaly-breasted Munia,Lonchura punctulata,Estrildidae,Waxbill/Munia sp.,Passeriformes,"OR,AU,NA",SBMU,,1
 Scaly-breasted Thrasher,Allenia fusca,Mimidae,Mockingbird/Thrasher sp.,Passeriformes,NA,SBTH,,0
 Scaly-crowned Babbler,Malacopteron cinereum,Pellorneidae,Ground Babblers,Passeriformes,OR,,,0
 Scaly-crowned Honeyeater,Sugomel lombokium,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
@@ -8459,11 +8459,11 @@ Sharpe's Longclaw,Macronyx sharpei,Motacillidae,Pipit/Wagtail sp.,Passeriformes,
 Sharpe's Rosefinch,Carpodacus verreauxii,Fringillidae,Finch sp.,Passeriformes,PAL,,,0
 Sharpe's Starling,Pholia sharpii,Sturnidae,Starling/Myna sp.,Passeriformes,AF,,,0
 Shear-tailed Grey Tyrant,Muscipipra vetula,Tyrannidae,Flycatcher sp.,Passeriformes,SA,,,0
-Shelley's Crimsonwing,Cryptospiza shelleyi,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Shelley's Crimsonwing,Cryptospiza shelleyi,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Shelley's Eagle-Owl,Ketupa shelleyi,Strigidae,Owl sp.,Strigiformes,AF,,,0
 Shelley's Francolin,Scleroptila shelleyi,Phasianidae,Grouse/Pheasant sp.,Galliformes,AF,,,0
 Shelley's Greenbul,Arizelocichla masukuensis,Pycnonotidae,Bulbuls,Passeriformes,AF,,,0
-Shelley's Oliveback,Nesocharis shelleyi,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Shelley's Oliveback,Nesocharis shelleyi,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Shelley's Sparrow,Passer shelleyi,Passeridae,Old World Sparrow sp.,Passeriformes,AF,,,0
 Shelley's Starling,Lamprotornis shelleyi,Sturnidae,Starling/Myna sp.,Passeriformes,AF,,,0
 Shelley's Sunbird,Cinnyris shelleyi,Nectariniidae,Sunbirds,Passeriformes,AF,,,0
@@ -9149,7 +9149,7 @@ St. Vincent Amazon,Amazona guildingii,Psittacidae,Parrot sp.,Psittaciformes,NA,S
 St. Vincent Wren,Troglodytes musicus,Troglodytidae,Wren sp.,Passeriformes,NA,SVWR,,0
 Standard-winged Nightjar,Caprimulgus longipennis,Caprimulgidae,Nightjar sp.,Caprimulgiformes,AF,,,0
 Standardwing,Semioptera wallacii,Paradisaeidae,Birds-of-paradise,Passeriformes,AU,,,0
-Star Finch,Bathilda ruficauda,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Star Finch,Bathilda ruficauda,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Star-chested Treerunner,Margarornis stellatus,Furnariidae,Ovenbirds,Passeriformes,SA,,,0
 Star-spotted Nightjar,Caprimulgus stellatus,Caprimulgidae,Nightjar sp.,Caprimulgiformes,AF,,,0
 Star-throated Antwren,Rhopias gularis,Thamnophilidae,Antbirds,Passeriformes,SA,,,0
@@ -9214,7 +9214,7 @@ Streak-eared Bulbul,Pycnonotus conradi,Pycnonotidae,Bulbuls,Passeriformes,OR,,,0
 Streak-fronted Thornbird,Phacellodomus striaticeps,Furnariidae,Ovenbirds,Passeriformes,SA,,,0
 Streak-headed Antbird,Drymophila striaticeps,Thamnophilidae,Antbirds,Passeriformes,SA,,,0
 Streak-headed Honeyeater,Pycnopygius stictocephalus,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
-Streak-headed Mannikin,Mayrimunia tristissima,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Streak-headed Mannikin,Mayrimunia tristissima,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Streak-headed Woodcreeper,Lepidocolaptes souleyetii,Furnariidae,Ovenbirds,Passeriformes,"MA,SA",SHWO,,0
 Streak-necked Flycatcher,Mionectes striaticollis,Tyrannidae,Flycatcher sp.,Passeriformes,SA,,,0
 Streak-throated Barwing,Actinodura waldeni,Leiothrichidae,Laughingthrushes & Allies,Passeriformes,OR,,,0
@@ -9442,7 +9442,7 @@ Sunda Scops Owl,Otus lempiji,Strigidae,Owl sp.,Strigiformes,OR,,,0
 Sunda Teal,Anas gibberifrons,Anatidae,Waterfowl sp.,Anseriformes,OR,,,0
 Sunda Thrush,Zoothera andromedae,Turdidae,Thrush sp.,Passeriformes,OR,,,0
 Sunda Warbler,Phylloscopus grammiceps,Phylloscopidae,Leaf Warblers,Passeriformes,OR,,,0
-Sunda Zebra Finch,Taeniopygia guttata,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Sunda Zebra Finch,Taeniopygia guttata,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Sundaic Island Thrush,Turdus javanicus,Turdidae,Thrush sp.,Passeriformes,OR,,,0
 Sungrebe,Heliornis fulica,Heliornithidae,Finfoots,Gruiformes,"MA,SA",SUNG,,0
 Sunset Lorikeet,Trichoglossus forsteni,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
@@ -9483,7 +9483,7 @@ Swamp Nightjar,Caprimulgus natalensis,Caprimulgidae,Nightjar sp.,Caprimulgiforme
 Swamp Palm Bulbul,Thescelocichla leucopleura,Pycnonotidae,Bulbuls,Passeriformes,AF,,,0
 Swamp Sparrow,Melospiza georgiana,Passerellidae,Sparrow sp.,Passeriformes,NA,SWSP,,1
 Swan Goose,Anser cygnoides,Anatidae,Waterfowl sp.,Anseriformes,PAL,,,0
-Swee Waxbill,Coccopygia melanotis,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Swee Waxbill,Coccopygia melanotis,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Swierstra's Spurfowl,Pternistis swierstrai,Phasianidae,Grouse/Pheasant sp.,Galliformes,AF,,,0
 Swift Parrot,Lathamus discolor,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
 Swinhoe's Minivet,Pericrocotus cantonensis,Campephagidae,Cuckooshrikes,Passeriformes,PAL,,,0
@@ -9614,7 +9614,7 @@ Tawny-bellied Screech Owl,Megascops watsonii,Strigidae,Owl sp.,Strigiformes,SA,,
 Tawny-bellied Seedeater,Sporophila hypoxantha,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
 Tawny-breasted Honeyeater,Xanthotis flaviventer,Meliphagidae,Honeyeaters,Passeriformes,AU,,,0
 Tawny-breasted Myiobius,Myiobius villosus,Onychorhynchidae,Royal Flycatchers & Allies,Passeriformes,"MA,SA",TBFL,,0
-Tawny-breasted Parrotfinch,Erythrura hyperythra,Estrildidae,Scaly-breasted Munia,Passeriformes,"OR,AU",,,0
+Tawny-breasted Parrotfinch,Erythrura hyperythra,Estrildidae,Waxbill/Munia sp.,Passeriformes,"OR,AU",,,0
 Tawny-breasted Tinamou,Nothocercus julius,Tinamidae,Tinamous,Tinamiformes,SA,,,0
 Tawny-breasted Wren-Babbler,Spelaeornis longicaudatus,Timaliidae,"Babblers, Scimitar Babblers",Passeriformes,OR,,,0
 Tawny-browed Owl,Pulsatrix koeniswaldiana,Strigidae,Owl sp.,Strigiformes,SA,,,0
@@ -9743,7 +9743,7 @@ Timor Imperial Pigeon,Ducula cineracea,Columbidae,Pigeon/Dove sp.,Columbiformes,
 Timor Leaf Warbler,Phylloscopus presbytes,Phylloscopidae,Leaf Warblers,Passeriformes,AU,,,0
 Timor Nightjar,Caprimulgus ritae,Caprimulgidae,Nightjar sp.,Caprimulgiformes,AU,,,0
 Timor Oriole,Oriolus melanotis,Oriolidae,"Figbirds, Old World Orioles, Piopios",Passeriformes,AU,,,0
-Timor Sparrow,Padda fuscata,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Timor Sparrow,Padda fuscata,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Timor Stubtail,Urosphena subulata,Cettiidae,Cettia Bush Warblers & Allies,Passeriformes,AU,,,0
 Tinian Monarch,Monarcha takatsukasae,Monarchidae,Monarchs,Passeriformes,PO,,,0
 Tinkling Cisticola,Cisticola rufilatus,Cisticolidae,Cisticolas & Allies,Passeriformes,AF,,,0
@@ -9801,8 +9801,8 @@ Tricolored Blackbird,Agelaius tricolor,Icteridae,Blackbird/Oriole sp.,Passerifor
 Tricolored Brushfinch,Atlapetes tricolor,Passerellidae,Sparrow sp.,Passeriformes,SA,,,0
 Tricolored Grebe,Tachybaptus tricolor,Podicipedidae,Grebe sp.,Podicipediformes,"OR,AU",,,0
 Tricolored Heron,Egretta tricolor,Ardeidae,Heron/Egret/Bittern sp.,Pelecaniformes,"NA,MA,SA",TRHE,,1
-Tricolored Munia,Lonchura malacca,Estrildidae,Scaly-breasted Munia,Passeriformes,OR,TRMU,,0
-Tricolored Parrotfinch,Erythrura tricolor,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Tricolored Munia,Lonchura malacca,Estrildidae,Waxbill/Munia sp.,Passeriformes,OR,TRMU,,0
+Tricolored Parrotfinch,Erythrura tricolor,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Trilling Cisticola,Cisticola woosnami,Cisticolidae,Cisticolas & Allies,Passeriformes,AF,,,0
 Trilling Gnatwren,Ramphocaenus melanurus,Polioptilidae,Gnatcatcher sp.,Passeriformes,"MA,SA",LBGN,,0
 Trilling Shrike-babbler,Pteruthius aenobarbus,Vireonidae,Vireo sp.,Passeriformes,OR,,,0
@@ -10059,7 +10059,7 @@ Violet-capped Hummingbird,Goldmania violiceps,Trochilidae,Hummingbird sp.,Apodif
 Violet-capped Woodnymph,Thalurania glaucopis,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
 Violet-chested Hummingbird,Sternoclyta cyanopectus,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
 Violet-crowned Hummingbird,Ramosomyia violiceps,Trochilidae,Hummingbird sp.,Apodiformes,"NA,MA",VCHU,,0
-Violet-eared Waxbill,Granatina granatina,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Violet-eared Waxbill,Granatina granatina,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Violet-fronted Brilliant,Heliodoxa leadbeateri,Trochilidae,Hummingbird sp.,Apodiformes,SA,,,0
 Violet-green Swallow,Tachycineta thalassina,Hirundinidae,Swallow sp.,Passeriformes,"NA,MA",VGSW,,1
 Violet-headed Hummingbird,Klais guimeti,Trochilidae,Hummingbird sp.,Apodiformes,"MA,SA",VHHU,,0
@@ -10174,12 +10174,12 @@ West Papuan Lorikeet,Charmosyna papou,Psittaculidae,Old World Parrots,Psittacifo
 West Peruvian Dove,Zenaida meloda,Columbidae,Pigeon/Dove sp.,Columbiformes,SA,,,0
 West Peruvian Screech Owl,Megascops roboratus,Strigidae,Owl sp.,Strigiformes,SA,,,0
 West Solomons Owl,Athene jacquinoti,Strigidae,Owl sp.,Strigiformes,AU,,,0
-Western Alpine Mannikin,Lonchura montana,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Western Alpine Mannikin,Lonchura montana,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Western Banded Snake Eagle,Circaetus cinerascens,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,AF,,,0
 Western Bearded Greenbul,Criniger barbatus,Pycnonotidae,Bulbuls,Passeriformes,AF,,,0
 Western Black-eared Wheatear,Oenanthe hispanica,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,PAL,,,0
 Western Black-headed Batis,Batis erlangeri,Platysteiridae,"Wattle-eyes, Batises",Passeriformes,AF,,,0
-Western Bluebill,Spermophaga haematina,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Western Bluebill,Spermophaga haematina,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Western Bluebird,Sialia mexicana,Turdidae,Thrush sp.,Passeriformes,"NA,MA",WEBL,,1
 Western Bonelli's Warbler,Phylloscopus bonelli,Phylloscopidae,Leaf Warblers,Passeriformes,PAL,,,0
 Western Bowerbird,Chlamydera guttata,Ptilonorhynchidae,Bowerbirds,Passeriformes,AU,,,0
@@ -10328,7 +10328,7 @@ White-bellied Imperial Pigeon,Ducula forsteni,Columbidae,Pigeon/Dove sp.,Columbi
 White-bellied Kingfisher,Corythornis leucogaster,Alcedinidae,Kingfisher sp.,Coraciiformes,AF,,,0
 White-bellied Minivet,Pericrocotus erythropygius,Campephagidae,Cuckooshrikes,Passeriformes,OR,,,0
 White-bellied Mountaingem,Lampornis hemileucus,Trochilidae,Hummingbird sp.,Apodiformes,MA,WBMG,,0
-White-bellied Munia,Lonchura leucogastra,Estrildidae,Scaly-breasted Munia,Passeriformes,OR,,,0
+White-bellied Munia,Lonchura leucogastra,Estrildidae,Waxbill/Munia sp.,Passeriformes,OR,,,0
 White-bellied Nothura,Nothura boraquira,Tinamidae,Tinamous,Tinamiformes,SA,,,0
 White-bellied Parrot,Pionites leucogaster,Psittacidae,Parrot sp.,Psittaciformes,SA,,,0
 White-bellied Piculet,Picumnus spilogaster,Picidae,Woodpecker sp.,Piciformes,SA,,,0
@@ -10367,7 +10367,7 @@ White-breasted Ground Dove,Pampusana jobiensis,Columbidae,Pigeon/Dove sp.,Columb
 White-breasted Guineafowl,Agelastes meleagrides,Numididae,Guineafowl,Galliformes,AF,,,0
 White-breasted Hawk,Accipiter chionogaster,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,MA,,,0
 White-breasted Mesite,Mesitornis variegatus,Mesitornithidae,Mesites,Mesitornithiformes,AF,,,0
-White-breasted Nigrita,Nigrita fusconotus,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+White-breasted Nigrita,Nigrita fusconotus,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 White-breasted Nuthatch,Sitta carolinensis,Sittidae,Nuthatch sp.,Passeriformes,"NA,MA",WBNU,,1
 White-breasted Parakeet,Pyrrhura albipectus,Psittacidae,Parrot sp.,Psittaciformes,SA,,,0
 White-breasted Parrotbill,Paradoxornis ruficeps,Paradoxornithidae,Wrentit,Passeriformes,OR,,,0
@@ -10428,7 +10428,7 @@ White-capped Bunting,Emberiza stewarti,Emberizidae,Buntings,Passeriformes,OR,,,0
 White-capped Dipper,Cinclus leucocephalus,Cinclidae,American Dipper,Passeriformes,SA,,,0
 White-capped Fruit Dove,Ptilinopus dupetithouarsii,Columbidae,Pigeon/Dove sp.,Columbiformes,PO,,,0
 White-capped Monarch,Monarcha richardsii,Monarchidae,Monarchs,Passeriformes,AU,,,0
-White-capped Munia,Lonchura ferruginosa,Estrildidae,Scaly-breasted Munia,Passeriformes,OR,,,0
+White-capped Munia,Lonchura ferruginosa,Estrildidae,Waxbill/Munia sp.,Passeriformes,OR,,,0
 White-capped Parrot,Pionus seniloides,Psittacidae,Parrot sp.,Psittaciformes,SA,,,0
 White-capped Redstart,Phoenicurus leucocephalus,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,PAL,,,0
 White-capped Tanager,Sericossypha albocristata,Thraupidae,Tanagers & Allies,Passeriformes,SA,,,0
@@ -10466,7 +10466,7 @@ White-collared Jay,Cyanolyca viridicyanus,Corvidae,Corvid sp.,Passeriformes,SA,,
 White-collared Kite,Leptodon forbesi,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,SA,,,0
 White-collared Manakin,Manacus candei,Pipridae,Manakins,Passeriformes,MA,WCOM,,0
 White-collared Monarch,Symposiachrus vidua,Monarchidae,Monarchs,Passeriformes,AU,,,0
-White-collared Oliveback,Nesocharis ansorgei,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+White-collared Oliveback,Nesocharis ansorgei,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 White-collared Pigeon,Columba albitorques,Columbidae,Pigeon/Dove sp.,Columbiformes,AF,,,0
 White-collared Starling,Grafisia torquata,Sturnidae,Starling/Myna sp.,Passeriformes,AF,,,0
 White-collared Swift,Streptoprocne zonaris,Apodidae,Swift sp.,Apodiformes,"MA,SA,NA",WCSW,,0
@@ -10572,7 +10572,7 @@ White-headed Fruit Dove,Ptilinopus eugeniae,Columbidae,Pigeon/Dove sp.,Columbifo
 White-headed Island Thrush,Turdus pritzbueri,Turdidae,Thrush sp.,Passeriformes,PO,,,0
 White-headed Marsh Tyrant,Arundinicola leucocephala,Tyrannidae,Flycatcher sp.,Passeriformes,SA,,,0
 White-headed Mousebird,Colius leucocephalus,Coliidae,Mousebirds,Coliiformes,AF,,,0
-White-headed Munia,Lonchura maja,Estrildidae,Scaly-breasted Munia,Passeriformes,OR,,,0
+White-headed Munia,Lonchura maja,Estrildidae,Waxbill/Munia sp.,Passeriformes,OR,,,0
 White-headed Petrel,Pterodroma lessonii,Procellariidae,Shearwater/Petrel sp.,Procellariiformes,SO,,,0
 White-headed Pigeon,Columba leucomela,Columbidae,Pigeon/Dove sp.,Columbiformes,AU,,,0
 White-headed Robin-Chat,Cossypha heinrichi,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,AF,,,0
@@ -10637,7 +10637,7 @@ White-rumped Falcon,Neohierax insignis,Falconidae,Falcon/Caracara sp.,Falconifor
 White-rumped Hawk,Parabuteo leucorrhous,Accipitridae,Hawk/Eagle/Kite sp.,Accipitriformes,SA,,,0
 White-rumped Kingfisher,Caridonax fulgidus,Alcedinidae,Kingfisher sp.,Coraciiformes,AU,,,0
 White-rumped Monjita,Xolmis velatus,Tyrannidae,Flycatcher sp.,Passeriformes,SA,,,0
-White-rumped Munia,Lonchura striata,Estrildidae,Scaly-breasted Munia,Passeriformes,OR,,,0
+White-rumped Munia,Lonchura striata,Estrildidae,Waxbill/Munia sp.,Passeriformes,OR,,,0
 White-rumped Robin,Peneothello bimaculata,Petroicidae,Australasian Robins,Passeriformes,AU,,,0
 White-rumped Sandpiper,Calidris fuscicollis,Scolopacidae,Sandpiper sp.,Charadriiformes,NA,WRSA,,1
 White-rumped Seedeater,Crithagra leucopygia,Fringillidae,Finch sp.,Passeriformes,AF,,,0
@@ -10667,7 +10667,7 @@ White-spectacled Bulbul,Pycnonotus xanthopygos,Pycnonotidae,Bulbuls,Passeriforme
 White-spectacled Warbler,Phylloscopus intermedius,Phylloscopidae,Leaf Warblers,Passeriformes,OR,,,0
 White-spotted Fantail,Rhipidura albogularis,Rhipiduridae,Fantails,Passeriformes,OR,,,0
 White-spotted Flufftail,Sarothrura pulchra,Sarothruridae,Flufftails & Forest Rails,Gruiformes,AF,,,0
-White-spotted Mannikin,Mayrimunia leucosticta,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+White-spotted Mannikin,Mayrimunia leucosticta,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 White-spotted Wattle-eye,Platysteira tonsa,Platysteiridae,"Wattle-eyes, Batises",Passeriformes,AF,,,0
 White-spotted Woodpecker,Veniliornis spilogaster,Picidae,Woodpecker sp.,Piciformes,SA,,,0
 White-starred Robin,Pogonocichla stellata,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,AF,,,0
@@ -10887,7 +10887,7 @@ Wood Thrush,Hylocichla mustelina,Turdidae,Thrush sp.,Passeriformes,NA,WOTH,,1
 Wood Warbler,Phylloscopus sibilatrix,Phylloscopidae,Leaf Warblers,Passeriformes,PAL,WOWA,,0
 Woodchat Shrike,Lanius senator,Laniidae,Shrike sp.,Passeriformes,PAL,,,0
 Woodford's Rail,Hypotaenidia woodfordi,Rallidae,Rail/Gallinule/Coot sp.,Gruiformes,AU,,,0
-Woodhouse's Antpecker,Parmoptila woodhousei,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Woodhouse's Antpecker,Parmoptila woodhousei,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Woodhouse's Scrub-Jay,Aphelocoma woodhouseii,Corvidae,Corvid sp.,Passeriformes,"NA,MA",WOSJ,Woodhouse's Scrub Jay,1
 Woodland Kingfisher,Halcyon senegalensis,Alcedinidae,Kingfisher sp.,Coraciiformes,AF,,,0
 Woodlark,Lullula arborea,Alaudidae,Horned Lark,Passeriformes,PAL,,,0
@@ -10955,7 +10955,7 @@ Yellow-bellied Tit,Pardaliparus venustulus,Paridae,Titmouse/Chickadee sp.,Passer
 Yellow-bellied Tyrannulet,Ornithion semiflavum,Tyrannidae,Flycatcher sp.,Passeriformes,MA,YBTY,,0
 Yellow-bellied Warbler,Abroscopus superciliaris,Cettiidae,Cettia Bush Warblers & Allies,Passeriformes,OR,,,0
 Yellow-bellied Wattle-eye,Platysteira concreta,Platysteiridae,"Wattle-eyes, Batises",Passeriformes,AF,,,0
-Yellow-bellied Waxbill,Coccopygia quartinia,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Yellow-bellied Waxbill,Coccopygia quartinia,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Yellow-bellied Whistler,Pachycephala philippinensis,Pachycephalidae,Whistlers & Allies,Passeriformes,OR,,,0
 Yellow-bibbed Fruit Dove,Ptilinopus solomonensis,Columbidae,Pigeon/Dove sp.,Columbiformes,AU,,,0
 Yellow-bibbed Lory,Lorius chlorocercus,Psittaculidae,Old World Parrots,Psittaciformes,AU,,,0
@@ -11118,7 +11118,7 @@ Yellow-rumped Cacique,Cacicus cela,Icteridae,Blackbird/Oriole sp.,Passeriformes,
 Yellow-rumped Flowerpecker,Prionochilus xanthopygius,Dicaeidae,Flowerpeckers,Passeriformes,OR,,,0
 Yellow-rumped Flycatcher,Ficedula zanthopygia,Muscicapidae,"Chats, Old World Flycatchers",Passeriformes,PAL,,,0
 Yellow-rumped Honeyguide,Indicator xanthonotus,Indicatoridae,Honeyguides,Piciformes,OR,,,0
-Yellow-rumped Mannikin,Lonchura flaviprymna,Estrildidae,Scaly-breasted Munia,Passeriformes,AU,,,0
+Yellow-rumped Mannikin,Lonchura flaviprymna,Estrildidae,Waxbill/Munia sp.,Passeriformes,AU,,,0
 Yellow-rumped Marshbird,Pseudoleistes guirahuro,Icteridae,Blackbird/Oriole sp.,Passeriformes,SA,,,0
 Yellow-rumped Seedeater,Crithagra xanthopygia,Fringillidae,Finch sp.,Passeriformes,AF,,,0
 Yellow-rumped Siskin,Spinus uropygialis,Fringillidae,Finch sp.,Passeriformes,SA,,,0
@@ -11192,7 +11192,7 @@ Yellow-whiskered Chlorospingus,Chlorospingus parvirostris,Passerellidae,Sparrow 
 Yellow-whiskered Greenbul,Eurillas latirostris,Pycnonotidae,Bulbuls,Passeriformes,AF,,,0
 Yellow-winged Blackbird,Agelasticus thilius,Icteridae,Blackbird/Oriole sp.,Passeriformes,SA,,,0
 Yellow-winged Flatbill,Tolmomyias flavotectus,Tyrannidae,Flycatcher sp.,Passeriformes,"MA,SA",YWFL,,0
-Yellow-winged Pytilia,Pytilia hypogrammica,Estrildidae,Scaly-breasted Munia,Passeriformes,AF,,,0
+Yellow-winged Pytilia,Pytilia hypogrammica,Estrildidae,Waxbill/Munia sp.,Passeriformes,AF,,,0
 Yellow-winged Tanager,Thraupis abbas,Thraupidae,Tanagers & Allies,Passeriformes,MA,YWTA,,0
 Yellow-winged Vireo,Vireo carmioli,Vireonidae,Vireo sp.,Passeriformes,MA,YWVI,,0
 Yellowhammer,Emberiza citrinella,Emberizidae,Buntings,Passeriformes,PAL,,,0
