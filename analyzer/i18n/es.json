@@ -384,8 +384,6 @@
     "Cloud Analysis": "Análisis en la nube",
     "Cloud Analysis Queue": "Cola de análisis en la nube",
     "Cloud Compute": "Cloud Compute",
-    "Cloud Compute <b>timing and pricing</b> options are now available in the app.": "Las opciones de <b>tiempos y precios</b> de Cloud Compute ya están disponibles en la app.",
-    "Cloud Compute has been updated to <b>analysis version 4.0</b>, with the new quality model.": "Cloud Compute se ha actualizado a la <b>versión de análisis 4.0</b>, con el nuevo modelo de calidad.",
     "Cloud Compute job cancelled": "Trabajo de Cloud Compute cancelado",
     "Cloud Compute requires desktop mode": "Cloud Compute requiere el modo escritorio",
     "Cloud Compute results are available for download, but Kestrel cannot locate the folder that you analyzed.": "Los resultados de Cloud Compute están disponibles para descargar, pero Kestrel no encuentra la carpeta que analizaste.",
@@ -640,7 +638,6 @@
     "Filter and sort options": "Opciones de filtro y orden",
     "Filtering options": "Opciones de filtro",
     "Filters detected in your query": "Filtros detectados en tu búsqueda",
-    "Find it in the Analyze Folders dialog.": "Lo encontrarás en el diálogo Analizar carpetas.",
     "Find subjects": "Buscar sujetos",
     "Find your way": "Oriéntate",
     "Finding subjects": "Buscando sujetos",
@@ -1928,7 +1925,6 @@
       "many": "Se actualizaron {n} fotos con nombre cambiado.",
       "other": "Se actualizaron {n} fotos con nombre cambiado."
     },
-    "Updates across Project Kestrel, Perch & Cloud Compute": "Novedades de Project Kestrel, Perch y Cloud Compute",
     "Upgrade all": "Actualizar todas",
     "Upgrade every loaded folder that can be upgraded to the current analysis version from its saved crops. No re-analysis; ratings, culls and tags are kept.": "Actualiza cada carpeta cargada que pueda pasar a la versión de análisis actual usando sus recortes guardados. Sin volver a analizar; se conservan las valoraciones, las decisiones de criba y las etiquetas.",
     "Upgrade folder": "Actualizar carpeta",
@@ -2023,7 +2019,6 @@
     "What would you like to tell us?": "¿Qué te gustaría contarnos?",
     "What's new in this update": "Novedades de esta actualización",
     "What’s new": "Novedades",
-    "What’s New in Project Kestrel": "Novedades de Project Kestrel",
     "When a scene has more than one bird, the <b>◂ / ▸ crop buttons</b> appear next to the filename. Click them to cycle through each bird crop.<br><br>Equivalent keyboard shortcuts:<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — previous / next crop<br>• <kbd>Enter</kbd> — promote the active crop as the scene’s primary bird<br><br>(If the current sample scene only has one bird, the crop buttons stay hidden.)": "Cuando una escena tiene más de un ave, aparecen los <b>botones de recorte ◂ / ▸</b> junto al nombre del archivo. Haz clic en ellos para recorrer cada recorte de ave.<br><br>Atajos de teclado equivalentes:<br>• <kbd>↑</kbd> / <kbd>↓</kbd>: recorte anterior / siguiente<br>• <kbd>Enter</kbd>: convierte el recorte activo en el ave principal de la escena<br><br>(Si la escena de ejemplo actual solo tiene un ave, los botones de recorte siguen ocultos.)",
     "Where do you usually photograph birds?": "¿Dónde sueles fotografiar aves?",
     "Where should it run?": "¿Dónde debe ejecutarse?",
@@ -2563,9 +2558,6 @@
     "<b>Best picks</b>: Favorite is now a three-step button, with <b>Shift+F</b> marking a <b>Best</b> photo in the gold ribbon style. Best shows first in the <b>Favorites</b> strip and can be copied on its own.": "<b>Mejores selecciones</b>: Favorita es ahora un botón de tres pasos, y <b>Shift+F</b> marca una foto como <b>Mejor</b> con el estilo de cinta dorada. Mejor aparece primero en la franja de <b>Favoritas</b> y puede copiarse por separado.",
     "<b>Species row</b>: check and fix each species above the photo with confidence dots, a keyboard picker (press <b>T</b>), and <b>Check species</b> in Cull mode. Wildlife appears in the picker too.": "<b>Fila de especies</b>: revisa y corrige cada especie encima de la foto con puntos de confianza, un selector de teclado (pulsa <b>T</b>) y <b>Revisar especie</b> en el modo criba. La fauna también aparece en el selector.",
     "<b>Reject undecided</b> in Cull mode rejects only the photos you haven’t decided yourself, so your accepts and favorites stay. Tap <b>Alt</b> in the scene viewer or Cull mode to see the key hints on the controls.": "<b>Rechazar sin decidir</b> en el modo criba solo rechaza las fotos que no has decidido tú, así que tus fotos aceptadas y favoritas se conservan. Pulsa <b>Alt</b> en el visor de escenas o en el modo criba para ver las indicaciones de teclas de los controles.",
-    "v(Arctic Tern (FP 7))": "v(Arctic Tern (FP 7))",
-    "New in v(Arctic Tern (FP 7))": "Novedades en v(Arctic Tern (FP 7))",
-    "Read the full v(Arctic Tern (FP 7)) release notes →": "Lee las notas completas de la versión v(Arctic Tern (FP 7)) →",
     "An earlier version let you send bird crops ranked by sharpness. <a>View what I've shared</a> · <a>Delete it</a>": "Una versión anterior te permitía enviar recortes de aves ordenados por nitidez. <a>Ver lo que he compartido</a> · <a>Eliminarlo</a>",
     "Bird crops you shared": "Recortes de aves que compartiste",
     "Could not open the link.": "No se pudo abrir el enlace.",
@@ -2604,7 +2596,6 @@
     "<b>Ready for the new Perch</b>: perches you publish now include your favorites and the species Kestrel suggests, and capture times are your camera’s own time.": "<b>Listo para el nuevo Perch</b>: los perches que publiques ahora incluyen tus favoritas y las especies que sugiere Kestrel, y las horas de captura son la hora propia de tu cámara.",
     "<b>Fewer prompts</b>: Kestrel asks for feedback and donations less often, with at most one card every 30 days.": "<b>Menos avisos</b>: Kestrel pide comentarios y donaciones con menos frecuencia, como máximo una tarjeta cada 30 días.",
     "<b>Steadier Cull mode</b>: the photo you select with the keyboard stays selected when the strip scrolls under the mouse pointer. Contributed by capecodnative on GitHub.": "<b>Modo criba más estable</b>: la foto que seleccionas con el teclado sigue seleccionada cuando la tira se desplaza bajo el puntero del ratón. Aportación de capecodnative en GitHub.",
-    "<b>Perch has a new look</b>: a species list beside the timeline, close-ups of each bird, and a <b>slideshow</b> that plays your outing full screen.": "<b>Perch tiene un aspecto nuevo</b>: una lista de especies junto a la línea de tiempo, primeros planos de cada ave y una <b>presentación</b> que reproduce tu salida a pantalla completa.",
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>Hazlo tuyo</b>: elige una foto de portada y un conjunto de colores, y añade un lugar y tu lista de eBird.",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>Compártelo en más sitios</b>: crea una imagen de tu perch para una publicación o historia de Instagram.",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>Cuéntame qué te parece.</b> Pulsa el botón <b>Feedback</b> en cualquier página de Perch. Tus comentarios influyen mucho en lo que trabajo a continuación.",
@@ -2631,6 +2622,11 @@
       "one": "{n} eliminada",
       "many": "{n} eliminadas",
       "other": "{n} eliminadas"
-    }
+    },
+    "What’s New in Project Kestrel v{version}": "Novedades de Project Kestrel v{version}",
+    "Featuring the all-new Perch!": "Destacado: ¡el nuevo Perch, completamente renovado!",
+    "New in v{version}": "Novedades en v{version}",
+    "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>¡Perch tiene una renovación muy esperada!</b> Revive toda tu salida con primeros planos de cada ave, una lista de especies junto a la línea de tiempo y una <b>presentación</b> que ocupa toda la pantalla.",
+    "Read the full {release} release notes →": "Lee las notas completas de la versión {release} →"
   }
 }

@@ -353,8 +353,6 @@
     "Cloud Analysis": "云端分析",
     "Cloud Analysis Queue": "云端分析队列",
     "Cloud Compute": "Cloud Compute",
-    "Cloud Compute <b>timing and pricing</b> options are now available in the app.": "应用中现已提供 Cloud Compute 的<b>用时和价格</b>选项。",
-    "Cloud Compute has been updated to <b>analysis version 4.0</b>, with the new quality model.": "Cloud Compute 已更新到<b>分析版本 4.0</b>，并带有新的质量模型。",
     "Cloud Compute job cancelled": "Cloud Compute 任务已取消",
     "Cloud Compute requires desktop mode": "Cloud Compute 需要桌面模式",
     "Cloud Compute results are available for download, but Kestrel cannot locate the folder that you analyzed.": "Cloud Compute 结果可以下载，但 Kestrel 找不到你分析的文件夹。",
@@ -599,7 +597,6 @@
     "Filter and sort options": "筛选和排序选项",
     "Filtering options": "筛选选项",
     "Filters detected in your query": "从你的搜索中识别出的筛选条件",
-    "Find it in the Analyze Folders dialog.": "可在“分析文件夹”对话框中找到。",
     "Find subjects": "查找主体",
     "Find your way": "了解操作",
     "Finding subjects": "正在查找主体",
@@ -1806,7 +1803,6 @@
     "Updated {n} renamed photos.": {
       "other": "已更新 {n} 张重命名的照片。"
     },
-    "Updates across Project Kestrel, Perch & Cloud Compute": "Project Kestrel、Perch 和 Cloud Compute 的更新",
     "Upgrade all": "全部升级",
     "Upgrade every loaded folder that can be upgraded to the current analysis version from its saved crops. No re-analysis; ratings, culls and tags are kept.": "用已保存的裁切图，将每个可升级到当前分析版本的已加载文件夹升级。无需重新分析；评分、筛片结果和标签会保留。",
     "Upgrade folder": "升级文件夹",
@@ -1899,7 +1895,6 @@
     "What would you like to tell us?": "你想告诉我们什么？",
     "What's new in this update": "本次更新的新功能",
     "What’s new": "新功能",
-    "What’s New in Project Kestrel": "Project Kestrel 新功能",
     "When a scene has more than one bird, the <b>◂ / ▸ crop buttons</b> appear next to the filename. Click them to cycle through each bird crop.<br><br>Equivalent keyboard shortcuts:<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — previous / next crop<br>• <kbd>Enter</kbd> — promote the active crop as the scene’s primary bird<br><br>(If the current sample scene only has one bird, the crop buttons stay hidden.)": "当场景中有不止一只鸟时，文件名旁会出现 <b>◂ / ▸ 裁切按钮</b>。点击它们可依次切换每只鸟的裁切图。<br><br>对应的键盘快捷键：<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — 上一个 / 下一个裁切<br>• <kbd>Enter</kbd> — 将当前裁切设为场景的主鸟<br><br>（如果当前示例场景只有一只鸟，裁切按钮会保持隐藏。）",
     "Where do you usually photograph birds?": "你通常在哪里拍鸟？",
     "Where should it run?": "应该在哪里运行？",
@@ -2321,9 +2316,6 @@
     "<b>Best picks</b>: Favorite is now a three-step button, with <b>Shift+F</b> marking a <b>Best</b> photo in the gold ribbon style. Best shows first in the <b>Favorites</b> strip and can be copied on its own.": "<b>精选最佳</b>：收藏现在是三步按钮，<b>Shift+F</b> 可将照片标为金色丝带样式的<b>最佳</b>。最佳照片会优先显示在<b>收藏</b>条中，并且可以单独复制。",
     "<b>Species row</b>: check and fix each species above the photo with confidence dots, a keyboard picker (press <b>T</b>), and <b>Check species</b> in Cull mode. Wildlife appears in the picker too.": "<b>物种栏</b>：在照片上方核对和修正每个物种，带有置信度圆点，可用键盘选择器（按 <b>T</b>），并可在筛片模式中使用<b>核对物种</b>。选择器中也包含野生动物。",
     "<b>Reject undecided</b> in Cull mode rejects only the photos you haven’t decided yourself, so your accepts and favorites stay. Tap <b>Alt</b> in the scene viewer or Cull mode to see the key hints on the controls.": "筛片模式中的<b>淘汰待定照片</b>只淘汰你尚未自行决定的照片，你保留的照片和收藏会保留下来。在场景查看器或筛片模式中按 <b>Alt</b> 可查看控件上的快捷键提示。",
-    "v(Arctic Tern (FP 7))": "v(Arctic Tern (FP 7))",
-    "New in v(Arctic Tern (FP 7))": "v(Arctic Tern (FP 7)) 新增内容",
-    "Read the full v(Arctic Tern (FP 7)) release notes →": "阅读 v(Arctic Tern (FP 7)) 完整版发行说明 →",
     "An earlier version let you send bird crops ranked by sharpness. <a>View what I've shared</a> · <a>Delete it</a>": "早期版本允许你发送按清晰度排序的鸟类裁切图。<a>查看我分享的内容</a> · <a>删除</a>",
     "Bird crops you shared": "你分享过的鸟类裁切图",
     "Could not open the link.": "无法打开链接。",
@@ -2362,7 +2354,6 @@
     "<b>Ready for the new Perch</b>: perches you publish now include your favorites and the species Kestrel suggests, and capture times are your camera’s own time.": "<b>迎接全新的 Perch</b>：你现在发布的 Perch 会包含你的收藏和 Kestrel 推荐的鸟种，拍摄时间为相机本身的时间。",
     "<b>Fewer prompts</b>: Kestrel asks for feedback and donations less often, with at most one card every 30 days.": "<b>提示更少</b>：Kestrel 请你反馈和捐助的频率降低了，每 30 天最多出现一张卡片。",
     "<b>Steadier Cull mode</b>: the photo you select with the keyboard stays selected when the strip scrolls under the mouse pointer. Contributed by capecodnative on GitHub.": "<b>筛片模式更稳定</b>：用键盘选中的照片，在鼠标指针下方滚动胶片条时仍保持选中。由 GitHub 用户 capecodnative 贡献。",
-    "<b>Perch has a new look</b>: a species list beside the timeline, close-ups of each bird, and a <b>slideshow</b> that plays your outing full screen.": "<b>Perch 焕然一新</b>：时间线旁边有鸟种列表、每只鸟的特写，还有可全屏播放你外拍行程的<b>幻灯片</b>。",
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>打造你的专属页面</b>：选择封面照片和配色，并添加地点和你的 eBird 清单。",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>分享到更多地方</b>：为你的 Perch 生成图片，用于 Instagram 帖子或动态。",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>告诉我你的想法。</b>在任意 Perch 页面按下<b>Feedback</b>按钮。你的反馈对我接下来做什么有很大影响。",
@@ -2383,6 +2374,11 @@
     },
     "{n} removed": {
       "other": "已移除 {n} 个收藏"
-    }
+    },
+    "What’s New in Project Kestrel v{version}": "Project Kestrel v{version} 新功能",
+    "Featuring the all-new Perch!": "本次重点：全新 Perch 来了！",
+    "New in v{version}": "v{version} 新增内容",
+    "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>期待已久的 Perch 焕新来了！</b>用每只鸟的特写、时间线旁的鸟种列表，以及全屏播放的<b>幻灯片</b>，重温你的整次外拍。",
+    "Read the full {release} release notes →": "阅读 {release} 完整版发行说明 →"
   }
 }

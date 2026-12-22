@@ -369,8 +369,6 @@
     "Cloud Analysis": "Uchambuzi wa Wingu",
     "Cloud Analysis Queue": "Foleni ya Uchambuzi wa Wingu",
     "Cloud Compute": "Cloud Compute",
-    "Cloud Compute <b>timing and pricing</b> options are now available in the app.": "Chaguo za <b>muda na bei</b> za Cloud Compute sasa zinapatikana kwenye programu.",
-    "Cloud Compute has been updated to <b>analysis version 4.0</b>, with the new quality model.": "Cloud Compute imesasishwa hadi <b>toleo la uchambuzi 4.0</b>, ikiwa na modeli mpya ya ubora.",
     "Cloud Compute job cancelled": "Kazi ya Cloud Compute imeghairiwa",
     "Cloud Compute requires desktop mode": "Cloud Compute inahitaji hali ya kompyuta",
     "Cloud Compute results are available for download, but Kestrel cannot locate the folder that you analyzed.": "Matokeo ya Cloud Compute yanapatikana kwa kupakuliwa, lakini Kestrel haiwezi kupata folda uliyochambua.",
@@ -620,7 +618,6 @@
     "Filter and sort options": "Chaguo za kuchuja na kupanga",
     "Filtering options": "Chaguo za kuchuja",
     "Filters detected in your query": "Vichujio vilivyotambuliwa kwenye ombi lako",
-    "Find it in the Analyze Folders dialog.": "Ipate kwenye dirisha la Chambua Folda.",
     "Find subjects": "Tafuta masomo",
     "Find your way": "Tafuta njia yako",
     "Finding subjects": "Kutafuta masomo",
@@ -1868,7 +1865,6 @@
       "one": "Imesasisha picha {n} zilizobadilishwa jina.",
       "other": "Imesasisha picha {n} zilizobadilishwa jina."
     },
-    "Updates across Project Kestrel, Perch & Cloud Compute": "Masasisho ya Project Kestrel, Perch na Cloud Compute",
     "Upgrade all": "Boresha zote",
     "Upgrade every loaded folder that can be upgraded to the current analysis version from its saved crops. No re-analysis; ratings, culls and tags are kept.": "Boresha kila folda iliyopakiwa inayoweza kuboreshwa hadi toleo la sasa la uchambuzi kutoka vipande vyake vilivyohifadhiwa. Hakuna uchambuzi upya; ukadiriaji, maamuzi ya kuchuja na lebo zinabaki.",
     "Upgrade folder": "Boresha folda",
@@ -1962,7 +1958,6 @@
     "What would you like to tell us?": "Ungependa kutuambia nini?",
     "What's new in this update": "Kilicho kipya katika sasisho hili",
     "What’s new": "Kilicho kipya",
-    "What’s New in Project Kestrel": "Kilicho kipya katika Project Kestrel",
     "When a scene has more than one bird, the <b>◂ / ▸ crop buttons</b> appear next to the filename. Click them to cycle through each bird crop.<br><br>Equivalent keyboard shortcuts:<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — previous / next crop<br>• <kbd>Enter</kbd> — promote the active crop as the scene’s primary bird<br><br>(If the current sample scene only has one bird, the crop buttons stay hidden.)": "Tukio likiwa na ndege zaidi ya mmoja, <b>vitufe vya kipande ◂ / ▸</b> huonekana karibu na jina la faili. Vibonyeze kupitia kila kipande cha ndege.<br><br>Njia sawa za mkato za kibodi:<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — kipande kilichotangulia / kinachofuata<br>• <kbd>Enter</kbd> — mpandishe kipande kinachotumika kuwa ndege mkuu wa tukio<br><br>(Ikiwa tukio la sampuli la sasa lina ndege mmoja tu, vitufe vya kipande vinabaki vimefichwa.)",
     "Where do you usually photograph birds?": "Kwa kawaida unapiga picha za ndege wapi?",
     "Where should it run?": "Inapaswa kuendeshwa wapi?",
@@ -2446,9 +2441,6 @@
     "<b>Best picks</b>: Favorite is now a three-step button, with <b>Shift+F</b> marking a <b>Best</b> photo in the gold ribbon style. Best shows first in the <b>Favorites</b> strip and can be copied on its own.": "<b>Chaguo bora</b>: Kipendwa sasa ni kitufe cha hatua tatu, huku <b>Shift+F</b> ikiweka alama ya picha <b>Bora</b> kwa mtindo wa utepe wa dhahabu. Bora huonyeshwa kwanza kwenye mstari wa <b>Vipendwa</b> na inaweza kunakiliwa peke yake.",
     "<b>Species row</b>: check and fix each species above the photo with confidence dots, a keyboard picker (press <b>T</b>), and <b>Check species</b> in Cull mode. Wildlife appears in the picker too.": "<b>Mstari wa spishi</b>: kagua na urekebishe kila spishi juu ya picha kwa vitone vya uhakika, kichaguzi cha kibodi (bonyeza <b>T</b>), na <b>Kagua spishi</b> katika Hali ya kuchuja. Wanyamapori pia huonekana kwenye kichaguzi.",
     "<b>Reject undecided</b> in Cull mode rejects only the photos you haven’t decided yourself, so your accepts and favorites stay. Tap <b>Alt</b> in the scene viewer or Cull mode to see the key hints on the controls.": "<b>Kataa ambazo bado hazijaamuliwa</b> katika Hali ya kuchuja hukataa picha ulizoamua mwenyewe pekee, kwa hiyo kubali zako na vipendwa vinabaki. Gusa <b>Alt</b> kwenye kitazamaji cha tukio au Hali ya kuchuja ili kuona vidokezo vya vitufe kwenye vidhibiti.",
-    "v(Arctic Tern (FP 7))": "v(Arctic Tern (FP 7))",
-    "New in v(Arctic Tern (FP 7))": "Mpya katika v(Arctic Tern (FP 7))",
-    "Read the full v(Arctic Tern (FP 7)) release notes →": "Soma maelezo kamili ya toleo la v(Arctic Tern (FP 7)) →",
     "An earlier version let you send bird crops ranked by sharpness. <a>View what I've shared</a> · <a>Delete it</a>": "Toleo la awali liliruhusu kutuma vipande vya picha za ndege vilivyopangwa kwa ukali. <a>Angalia nilichoshiriki</a> · <a>Ifute</a>",
     "Bird crops you shared": "Vipande vya picha za ndege ulivyoshiriki",
     "Could not open the link.": "Haikuweza kufungua kiungo.",
@@ -2487,7 +2479,6 @@
     "<b>Ready for the new Perch</b>: perches you publish now include your favorites and the species Kestrel suggests, and capture times are your camera’s own time.": "<b>Perch mpya iko tayari</b>: perch unazochapisha sasa zinajumuisha vipendwa vyako na spishi ambazo Kestrel inapendekeza, na nyakati za picha ni za saa ya kamera yako.",
     "<b>Fewer prompts</b>: Kestrel asks for feedback and donations less often, with at most one card every 30 days.": "<b>Maswali machache zaidi</b>: Kestrel inaomba maoni na michango mara chache zaidi, kadi isiyozidi moja kila baada ya siku 30.",
     "<b>Steadier Cull mode</b>: the photo you select with the keyboard stays selected when the strip scrolls under the mouse pointer. Contributed by capecodnative on GitHub.": "<b>Hali ya kuchuja iliyo imara zaidi</b>: picha unayochagua kwa kibodi inabaki imechaguliwa ukanda wa picha unaposogea chini ya kiashiria cha kipanya. Imechangiwa na capecodnative kwenye GitHub.",
-    "<b>Perch has a new look</b>: a species list beside the timeline, close-ups of each bird, and a <b>slideshow</b> that plays your outing full screen.": "<b>Perch ina mwonekano mpya</b>: orodha ya spishi kando ya ratiba, picha za karibu za kila ndege, na <b>onyesho la slaidi</b> linalocheza safari yako kwenye skrini nzima.",
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>Ifanye yako</b>: chagua picha ya jalada na seti ya rangi, kisha ongeza mahali na orodha yako ya eBird.",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>Ishiriki katika sehemu nyingi zaidi</b>: tengeneza picha ya perch yako kwa chapisho au hadithi ya Instagram.",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>Niambie unavyofikiri.</b> Bonyeza kitufe cha <b>Feedback</b> kwenye ukurasa wowote wa Perch. Maoni yako yana ushawishi mkubwa kwenye ninachofanyia kazi baadaye.",
@@ -2511,6 +2502,11 @@
     "{n} removed": {
       "one": "kipendwa {n} kimeondolewa",
       "other": "vipendwa {n} vimeondolewa"
-    }
+    },
+    "What’s New in Project Kestrel v{version}": "Kilicho kipya katika Project Kestrel v{version}",
+    "Featuring the all-new Perch!": "Tunakuletea Perch mpya kabisa!",
+    "New in v{version}": "Mpya katika v{version}",
+    "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch imepata maboresho ambayo watu wamekuwa wakiyasubiri!</b> Kumbuka safari yako yote kwa picha za karibu za kila ndege, orodha ya spishi kando ya ratiba, na <b>onyesho la slaidi</b> linalojaza skrini.",
+    "Read the full {release} release notes →": "Soma maelezo kamili ya toleo la {release} →"
   }
 }

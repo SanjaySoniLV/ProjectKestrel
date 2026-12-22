@@ -353,8 +353,6 @@
     "Cloud Analysis": "Analisis Cloud",
     "Cloud Analysis Queue": "Antrean Analisis Cloud",
     "Cloud Compute": "Cloud Compute",
-    "Cloud Compute <b>timing and pricing</b> options are now available in the app.": "<b>Opsi waktu dan harga</b> Cloud Compute sekarang tersedia di aplikasi.",
-    "Cloud Compute has been updated to <b>analysis version 4.0</b>, with the new quality model.": "Cloud Compute sudah diperbarui ke <b>versi analisis 4.0</b>, dengan model kualitas yang baru.",
     "Cloud Compute job cancelled": "Tugas Cloud Compute dibatalkan",
     "Cloud Compute requires desktop mode": "Cloud Compute memerlukan mode desktop",
     "Cloud Compute results are available for download, but Kestrel cannot locate the folder that you analyzed.": "Hasil Cloud Compute tersedia untuk diunduh, tetapi Kestrel tidak dapat menemukan folder yang Anda analisis.",
@@ -599,7 +597,6 @@
     "Filter and sort options": "Opsi penyaringan dan pengurutan",
     "Filtering options": "Opsi penyaringan",
     "Filters detected in your query": "Filter yang terdeteksi dalam kueri Anda",
-    "Find it in the Analyze Folders dialog.": "Temukan di dialog Analisis Folder.",
     "Find subjects": "Temukan subjek",
     "Find your way": "Temukan jalan Anda",
     "Finding subjects": "Mendeteksi subjek",
@@ -1806,7 +1803,6 @@
     "Updated {n} renamed photos.": {
       "other": "{n} foto yang diganti namanya diperbarui."
     },
-    "Updates across Project Kestrel, Perch & Cloud Compute": "Pembaruan di Project Kestrel, Perch & Cloud Compute",
     "Upgrade all": "Tingkatkan semua",
     "Upgrade every loaded folder that can be upgraded to the current analysis version from its saved crops. No re-analysis; ratings, culls and tags are kept.": "Tingkatkan setiap folder yang dimuat yang bisa ditingkatkan ke versi analisis saat ini dari potongan yang sudah disimpan. Tanpa analisis ulang; peringkat, seleksi, dan tag tetap disimpan.",
     "Upgrade folder": "Tingkatkan folder",
@@ -1899,7 +1895,6 @@
     "What would you like to tell us?": "Apa yang ingin Anda sampaikan kepada kami?",
     "What's new in this update": "Yang baru di pembaruan ini",
     "What’s new": "Yang baru",
-    "What’s New in Project Kestrel": "Yang Baru di Project Kestrel",
     "When a scene has more than one bird, the <b>◂ / ▸ crop buttons</b> appear next to the filename. Click them to cycle through each bird crop.<br><br>Equivalent keyboard shortcuts:<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — previous / next crop<br>• <kbd>Enter</kbd> — promote the active crop as the scene’s primary bird<br><br>(If the current sample scene only has one bird, the crop buttons stay hidden.)": "Saat sebuah adegan memiliki lebih dari satu burung, <b>tombol potongan ◂ / ▸</b> muncul di sebelah nama file. Klik untuk berpindah di antara setiap potongan burung.<br><br>Pintasan keyboard yang setara:<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — potongan sebelumnya / berikutnya<br>• <kbd>Enter</kbd> — jadikan potongan aktif sebagai burung utama adegan<br><br>(Jika adegan contoh saat ini hanya memiliki satu burung, tombol potongan tetap tersembunyi.)",
     "Where do you usually photograph birds?": "Di mana Anda biasanya memotret burung?",
     "Where should it run?": "Di mana sebaiknya dijalankan?",
@@ -2321,9 +2316,6 @@
     "<b>Best picks</b>: Favorite is now a three-step button, with <b>Shift+F</b> marking a <b>Best</b> photo in the gold ribbon style. Best shows first in the <b>Favorites</b> strip and can be copied on its own.": "<b>Pilihan terbaik</b>: Favorit kini berupa tombol tiga langkah, dengan <b>Shift+F</b> untuk menandai foto <b>Terbaik</b> dengan gaya pita emas. Terbaik tampil pertama di strip <b>Favorit</b> dan dapat disalin sendiri.",
     "<b>Species row</b>: check and fix each species above the photo with confidence dots, a keyboard picker (press <b>T</b>), and <b>Check species</b> in Cull mode. Wildlife appears in the picker too.": "<b>Baris spesies</b>: periksa dan perbaiki setiap spesies di atas foto dengan titik keyakinan, pemilih keyboard (tekan <b>T</b>), dan <b>Periksa spesies</b> di Mode seleksi. Satwa liar juga muncul di pemilih.",
     "<b>Reject undecided</b> in Cull mode rejects only the photos you haven’t decided yourself, so your accepts and favorites stay. Tap <b>Alt</b> in the scene viewer or Cull mode to see the key hints on the controls.": "<b>Tolak yang belum diputuskan</b> di Mode seleksi hanya menolak foto yang belum Anda putuskan sendiri, sehingga yang sudah Anda terima dan favoritkan tetap. Ketuk <b>Alt</b> di penampil adegan atau Mode seleksi untuk melihat petunjuk tombol pada kontrol.",
-    "v(Arctic Tern (FP 7))": "v(Arctic Tern (FP 7))",
-    "New in v(Arctic Tern (FP 7))": "Baru di v(Arctic Tern (FP 7))",
-    "Read the full v(Arctic Tern (FP 7)) release notes →": "Baca catatan rilis lengkap v(Arctic Tern (FP 7)) →",
     "An earlier version let you send bird crops ranked by sharpness. <a>View what I've shared</a> · <a>Delete it</a>": "Versi sebelumnya memungkinkan Anda mengirim potongan burung yang diurutkan berdasarkan ketajaman. <a>Lihat yang sudah Anda bagikan</a> · <a>Hapus semuanya</a>",
     "Bird crops you shared": "Potongan burung yang Anda bagikan",
     "Could not open the link.": "Tidak dapat membuka tautan.",
@@ -2362,7 +2354,6 @@
     "<b>Ready for the new Perch</b>: perches you publish now include your favorites and the species Kestrel suggests, and capture times are your camera’s own time.": "<b>Siap untuk Perch yang baru</b>: outing yang Anda terbitkan sekarang menyertakan favorit dan spesies yang disarankan Kestrel, dan waktu pengambilan gambar mengikuti jam kamera Anda.",
     "<b>Fewer prompts</b>: Kestrel asks for feedback and donations less often, with at most one card every 30 days.": "<b>Lebih sedikit permintaan</b>: Kestrel meminta masukan dan donasi lebih jarang, paling banyak satu kartu setiap 30 hari.",
     "<b>Steadier Cull mode</b>: the photo you select with the keyboard stays selected when the strip scrolls under the mouse pointer. Contributed by capecodnative on GitHub.": "<b>Mode seleksi yang lebih stabil</b>: foto yang Anda pilih dengan keyboard tetap terpilih saat pita film bergulir di bawah penunjuk mouse. Dikontribusikan oleh capecodnative di GitHub.",
-    "<b>Perch has a new look</b>: a species list beside the timeline, close-ups of each bird, and a <b>slideshow</b> that plays your outing full screen.": "<b>Perch tampil dengan wajah baru</b>: daftar spesies di samping linimasa, foto close-up setiap burung, dan <b>tayangan slide</b> yang memutar outing Anda layar penuh.",
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>Buat sesuai selera Anda</b>: pilih foto sampul dan sekumpulan warna, lalu tambahkan lokasi dan daftar eBird Anda.",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>Bagikan di lebih banyak tempat</b>: buat gambar outing Perch Anda untuk postingan atau story Instagram.",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>Beri tahu saya pendapat Anda.</b> Tekan tombol <b>Feedback</b> di halaman Perch mana pun. Masukan Anda sangat memengaruhi apa yang saya kerjakan berikutnya.",
@@ -2383,6 +2374,11 @@
     },
     "{n} removed": {
       "other": "{n} dihapus"
-    }
+    },
+    "What’s New in Project Kestrel v{version}": "Yang Baru di Project Kestrel v{version}",
+    "Featuring the all-new Perch!": "Hadirkan Perch yang sepenuhnya baru!",
+    "New in v{version}": "Baru di v{version}",
+    "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch akhirnya mendapat penyegaran yang lama dinanti!</b> Nikmati lagi seluruh outing Anda dengan foto close-up setiap burung, daftar spesies di samping linimasa, dan <b>tayangan slide</b> yang memenuhi layar.",
+    "Read the full {release} release notes →": "Baca catatan rilis lengkap {release} →"
   }
 }

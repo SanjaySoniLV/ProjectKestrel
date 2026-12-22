@@ -353,8 +353,6 @@
     "Cloud Analysis": "クラウド解析",
     "Cloud Analysis Queue": "クラウド解析キュー",
     "Cloud Compute": "Cloud Compute",
-    "Cloud Compute <b>timing and pricing</b> options are now available in the app.": "Cloud Compute の<b>所要時間と料金</b>のオプションがアプリで利用できるようになりました。",
-    "Cloud Compute has been updated to <b>analysis version 4.0</b>, with the new quality model.": "Cloud Compute が<b>解析バージョン 4.0</b> に更新され、新しい品質モデルを搭載しました。",
     "Cloud Compute job cancelled": "Cloud Compute のジョブをキャンセルしました",
     "Cloud Compute requires desktop mode": "Cloud Compute にはデスクトップモードが必要です",
     "Cloud Compute results are available for download, but Kestrel cannot locate the folder that you analyzed.": "Cloud Compute の結果はダウンロードできますが、解析したフォルダーが見つかりません。",
@@ -599,7 +597,6 @@
     "Filter and sort options": "フィルターと並べ替えのオプション",
     "Filtering options": "絞り込みのオプション",
     "Filters detected in your query": "検索語から検出されたフィルター",
-    "Find it in the Analyze Folders dialog.": "「フォルダーを解析」ダイアログにあります。",
     "Find subjects": "被写体を検出",
     "Find your way": "操作に慣れる",
     "Finding subjects": "被写体を検出中",
@@ -1806,7 +1803,6 @@
     "Updated {n} renamed photos.": {
       "other": "名前が変更された {n} 枚の写真を更新しました。"
     },
-    "Updates across Project Kestrel, Perch & Cloud Compute": "Project Kestrel、Perch、Cloud Compute の最新情報",
     "Upgrade all": "すべてアップグレード",
     "Upgrade every loaded folder that can be upgraded to the current analysis version from its saved crops. No re-analysis; ratings, culls and tags are kept.": "読み込まれたフォルダーのうち、保存済みクロップから現在の解析バージョンにアップグレードできるものをすべてアップグレードします。再解析はしません。評価、セレクト、タグは保持されます。",
     "Upgrade folder": "フォルダーをアップグレード",
@@ -1899,7 +1895,6 @@
     "What would you like to tell us?": "どんなことをお伝えいただけますか？",
     "What's new in this update": "このアップデートの新機能",
     "What’s new": "新機能",
-    "What’s New in Project Kestrel": "Project Kestrel の新機能",
     "When a scene has more than one bird, the <b>◂ / ▸ crop buttons</b> appear next to the filename. Click them to cycle through each bird crop.<br><br>Equivalent keyboard shortcuts:<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — previous / next crop<br>• <kbd>Enter</kbd> — promote the active crop as the scene’s primary bird<br><br>(If the current sample scene only has one bird, the crop buttons stay hidden.)": "シーンに複数の鳥がいる場合は、ファイル名の横に<b>◂ / ▸ クロップボタン</b>が表示されます。クリックすると各鳥のクロップを順に切り替えます。<br><br>対応するキーボードショートカット：<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — 前 / 次のクロップ<br>• <kbd>Enter</kbd> — 表示中のクロップをシーンのメインの鳥にする<br><br>（現在のサンプルシーンに鳥が 1 羽しかいない場合、クロップボタンは表示されません。）",
     "Where do you usually photograph birds?": "普段どこで野鳥を撮影しますか？",
     "Where should it run?": "どこで実行しますか？",
@@ -2321,9 +2316,6 @@
     "<b>Best picks</b>: Favorite is now a three-step button, with <b>Shift+F</b> marking a <b>Best</b> photo in the gold ribbon style. Best shows first in the <b>Favorites</b> strip and can be copied on its own.": "<b>ベストの選択</b>: お気に入りボタンが3段階になりました。<b>Shift+F</b> で金色のリボンのスタイルで<b>ベスト</b>の写真に印を付けられます。ベストは<b>お気に入り</b>の帯の先頭に表示され、単独でコピーできます。",
     "<b>Species row</b>: check and fix each species above the photo with confidence dots, a keyboard picker (press <b>T</b>), and <b>Check species</b> in Cull mode. Wildlife appears in the picker too.": "<b>種の行</b>: 写真の上にある各種を、確信度のドットで確認・修正できます。キーボードの選択ツール（<b>T</b> キー）があり、セレクトモードの<b>種を確認</b>からも使えます。野生生物もこの選択ツールに表示されます。",
     "<b>Reject undecided</b> in Cull mode rejects only the photos you haven’t decided yourself, so your accepts and favorites stay. Tap <b>Alt</b> in the scene viewer or Cull mode to see the key hints on the controls.": "セレクトモードの<b>未決定を不採用</b>は、ご自身でまだ判断していない写真だけを不採用にするので、採用とお気に入りはそのまま残ります。シーンビューアーまたはセレクトモードで<b>Alt</b>を押すと、操作部のキーのヒントが表示されます。",
-    "v(Arctic Tern (FP 7))": "v(Arctic Tern (FP 7))",
-    "New in v(Arctic Tern (FP 7))": "v(Arctic Tern (FP 7)) の新機能",
-    "Read the full v(Arctic Tern (FP 7)) release notes →": "v(Arctic Tern (FP 7)) のリリースノートを全文読む →",
     "An earlier version let you send bird crops ranked by sharpness. <a>View what I've shared</a> · <a>Delete it</a>": "以前のバージョンでは、シャープネス順に並べた鳥のクロップを送信できました。<a>共有した内容を見る</a> · <a>削除する</a>",
     "Bird crops you shared": "共有した鳥のクロップ",
     "Could not open the link.": "リンクを開けませんでした。",
@@ -2362,7 +2354,6 @@
     "<b>Ready for the new Perch</b>: perches you publish now include your favorites and the species Kestrel suggests, and capture times are your camera’s own time.": "<b>新しい Perch に対応</b>: 公開する Perch に、お気に入りと Kestrel が提案した種が含まれるようになりました。撮影時刻はカメラが記録した時刻そのままです。",
     "<b>Fewer prompts</b>: Kestrel asks for feedback and donations less often, with at most one card every 30 days.": "<b>通知を減らしました</b>: Kestrel がフィードバックや寄付をお願いする頻度を減らし、30 日に最大 1 回のカードだけを表示します。",
     "<b>Steadier Cull mode</b>: the photo you select with the keyboard stays selected when the strip scrolls under the mouse pointer. Contributed by capecodnative on GitHub.": "<b>セレクトモードの操作を安定化</b>: キーボードで選んだ写真は、マウスポインターの下でフィルムストリップがスクロールしても選択されたままです。GitHub の capecodnative さんによる貢献です。",
-    "<b>Perch has a new look</b>: a species list beside the timeline, close-ups of each bird, and a <b>slideshow</b> that plays your outing full screen.": "<b>Perch の見た目を一新</b>: タイムラインの横に種の一覧、各鳥のクローズアップ、そしておでかけ全体を全画面で再生する<b>スライドショー</b>が加わりました。",
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>自分好みにカスタマイズ</b>: カバー写真と配色を選び、場所と eBird のチェックリストを追加できます。",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>より多くの場所で共有</b>: Perch の画像を作成して、Instagram の投稿やストーリーに使えます。",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>ご意見を聞かせてください。</b>どの Perch ページでも <b>Feedback</b> ボタンを押してください。皆さんのフィードバックは、次に取り組む内容に大きく影響します。",
@@ -2383,6 +2374,11 @@
     },
     "{n} removed": {
       "other": "{n} 件削除"
-    }
+    },
+    "What’s New in Project Kestrel v{version}": "Project Kestrel v{version} の新機能",
+    "Featuring the all-new Perch!": "注目の新機能: 生まれ変わった Perch",
+    "New in v{version}": "v{version} の新機能",
+    "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>待望の Perch リニューアル！</b> 各鳥のクローズアップ、タイムライン横の種一覧、画面いっぱいに広がる<b>スライドショー</b>で、おでかけをもう一度振り返れます。",
+    "Read the full {release} release notes →": "{release} のリリースノートを全文読む →"
   }
 }

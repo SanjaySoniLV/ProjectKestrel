@@ -369,8 +369,6 @@
     "Cloud Analysis": "ക്ലൗഡ് വിശകലനം",
     "Cloud Analysis Queue": "ക്ലൗഡ് വിശകലന ക്യൂ",
     "Cloud Compute": "Cloud Compute",
-    "Cloud Compute <b>timing and pricing</b> options are now available in the app.": "Cloud Compute-ന്റെ <b>സമയവും വിലനിർണ്ണയവും</b> ഓപ്ഷനുകൾ ഇപ്പോൾ ആപ്പിൽ ലഭ്യമാണ്.",
-    "Cloud Compute has been updated to <b>analysis version 4.0</b>, with the new quality model.": "Cloud Compute <b>വിശകലന പതിപ്പ് 4.0</b>-ലേക്ക് അപ്‌ഡേറ്റ് ചെയ്തു, പുതിയ ഗുണനിലവാര മോഡലിനൊപ്പം.",
     "Cloud Compute job cancelled": "Cloud Compute ജോലി റദ്ദാക്കി",
     "Cloud Compute requires desktop mode": "Cloud Compute-ന് ഡെസ്ക്ടോപ്പ് മോഡ് ആവശ്യമാണ്",
     "Cloud Compute results are available for download, but Kestrel cannot locate the folder that you analyzed.": "Cloud Compute ഫലങ്ങൾ ഡൗൺലോഡിന് ലഭ്യമാണ്, പക്ഷേ നിങ്ങൾ വിശകലനം ചെയ്ത ഫോൾഡർ Kestrel-ന് കണ്ടെത്താനാവുന്നില്ല.",
@@ -620,7 +618,6 @@
     "Filter and sort options": "ഫിൽട്ടറും ക്രമീകരണ ഓപ്ഷനുകളും",
     "Filtering options": "ഫിൽട്ടറിംഗ് ഓപ്ഷനുകൾ",
     "Filters detected in your query": "നിങ്ങളുടെ അന്വേഷണത്തിൽ കണ്ടെത്തിയ ഫിൽട്ടറുകൾ",
-    "Find it in the Analyze Folders dialog.": "ഇത് ഫോൾഡറുകൾ വിശകലനം ചെയ്യുക ഡയലോഗിൽ കണ്ടെത്തുക.",
     "Find subjects": "വിഷയങ്ങൾ കണ്ടെത്തുക",
     "Find your way": "വഴി കണ്ടെത്തുക",
     "Finding subjects": "വിഷയങ്ങൾ കണ്ടെത്തൽ",
@@ -1868,7 +1865,6 @@
       "one": "{n} പേര് മാറ്റിയ ഫോട്ടോ അപ്‌ഡേറ്റ് ചെയ്തു.",
       "other": "{n} പേര് മാറ്റിയ ഫോട്ടോകൾ അപ്‌ഡേറ്റ് ചെയ്തു."
     },
-    "Updates across Project Kestrel, Perch & Cloud Compute": "Project Kestrel, Perch, Cloud Compute എന്നിവയിലെ അപ്‌ഡേറ്റുകൾ",
     "Upgrade all": "എല്ലാം അപ്‌ഗ്രേഡ് ചെയ്യുക",
     "Upgrade every loaded folder that can be upgraded to the current analysis version from its saved crops. No re-analysis; ratings, culls and tags are kept.": "ലോഡ് ചെയ്ത, സംരക്ഷിച്ച ക്രോപ്പുകളിൽ നിന്ന് നിലവിലെ വിശകലന പതിപ്പിലേക്ക് അപ്‌ഗ്രേഡ് ചെയ്യാവുന്ന ഓരോ ഫോൾഡറും അപ്‌ഗ്രേഡ് ചെയ്യുക. വീണ്ടും വിശകലനമില്ല; റേറ്റിങ്ങുകളും കള്ളിംഗുകളും ടാഗുകളും നിലനിൽക്കും.",
     "Upgrade folder": "ഫോൾഡർ അപ്‌ഗ്രേഡ് ചെയ്യുക",
@@ -1962,7 +1958,6 @@
     "What would you like to tell us?": "ഞങ്ങളോട് എന്താണ് പറയാനുള്ളത്?",
     "What's new in this update": "ഈ അപ്‌ഡേറ്റിലെ പുതിയ കാര്യങ്ങൾ",
     "What’s new": "പുതിയത്",
-    "What’s New in Project Kestrel": "Project Kestrel-ലെ പുതിയത്",
     "When a scene has more than one bird, the <b>◂ / ▸ crop buttons</b> appear next to the filename. Click them to cycle through each bird crop.<br><br>Equivalent keyboard shortcuts:<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — previous / next crop<br>• <kbd>Enter</kbd> — promote the active crop as the scene’s primary bird<br><br>(If the current sample scene only has one bird, the crop buttons stay hidden.)": "ഒരു സീനിൽ ഒന്നിലധികം പക്ഷികളുണ്ടെങ്കിൽ, ഫയൽ പേരിന് അടുത്ത് <b>◂ / ▸ ക്രോപ്പ് ബട്ടണുകൾ</b> പ്രത്യക്ഷപ്പെടും. ഓരോ പക്ഷി ക്രോപ്പിലൂടെയും മാറി മാറി കാണാൻ അവയിൽ ക്ലിക്ക് ചെയ്യുക.<br><br>തുല്യമായ കീബോർഡ് കുറുക്കുവഴികൾ:<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — മുൻപത്തെ / അടുത്ത ക്രോപ്പ്<br>• <kbd>Enter</kbd> — സജീവ ക്രോപ്പ് സീനിന്റെ പ്രധാന പക്ഷിയായി ഉയർത്തുക<br><br>(നിലവിലെ സാമ്പിൾ സീനിൽ ഒരു പക്ഷി മാത്രമേ ഉള്ളൂവെങ്കിൽ, ക്രോപ്പ് ബട്ടണുകൾ മറഞ്ഞിരിക്കും.)",
     "Where do you usually photograph birds?": "സാധാരണയായി എവിടെയാണ് നിങ്ങൾ പക്ഷികളെ ഫോട്ടോ എടുക്കുന്നത്?",
     "Where should it run?": "എവിടെ പ്രവർത്തിപ്പിക്കണം?",
@@ -2446,9 +2441,6 @@
     "<b>Best picks</b>: Favorite is now a three-step button, with <b>Shift+F</b> marking a <b>Best</b> photo in the gold ribbon style. Best shows first in the <b>Favorites</b> strip and can be copied on its own.": "<b>മികച്ച തിരഞ്ഞെടുപ്പുകൾ</b>: പ്രിയപ്പെട്ടവ ബട്ടൺ ഇപ്പോൾ മൂന്ന്-ഘട്ട ബട്ടണാണ്. <b>Shift+F</b> അമർത്തിയാൽ സ്വർണ റിബൺ ശൈലിയിൽ ഒരു <b>ബെസ്റ്റ്</b> ഫോട്ടോ അടയാളപ്പെടുത്തും. <b>പ്രിയപ്പെട്ടവ</b> സ്ട്രിപ്പിൽ ബെസ്റ്റ് ആദ്യം കാണിക്കുകയും അത് സ്വന്തമായി പകർത്താനും കഴിയും.",
     "<b>Species row</b>: check and fix each species above the photo with confidence dots, a keyboard picker (press <b>T</b>), and <b>Check species</b> in Cull mode. Wildlife appears in the picker too.": "<b>ഇനങ്ങളുടെ വരി</b>: ഫോട്ടോയ്ക്ക് മുകളിലുള്ള ഓരോ ഇനവും ആത്മവിശ്വാസ ഡോട്ടുകൾ ഉപയോഗിച്ച് പരിശോധിച്ച് തിരുത്താം. കീബോർഡ് പിക്കർ (<b>T</b> അമർത്തുക) ഉണ്ട്, കള്ളിംഗ് മോഡിൽ <b>ഇനം പരിശോധിക്കുക</b> എന്നതും ലഭ്യമാണ്. പിക്കറിൽ വന്യജീവികളും കാണിക്കുന്നു.",
     "<b>Reject undecided</b> in Cull mode rejects only the photos you haven’t decided yourself, so your accepts and favorites stay. Tap <b>Alt</b> in the scene viewer or Cull mode to see the key hints on the controls.": "കള്ളിംഗ് മോഡിലെ <b>തീരുമാനമില്ലാത്തവ നിരസിക്കുക</b> നിങ്ങൾ സ്വയം തീരുമാനിക്കാത്ത ഫോട്ടോകൾ മാത്രമേ നിരസിക്കൂ, അതിനാൽ നിങ്ങളുടെ അംഗീകരിച്ചവയും പ്രിയപ്പെട്ടവയും നിലനിൽക്കും. നിയന്ത്രണങ്ങളിലെ കീ സൂചനകൾ കാണാൻ സീൻ വ്യൂവറിലോ കള്ളിംഗ് മോഡിലോ <b>Alt</b> ടാപ്പ് ചെയ്യുക.",
-    "v(Arctic Tern (FP 7))": "v(Arctic Tern (FP 7))",
-    "New in v(Arctic Tern (FP 7))": "v(Arctic Tern (FP 7))-ൽ പുതിയത്",
-    "Read the full v(Arctic Tern (FP 7)) release notes →": "v(Arctic Tern (FP 7)) റിലീസ് കുറിപ്പുകൾ പൂർണമായി വായിക്കുക →",
     "An earlier version let you send bird crops ranked by sharpness. <a>View what I've shared</a> · <a>Delete it</a>": "മുൻ പതിപ്പിൽ മൂർച്ച അനുസരിച്ച് ക്രമീകരിച്ച പക്ഷി ക്രോപ്പുകൾ അയയ്ക്കാൻ കഴിഞ്ഞിരുന്നു. <a>ഞാൻ പങ്കിട്ടത് കാണുക</a> · <a>അത് ഇല്ലാതാക്കുക</a>",
     "Bird crops you shared": "നിങ്ങൾ പങ്കിട്ട പക്ഷി ക്രോപ്പുകൾ",
     "Could not open the link.": "ലിങ്ക് തുറക്കാനായില്ല.",
@@ -2487,7 +2479,6 @@
     "<b>Ready for the new Perch</b>: perches you publish now include your favorites and the species Kestrel suggests, and capture times are your camera’s own time.": "<b>പുതിയ Perch-ന് തയ്യാർ</b>: നിങ്ങൾ ഇപ്പോൾ പ്രസിദ്ധീകരിക്കുന്ന പെർച്ചുകളിൽ നിങ്ങളുടെ പ്രിയപ്പെട്ടവയും Kestrel നിർദ്ദേശിക്കുന്ന ഇനങ്ങളും ഉൾപ്പെടുന്നു, ക്യാമറ രേഖപ്പെടുത്തിയ സമയം അതേപടി ആയിരിക്കും.",
     "<b>Fewer prompts</b>: Kestrel asks for feedback and donations less often, with at most one card every 30 days.": "<b>കുറച്ച് ഓർമ്മപ്പെടുത്തലുകൾ</b>: ഫീഡ്ബാക്കും സംഭാവനയും ചോദിക്കുന്നത് Kestrel കുറച്ചു, 30 ദിവസത്തിൽ പരമാവധി ഒരു കാർഡ് മാത്രം.",
     "<b>Steadier Cull mode</b>: the photo you select with the keyboard stays selected when the strip scrolls under the mouse pointer. Contributed by capecodnative on GitHub.": "<b>സ്ഥിരതയുള്ള കള്ളിംഗ് മോഡ്</b>: കീബോർഡ് ഉപയോഗിച്ച് തിരഞ്ഞെടുത്ത ഫോട്ടോ, മൗസ് പോയിന്റർ താഴെയിരിക്കുമ്പോൾ ഫിലിംസ്ട്രിപ്പ് സ്ക്രോൾ ചെയ്താലും തിരഞ്ഞെടുത്തുതന്നെ നിൽക്കും. GitHub-ൽ capecodnative സംഭാവന ചെയ്തത്.",
-    "<b>Perch has a new look</b>: a species list beside the timeline, close-ups of each bird, and a <b>slideshow</b> that plays your outing full screen.": "<b>Perch-ന് പുതിയ രൂപം</b>: ടൈംലൈനിനരികെ ഇനങ്ങളുടെ പട്ടിക, ഓരോ പക്ഷിയുടെയും ക്ലോസ്-അപ്പുകൾ, നിങ്ങളുടെ യാത്ര ഫുൾ സ്ക്രീനിൽ പ്ലേ ചെയ്യുന്ന <b>സ്ലൈഡ്‌ഷോ</b> എന്നിവ.",
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>നിങ്ങളുടേതാക്കൂ</b>: ഒരു കവർ ഫോട്ടോയും നിറങ്ങളുടെ ഒരു സെറ്റും തിരഞ്ഞെടുക്കുക, ഒരു സ്ഥലവും നിങ്ങളുടെ eBird ചെക്ക്‌ലിസ്റ്റും ചേർക്കുക.",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>കൂടുതൽ ഇടങ്ങളിൽ പങ്കിടുക</b>: Instagram പോസ്റ്റിനോ സ്റ്റോറിക്കോ വേണ്ടി നിങ്ങളുടെ പെർച്ചിന്റെ ഒരു ചിത്രം ഉണ്ടാക്കുക.",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>നിങ്ങളുടെ അഭിപ്രായം പറയൂ.</b> ഏതൊരു Perch പേജിലും <b>Feedback</b> ബട്ടൺ അമർത്തുക. നിങ്ങളുടെ ഫീഡ്ബാക്ക് അടുത്തതായി ഞാൻ എന്തിൽ പ്രവർത്തിക്കണം എന്നതിനെ വലിയ തോതിൽ സ്വാധീനിക്കുന്നു.",
@@ -2511,6 +2502,11 @@
     "{n} removed": {
       "one": "{n} നീക്കം ചെയ്തു",
       "other": "{n} നീക്കം ചെയ്തു"
-    }
+    },
+    "What’s New in Project Kestrel v{version}": "Project Kestrel v{version}-ലെ പുതിയത്",
+    "Featuring the all-new Perch!": "ഈ പതിപ്പിലെ പ്രധാന ആകർഷണം: പുതുതായി മാറിയ Perch",
+    "New in v{version}": "v{version}-ൽ പുതിയത്",
+    "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>ഏറെ കാത്തിരുന്ന Perch പരിഷ്കാരം എത്തി!</b> ഓരോ പക്ഷിയുടെയും ക്ലോസ്-അപ്പുകൾ, ടൈംലൈനിനരികെ ഇനങ്ങളുടെ പട്ടിക, സ്ക്രീൻ നിറയ്ക്കുന്ന <b>സ്ലൈഡ്‌ഷോ</b> എന്നിവയോടെ നിങ്ങളുടെ മുഴുവൻ യാത്രയും വീണ്ടും അനുഭവിക്കൂ.",
+    "Read the full {release} release notes →": "{release} റിലീസ് കുറിപ്പുകൾ പൂർണമായി വായിക്കുക →"
   }
 }

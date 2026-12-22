@@ -353,8 +353,6 @@
     "Cloud Analysis": "การวิเคราะห์บนคลาวด์",
     "Cloud Analysis Queue": "คิววิเคราะห์บนคลาวด์",
     "Cloud Compute": "Cloud Compute",
-    "Cloud Compute <b>timing and pricing</b> options are now available in the app.": "ตัวเลือก <b>เวลาและราคา</b> ของ Cloud Compute พร้อมใช้งานแล้วในแอป",
-    "Cloud Compute has been updated to <b>analysis version 4.0</b>, with the new quality model.": "Cloud Compute ได้รับการอัปเดตเป็น <b>การวิเคราะห์เวอร์ชัน 4.0</b> แล้ว พร้อมโมเดลคุณภาพใหม่",
     "Cloud Compute job cancelled": "ยกเลิกงาน Cloud Compute แล้ว",
     "Cloud Compute requires desktop mode": "Cloud Compute ต้องใช้โหมดเดสก์ท็อป",
     "Cloud Compute results are available for download, but Kestrel cannot locate the folder that you analyzed.": "ผลลัพธ์ของ Cloud Compute พร้อมดาวน์โหลดแล้ว แต่ Kestrel ไม่พบโฟลเดอร์ที่คุณวิเคราะห์",
@@ -599,7 +597,6 @@
     "Filter and sort options": "ตัวเลือกการกรองและเรียง",
     "Filtering options": "ตัวเลือกการกรอง",
     "Filters detected in your query": "ตัวกรองที่ตรวจพบในคำค้นของคุณ",
-    "Find it in the Analyze Folders dialog.": "ค้นหาได้ในกล่องโต้ตอบวิเคราะห์โฟลเดอร์",
     "Find subjects": "ค้นหาวัตถุ",
     "Find your way": "หาทางของคุณ",
     "Finding subjects": "การค้นหาวัตถุ",
@@ -1806,7 +1803,6 @@
     "Updated {n} renamed photos.": {
       "other": "อัปเดตภาพที่เปลี่ยนชื่อแล้ว {n} ภาพ"
     },
-    "Updates across Project Kestrel, Perch & Cloud Compute": "การอัปเดตของ Project Kestrel, Perch และ Cloud Compute",
     "Upgrade all": "อัปเกรดทั้งหมด",
     "Upgrade every loaded folder that can be upgraded to the current analysis version from its saved crops. No re-analysis; ratings, culls and tags are kept.": "อัปเกรดทุกโฟลเดอร์ที่โหลดแล้วซึ่งอัปเกรดเป็นเวอร์ชันการวิเคราะห์ปัจจุบันได้จากภาพครอปที่บันทึกไว้ ไม่ต้องวิเคราะห์ใหม่ การให้ดาว การคัดภาพ และแท็กจะยังคงอยู่",
     "Upgrade folder": "อัปเกรดโฟลเดอร์",
@@ -1899,7 +1895,6 @@
     "What would you like to tell us?": "คุณอยากบอกอะไรเรา?",
     "What's new in this update": "มีอะไรใหม่ในการอัปเดตนี้",
     "What’s new": "มีอะไรใหม่",
-    "What’s New in Project Kestrel": "มีอะไรใหม่ใน Project Kestrel",
     "When a scene has more than one bird, the <b>◂ / ▸ crop buttons</b> appear next to the filename. Click them to cycle through each bird crop.<br><br>Equivalent keyboard shortcuts:<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — previous / next crop<br>• <kbd>Enter</kbd> — promote the active crop as the scene’s primary bird<br><br>(If the current sample scene only has one bird, the crop buttons stay hidden.)": "เมื่อฉากมีนกมากกว่าหนึ่งตัว <b>ปุ่มครอป ◂ / ▸</b> จะปรากฏถัดจากชื่อไฟล์ คลิกเพื่อวนดูครอปนกแต่ละตัว<br><br>ปุ่มคีย์บอร์ดที่ใช้แทนกันได้:<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — ครอปก่อนหน้า / ถัดไป<br>• <kbd>Enter</kbd> — ตั้งครอปที่ใช้งานอยู่ให้เป็นนกหลักของฉาก<br><br>(หากฉากตัวอย่างปัจจุบันมีนกเพียงตัวเดียว ปุ่มครอปจะซ่อนอยู่)",
     "Where do you usually photograph birds?": "คุณมักถ่ายภาพนกที่ไหน?",
     "Where should it run?": "ควรให้ทำงานที่ไหน?",
@@ -2321,9 +2316,6 @@
     "<b>Best picks</b>: Favorite is now a three-step button, with <b>Shift+F</b> marking a <b>Best</b> photo in the gold ribbon style. Best shows first in the <b>Favorites</b> strip and can be copied on its own.": "<b>ภาพที่ดีที่สุด</b>: รายการโปรดตอนนี้เป็นปุ่มสามขั้นตอน โดย <b>Shift+F</b> จะทำเครื่องหมายภาพ <b>ดีที่สุด</b> ในสไตล์ริบบิ้นสีทอง ดีที่สุด จะแสดงก่อนในแถบ <b>รายการโปรด</b> และคัดลอกแยกต่างหากได้",
     "<b>Species row</b>: check and fix each species above the photo with confidence dots, a keyboard picker (press <b>T</b>), and <b>Check species</b> in Cull mode. Wildlife appears in the picker too.": "<b>แถวชนิดนก</b>: ตรวจสอบและแก้ไขชนิดนกแต่ละชนิดเหนือภาพด้วยจุดความมั่นใจ ตัวเลือกด้วยคีย์บอร์ด (กด <b>T</b>) และ <b>ตรวจสอบชนิดนก</b> ในโหมดคัดภาพ สัตว์ป่าก็ปรากฏในตัวเลือกด้วย",
     "<b>Reject undecided</b> in Cull mode rejects only the photos you haven’t decided yourself, so your accepts and favorites stay. Tap <b>Alt</b> in the scene viewer or Cull mode to see the key hints on the controls.": "<b>ปฏิเสธที่ยังไม่ตัดสินใจ</b> ในโหมดคัดภาพจะปฏิเสธเฉพาะภาพที่คุณยังไม่ได้ตัดสินใจเอง จึงคงภาพที่เก็บไว้และรายการโปรดของคุณไว้ แตะ <b>Alt</b> ในตัวดูฉากหรือโหมดคัดภาพเพื่อดูคำแนะนำปุ่มลัดบนตัวควบคุม",
-    "v(Arctic Tern (FP 7))": "v(Arctic Tern (FP 7))",
-    "New in v(Arctic Tern (FP 7))": "ใหม่ใน v(Arctic Tern (FP 7))",
-    "Read the full v(Arctic Tern (FP 7)) release notes →": "อ่านบันทึกการเปิดตัว v(Arctic Tern (FP 7)) ฉบับเต็ม →",
     "An earlier version let you send bird crops ranked by sharpness. <a>View what I've shared</a> · <a>Delete it</a>": "เวอร์ชันก่อนหน้าให้ส่งภาพนกครอปที่เรียงตามความคมชัดได้ <a>ดูสิ่งที่แชร์</a> · <a>ลบ</a>",
     "Bird crops you shared": "ภาพนกครอปที่แชร์แล้ว",
     "Could not open the link.": "ไม่สามารถเปิดลิงก์ได้",
@@ -2362,7 +2354,6 @@
     "<b>Ready for the new Perch</b>: perches you publish now include your favorites and the species Kestrel suggests, and capture times are your camera’s own time.": "<b>พร้อมสำหรับ Perch รุ่นใหม่แล้ว</b>: Perch ที่คุณเผยแพร่ตอนนี้จะมีรายการโปรดและชนิดนกที่ Kestrel แนะนำด้วย และเวลาที่ถ่ายจะเป็นเวลาตามกล้องของคุณเอง",
     "<b>Fewer prompts</b>: Kestrel asks for feedback and donations less often, with at most one card every 30 days.": "<b>แจ้งเตือนน้อยลง</b>: Kestrel ขอความคิดเห็นและการบริจาคน้อยลง โดยแสดงการ์ดได้ไม่เกินหนึ่งใบทุก 30 วัน",
     "<b>Steadier Cull mode</b>: the photo you select with the keyboard stays selected when the strip scrolls under the mouse pointer. Contributed by capecodnative on GitHub.": "<b>โหมดคัดภาพที่นิ่งขึ้น</b>: รูปที่คุณเลือกด้วยคีย์บอร์ดจะยังคงถูกเลือกไว้เมื่อแถบฟิล์มเลื่อนใต้เคอร์เซอร์เมาส์ ขอบคุณ capecodnative บน GitHub ที่ร่วมพัฒนา",
-    "<b>Perch has a new look</b>: a species list beside the timeline, close-ups of each bird, and a <b>slideshow</b> that plays your outing full screen.": "<b>Perch มีโฉมใหม่</b>: รายการชนิดนกอยู่ข้างไทม์ไลน์ ภาพระยะใกล้ของนกแต่ละตัว และ<b>สไลด์โชว์</b>ที่เล่นทริปของคุณเต็มจอ",
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>ปรับแต่งให้เป็นของคุณ</b>: เลือกภาพปกและชุดสี แล้วเพิ่มสถานที่และรายการ eBird ของคุณได้",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>แชร์ได้ในที่มากขึ้น</b>: สร้างภาพจาก Perch ของคุณสำหรับโพสต์หรือสตอรี่ Instagram",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>บอกให้ฉันรู้ว่าคุณคิดอย่างไร</b> กดปุ่ม <b>Feedback</b> ในหน้า Perch ใดก็ได้ ความคิดเห็นของคุณมีอิทธิพลมากต่อสิ่งที่ฉันจะทำต่อไป",
@@ -2383,6 +2374,11 @@
     },
     "{n} removed": {
       "other": "นำรายการโปรด {n} รายการออกแล้ว"
-    }
+    },
+    "What’s New in Project Kestrel v{version}": "มีอะไรใหม่ใน Project Kestrel v{version}",
+    "Featuring the all-new Perch!": "ไฮไลต์ของรุ่นนี้: Perch ใหม่ทั้งหมด!",
+    "New in v{version}": "ใหม่ใน v{version}",
+    "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch ได้รับการปรับปรุงครั้งใหญ่ที่รอคอยมานาน!</b> ย้อนดูทริปทั้งหมดของคุณด้วยภาพระยะใกล้ของนกแต่ละตัว รายการชนิดนกข้างไทม์ไลน์ และ<b>สไลด์โชว์</b>ที่เต็มจอ",
+    "Read the full {release} release notes →": "อ่านบันทึกการเปิดตัว {release} ฉบับเต็ม →"
   }
 }

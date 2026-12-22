@@ -369,8 +369,6 @@
     "Cloud Analysis": "क्लाउड विश्लेषण",
     "Cloud Analysis Queue": "क्लाउड विश्लेषण कतार",
     "Cloud Compute": "Cloud Compute",
-    "Cloud Compute <b>timing and pricing</b> options are now available in the app.": "Cloud Compute के <b>समय और कीमत</b> विकल्प अब ऐप में उपलब्ध हैं।",
-    "Cloud Compute has been updated to <b>analysis version 4.0</b>, with the new quality model.": "Cloud Compute को <b>विश्लेषण संस्करण 4.0</b> पर अपडेट कर दिया गया है, नए गुणवत्ता मॉडल के साथ।",
     "Cloud Compute job cancelled": "Cloud Compute जॉब रद्द किया गया",
     "Cloud Compute requires desktop mode": "Cloud Compute के लिए डेस्कटॉप मोड ज़रूरी है",
     "Cloud Compute results are available for download, but Kestrel cannot locate the folder that you analyzed.": "Cloud Compute के परिणाम डाउनलोड के लिए उपलब्ध हैं, पर Kestrel को वह फ़ोल्डर नहीं मिल रहा जिसका आपने विश्लेषण किया था।",
@@ -620,7 +618,6 @@
     "Filter and sort options": "फ़िल्टर और क्रम विकल्प",
     "Filtering options": "फ़िल्टर विकल्प",
     "Filters detected in your query": "आपकी क्वेरी में पहचाने गए फ़िल्टर",
-    "Find it in the Analyze Folders dialog.": "इसे फ़ोल्डरों का विश्लेषण करें डायलॉग में पाएँ।",
     "Find subjects": "विषय खोजें",
     "Find your way": "अपना रास्ता खोजें",
     "Finding subjects": "विषय खोजे जा रहे हैं",
@@ -1868,7 +1865,6 @@
       "one": "नाम बदली गई {n} फ़ोटो अपडेट की गई।",
       "other": "नाम बदली गई {n} फ़ोटो अपडेट की गईं।"
     },
-    "Updates across Project Kestrel, Perch & Cloud Compute": "Project Kestrel, Perch और Cloud Compute में अपडेट",
     "Upgrade all": "सभी अपग्रेड करें",
     "Upgrade every loaded folder that can be upgraded to the current analysis version from its saved crops. No re-analysis; ratings, culls and tags are kept.": "हर लोड किया गया फ़ोल्डर, जो सहेजे गए क्रॉप से वर्तमान विश्लेषण संस्करण पर अपग्रेड हो सकता है, अपग्रेड करें। दोबारा विश्लेषण नहीं; रेटिंग, छंटाई और टैग बने रहते हैं।",
     "Upgrade folder": "फ़ोल्डर अपग्रेड करें",
@@ -1962,7 +1958,6 @@
     "What would you like to tell us?": "आप हमें क्या बताना चाहेंगे?",
     "What's new in this update": "इस अपडेट में नया क्या है",
     "What’s new": "नया क्या है",
-    "What’s New in Project Kestrel": "Project Kestrel में नया क्या है",
     "When a scene has more than one bird, the <b>◂ / ▸ crop buttons</b> appear next to the filename. Click them to cycle through each bird crop.<br><br>Equivalent keyboard shortcuts:<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — previous / next crop<br>• <kbd>Enter</kbd> — promote the active crop as the scene’s primary bird<br><br>(If the current sample scene only has one bird, the crop buttons stay hidden.)": "जब किसी दृश्य में एक से ज़्यादा पक्षी हों, तो फ़ाइल नाम के बगल में <b>◂ / ▸ क्रॉप बटन</b> दिखते हैं। हर पक्षी क्रॉप को बारी-बारी देखने के लिए उन पर क्लिक करें।<br><br>समान कीबोर्ड शॉर्टकट:<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — पिछला / अगला क्रॉप<br>• <kbd>Enter</kbd> — सक्रिय क्रॉप को दृश्य का मुख्य पक्षी बनाएँ<br><br>(अगर मौजूदा नमूना दृश्य में केवल एक पक्षी है, तो क्रॉप बटन छिपे रहते हैं।)",
     "Where do you usually photograph birds?": "आप आमतौर पर पक्षियों की फ़ोटो कहाँ लेते हैं?",
     "Where should it run?": "इसे कहाँ चलाना चाहिए?",
@@ -2446,9 +2441,6 @@
     "<b>Best picks</b>: Favorite is now a three-step button, with <b>Shift+F</b> marking a <b>Best</b> photo in the gold ribbon style. Best shows first in the <b>Favorites</b> strip and can be copied on its own.": "<b>सर्वश्रेष्ठ चयन</b>: पसंदीदा अब तीन-चरणीय बटन है, और <b>Shift+F</b> दबाकर किसी फ़ोटो को सुनहरी रिबन शैली में <b>सर्वश्रेष्ठ</b> चिह्नित करें। सर्वश्रेष्ठ फ़ोटो <b>पसंदीदा</b> पट्टी में सबसे पहले दिखती है और अकेले कॉपी की जा सकती है।",
     "<b>Species row</b>: check and fix each species above the photo with confidence dots, a keyboard picker (press <b>T</b>), and <b>Check species</b> in Cull mode. Wildlife appears in the picker too.": "<b>प्रजाति पंक्ति</b>: फ़ोटो के ऊपर हर प्रजाति को विश्वास-बिंदुओं के साथ जाँचें और ठीक करें, कीबोर्ड चयनकर्ता (<b>T</b> दबाएँ) का उपयोग करें, और छंटाई मोड में <b>प्रजाति जाँचें</b> दबाएँ। चयनकर्ता में वन्यजीव भी दिखते हैं।",
     "<b>Reject undecided</b> in Cull mode rejects only the photos you haven’t decided yourself, so your accepts and favorites stay. Tap <b>Alt</b> in the scene viewer or Cull mode to see the key hints on the controls.": "छंटाई मोड में <b>अनिर्णीत अस्वीकारें</b> केवल वही फ़ोटो अस्वीकार करता है जिन पर आपने खुद निर्णय नहीं लिया, इसलिए आपकी स्वीकृत और पसंदीदा फ़ोटो बनी रहती हैं। सीन व्यूअर या छंटाई मोड में <b>Alt</b> दबाने पर नियंत्रणों के कुंजी-संकेत दिखते हैं।",
-    "v(Arctic Tern (FP 7))": "v(Arctic Tern (FP 7))",
-    "New in v(Arctic Tern (FP 7))": "v(Arctic Tern (FP 7)) में नया",
-    "Read the full v(Arctic Tern (FP 7)) release notes →": "v(Arctic Tern (FP 7)) की पूरी रिलीज़ नोट्स पढ़ें →",
     "An earlier version let you send bird crops ranked by sharpness. <a>View what I've shared</a> · <a>Delete it</a>": "एक पिछले संस्करण में आप शार्पनेस के आधार पर क्रमबद्ध पक्षी क्रॉप भेज सकते थे। <a>मैंने जो साझा किया है देखें</a> · <a>इसे हटाएँ</a>",
     "Bird crops you shared": "आपके साझा किए गए पक्षी क्रॉप",
     "Could not open the link.": "लिंक नहीं खोला जा सका।",
@@ -2487,7 +2479,6 @@
     "<b>Ready for the new Perch</b>: perches you publish now include your favorites and the species Kestrel suggests, and capture times are your camera’s own time.": "<b>नए Perch के लिए तैयार</b>: अब आप जो पर्च प्रकाशित करते हैं उनमें आपकी पसंदीदा फ़ोटो और Kestrel द्वारा सुझाई गई प्रजातियाँ शामिल होती हैं, और कैप्चर का समय आपके कैमरे का अपना समय होता है।",
     "<b>Fewer prompts</b>: Kestrel asks for feedback and donations less often, with at most one card every 30 days.": "<b>कम सूचनाएँ</b>: Kestrel फ़ीडबैक और दान के लिए कम बार पूछता है, हर 30 दिन में अधिकतम एक कार्ड।",
     "<b>Steadier Cull mode</b>: the photo you select with the keyboard stays selected when the strip scrolls under the mouse pointer. Contributed by capecodnative on GitHub.": "<b>छंटाई मोड अधिक स्थिर</b>: कीबोर्ड से चुनी गई फ़ोटो चुनी हुई ही रहती है, जब फ़िल्मस्ट्रिप माउस पॉइंटर के नीचे स्क्रॉल होती है। GitHub पर capecodnative का योगदान।",
-    "<b>Perch has a new look</b>: a species list beside the timeline, close-ups of each bird, and a <b>slideshow</b> that plays your outing full screen.": "<b>Perch का नया रूप</b>: समय-रेखा के बगल में प्रजातियों की सूची, हर पक्षी के क्लोज़-अप, और एक <b>स्लाइडशो</b> जो आपकी यात्रा को पूरी स्क्रीन पर चलाता है।",
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>इसे अपना बनाएँ</b>: कवर फ़ोटो और रंगों का एक सेट चुनें, और एक जगह तथा अपनी eBird चेकलिस्ट जोड़ें।",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>इसे और जगहों पर साझा करें</b>: Instagram पोस्ट या स्टोरी के लिए अपने पर्च की एक इमेज बनाएँ।",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>मुझे बताइए आपको क्या लगता है।</b> किसी भी Perch पेज पर <b>Feedback</b> बटन दबाइए। आपके फ़ीडबैक का मेरे अगले काम पर बहुत असर पड़ता है।",
@@ -2511,6 +2502,11 @@
     "{n} removed": {
       "one": "{n} हटाया गया",
       "other": "{n} हटाए गए"
-    }
+    },
+    "What’s New in Project Kestrel v{version}": "Project Kestrel v{version} में नया क्या है",
+    "Featuring the all-new Perch!": "इस बार की खास बात: बिल्कुल नया Perch!",
+    "New in v{version}": "v{version} में नया",
+    "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch का लंबे समय से इंतज़ार किया जा रहा नया रूप आ गया है!</b> हर पक्षी के क्लोज़-अप, समय-रेखा के बगल में प्रजातियों की सूची, और पूरी स्क्रीन पर चलने वाले <b>स्लाइडशो</b> के साथ अपनी पूरी यात्रा फिर से देखें।",
+    "Read the full {release} release notes →": "{release} की पूरी रिलीज़ नोट्स पढ़ें →"
   }
 }

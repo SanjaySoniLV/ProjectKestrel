@@ -369,8 +369,6 @@
     "Cloud Analysis": "Cloud-Analyse",
     "Cloud Analysis Queue": "Cloud-Analysewarteschlange",
     "Cloud Compute": "Cloud Compute",
-    "Cloud Compute <b>timing and pricing</b> options are now available in the app.": "Optionen für <b>Zeitplanung und Preise</b> von Cloud Compute sind jetzt in der App verfügbar.",
-    "Cloud Compute has been updated to <b>analysis version 4.0</b>, with the new quality model.": "Cloud Compute wurde auf <b>Analyseversion 4.0</b> aktualisiert, mit dem neuen Qualitätsmodell.",
     "Cloud Compute job cancelled": "Cloud-Compute-Auftrag abgebrochen",
     "Cloud Compute requires desktop mode": "Cloud Compute erfordert den Desktop-Modus",
     "Cloud Compute results are available for download, but Kestrel cannot locate the folder that you analyzed.": "Cloud-Compute-Ergebnisse stehen zum Download bereit, aber Kestrel findet den analysierten Ordner nicht.",
@@ -620,7 +618,6 @@
     "Filter and sort options": "Filter- und Sortieroptionen",
     "Filtering options": "Filteroptionen",
     "Filters detected in your query": "In Ihrer Suche erkannte Filter",
-    "Find it in the Analyze Folders dialog.": "Sie finden dies im Dialog „Ordner analysieren“.",
     "Find subjects": "Motive finden",
     "Find your way": "Orientierung",
     "Finding subjects": "Motive werden gesucht",
@@ -1868,7 +1865,6 @@
       "one": "{n} umbenanntes Foto aktualisiert.",
       "other": "{n} umbenannte Fotos aktualisiert."
     },
-    "Updates across Project Kestrel, Perch & Cloud Compute": "Neuigkeiten zu Project Kestrel, Perch und Cloud Compute",
     "Upgrade all": "Alle aktualisieren",
     "Upgrade every loaded folder that can be upgraded to the current analysis version from its saved crops. No re-analysis; ratings, culls and tags are kept.": "Jeden geladenen Ordner, der sich auf die aktuelle Analyseversion aktualisieren lässt, anhand seiner gespeicherten Ausschnitte aktualisieren. Keine erneute Analyse; Bewertungen, Aussortierungen und Tags bleiben erhalten.",
     "Upgrade folder": "Ordner aktualisieren",
@@ -1962,7 +1958,6 @@
     "What would you like to tell us?": "Was möchten Sie uns mitteilen?",
     "What's new in this update": "Neu in diesem Update",
     "What’s new": "Neuigkeiten",
-    "What’s New in Project Kestrel": "Neu in Project Kestrel",
     "When a scene has more than one bird, the <b>◂ / ▸ crop buttons</b> appear next to the filename. Click them to cycle through each bird crop.<br><br>Equivalent keyboard shortcuts:<br>• <kbd>↑</kbd> / <kbd>↓</kbd> — previous / next crop<br>• <kbd>Enter</kbd> — promote the active crop as the scene’s primary bird<br><br>(If the current sample scene only has one bird, the crop buttons stay hidden.)": "Wenn eine Szene mehr als einen Vogel enthält, erscheinen die <b>◂ / ▸ Ausschnitt-Schaltflächen</b> neben dem Dateinamen. Klicken Sie darauf, um durch die Vogelausschnitte zu blättern.<br><br>Entsprechende Tastenkürzel:<br>• <kbd>↑</kbd> / <kbd>↓</kbd> – vorheriger / nächster Ausschnitt<br>• <kbd>Enter</kbd> – den aktiven Ausschnitt zum Hauptvogel der Szene machen<br><br>(Wenn die aktuelle Beispielszene nur einen Vogel enthält, bleiben die Ausschnitt-Schaltflächen ausgeblendet.)",
     "Where do you usually photograph birds?": "Wo fotografieren Sie gewöhnlich Vögel?",
     "Where should it run?": "Wo soll es laufen?",
@@ -2446,9 +2441,6 @@
     "<b>Best picks</b>: Favorite is now a three-step button, with <b>Shift+F</b> marking a <b>Best</b> photo in the gold ribbon style. Best shows first in the <b>Favorites</b> strip and can be copied on its own.": "<b>Beste Auswahl</b>: Favorit ist jetzt eine Schaltfläche mit drei Schritten, und mit <b>Shift+F</b> markieren Sie ein Foto im goldenen Band-Stil als <b>Beste</b>. Die Beste wird in der Leiste <b>Favoriten</b> zuerst angezeigt und kann separat kopiert werden.",
     "<b>Species row</b>: check and fix each species above the photo with confidence dots, a keyboard picker (press <b>T</b>), and <b>Check species</b> in Cull mode. Wildlife appears in the picker too.": "<b>Artenzeile</b>: Prüfen und korrigieren Sie jede Art über dem Foto mit Konfidenzpunkten, einer Tastatur-Auswahl (Taste <b>T</b> drücken) und <b>Art prüfen</b> im Cull-Modus. Auch Wildtiere erscheinen in der Auswahl.",
     "<b>Reject undecided</b> in Cull mode rejects only the photos you haven’t decided yourself, so your accepts and favorites stay. Tap <b>Alt</b> in the scene viewer or Cull mode to see the key hints on the controls.": "Im Cull-Modus lehnt <b>Unentschiedene ablehnen</b> nur Fotos ab, über die Sie selbst noch nicht entschieden haben, sodass Ihre angenommenen Fotos und Favoriten erhalten bleiben. Tippen Sie im Szenenbetrachter oder im Cull-Modus auf <b>Alt</b>, um die Tastenhinweise zu den Bedienelementen zu sehen.",
-    "v(Arctic Tern (FP 7))": "v(Arctic Tern (FP 7))",
-    "New in v(Arctic Tern (FP 7))": "Neu in v(Arctic Tern (FP 7))",
-    "Read the full v(Arctic Tern (FP 7)) release notes →": "Vollständige Versionshinweise zu v(Arctic Tern (FP 7)) lesen →",
     "An earlier version let you send bird crops ranked by sharpness. <a>View what I've shared</a> · <a>Delete it</a>": "Eine frühere Version ermöglichte es Ihnen, nach Schärfe sortierte Vogel-Ausschnitte zu senden. <a>Ansehen, was ich geteilt habe</a> · <a>Löschen</a>",
     "Bird crops you shared": "Von Ihnen geteilte Vogel-Ausschnitte",
     "Could not open the link.": "Der Link konnte nicht geöffnet werden.",
@@ -2487,7 +2479,6 @@
     "<b>Ready for the new Perch</b>: perches you publish now include your favorites and the species Kestrel suggests, and capture times are your camera’s own time.": "<b>Bereit für den neuen Perch</b>: Die Perches, die Sie jetzt veröffentlichen, enthalten Ihre Favoriten und die von Kestrel vorgeschlagenen Arten, und die Aufnahmezeiten entsprechen der Uhrzeit Ihrer Kamera.",
     "<b>Fewer prompts</b>: Kestrel asks for feedback and donations less often, with at most one card every 30 days.": "<b>Weniger Hinweise</b>: Kestrel fragt seltener nach Feedback und Spenden, höchstens eine Karte alle 30 Tage.",
     "<b>Steadier Cull mode</b>: the photo you select with the keyboard stays selected when the strip scrolls under the mouse pointer. Contributed by capecodnative on GitHub.": "<b>Stabilerer Cull-Modus</b>: Das Foto, das Sie per Tastatur auswählen, bleibt ausgewählt, wenn der Filmstreifen unter dem Mauszeiger scrollt. Beigetragen von capecodnative auf GitHub.",
-    "<b>Perch has a new look</b>: a species list beside the timeline, close-ups of each bird, and a <b>slideshow</b> that plays your outing full screen.": "<b>Perch hat ein neues Aussehen</b>: eine Artenliste neben der Zeitleiste, Nahaufnahmen jedes Vogels und eine <b>Diaschau</b>, die Ihren Ausflug im Vollbild abspielt.",
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>Gestalten Sie es nach Ihrem Geschmack</b>: Wählen Sie ein Titelfoto und eine Farbpalette und fügen Sie einen Ort und Ihre eBird-Checkliste hinzu.",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>Teilen Sie es an mehr Orten</b>: Erstellen Sie ein Bild Ihres Perches für einen Instagram-Beitrag oder eine Story.",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>Sagen Sie mir, was Sie denken.</b> Drücken Sie auf einer beliebigen Perch-Seite die Schaltfläche <b>Feedback</b>. Ihr Feedback beeinflusst stark, woran ich als Nächstes arbeite.",
@@ -2511,6 +2502,11 @@
     "{n} removed": {
       "one": "{n} entfernt",
       "other": "{n} entfernt"
-    }
+    },
+    "What’s New in Project Kestrel v{version}": "Neu in Project Kestrel v{version}",
+    "Featuring the all-new Perch!": "Im Mittelpunkt: das komplett neue Perch!",
+    "New in v{version}": "Neu in v{version}",
+    "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch hat ein lang ersehntes Update bekommen!</b> Erleben Sie Ihren ganzen Ausflug noch einmal mit Nahaufnahmen jedes Vogels, einer Artenliste neben der Zeitleiste und einer <b>Diaschau</b>, die den ganzen Bildschirm füllt.",
+    "Read the full {release} release notes →": "Vollständige Versionshinweise zu {release} lesen →"
   }
 }
