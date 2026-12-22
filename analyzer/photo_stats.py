@@ -29,16 +29,18 @@ import io
 import json
 import os
 import re
+import shutil
 import threading
 import time
 import uuid
 from collections import Counter
 
-from kestrel_analyzer.atomic_io import write_bytes_atomic, write_json_atomic
+from kestrel_analyzer.atomic_io import retry_on_file_lock, write_bytes_atomic, write_json_atomic
 from kestrel_analyzer.family_names import current_family
 from settings_utils import _get_user_data_dir, info, warn
 
-#: Bump when an entry's meaning or shape changes; older entries are backfilled.
+#: Bump when an entry's meaning or shape changes. Older entries keep counting
+#: until their folder is opened again and summarised in the new shape.
 STATS_VERSION = 4
 #: The scene grid's default species-confidence threshold, so stats match what
 #: the user sees with default settings.
@@ -131,16 +133,32 @@ def _read_rows(db_path: str) -> list[dict]:
         return list(csv.DictReader(f))
 
 
-def _read_json(path: str) -> dict:
-    try:
+def _read_json_strict(path: str) -> dict:
+    """The JSON object in ``path``, {} if there is no such file.
+
+    Raises OSError when the file can't be opened (another program holds it) and
+    ValueError when it isn't a JSON object, so that a caller about to write the
+    file back doesn't mistake either for an empty one.
+    """
+    def _load():
         with open(path, 'r', encoding='utf-8') as f:
-            data = json.load(f)
+            return json.load(f)
+    try:
+        data = retry_on_file_lock(_load)
     except FileNotFoundError:
         return {}
+    if not isinstance(data, dict):
+        raise ValueError('not a JSON object')
+    return data
+
+
+def _read_json(path: str) -> dict:
+    """``_read_json_strict`` for read-only use: {} when the file is unreadable."""
+    try:
+        return _read_json_strict(path)
     except (OSError, ValueError) as e:
         warn(f'[stats] {os.path.basename(path)} unreadable: {e}')
         return {}
-    return data if isinstance(data, dict) else {}
 
 
 def _confident(row: dict) -> str:
@@ -412,15 +430,41 @@ def summarize_rows(rows: list[dict], scenedata: dict) -> dict:
 # ── Store ────────────────────────────────────────────────────────────────────
 
 def load_store() -> dict:
-    data = _read_json(_store_path())
+    """The stats store, or its backup when the file is damaged.
+
+    Raises OSError when the file exists but can't be opened: an empty store
+    here would be saved over the user's lifetime stats.
+    """
+    path = _store_path()
+    try:
+        data = _read_json_strict(path)
+    except ValueError as e:
+        warn(f'[stats] photo_stats.json is damaged, using its backup: {e}')
+        data = _read_json(path + '.bak')
     for key in ('folders', 'crops', 'counters'):
         if not isinstance(data.get(key), dict):
             data[key] = {}
     return data
 
 
+def _keep_previous(_tmp: str) -> None:
+    """Before a save: back up the current file, or set it aside if it is damaged."""
+    path = _store_path()
+    if not os.path.exists(path):
+        return
+    try:
+        _read_json_strict(path)
+        keep = path + '.bak'
+    except ValueError:
+        keep = path + '.damaged'
+    try:
+        shutil.copyfile(path, keep)
+    except OSError as e:
+        warn(f'[stats] could not back up photo_stats.json: {e}')
+
+
 def _save_store(store: dict) -> None:
-    write_json_atomic(_store_path(), store, indent=None)
+    write_json_atomic(_store_path(), store, indent=None, before_replace=_keep_previous)
 
 
 def _entry_for_path(store: dict, root: str) -> tuple[str, dict] | tuple[None, None]:
@@ -434,16 +478,17 @@ def _entry_for_path(store: dict, root: str) -> tuple[str, dict] | tuple[None, No
 def folder_id(root: str, kestrel_dir: str, store: dict) -> str:
     """The folder's ID from its metadata, restoring or creating it when missing."""
     meta_path = os.path.join(kestrel_dir, 'kestrel_metadata.json')
-    meta = _read_json(meta_path)
-    fid = str(meta.get('folder_id') or '')
-    if _FOLDER_ID_RE.match(fid):
-        return fid
     known, _ = _entry_for_path(store, root)
-    fid = known or uuid.uuid4().hex
     try:
+        meta = _read_json_strict(meta_path)
+        fid = str(meta.get('folder_id') or '')
+        if _FOLDER_ID_RE.match(fid):
+            return fid
+        fid = known or uuid.uuid4().hex
         write_json_atomic(meta_path, {**meta, 'folder_id': fid})
-    except OSError as e:
-        # A read-only folder (a NAS share, a card) still gets stats on this
+    except (OSError, ValueError) as e:
+        # A read-only folder (a NAS share, a card), or one whose metadata can't
+        # be read and so must not be rewritten, still gets stats on this
         # computer; another computer will count it separately.
         warn(f'[stats] could not save the folder ID, using one for this computer only: {e}')
         fid = known or hashlib.sha256(_norm_path(root).encode('utf-8', 'surrogatepass')).hexdigest()[:32]
@@ -480,9 +525,11 @@ def _resolve_crop(kestrel_dir: str, rel: str) -> str | None:
         return None
     base = os.path.realpath(kestrel_dir)
     path = os.path.realpath(os.path.join(base, *parts))
-    if os.path.commonpath([base, path]) != base or not os.path.isfile(path):
-        return None
-    return path
+    try:
+        inside = os.path.commonpath([base, path]) == base
+    except ValueError:  # Windows: the two are on different drives
+        inside = False
+    return path if inside and os.path.isfile(path) else None
 
 
 def _make_thumbnail(src: str) -> bytes | None:
