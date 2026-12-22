@@ -11,7 +11,24 @@
     confirmedNow: T('Species confirmed'),
   };
 
-  /** Map of scene id -> { species, families } for a folder's unconfirmed scenes. */
+  /** Highest confidence, 0-1, of each species and family named in `tags`. */
+  function confidence(sceneRows, tags) {
+    const names = new Set([...tags.species, ...tags.families]);
+    const out = {};
+    const add = (name, score) => {
+      const n = Number(score);
+      if (names.has(name) && n > 0 && n <= 1) out[name] = Math.max(out[name] || 0, n);
+    };
+    for (const r of sceneRows) {
+      add(r.species, r.species_confidence);
+      add(r.family, r.family_confidence);
+      for (const s of parseSecondarySpecies(r)) add(s.name, s.score);
+      for (const f of parseSecondaryFamilies(r)) add(f.name, f.score);
+    }
+    return out;
+  }
+
+  /** Map of scene id -> { species, families, confidence } for a folder's unconfirmed scenes. */
   function suggested(rootPath, skipRejected) {
     const scenes = _scenedata[rootPath]?.scenes || {};
     const byScene = new Map();
@@ -27,7 +44,7 @@
     const out = {};
     for (const [id, sceneRows] of byScene) {
       const tags = _computeSceneTagsFromRows(sceneRows, confThreshold, includeSecondary, true);
-      if (tags.species.length || tags.families.length) out[id] = tags;
+      if (tags.species.length || tags.families.length) out[id] = { ...tags, confidence: confidence(sceneRows, tags) };
     }
     return out;
   }
