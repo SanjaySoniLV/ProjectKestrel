@@ -8,7 +8,6 @@
 (function () {
   const TEXT = {
     unconfirmed: T('Not confirmed yet. Perch shows this as a suggestion.'),
-    confirmedNow: T('Species confirmed'),
   };
 
   /** Highest confidence, 0-1, of each species and family named in `tags`. */
@@ -83,13 +82,5 @@
     return row;
   }
 
-  /** Preview line for a scene whose only change is that its names were confirmed. */
-  function confirmedLine() {
-    const line = document.createElement('div');
-    line.className = 'perch-tag-sync-diff';
-    line.textContent = TEXT.confirmedNow;
-    return line;
-  }
-
-  window.KestrelPerchTags = { suggested, fillPreflight, chipRow, confirmedLine };
+  window.KestrelPerchTags = { suggested, fillPreflight, chipRow };
 })();

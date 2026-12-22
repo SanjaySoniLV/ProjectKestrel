@@ -576,13 +576,12 @@
         </div>
 
         <div class="perch-linked-warn hidden" id="perchLinkedWarn"></div>
-        <!-- H7 tag-sync: appears only when local species/family tags differ from
-             the live perch. Clicking Sync opens a per-scene preview dialog. -->
+        <!-- Shown when species names or favorites changed since publishing (js/perch-sync.js). -->
         <div class="perch-tag-sync hidden" id="perchTagSyncBanner">
           <div class="perch-tag-sync-icon"><i class="k-icon k-icon--pencil" aria-hidden="true"></i></div>
           <div class="perch-tag-sync-body">
-            <div data-i18n class="perch-tag-sync-title" id="perchTagSyncTitle">Tag changes since you published</div>
-            <div data-i18n class="perch-tag-sync-sub" id="perchTagSyncSub">Push your corrected species &amp; family names to the live perch.</div>
+            <div data-i18n class="perch-tag-sync-title" id="perchTagSyncTitle">Changes since you published</div>
+            <div data-i18n class="perch-tag-sync-sub" id="perchTagSyncSub">Update the species names and favorites on Perch.</div>
           </div>
           <button data-i18n type="button" id="perchTagSyncBtn" class="perch-cta">Sync to Perch</button>
         </div>
@@ -759,13 +758,12 @@
        "Sync to Perch" banner. -->
   <dialog id="perchTagSyncDlg" class="perch-tag-sync-dlg">
     <div class="perch-tag-sync-dlg-head">
-      <h3 data-i18n class="perch-tag-sync-heading">Sync tag changes to Perch</h3>
+      <h3 data-i18n class="perch-tag-sync-heading">Sync changes to Perch</h3>
       <button data-i18n-attr="title" type="button" class="perch-upload-dlg-close" id="perchTagSyncDlgClose" title="Close">✕</button>
     </div>
     <p data-i18n class="perch-tag-sync-dlg-intro">
-      These scenes have local species/family changes that aren't on Perch yet.
-      Photos aren't re-uploaded — only the tags update, and the perch keeps its
-      link, social, and groups.
+      These changes aren't on Perch yet. Your photos aren't uploaded again, and
+      the perch keeps its link, comments and groups.
     </p>
     <div class="perch-tag-sync-list" id="perchTagSyncList"></div>
     <div class="perch-tag-sync-dlg-actions">
@@ -1729,7 +1727,7 @@
   <script src="js/csv-init.js"></script>
   <script src="js/grid-density.js"></script>
   <script src="js/event-wiring.js"></script>
-  <script src="js/perch-tags.js"></script><script src="js/perch.js"></script>
+  <script src="js/perch-tags.js"></script><script src="js/perch-sync.js"></script><script src="js/perch.js"></script>
   <script src="js/cloud-compute.js"></script>
   <script src="js/culling.js"></script>
   <script src="js/tutorial.js"></script>
