@@ -26,7 +26,7 @@ import threading
 import uuid
 from concurrent.futures import CancelledError, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
@@ -157,6 +157,25 @@ def _parse_capture(row, df) -> Optional[int]:
             if num > 1_000_000_000:
                 return num * 1000
     return None
+
+
+def _camera_clock(row, df) -> Optional[int]:
+    """The time exactly as the camera wrote it, encoded as if it were UTC.
+
+    Cameras save no time zone. Perch shows this value without converting it, so
+    every visitor reads the camera's own clock.
+    """
+    v = row.get("capture_time") if "capture_time" in row.index else None
+    if isinstance(v, str):
+        try:
+            written = datetime.fromisoformat(v.strip().replace("Z", "+00:00"))
+            return int(written.replace(tzinfo=timezone.utc).timestamp() * 1000)
+        except ValueError:
+            pass  # An older numeric form, read below.
+    ms = _parse_capture(row, df)
+    if ms is None:
+        return None
+    return int(datetime.fromtimestamp(ms / 1000).replace(tzinfo=timezone.utc).timestamp() * 1000)
 
 
 def _normalize_crops_json_cell(row, df) -> str:
@@ -334,6 +353,7 @@ class _Row:
     export_path: Optional[str]
     quality: Optional[float]
     capture_time_ms: Optional[int]
+    camera_clock_ms: Optional[int]
     scene_name: str
     crops: List[_CropEntry] = field(default_factory=list)
     favorite: bool = False
@@ -550,6 +570,7 @@ class PerchKestrelUploader:
                 else None,
                 quality=ru_quality,
                 capture_time_ms=_parse_capture(row, df),
+                camera_clock_ms=_camera_clock(row, df),
                 scene_name=str(row.get("scene_name", "") or "")
                 if "scene_name" in df.columns else "",
                 crops=crops,
@@ -757,6 +778,8 @@ class PerchKestrelUploader:
             json={
                 "title": title or session_root.name,
                 "idempotencyKey": idemp_key,
+                # Capture times below are the camera's own clock, see _camera_clock.
+                "captureClock": "camera",
                 "expected": expected_payload,
             },
             headers={"Idempotency-Key": idemp_key},
@@ -936,7 +959,7 @@ class PerchKestrelUploader:
             species, families, user_tags_finalized = scene_tags_for_upload(user_tags, guess)
 
             # Earliest capture time within the scene.
-            cap_times = [ru.capture_time_ms for ru in srows if ru.capture_time_ms is not None]
+            cap_times = [ru.camera_clock_ms for ru in srows if ru.camera_clock_ms is not None]
             scene_cap = min(cap_times) if cap_times else None
 
             exports_out: List[Dict[str, Any]] = []
@@ -982,7 +1005,7 @@ class PerchKestrelUploader:
                     "filename": exp_path.name,
                     "contentType": _content_type(exp_path),
                     "byteLength": int(exp_bytes),
-                    "captureTimeMs": ru.capture_time_ms,
+                    "captureTimeMs": ru.camera_clock_ms,
                     "crops": crops_out,
                 })
                 # The export file goes BEFORE its crops in the upload index
