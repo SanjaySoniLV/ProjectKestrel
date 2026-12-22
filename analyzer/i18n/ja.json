@@ -2379,6 +2379,8 @@
     "Featuring the all-new Perch!": "注目の新機能: 生まれ変わった Perch",
     "New in v{version}": "v{version} の新機能",
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>待望の Perch リニューアル！</b> 各鳥のクローズアップ、タイムライン横の種一覧、画面いっぱいに広がる<b>スライドショー</b>で、おでかけをもう一度振り返れます。",
-    "Read the full {release} release notes →": "{release} のリリースノートを全文読む →"
+    "Read the full {release} release notes →": "{release} のリリースノートを全文読む →",
+    "Saving… please wait.": "保存しています…しばらくお待ちください。",
+    "Kestrel could not save your changes. Please try again.": "Kestrel は変更を保存できませんでした。もう一度お試しください。"
   }
 }

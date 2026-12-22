@@ -2507,6 +2507,8 @@
     "Featuring the all-new Perch!": "ഈ പതിപ്പിലെ പ്രധാന ആകർഷണം: പുതുതായി മാറിയ Perch",
     "New in v{version}": "v{version}-ൽ പുതിയത്",
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>ഏറെ കാത്തിരുന്ന Perch പരിഷ്കാരം എത്തി!</b> ഓരോ പക്ഷിയുടെയും ക്ലോസ്-അപ്പുകൾ, ടൈംലൈനിനരികെ ഇനങ്ങളുടെ പട്ടിക, സ്ക്രീൻ നിറയ്ക്കുന്ന <b>സ്ലൈഡ്‌ഷോ</b> എന്നിവയോടെ നിങ്ങളുടെ മുഴുവൻ യാത്രയും വീണ്ടും അനുഭവിക്കൂ.",
-    "Read the full {release} release notes →": "{release} റിലീസ് കുറിപ്പുകൾ പൂർണമായി വായിക്കുക →"
+    "Read the full {release} release notes →": "{release} റിലീസ് കുറിപ്പുകൾ പൂർണമായി വായിക്കുക →",
+    "Saving… please wait.": "സംരക്ഷിക്കുന്നു… ദയവായി കാത്തിരിക്കുക.",
+    "Kestrel could not save your changes. Please try again.": "Kestrel നിങ്ങളുടെ മാറ്റങ്ങൾ സംരക്ഷിക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക."
   }
 }

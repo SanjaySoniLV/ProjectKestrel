@@ -2379,6 +2379,8 @@
     "Featuring the all-new Perch!": "Điểm nhấn: Perch hoàn toàn mới!",
     "New in v{version}": "Mới trong v{version}",
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch đã được làm mới sau bao ngày chờ đợi!</b> Xem lại trọn vẹn chuyến đi với ảnh cận cảnh từng loài chim, danh sách loài bên cạnh dòng thời gian và <b>trình chiếu</b> toàn màn hình.",
-    "Read the full {release} release notes →": "Đọc đầy đủ ghi chú phát hành {release} →"
+    "Read the full {release} release notes →": "Đọc đầy đủ ghi chú phát hành {release} →",
+    "Saving… please wait.": "Đang lưu… Vui lòng chờ.",
+    "Kestrel could not save your changes. Please try again.": "Kestrel không thể lưu các thay đổi của bạn. Vui lòng thử lại."
   }
 }

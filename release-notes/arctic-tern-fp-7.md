@@ -23,6 +23,7 @@
 
 - **Cull mode keeps your keyboard selection.** The photo you select with the keyboard stays selected when the strip scrolls under a still mouse pointer. Contributed by [capecodnative](https://github.com/capecodnative) in [PR #315](https://github.com/SanjaySoniLV/ProjectKestrel/pull/315). Thank you!
 - **Your stats are safer.** On Windows, Kestrel could start your lifetime stats over if another program was using the stats file at that moment. It now waits, never saves over stats it couldn't read, and keeps a backup. If your stats look too low, open your older folders again and Kestrel counts them.
+- **No more needless save question.** With auto-save on, opening Perch right after an edit saves it first instead of asking what to do. An edit made while Kestrel is saving is no longer left unsaved.
 - **Adjust capture time** shifts every photo by the same amount, even when the folder spans a daylight-saving change.
 - The feedback form has a new type, **My story**, with a box to tick if it may be shared on the Kestrel website.
 - What's New shows the changes that users suggested under **Suggested by you**.

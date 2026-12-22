@@ -2379,6 +2379,8 @@
     "Featuring the all-new Perch!": "ไฮไลต์ของรุ่นนี้: Perch ใหม่ทั้งหมด!",
     "New in v{version}": "ใหม่ใน v{version}",
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch ได้รับการปรับปรุงครั้งใหญ่ที่รอคอยมานาน!</b> ย้อนดูทริปทั้งหมดของคุณด้วยภาพระยะใกล้ของนกแต่ละตัว รายการชนิดนกข้างไทม์ไลน์ และ<b>สไลด์โชว์</b>ที่เต็มจอ",
-    "Read the full {release} release notes →": "อ่านบันทึกการเปิดตัว {release} ฉบับเต็ม →"
+    "Read the full {release} release notes →": "อ่านบันทึกการเปิดตัว {release} ฉบับเต็ม →",
+    "Saving… please wait.": "กำลังบันทึก… โปรดรอสักครู่",
+    "Kestrel could not save your changes. Please try again.": "Kestrel ไม่สามารถบันทึกการเปลี่ยนแปลงของคุณได้ โปรดลองอีกครั้ง"
   }
 }

@@ -2753,6 +2753,8 @@
     "Featuring the all-new Perch!": "Главное в этом выпуске — совершенно новый Perch!",
     "New in v{version}": "Что нового в v{version}",
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch наконец-то обновился!</b> Пересмотрите всю поездку: крупные планы каждой птицы, список видов рядом с хронологией и <b>слайд-шоу</b> на весь экран.",
-    "Read the full {release} release notes →": "Читайте полные примечания к выпуску {release} →"
+    "Read the full {release} release notes →": "Читайте полные примечания к выпуску {release} →",
+    "Saving… please wait.": "Сохранение… Пожалуйста, подождите.",
+    "Kestrel could not save your changes. Please try again.": "Kestrel не удалось сохранить изменения. Попробуйте ещё раз."
   }
 }

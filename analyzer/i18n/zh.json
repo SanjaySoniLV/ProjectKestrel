@@ -2379,6 +2379,8 @@
     "Featuring the all-new Perch!": "本次重点：全新 Perch 来了！",
     "New in v{version}": "v{version} 新增内容",
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>期待已久的 Perch 焕新来了！</b>用每只鸟的特写、时间线旁的鸟种列表，以及全屏播放的<b>幻灯片</b>，重温你的整次外拍。",
-    "Read the full {release} release notes →": "阅读 {release} 完整版发行说明 →"
+    "Read the full {release} release notes →": "阅读 {release} 完整版发行说明 →",
+    "Saving… please wait.": "正在保存…请稍候。",
+    "Kestrel could not save your changes. Please try again.": "Kestrel 无法保存您的更改。请重试。"
   }
 }

@@ -2507,6 +2507,8 @@
     "Featuring the all-new Perch!": "Tunakuletea Perch mpya kabisa!",
     "New in v{version}": "Mpya katika v{version}",
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch imepata maboresho ambayo watu wamekuwa wakiyasubiri!</b> Kumbuka safari yako yote kwa picha za karibu za kila ndege, orodha ya spishi kando ya ratiba, na <b>onyesho la slaidi</b> linalojaza skrini.",
-    "Read the full {release} release notes →": "Soma maelezo kamili ya toleo la {release} →"
+    "Read the full {release} release notes →": "Soma maelezo kamili ya toleo la {release} →",
+    "Saving… please wait.": "Inahifadhi… Tafadhali subiri.",
+    "Kestrel could not save your changes. Please try again.": "Kestrel haikuweza kuhifadhi mabadiliko yako. Tafadhali jaribu tena."
   }
 }

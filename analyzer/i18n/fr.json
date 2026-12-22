@@ -2629,6 +2629,8 @@
     "Featuring the all-new Perch!": "Place au tout nouveau Perch !",
     "New in v{version}": "Nouveautés de v{version}",
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>La refonte tant attendue de Perch est là !</b> Revivez toute votre sortie avec des gros plans de chaque oiseau, une liste des espèces à côté de la chronologie et un <b>diaporama</b> qui occupe tout l’écran.",
-    "Read the full {release} release notes →": "Lire les notes de version complètes de {release} →"
+    "Read the full {release} release notes →": "Lire les notes de version complètes de {release} →",
+    "Saving… please wait.": "Enregistrement en cours… Veuillez patienter.",
+    "Kestrel could not save your changes. Please try again.": "Kestrel n’a pas pu enregistrer vos modifications. Veuillez réessayer."
   }
 }

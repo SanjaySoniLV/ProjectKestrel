@@ -2507,6 +2507,8 @@
     "Featuring the all-new Perch!": "Im Mittelpunkt: das komplett neue Perch!",
     "New in v{version}": "Neu in v{version}",
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch hat ein lang ersehntes Update bekommen!</b> Erleben Sie Ihren ganzen Ausflug noch einmal mit Nahaufnahmen jedes Vogels, einer Artenliste neben der Zeitleiste und einer <b>Diaschau</b>, die den ganzen Bildschirm füllt.",
-    "Read the full {release} release notes →": "Vollständige Versionshinweise zu {release} lesen →"
+    "Read the full {release} release notes →": "Vollständige Versionshinweise zu {release} lesen →",
+    "Saving… please wait.": "Wird gespeichert… Bitte warten Sie.",
+    "Kestrel could not save your changes. Please try again.": "Kestrel konnte Ihre Änderungen nicht speichern. Bitte versuchen Sie es erneut."
   }
 }

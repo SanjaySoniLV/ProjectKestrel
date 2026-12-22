@@ -2507,6 +2507,8 @@
     "Featuring the all-new Perch!": "এবারের বিশেষ আকর্ষণ: সম্পূর্ণ নতুন Perch!",
     "New in v{version}": "v{version}-এ নতুন",
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch-এর দীর্ঘ প্রতীক্ষিত নতুন রূপ এসেছে!</b> প্রতিটি পাখির ক্লোজ-আপ, টাইমলাইনের পাশে প্রজাতির তালিকা, এবং পূর্ণ পর্দায় চলা <b>স্লাইডশো</b>-তে আপনার পুরো ভ্রমণ আবার উপভোগ করুন।",
-    "Read the full {release} release notes →": "{release} প্রকাশের সম্পূর্ণ নোট পড়ুন →"
+    "Read the full {release} release notes →": "{release} প্রকাশের সম্পূর্ণ নোট পড়ুন →",
+    "Saving… please wait.": "সংরক্ষণ করা হচ্ছে… অনুগ্রহ করে অপেক্ষা করুন।",
+    "Kestrel could not save your changes. Please try again.": "Kestrel আপনার পরিবর্তনগুলো সংরক্ষণ করতে পারেনি। আবার চেষ্টা করুন।"
   }
 }

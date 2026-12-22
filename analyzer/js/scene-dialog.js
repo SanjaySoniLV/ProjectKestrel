@@ -2666,7 +2666,7 @@
         }
 
         let saved = 0, failed = 0;
-        const failedRoots = new Set();
+        const failedRoots = new Set(), editsAtStart = _editCount;
         const exportCols = allCols.filter(c => !String(c).startsWith('__'));
         for (const rp of rootsToSave) {
           const groupRows = groups.get(rp) || [];
@@ -2698,9 +2698,8 @@
           _setDirtyUi(true);
           setStatus(T.n(saved, 'Saved {n} folder, {failed} failed', 'Saved {n} folders, {failed} failed', { failed }));
         } else {
-          _clearDirtyRoots();
-          _setDirtyUi(false);
-          takeSnapshot();
+          // An edit made during the save stays dirty: its own auto-save is still to come.
+          if (_editCount === editsAtStart) { _setDirtyUi(false); takeSnapshot(); }
           setStatus(T.n(saved, 'Saved changes to {n} folder', 'Saved changes to {n} folders'));
         }
         return;

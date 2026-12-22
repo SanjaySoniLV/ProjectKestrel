@@ -1480,7 +1480,7 @@
      *  linked    -> linked-state takeover view (live status probed async)
      *  unlinked  -> upload form (existing _perchOpenDialog flow)
      *
-     *  Also gates on a running upload and prompts to save a dirty CSV. */
+     *  Also gates on a running upload and saves pending edits first. */
     async function openPerchDialog(rootPath) {
       window.KestrelAsks.noteAnswered('perch');
       if (!window.pywebview?.api) {
@@ -1491,11 +1491,7 @@
         showToast(T('A Perch upload is already running.'), 4000);
         return;
       }
-      if (typeof dirty !== 'undefined' && dirty) {
-        const userChoice = await showCullingAssistantPrompt();
-        if (userChoice === 'cancel') return;
-        if (userChoice === 'save') await saveCsv();
-      }
+      if (!await KestrelSave.finish()) return;
       _perchWirePerchDialogOnce();
 
       // Local link probe first (cheap, just reads JSON from disk).

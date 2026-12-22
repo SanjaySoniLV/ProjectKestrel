@@ -14,6 +14,7 @@
     let header = [];               // CSV header fields
     let scenes = [];               // Aggregated scene objects
     let dirty = false;             // Track unsaved edits
+    let _editCount = 0;            // Goes up with every edit, so a save can tell if one arrived meanwhile
     let _dirtyRoots = new Set();   // In desktop mode, tracks which folder roots have unsaved edits
     let _dirtyRootsUnknown = false; // True when an edit can't be scoped to a specific root
     // Notify Python backend whenever dirty state changes (for close-prompt)
@@ -68,6 +69,7 @@
     }
     function _setDirtyUi(isDirty) {
       dirty = !!isDirty;
+      if (dirty) _editCount++;
       _notifyDirty(dirty);
       const saveBtn = document.getElementById('saveCsv');
       if (saveBtn) saveBtn.disabled = !dirty;
