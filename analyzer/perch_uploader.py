@@ -74,6 +74,31 @@ def _norm_rel(path_str: str) -> str:
     return (path_str or "").replace("\\", "/").strip()
 
 
+def export_name(export_path) -> str:
+    """File name of an ``export_path`` cell, whichever system wrote it; '' when there is none."""
+    text = _norm_rel(str(export_path or ""))
+    return "" if text in ("N/A", "nan") else text.rsplit("/", 1)[-1]
+
+
+def is_favorite_value(value) -> bool:
+    # pandas reads a column of "1" and blanks as float, so "1" can arrive as 1.0.
+    try:
+        return float(value) == 1.0
+    except (TypeError, ValueError):
+        return False
+
+
+def database_path(kestrel_dir: Path) -> Path:
+    """The folder's results CSV; its name can be set in kestrel_metadata.json."""
+    name = ""
+    meta_path = kestrel_dir / "kestrel_metadata.json"
+    if meta_path.is_file():
+        with open(meta_path, "r", encoding="utf-8") as f:
+            meta = json.load(f)
+        name = str(meta.get("database_file") or "") if isinstance(meta, dict) else ""
+    return kestrel_dir / (name or "kestrel_database.csv")
+
+
 def _join_under_session(session_root: Path, rel: str) -> Path:
     rel = _norm_rel(rel)
     if not rel or rel == ".":
@@ -405,20 +430,15 @@ def scene_tags_for_upload(user_tags, suggested) -> tuple:
     return _tag_names(source.get("species")), _tag_names(source.get("families")), finalized
 
 
-def _is_favorite(row) -> bool:
-    # pandas reads a column of "1" and blanks as float, so "1" can arrive as 1.0.
-    return _opt_float_csv(row, "favorite") == 1.0
-
-
-def favorite_asset_ids(manifest, rows) -> List[str]:
-    """Asset ids of the favorited photos, matched by scene and export file name."""
-    wanted = {(r.scene_count, Path(r.export_path).name) for r in rows if r.favorite and r.export_path}
-    return [
-        e["assetId"]
+def favorite_exports(manifest, rows) -> Dict[str, str]:
+    """Asset id -> file name of the favorited photos, matched by scene and export file name."""
+    wanted = {(r.scene_count, export_name(r.export_path)) for r in rows if r.favorite and r.export_path}
+    return {
+        e["assetId"]: e["filename"]
         for scene in manifest.get("scenes") or []
         for e in scene.get("exports") or []
         if (str(scene.get("kestrelSceneId")), e.get("filename")) in wanted
-    ]
+    }
 
 
 def _parse_crops(row, df, ru_quality: Optional[float], ru_exp_corr: Optional[float]) -> List[_CropEntry]:
@@ -521,13 +541,7 @@ class PerchKestrelUploader:
         """Parse the session's CSV/scenedata, resolve file paths, sum byte sizes."""
         session_root = Path(session_path).resolve()
         kestrel = _find_kestrel_dir(session_root)
-        meta_path = kestrel / "kestrel_metadata.json"
-        csv_name = "kestrel_database.csv"
-        if meta_path.is_file():
-            with open(meta_path, "r", encoding="utf-8") as f:
-                meta = json.load(f)
-            csv_name = str(meta.get("database_file") or csv_name)
-        csv_path = kestrel / csv_name
+        csv_path = database_path(kestrel)
         if not csv_path.is_file():
             raise FileNotFoundError(f"Missing {csv_path}")
 
@@ -576,7 +590,7 @@ class PerchKestrelUploader:
                 scene_name=str(row.get("scene_name", "") or "")
                 if "scene_name" in df.columns else "",
                 crops=crops,
-                favorite=_is_favorite(row),
+                favorite=is_favorite_value(row.get("favorite")),
             ))
 
         # Build a file-existence map so the preflight only counts files actually present.
@@ -908,9 +922,10 @@ class PerchKestrelUploader:
 
         # ── Step 4: commit ───────────────────────────────────────────────
         emit({"phase": "committing"})
+        favorites = favorite_exports(intended_manifest, rows)
         commit_res = self.s.post(
             self._url(f"/v1/perches/{perch_id}/commit"),
-            json={**intended_manifest, "favoriteAssetIds": favorite_asset_ids(intended_manifest, rows)},
+            json={**intended_manifest, "favoriteAssetIds": list(favorites)},
             timeout=self.timeout,
         )
         plan_err = PerchPlanLimitExceeded.from_response(commit_res)
@@ -927,6 +942,7 @@ class PerchKestrelUploader:
             "scene_count": scene_count,
             "idempotency_key": idemp_key,
             "manifest_etag": commit_json.get("manifestEtag"),
+            "favorites": sorted(set(favorites.values())),
         }
 
     # ── Presign payload builder ────────────────────────────────────────

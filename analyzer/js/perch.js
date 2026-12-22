@@ -7,7 +7,6 @@
       deselected: new Set(),  // sceneIds the user has unchecked
       skipRejected: true,     // tracks the "Skip rejected photos" checkbox
       resumable: null,        // {perchId, idempotencyKey, total, committed, pending} when partial upload found
-      tagDiff: null,          // {perchId, changes:[...]} when linked-folder tags differ from the perch (H7)
     };
     // Job state for the in-flight upload (only one allowed at a time).
     let _perchActiveJobId = null;
@@ -1097,15 +1096,7 @@
           if (input) { input.focus(); input.select(); }
         }
       });
-      // H7 tag-sync: banner opens the preview; dialog buttons confirm/cancel.
-      const tagSyncBtn = document.getElementById('perchTagSyncBtn');
-      if (tagSyncBtn) tagSyncBtn.addEventListener('click', _perchOpenTagSyncPreview);
-      const tagSyncClose = document.getElementById('perchTagSyncDlgClose');
-      const tagSyncCancel = document.getElementById('perchTagSyncCancelBtn');
-      const tagSyncConfirm = document.getElementById('perchTagSyncConfirmBtn');
-      if (tagSyncClose) tagSyncClose.addEventListener('click', _perchCloseTagSyncDlg);
-      if (tagSyncCancel) tagSyncCancel.addEventListener('click', _perchCloseTagSyncDlg);
-      if (tagSyncConfirm) tagSyncConfirm.addEventListener('click', _perchDoTagSync);
+      KestrelPerchSync.wire();
       // Resumable-upload banner buttons.
       const resumeBtn = document.getElementById('perchResumableResumeBtn');
       const startOverBtn = document.getElementById('perchResumableStartOverBtn');
@@ -1228,10 +1219,7 @@
       if (warn) { warn.classList.add('hidden'); warn.textContent = ''; }
       const url = document.getElementById('perchLinkedShareUrl');
       if (url) url.value = '';
-      // H7 tag-sync banner starts hidden; the diff probe reveals it if needed.
-      const tagBanner = document.getElementById('perchTagSyncBanner');
-      if (tagBanner) tagBanner.classList.add('hidden');
-      _perchDlgState.tagDiff = null;
+      KestrelPerchSync.reset();
     }
 
     /** Flip every .folder-perch-btn for this path straight to the linked
@@ -1477,148 +1465,6 @@
       warn.classList.remove('hidden');
     }
 
-    // ── H7 tag-sync: push local species/family corrections to a linked perch ──
-
-    /** Order-sensitive equality for two tag lists (used to highlight which of
-     *  species / family actually changed in the preview). */
-    function _perchArrEq(a, b) {
-      const aa = Array.isArray(a) ? a : [];
-      const bb = Array.isArray(b) ? b : [];
-      if (aa.length !== bb.length) return false;
-      for (let i = 0; i < aa.length; i++) if (String(aa[i]) !== String(bb[i])) return false;
-      return true;
-    }
-
-    /** Render a tag list as text ("(none)" when empty). */
-    function _perchFmtTags(arr) {
-      const a = Array.isArray(arr) ? arr.filter((x) => String(x).trim()) : [];
-      return a.length ? a.join(', ') : '(none)';
-    }
-
-    /** Build one "Label: old → new" diff line (textContent only — tags are
-     *  user-controlled strings, never interpolate into innerHTML). */
-    function _perchTagDiffLine(label, oldArr, newArr) {
-      const line = document.createElement('div');
-      line.className = 'perch-tag-sync-diff';
-      const lab = document.createElement('span');
-      lab.className = 'perch-tag-sync-diff-label';
-      lab.textContent = label + ': ';
-      const oldEl = document.createElement('span');
-      oldEl.className = 'perch-tag-sync-old';
-      oldEl.textContent = _perchFmtTags(oldArr);
-      const arrow = document.createElement('span');
-      arrow.className = 'perch-tag-sync-arrow';
-      arrow.textContent = ' → ';
-      const newEl = document.createElement('span');
-      newEl.className = 'perch-tag-sync-new';
-      newEl.textContent = _perchFmtTags(newArr);
-      line.append(lab, oldEl, arrow, newEl);
-      return line;
-    }
-
-    /** Render the per-scene preview list inside the confirm dialog. */
-    function _perchRenderTagSyncList(changes) {
-      const list = document.getElementById('perchTagSyncList');
-      if (!list) return;
-      list.innerHTML = '';
-      for (const c of changes) {
-        const row = document.createElement('div');
-        row.className = 'perch-tag-sync-row';
-        const title = document.createElement('div');
-        title.className = 'perch-tag-sync-row-title';
-        title.textContent = c.title || T('Scene {id}', { id: c.kestrelSceneId });
-        row.appendChild(title);
-        if (!_perchArrEq(c.species, c.remoteSpecies)) {
-          row.appendChild(_perchTagDiffLine(T('Species'), c.remoteSpecies, c.species));
-        }
-        if (!_perchArrEq(c.family, c.remoteFamily)) {
-          row.appendChild(_perchTagDiffLine(T('Family'), c.remoteFamily, c.family));
-        }
-        if (row.childElementCount === 1) row.appendChild(KestrelPerchTags.confirmedLine());
-        list.appendChild(row);
-      }
-    }
-
-    /** Probe the linked folder for tag changes vs the live perch; reveal the
-     *  accent banner when the changeset is non-empty. Fire-and-forget; guards
-     *  against a stale result after the dialog moved to another folder. */
-    async function _perchProbeTagDiff(rootPath) {
-      const banner = document.getElementById('perchTagSyncBanner');
-      if (banner) banner.classList.add('hidden');
-      _perchDlgState.tagDiff = null;
-      if (!window.pywebview?.api?.compute_perch_tag_diff) return;
-      let res = null;
-      try { res = await window.pywebview.api.compute_perch_tag_diff(rootPath); } catch { return; }
-      if (_perchDlgState.rootPath !== rootPath) return;  // dialog moved on
-      if (!res || !res.ok) return;
-      const changes = Array.isArray(res.changes) ? res.changes : [];
-      if (changes.length === 0) return;
-      _perchDlgState.tagDiff = { perchId: res.perch_id, changes };
-      const n = changes.length;
-      const titleEl = document.getElementById('perchTagSyncTitle');
-      if (titleEl) {
-        titleEl.textContent = T.n(n, '{n} scene has tag changes since you published', '{n} scenes have tag changes since you published');
-      }
-      if (banner) banner.classList.remove('hidden');
-    }
-
-    /** Open the per-scene preview confirm dialog for the current changeset. */
-    function _perchOpenTagSyncPreview() {
-      const diff = _perchDlgState.tagDiff;
-      if (!diff || !Array.isArray(diff.changes) || diff.changes.length === 0) return;
-      _perchRenderTagSyncList(diff.changes);
-      const n = diff.changes.length;
-      const confirmBtn = document.getElementById('perchTagSyncConfirmBtn');
-      if (confirmBtn) {
-        confirmBtn.disabled = false;
-        confirmBtn.textContent = T.n(n, 'Sync {n} scene', 'Sync {n} scenes');
-      }
-      const dlg = document.getElementById('perchTagSyncDlg');
-      if (dlg && !dlg.open) { try { dlg.showModal(); } catch {} }
-    }
-
-    function _perchCloseTagSyncDlg() {
-      const dlg = document.getElementById('perchTagSyncDlg');
-      if (dlg && dlg.open) { try { dlg.close(); } catch {} }
-    }
-
-    /** Confirm handler: push the changeset, then refresh the banner. */
-    async function _perchDoTagSync() {
-      const root = _perchDlgState.rootPath;
-      if (!root) return;
-      const confirmBtn = document.getElementById('perchTagSyncConfirmBtn');
-      if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = T('Syncing…'); }
-      let res = null;
-      try { res = await window.pywebview.api.sync_perch_tags(root); }
-      catch (e) { res = { ok: false, error: (e && e.message) || String(e) }; }
-      if (res && res.ok) {
-        _perchCloseTagSyncDlg();
-        const n = Number(res.updated || 0);
-        let msg = n > 0
-          ? T.n(n, 'Synced {n} scene to Perch.', 'Synced {n} scenes to Perch.')
-          : T('Tags are already up to date on Perch.');
-        if (Array.isArray(res.skipped) && res.skipped.length) {
-          const s = res.skipped.length;
-          msg += ' ' + T.n(s, '{n} scene not on the perch was skipped.', '{n} scenes not on the perch were skipped.');
-        }
-        showToast(msg, 4500);
-        // Re-probe so the banner reflects the new (empty) diff.
-        await _perchProbeTagDiff(root);
-      } else {
-        const err = (res && res.error) || 'unknown';
-        const friendly = {
-          no_auth: T('Sign in to Perch to sync tag changes.'),
-          unauthorized: T('Sign in to Perch to sync tag changes.'),
-          forbidden: T('This perch belongs to a different Perch account.'),
-          not_found: T('This perch no longer exists on Perch.'),
-          unreachable: T('Couldn\'t reach Perch — check your connection and try again.'),
-          not_linked: T('This folder is no longer linked to a perch.'),
-        }[err] || T('Sync failed: {error}', { error: err });
-        showToast(friendly, 5500);
-        if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = T('Retry sync'); }
-      }
-    }
-
     /** After Unlink (or on detected server-side delete): hide the linked view,
      *  fall through to the upload form by running _perchOpenDialog. */
     async function _perchSwapLinkedToUploadForm(rootPath) {
@@ -1660,9 +1506,8 @@
         _perchOpenLinkedView(rootPath, linkRes.link);
         const perchId = String(linkRes.link.perch_id || '').trim();
         if (!perchId) return;
-        // H7: probe for local tag changes vs the perch (independent of the
-        // status probe below); reveals the "Sync" banner when non-empty.
-        _perchProbeTagDiff(rootPath);
+        // Independent of the status probe below; shows the Sync banner if anything changed.
+        KestrelPerchSync.probe(rootPath, () => _perchDlgState.rootPath === rootPath);
         (async () => {
           let res = null;
           try { res = await window.pywebview.api.get_perch_status(perchId); } catch (e) {

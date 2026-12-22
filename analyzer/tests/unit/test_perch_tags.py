@@ -12,7 +12,8 @@ import pytest
 from perch_uploader import (
     PerchKestrelUploader,
     clean_suggested_tags,
-    favorite_asset_ids,
+    export_name,
+    favorite_exports,
     scene_tags_for_upload,
 )
 
@@ -70,7 +71,13 @@ def test_favorites_map_to_the_export_assets(folder):
     for s in scenes.values():
         for e in s["exports"]:
             e["assetId"] = "id-" + e["filename"]
-    assert favorite_asset_ids({"scenes": list(scenes.values())}, up._cached_rows) == ["id-a.jpg", "id-c.jpg"]
+    assert favorite_exports({"scenes": list(scenes.values())}, up._cached_rows) == {
+        "id-a.jpg": "a.jpg", "id-c.jpg": "c.jpg"}
+
+
+def test_export_names_from_either_system():
+    assert export_name(".kestrel\\export\\a_export.jpg") == export_name(".kestrel/export/a_export.jpg") == "a_export.jpg"
+    assert export_name("N/A") == export_name(None) == export_name(float("nan")) == ""
 
 
 def test_malformed_suggestions_are_dropped():
