@@ -6407,21 +6407,20 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
         excluded_scene_ids=None,
         skip_rejected: bool = True,
         idempotency_key: str | None = None,
+        suggested_tags: dict | None = None,
     ) -> dict:
         """Kick off an async upload. Returns immediately with `{job_id}`.
 
-        JS polls `get_share_progress(job_id)` for live state. The browser is NOT
-        opened automatically — the user clicks an "Open in browser" button on
-        the success card so the auto-redirect-during-work pattern is gone.
+        JS polls `get_share_progress(job_id)` for live state.
 
         ``skip_rejected``: when True (default), CSV rows marked culled are
         omitted from the upload. The dialog defaults this to True; the user
         can uncheck "Skip rejected photos" in the dialog to override.
 
         ``idempotency_key``: optional — if a previous call crashed between
-        receiving the perch id and the success response, the JS layer can
-        replay with the same key to dedupe. Server matches on
-        ``(owner_id, idempotency_key)`` and returns the same perch row.
+        receiving the perch id and the success response, replaying the key
+        returns the same perch row.
+        ``suggested_tags``: names for unconfirmed scenes (js/perch-tags.js).
         """
         try:
             from perch_uploader import (
@@ -6490,6 +6489,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                     cancel_event=cancel_event,
                     skip_rejected=bool(skip_rejected),
                     idempotency_key=(str(idempotency_key) if idempotency_key else None),
+                    suggested_tags=suggested_tags,
                 )
                 # Persist `.kestrel/perch_link.json` only on a fully-successful
                 # upload. On cancel, the partial perch lives on the server and
@@ -7036,10 +7036,8 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
     @classmethod
     def _diff_perch_tags(cls, remote_scenes, local_scenes) -> list:
         """Pure changeset: remote manifest scenes vs local scenedata, matched by
-        kestrelSceneId. Returns scenes whose local species/family differ from
-        remote. Only scenes present in BOTH sides are considered (V1 is
-        metadata-only — no add/delete). Extracted from the network path so it's
-        unit-testable.
+        kestrelSceneId. Returns confirmed local scenes whose names, or whose
+        confirmed state, differ from remote. Scenes on one side only are skipped.
         """
         local_scenes = local_scenes if isinstance(local_scenes, dict) else {}
         changes: list = []
@@ -7052,14 +7050,16 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
             ksid = str(ksid_raw)
             local = local_scenes.get(ksid)
             if not isinstance(local, dict):
-                continue  # scene not in local scenedata — skip (no add/delete in V1)
+                continue
             ut = local.get("user_tags")
-            ut = ut if isinstance(ut, dict) else {}
+            if not isinstance(ut, dict) or ut.get("finalized") is not True:
+                continue  # unconfirmed: the perch already has Kestrel's suggestions
             local_species = cls._norm_tag_list(ut.get("species"))
             local_family = cls._norm_tag_list(ut.get("families"))
             remote_species = cls._norm_tag_list(rs.get("speciesList"))
             remote_family = cls._norm_tag_list(rs.get("familyList"))
-            if local_species == remote_species and local_family == remote_family:
+            confirmed = rs.get("userTagsFinalized") is not False
+            if confirmed and local_species == remote_species and local_family == remote_family:
                 continue
             title = ""
             nm = local.get("name")

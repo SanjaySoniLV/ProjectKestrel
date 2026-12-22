@@ -71,7 +71,7 @@ class TestPerchTagDiff:
 
     def test_diff_detects_species_change(self, api):
         remote = [{"kestrelSceneId": "0", "speciesList": ["Robin"], "familyList": ["Turdidae"]}]
-        local = {"0": {"name": "Morning", "user_tags": {"species": ["American Robin"], "families": ["Turdidae"]}}}
+        local = {"0": {"name": "Morning", "user_tags": {"species": ["American Robin"], "families": ["Turdidae"], "finalized": True}}}
         changes = api._diff_perch_tags(remote, local)
         assert len(changes) == 1
         c = changes[0]
@@ -83,7 +83,7 @@ class TestPerchTagDiff:
 
     def test_diff_no_change_when_equal(self, api):
         remote = [{"kestrelSceneId": "0", "speciesList": ["Robin"], "familyList": None}]
-        local = {"0": {"user_tags": {"species": ["Robin"], "families": []}}}
+        local = {"0": {"user_tags": {"species": ["Robin"], "families": [], "finalized": True}}}
         # null remote familyList and empty local families both normalize to [].
         assert api._diff_perch_tags(remote, local) == []
 
@@ -93,7 +93,7 @@ class TestPerchTagDiff:
             {"kestrelSceneId": "5", "speciesList": ["Crow"], "familyList": []},   # no local entry
             {"speciesList": ["X"], "familyList": []},                              # no kestrelSceneId
         ]
-        local = {"0": {"user_tags": {"species": ["Robin", "Jay"], "families": []}}}
+        local = {"0": {"user_tags": {"species": ["Robin", "Jay"], "families": [], "finalized": True}}}
         changes = api._diff_perch_tags(remote, local)
         # Only scene "0" matches AND differs (added "Jay").
         assert [c["kestrelSceneId"] for c in changes] == ["0"]
@@ -101,9 +101,21 @@ class TestPerchTagDiff:
 
     def test_diff_title_falls_back_to_scene_number(self, api):
         remote = [{"kestrelSceneId": "3", "speciesList": [], "familyList": []}]
-        local = {"3": {"user_tags": {"species": ["Heron"], "families": []}}}
+        local = {"3": {"user_tags": {"species": ["Heron"], "families": [], "finalized": True}}}
         changes = api._diff_perch_tags(remote, local)
         assert changes[0]["title"] == "Scene 3"
+
+    def test_diff_ignores_unconfirmed_scenes(self, api):
+        # The perch holds Kestrel's suggestion; an unconfirmed local scene has no
+        # names of its own and must not blank it.
+        remote = [{"kestrelSceneId": "0", "speciesList": ["Robin"], "familyList": [], "userTagsFinalized": False}]
+        local = {"0": {"user_tags": {"species": [], "families": [], "finalized": False}}}
+        assert api._diff_perch_tags(remote, local) == []
+
+    def test_diff_reports_a_newly_confirmed_scene_with_the_same_names(self, api):
+        remote = [{"kestrelSceneId": "0", "speciesList": ["Robin"], "familyList": [], "userTagsFinalized": False}]
+        local = {"0": {"user_tags": {"species": ["Robin"], "families": [], "finalized": True}}}
+        assert [c["kestrelSceneId"] for c in api._diff_perch_tags(remote, local)] == ["0"]
 
     def test_diff_handles_malformed_input(self, api):
         assert api._diff_perch_tags(None, None) == []
