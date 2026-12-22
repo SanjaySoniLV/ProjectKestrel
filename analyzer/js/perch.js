@@ -171,25 +171,8 @@
       }
 
       // Species/family chips (limit to first 3 so cards stay compact)
-      const tagBag = [...(scene.species || []), ...(scene.families || [])];
-      if (tagBag.length) {
-        const chipRow = document.createElement('div');
-        chipRow.className = 'perch-card-chips';
-        const shown = tagBag.slice(0, 3);
-        for (const t of shown) {
-          const chip = document.createElement('span');
-          chip.className = 'chip' + (scene.reviewed ? ' manual-approved' : '');
-          chip.textContent = t;
-          chipRow.appendChild(chip);
-        }
-        if (tagBag.length > shown.length) {
-          const more = document.createElement('span');
-          more.className = 'chip more';
-          more.textContent = `+${tagBag.length - shown.length}`;
-          chipRow.appendChild(more);
-        }
-        card.appendChild(chipRow);
-      }
+      const chipRow = KestrelPerchTags.chipRow(scene);
+      if (chipRow) card.appendChild(chipRow);
 
       // Metrics row: "12 photos · 24 MB" (+ "· N hidden" when skip-rejected drops some)
       const metrics = document.createElement('div');
@@ -830,6 +813,7 @@
           excludedSceneIds || [],
           skipRejected !== false,
           idempotencyKey,
+          KestrelPerchTags.suggested(rootPath, skipRejected !== false),
         );
       } catch (e) {
         showToast(T('Failed to start upload: {error}', { error: e.message }), 6000);
@@ -903,6 +887,7 @@
         return;
       }
       if (!pre || !pre.ok) return;
+      KestrelPerchTags.fillPreflight(pre, rootPath, _perchDlgState.skipRejected);
       _perchDlgState.preflight = pre;
       // Drop deselected entries that no longer exist in the new scene list.
       const liveIds = new Set((pre.scenes || []).map(s => String(s.sceneId)));
@@ -1013,6 +998,7 @@
         try { dlg.close(); } catch {}
         return;
       }
+      KestrelPerchTags.fillPreflight(preflight, rootPath, true);
       _perchDlgState.preflight = preflight;
       if (preflight.signedIn) {
         if (signedIn) signedIn.classList.remove('hidden');
@@ -1548,6 +1534,7 @@
         if (!_perchArrEq(c.family, c.remoteFamily)) {
           row.appendChild(_perchTagDiffLine(T('Family'), c.remoteFamily, c.family));
         }
+        if (row.childElementCount === 1) row.appendChild(KestrelPerchTags.confirmedLine());
         list.appendChild(row);
       }
     }

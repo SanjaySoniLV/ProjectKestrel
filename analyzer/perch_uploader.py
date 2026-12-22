@@ -336,6 +336,53 @@ class _Row:
     capture_time_ms: Optional[int]
     scene_name: str
     crops: List[_CropEntry] = field(default_factory=list)
+    favorite: bool = False
+
+
+def _tag_names(value) -> List[str]:
+    if not isinstance(value, (list, tuple)):
+        return []
+    return [x.strip() for x in value if isinstance(x, str) and x.strip()]
+
+
+def clean_suggested_tags(value) -> Dict[str, Dict[str, List[str]]]:
+    """Normalize the UI's ``{scene_id: {species, families}}`` map; drop anything else."""
+    if not isinstance(value, dict):
+        return {}
+    return {
+        str(sid): {"species": _tag_names(tags.get("species")), "families": _tag_names(tags.get("families"))}
+        for sid, tags in value.items()
+        if isinstance(tags, dict)
+    }
+
+
+def scene_tags_for_upload(user_tags, suggested) -> tuple:
+    """``(species, families, finalized)`` for one scene.
+
+    Confirmed names always win, including a confirmed empty list ("no species
+    here"). Otherwise the names Kestrel suggested are sent with ``finalized``
+    False, which is how Perch knows to show them as unconfirmed.
+    """
+    user_tags = user_tags if isinstance(user_tags, dict) else {}
+    finalized = user_tags.get("finalized") is True
+    source = user_tags if finalized or not suggested else suggested
+    return _tag_names(source.get("species")), _tag_names(source.get("families")), finalized
+
+
+def _is_favorite(row) -> bool:
+    # pandas reads a column of "1" and blanks as float, so "1" can arrive as 1.0.
+    return _opt_float_csv(row, "favorite") == 1.0
+
+
+def favorite_asset_ids(manifest, rows) -> List[str]:
+    """Asset ids of the favorited photos, matched by scene and export file name."""
+    wanted = {(r.scene_count, Path(r.export_path).name) for r in rows if r.favorite and r.export_path}
+    return [
+        e["assetId"]
+        for scene in manifest.get("scenes") or []
+        for e in scene.get("exports") or []
+        if (str(scene.get("kestrelSceneId")), e.get("filename")) in wanted
+    ]
 
 
 def _parse_crops(row, df, ru_quality: Optional[float], ru_exp_corr: Optional[float]) -> List[_CropEntry]:
@@ -492,6 +539,7 @@ class PerchKestrelUploader:
                 scene_name=str(row.get("scene_name", "") or "")
                 if "scene_name" in df.columns else "",
                 crops=crops,
+                favorite=_is_favorite(row),
             ))
 
         # Build a file-existence map so the preflight only counts files actually present.
@@ -653,6 +701,7 @@ class PerchKestrelUploader:
         cancel_event: Optional[threading.Event] = None,
         skip_rejected: bool = True,
         idempotency_key: Optional[str] = None,
+        suggested_tags: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         session_root = Path(session_path).resolve()
 
@@ -723,7 +772,9 @@ class PerchKestrelUploader:
         base_url = str(data.get("url", ""))
 
         # ── Step 2: build presign payload + call presign ─────────────────
-        presign_body, file_index = self._build_presign_payload(rows, scenedata, session_root)
+        presign_body, file_index = self._build_presign_payload(
+            rows, scenedata, session_root, clean_suggested_tags(suggested_tags)
+        )
         emit({"phase": "presigning", "current": 0, "total": 1})
 
         presign_res = self.s.post(
@@ -820,7 +871,7 @@ class PerchKestrelUploader:
         emit({"phase": "committing"})
         commit_res = self.s.post(
             self._url(f"/v1/perches/{perch_id}/commit"),
-            json=intended_manifest,
+            json={**intended_manifest, "favoriteAssetIds": favorite_asset_ids(intended_manifest, rows)},
             timeout=self.timeout,
         )
         plan_err = PerchPlanLimitExceeded.from_response(commit_res)
@@ -846,6 +897,7 @@ class PerchKestrelUploader:
         rows: List[_Row],
         scenedata: Dict[str, Any],
         session_root: Path,
+        suggested: Optional[Dict[str, Dict[str, List[str]]]] = None,
     ) -> tuple[Dict[str, Any], List[Path]]:
         """Group rows into scenes and build the nested presign payload.
 
@@ -866,10 +918,9 @@ class PerchKestrelUploader:
             srows = by_scene[sc]
             sd = (scenedata.get("scenes") or {}).get(str(sc), {})
             user_tags = sd.get("user_tags") if isinstance(sd, dict) else None
-            user_tags = user_tags if isinstance(user_tags, dict) else {}
-            species_list = [str(x).strip() for x in (user_tags.get("species") or []) if str(x).strip()] or None
-            family_list = [str(x).strip() for x in (user_tags.get("families") or []) if str(x).strip()] or None
-            user_tags_finalized = bool(user_tags.get("finalized") is True)
+            species, families, user_tags_finalized = scene_tags_for_upload(
+                user_tags, (suggested or {}).get(str(sc))
+            )
 
             # Earliest capture time within the scene.
             cap_times = [ru.capture_time_ms for ru in srows if ru.capture_time_ms is not None]
@@ -933,8 +984,8 @@ class PerchKestrelUploader:
             scenes_out.append({
                 "kestrelSceneId": sc,
                 "captureTimeMs": scene_cap,
-                "speciesList": species_list,
-                "familyList": family_list,
+                "speciesList": species or None,
+                "familyList": families or None,
                 "userTagsFinalized": user_tags_finalized,
                 "exports": exports_out,
             })
