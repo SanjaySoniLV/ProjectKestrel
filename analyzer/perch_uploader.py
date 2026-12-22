@@ -26,11 +26,13 @@ import threading
 import uuid
 from concurrent.futures import CancelledError, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
 import requests
+
+from kestrel_analyzer.family_names import update_scenedata
 
 try:
     import pandas as pd
@@ -70,6 +72,31 @@ def _raise_for_status(r: requests.Response) -> None:
 
 def _norm_rel(path_str: str) -> str:
     return (path_str or "").replace("\\", "/").strip()
+
+
+def export_name(export_path) -> str:
+    """File name of an ``export_path`` cell, whichever system wrote it; '' when there is none."""
+    text = _norm_rel(str(export_path or ""))
+    return "" if text in ("N/A", "nan") else text.rsplit("/", 1)[-1]
+
+
+def is_favorite_value(value) -> bool:
+    # pandas reads a column of "1" and blanks as float, so "1" can arrive as 1.0.
+    try:
+        return float(value) == 1.0
+    except (TypeError, ValueError):
+        return False
+
+
+def database_path(kestrel_dir: Path) -> Path:
+    """The folder's results CSV; its name can be set in kestrel_metadata.json."""
+    name = ""
+    meta_path = kestrel_dir / "kestrel_metadata.json"
+    if meta_path.is_file():
+        with open(meta_path, "r", encoding="utf-8") as f:
+            meta = json.load(f)
+        name = str(meta.get("database_file") or "") if isinstance(meta, dict) else ""
+    return kestrel_dir / (name or "kestrel_database.csv")
 
 
 def _join_under_session(session_root: Path, rel: str) -> Path:
@@ -157,6 +184,25 @@ def _parse_capture(row, df) -> Optional[int]:
             if num > 1_000_000_000:
                 return num * 1000
     return None
+
+
+def _camera_clock(row, df) -> Optional[int]:
+    """The time exactly as the camera wrote it, encoded as if it were UTC.
+
+    Cameras save no time zone. Perch shows this value without converting it, so
+    every visitor reads the camera's own clock.
+    """
+    v = row.get("capture_time") if "capture_time" in row.index else None
+    if isinstance(v, str):
+        try:
+            written = datetime.fromisoformat(v.strip().replace("Z", "+00:00"))
+            return int(written.replace(tzinfo=timezone.utc).timestamp() * 1000)
+        except ValueError:
+            pass  # An older numeric form, read below.
+    ms = _parse_capture(row, df)
+    if ms is None:
+        return None
+    return int(datetime.fromtimestamp(ms / 1000).replace(tzinfo=timezone.utc).timestamp() * 1000)
 
 
 def _normalize_crops_json_cell(row, df) -> str:
@@ -334,8 +380,65 @@ class _Row:
     export_path: Optional[str]
     quality: Optional[float]
     capture_time_ms: Optional[int]
+    camera_clock_ms: Optional[int]
     scene_name: str
     crops: List[_CropEntry] = field(default_factory=list)
+    favorite: bool = False
+
+
+def _tag_names(value) -> List[str]:
+    if not isinstance(value, (list, tuple)):
+        return []
+    return [x.strip() for x in value if isinstance(x, str) and x.strip()]
+
+
+def _tag_confidence(value) -> Dict[str, float]:
+    if not isinstance(value, dict):
+        return {}
+    return {
+        name.strip(): round(float(score), 3)
+        for name, score in value.items()
+        if isinstance(name, str) and isinstance(score, (int, float)) and 0 <= score <= 1
+    }
+
+
+def clean_suggested_tags(value) -> Dict[str, Dict[str, Any]]:
+    """Normalize the UI's ``{scene_id: {species, families, confidence}}`` map; drop anything else."""
+    if not isinstance(value, dict):
+        return {}
+    return {
+        str(sid): {
+            "species": _tag_names(tags.get("species")),
+            "families": _tag_names(tags.get("families")),
+            "confidence": _tag_confidence(tags.get("confidence")),
+        }
+        for sid, tags in value.items()
+        if isinstance(tags, dict)
+    }
+
+
+def scene_tags_for_upload(user_tags, suggested) -> tuple:
+    """``(species, families, finalized)`` for one scene.
+
+    Confirmed names always win, including a confirmed empty list ("no species
+    here"). Otherwise the names Kestrel suggested are sent with ``finalized``
+    False, which is how Perch knows to show them as unconfirmed.
+    """
+    user_tags = user_tags if isinstance(user_tags, dict) else {}
+    finalized = user_tags.get("finalized") is True
+    source = user_tags if finalized or not suggested else suggested
+    return _tag_names(source.get("species")), _tag_names(source.get("families")), finalized
+
+
+def favorite_exports(manifest, rows) -> Dict[str, str]:
+    """Asset id -> file name of the favorited photos, matched by scene and export file name."""
+    wanted = {(r.scene_count, export_name(r.export_path)) for r in rows if r.favorite and r.export_path}
+    return {
+        e["assetId"]: e["filename"]
+        for scene in manifest.get("scenes") or []
+        for e in scene.get("exports") or []
+        if (str(scene.get("kestrelSceneId")), e.get("filename")) in wanted
+    }
 
 
 def _parse_crops(row, df, ru_quality: Optional[float], ru_exp_corr: Optional[float]) -> List[_CropEntry]:
@@ -438,13 +541,7 @@ class PerchKestrelUploader:
         """Parse the session's CSV/scenedata, resolve file paths, sum byte sizes."""
         session_root = Path(session_path).resolve()
         kestrel = _find_kestrel_dir(session_root)
-        meta_path = kestrel / "kestrel_metadata.json"
-        csv_name = "kestrel_database.csv"
-        if meta_path.is_file():
-            with open(meta_path, "r", encoding="utf-8") as f:
-                meta = json.load(f)
-            csv_name = str(meta.get("database_file") or csv_name)
-        csv_path = kestrel / csv_name
+        csv_path = database_path(kestrel)
         if not csv_path.is_file():
             raise FileNotFoundError(f"Missing {csv_path}")
 
@@ -452,7 +549,7 @@ class PerchKestrelUploader:
         scenedata: Dict[str, Any] = {"version": "2.0", "scenes": {}}
         if scenedata_path.is_file():
             with open(scenedata_path, "r", encoding="utf-8") as f:
-                scenedata = json.load(f)
+                scenedata = update_scenedata(json.load(f))
 
         if pd is None:
             raise RuntimeError("pandas is required for PerchKestrelUploader")
@@ -489,9 +586,11 @@ class PerchKestrelUploader:
                 else None,
                 quality=ru_quality,
                 capture_time_ms=_parse_capture(row, df),
+                camera_clock_ms=_camera_clock(row, df),
                 scene_name=str(row.get("scene_name", "") or "")
                 if "scene_name" in df.columns else "",
                 crops=crops,
+                favorite=is_favorite_value(row.get("favorite")),
             ))
 
         # Build a file-existence map so the preflight only counts files actually present.
@@ -653,6 +752,7 @@ class PerchKestrelUploader:
         cancel_event: Optional[threading.Event] = None,
         skip_rejected: bool = True,
         idempotency_key: Optional[str] = None,
+        suggested_tags: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         session_root = Path(session_path).resolve()
 
@@ -694,6 +794,8 @@ class PerchKestrelUploader:
             json={
                 "title": title or session_root.name,
                 "idempotencyKey": idemp_key,
+                # Capture times below are the camera's own clock, see _camera_clock.
+                "captureClock": "camera",
                 "expected": expected_payload,
             },
             headers={"Idempotency-Key": idemp_key},
@@ -723,7 +825,9 @@ class PerchKestrelUploader:
         base_url = str(data.get("url", ""))
 
         # ── Step 2: build presign payload + call presign ─────────────────
-        presign_body, file_index = self._build_presign_payload(rows, scenedata, session_root)
+        presign_body, file_index = self._build_presign_payload(
+            rows, scenedata, session_root, clean_suggested_tags(suggested_tags)
+        )
         emit({"phase": "presigning", "current": 0, "total": 1})
 
         presign_res = self.s.post(
@@ -818,9 +922,10 @@ class PerchKestrelUploader:
 
         # ── Step 4: commit ───────────────────────────────────────────────
         emit({"phase": "committing"})
+        favorites = favorite_exports(intended_manifest, rows)
         commit_res = self.s.post(
             self._url(f"/v1/perches/{perch_id}/commit"),
-            json=intended_manifest,
+            json={**intended_manifest, "favoriteAssetIds": list(favorites)},
             timeout=self.timeout,
         )
         plan_err = PerchPlanLimitExceeded.from_response(commit_res)
@@ -837,6 +942,7 @@ class PerchKestrelUploader:
             "scene_count": scene_count,
             "idempotency_key": idemp_key,
             "manifest_etag": commit_json.get("manifestEtag"),
+            "favorites": sorted(set(favorites.values())),
         }
 
     # ── Presign payload builder ────────────────────────────────────────
@@ -846,6 +952,7 @@ class PerchKestrelUploader:
         rows: List[_Row],
         scenedata: Dict[str, Any],
         session_root: Path,
+        suggested: Optional[Dict[str, Dict[str, Any]]] = None,
     ) -> tuple[Dict[str, Any], List[Path]]:
         """Group rows into scenes and build the nested presign payload.
 
@@ -866,13 +973,11 @@ class PerchKestrelUploader:
             srows = by_scene[sc]
             sd = (scenedata.get("scenes") or {}).get(str(sc), {})
             user_tags = sd.get("user_tags") if isinstance(sd, dict) else None
-            user_tags = user_tags if isinstance(user_tags, dict) else {}
-            species_list = [str(x).strip() for x in (user_tags.get("species") or []) if str(x).strip()] or None
-            family_list = [str(x).strip() for x in (user_tags.get("families") or []) if str(x).strip()] or None
-            user_tags_finalized = bool(user_tags.get("finalized") is True)
+            guess = (suggested or {}).get(str(sc)) or {}
+            species, families, user_tags_finalized = scene_tags_for_upload(user_tags, guess)
 
             # Earliest capture time within the scene.
-            cap_times = [ru.capture_time_ms for ru in srows if ru.capture_time_ms is not None]
+            cap_times = [ru.camera_clock_ms for ru in srows if ru.camera_clock_ms is not None]
             scene_cap = min(cap_times) if cap_times else None
 
             exports_out: List[Dict[str, Any]] = []
@@ -918,7 +1023,7 @@ class PerchKestrelUploader:
                     "filename": exp_path.name,
                     "contentType": _content_type(exp_path),
                     "byteLength": int(exp_bytes),
-                    "captureTimeMs": ru.capture_time_ms,
+                    "captureTimeMs": ru.camera_clock_ms,
                     "crops": crops_out,
                 })
                 # The export file goes BEFORE its crops in the upload index
@@ -933,9 +1038,11 @@ class PerchKestrelUploader:
             scenes_out.append({
                 "kestrelSceneId": sc,
                 "captureTimeMs": scene_cap,
-                "speciesList": species_list,
-                "familyList": family_list,
+                "speciesList": species or None,
+                "familyList": families or None,
                 "userTagsFinalized": user_tags_finalized,
+                # Perch shows how sure Kestrel is of names nobody has confirmed.
+                "tagConfidence": None if user_tags_finalized else guess.get("confidence") or None,
                 "exports": exports_out,
             })
 

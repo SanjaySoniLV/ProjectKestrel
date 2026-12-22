@@ -238,6 +238,76 @@ def test_a_removed_folder_leaves_the_totals_until_added_back(tmp_path):
     assert photo_stats.aggregate(photo_stats.load_store())['bird_photos'] == 5
 
 
+def _refuse_to_open(monkeypatch, name):
+    """Another program holds the file: open() fails as it does on Windows."""
+    import builtins
+    real = builtins.open
+
+    def _open(file, *args, **kwargs):
+        if isinstance(file, (str, os.PathLike)) and os.path.basename(os.fspath(file)) == name:
+            raise PermissionError(13, 'Permission denied')
+        return real(file, *args, **kwargs)
+    monkeypatch.setattr(builtins, 'open', _open)
+    monkeypatch.setattr('time.sleep', lambda _s: None)
+
+
+def test_a_locked_stats_file_is_never_replaced_by_an_empty_one(tmp_path, monkeypatch):
+    photo_stats.collect_folder(*_folder(tmp_path / 'first', ROWS, crops=False))
+    second = _folder(tmp_path / 'second', ROWS, crops=False)
+    with monkeypatch.context() as m:
+        _refuse_to_open(m, 'photo_stats.json')
+        with pytest.raises(OSError):
+            photo_stats.collect_folder(*second)
+    assert photo_stats.aggregate(photo_stats.load_store())['bird_photos'] == 5
+    photo_stats.collect_folder(*second)
+    assert photo_stats.aggregate(photo_stats.load_store())['bird_photos'] == 10
+
+
+def test_a_damaged_stats_file_is_restored_from_its_backup(tmp_path):
+    photo_stats.collect_folder(*_folder(tmp_path / 'first', ROWS, crops=False))
+    photo_stats.count_editor_opens(1)   # the save that writes the backup
+    store_file = Path(photo_stats.stats_dir(), 'photo_stats.json')
+    store_file.write_text('{"folders": {', encoding='utf-8')
+    assert photo_stats.aggregate(photo_stats.load_store())['bird_photos'] == 5
+    photo_stats.collect_folder(*_folder(tmp_path / 'second', ROWS, crops=False))
+    assert photo_stats.aggregate(photo_stats.load_store())['bird_photos'] == 10
+    assert store_file.with_name('photo_stats.json.damaged').read_text(encoding='utf-8') == '{"folders": {'
+
+
+def test_unreadable_folder_metadata_is_left_alone(tmp_path):
+    root, k = _folder(tmp_path / 'outing', ROWS, crops=False)
+    meta = Path(k, 'kestrel_metadata.json')
+    meta.write_text('{"pipeline_version": "4.0.0"', encoding='utf-8')
+    photo_stats.collect_folder(root, k)
+    assert meta.read_text(encoding='utf-8') == '{"pipeline_version": "4.0.0"'
+    assert photo_stats.aggregate(photo_stats.load_store())['bird_photos'] == 5
+
+
+def test_a_crop_path_on_another_drive_does_not_lose_the_folder(tmp_path, monkeypatch):
+    def _different_drives(_paths):
+        raise ValueError("Paths don't have the same drive")
+    root, k = _folder(tmp_path / 'outing', ROWS)
+    with monkeypatch.context() as m:
+        m.setattr(os.path, 'commonpath', _different_drives)
+        photo_stats.collect_folder(root, k)
+    store = photo_stats.load_store()
+    assert photo_stats.aggregate(store)['bird_photos'] == 5 and store['crops'] == {}
+
+
+def test_a_new_stats_version_keeps_old_totals_until_each_folder_is_reopened(tmp_path, monkeypatch):
+    a, b = (_folder(tmp_path / n, ROWS, crops=False) for n in ('a', 'b'))
+    photo_stats.collect_folder(*a)
+    photo_stats.collect_folder(*b)
+    old = photo_stats.STATS_VERSION
+    monkeypatch.setattr(photo_stats, 'STATS_VERSION', old + 1)
+    assert photo_stats.aggregate(photo_stats.load_store())['bird_photos'] == 10
+    assert photo_stats.needs_refresh(*a)
+    photo_stats.collect_folder(*a)
+    store = photo_stats.load_store()
+    assert sorted(e['version'] for e in store['folders'].values()) == [old, old + 1]
+    assert photo_stats.aggregate(store)['bird_photos'] == 10
+
+
 def test_editor_opens_are_counted():
     photo_stats.count_editor_opens(3)
     photo_stats.count_editor_opens(2)

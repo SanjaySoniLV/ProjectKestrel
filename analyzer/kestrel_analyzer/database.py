@@ -18,6 +18,7 @@ from .atomic_io import (  # noqa: F401  (re-exported: the shared atomic-write he
     write_json_atomic,
     write_text_atomic,
 )
+from .family_names import update_database_text, update_scenedata
 from .logging_utils import log_warning, utc_now_naive
 
 # Leveled console logging — kestrel_analyzer is sometimes imported standalone
@@ -459,10 +460,15 @@ def load_scenedata(kestrel_dir: str) -> dict:
             f"(got {type(data).__name__})"
         )
 
+    return complete_scenedata(data)
+
+
+def complete_scenedata(data: dict) -> dict:
+    """Fill in missing top-level keys and bring stored family names up to date."""
     data.setdefault("version", SCENEDATA_VERSION)
     data.setdefault("image_ratings", {})
     data.setdefault("scenes", {})
-    return data
+    return update_scenedata(data)
 
 
 def save_scenedata(scenedata: dict, kestrel_dir: str) -> None:
@@ -613,14 +619,15 @@ def read_database_csv(
 def read_database_text(db_path: str) -> str:
     """Read the CSV as raw text, tolerating a concurrent atomic save.
 
-    The bridge hands the file to the frontend verbatim rather than parsing it,
-    so it needs the text form of ``read_database_csv``.
+    The bridge hands the file to the frontend as text rather than parsing it,
+    so it needs the text form of ``read_database_csv``. Renamed families get
+    their current name; everything else is verbatim.
     """
     def _read() -> str:
         with open(db_path, 'r', encoding='utf-8') as f:
             return f.read()
 
-    return retry_on_file_lock(_read)
+    return update_database_text(retry_on_file_lock(_read))
 
 
 def _to_csv_atomic(database: pd.DataFrame, db_path: str) -> None:

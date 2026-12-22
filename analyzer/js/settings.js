@@ -410,11 +410,7 @@
         const sel = document.getElementById(id);
         if (sel) sel.value = _qualityInfluence(getSetting(key, 'slight'));
       }
-      const qfModeSel = document.getElementById('settingsQualityFeedbackMode');
-      if (qfModeSel) {
-        const qm = String(getSetting('quality_feedback_mode', 'ask') || 'ask');
-        qfModeSel.value = ['ask', 'always', 'never'].includes(qm) ? qm : 'ask';
-      }
+      void window.KestrelSharedCrops?.refreshRow();
       const towerSel = document.getElementById('settingsTowerDevice');
       if (towerSel) {
         const td = String(getSetting('tower_device', 'auto') || 'auto');
@@ -492,8 +488,6 @@
         const sel = document.getElementById(id);
         qualityInfluence[key] = _qualityInfluence(sel ? sel.value : getSetting(key, 'slight'));
       }
-      const qfModeEl = document.getElementById('settingsQualityFeedbackMode');
-      const qualityFeedbackMode = qfModeEl && ['ask', 'always', 'never'].includes(qfModeEl.value) ? qfModeEl.value : 'ask';
       const towerEl = document.getElementById('settingsTowerDevice');
       const towerDevice = towerEl && ['auto', 'cpu', 'gpu'].includes(towerEl.value) ? towerEl.value : 'auto';
       // Merge into existing settings so keys like machine_id / analytics_consent_shown are preserved
@@ -536,7 +530,6 @@
         ...qualityInfluence,
         tower_device: towerDevice,
         enhanced_gpu_enabled: (() => { const el = document.getElementById('settingsEnhancedGpu'); return el && !el.disabled ? !!el.checked : !!existing.enhanced_gpu_enabled; })(),
-        quality_feedback_mode: qualityFeedbackMode,
         bird_regions: finalRegions,
         show_scientific_names: showScientificNames,
         ...(window.KestrelLanguageSettings ? KestrelLanguageSettings.read(existing) : {}),

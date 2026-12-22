@@ -7,27 +7,32 @@
     // dismissed per-version via the `last_seen_whats_new_version` setting. It
     // is never fetched from the network.
     const WHATS_NEW = {
-      version: 'arctic-tern-fp-6',
-      eyebrow: T('v(Arctic Tern (FP 6))'),
+      version: 'arctic-tern-fp-7',
       // The release's namesake bird. `whatsnew-bird.jpg` is a STABLE filename
       // whose contents are replaced each release, so the three PyInstaller
       // specs list it once and never need touching again. Update `heroAlt`
       // with the new bird — it is the only per-release part.
       heroImg: 'whatsnew-bird.jpg',
       heroAlt: T('Arctic Tern'),
-      title: T('What’s New in Project Kestrel'),
-      subtitle: T('Updates across Project Kestrel, Perch & Cloud Compute'),
+      title: T('What’s New in Project Kestrel v{version}', { version: '7.7.0' }),
+      subtitle: T('Featuring the all-new Perch!'),
       cards: [
         {
           // Desktop app logo — bundled at the static-server root (see .spec datas).
           iconImg: 'logo.png',
           name: T('Project Kestrel'),
-          tag: T('New in v(Arctic Tern (FP 6))'),
+          tag: T('New in v{version}', { version: '7.7.0' }),
           bullets: [
+            T('<b>Ready for the new Perch</b>: perches you publish now include your favorites and the species Kestrel suggests, and capture times are your camera’s own time.'),
+            T('<b>Fewer prompts</b>: Kestrel asks for feedback and donations less often, with at most one card every 30 days.'),
             T('<b>Much faster large libraries</b>: scene cards are built as you scroll, so big libraries scroll, search and sort far more smoothly. Reject moves also handle read-only photos on Windows, and analysis falls back to the CPU when a GPU refuses a model.'),
+          ],
+          // Shown as their own group: ideas that came from users.
+          suggested: [
             T('<b>Best picks</b>: Favorite is now a three-step button, with <b>Shift+F</b> marking a <b>Best</b> photo in the gold ribbon style. Best shows first in the <b>Favorites</b> strip and can be copied on its own.'),
             T('<b>Species row</b>: check and fix each species above the photo with confidence dots, a keyboard picker (press <b>T</b>), and <b>Check species</b> in Cull mode. Wildlife appears in the picker too.'),
             T('<b>Reject undecided</b> in Cull mode rejects only the photos you haven’t decided yourself, so your accepts and favorites stay. Tap <b>Alt</b> in the scene viewer or Cull mode to see the key hints on the controls.'),
+            T('<b>Steadier Cull mode</b>: the photo you select with the keyboard stays selected when the strip scrolls under the mouse pointer. Contributed by capecodnative on GitHub.'),
           ],
         },
         {
@@ -36,27 +41,26 @@
           name: T('Perch'),
           tag: T('What’s new'),
           bullets: [
-            T('Changes to Perch are coming soon. There’s a new <b>feedback button</b> in Perch, and I’d love to hear your feedback on how we can make Perch better!'),
+            T('<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.'),
+            T('<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.'),
+            T('<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.'),
+            T('<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.'),
           ],
           links: [
-            { label: T('Learn about Perch →'), href: 'https://perch.projectkestrel.org/' },
+            { label: T('See what’s new on Perch →'), href: 'https://projectkestrel.org/notes/perch-update-2026/' },
           ],
-        },
-        {
-          icon: 'bolt',
-          name: T('Cloud Compute'),
-          tag: T('What’s new'),
-          bullets: [
-            T('Cloud Compute has been updated to <b>analysis version 4.0</b>, with the new quality model.'),
-            // The Mac App Store build hides in-app prices, so it doesn't get this bullet.
-            { html: T('Cloud Compute <b>timing and pricing</b> options are now available in the app.'), hideOnChannel: 'appstore' },
-          ],
-          hint: T('Find it in the Analyze Folders dialog.'),
         },
       ],
+      ideas: {
+        text: T('Features you suggest tend to ship within a month. I truly read everything you send, so <b>send me your ideas!</b>'),
+        buttons: [
+          { label: T('Suggest something'), type: 'suggestion' },
+          { label: T('Tell me how you use Kestrel'), type: 'story' },
+        ],
+      },
       note: T('Thank you for supporting the solo dev of Project Kestrel.'),
       sign: T('— Sanjay'),
-      blogLink: { label: T('Read the full v(Arctic Tern (FP 6)) release notes →'), href: 'https://projectkestrel.org/notes/arctic-tern-fp-6/' },
+      blogLink: { label: T('Read the full {release} release notes →', { release: 'Arctic Tern (FP 7)' }), href: 'https://projectkestrel.org/notes/arctic-tern-fp-7/' },
     };
 
     const WELCOME_TIPS = [
@@ -195,23 +199,31 @@
         } else if (c.body) {
           bodyHtml = '<p class="wln-card-body">' + sr(c.body) + '</p>';
         }
+        if (Array.isArray(c.suggested) && c.suggested.length) {
+          bodyHtml += '<div class="wln-suggested">' +
+            '<div class="wln-suggested-head">' + KestrelIcon('lightbulb') + ' ' + T('Suggested by you') + '</div>' +
+            '<ul class="wln-card-list">' + c.suggested.map(function(b) { return '<li>' + sr(b) + '</li>'; }).join('') + '</ul>' +
+            '</div>';
+        }
         var iconFile = safeAssetFile(c.iconImg);
         var iconHtml = iconFile
           ? '<span class="wln-card-icon wln-card-icon-img"><img src="' + escapeHtml(iconFile) + '" alt="" /></span>'
           : '<span class="wln-card-icon">' + (/^[a-z-]+$/.test(c.icon || '') ? KestrelIcon(c.icon) : sr(c.icon || '•')) + '</span>';
+        // A collapsed card shows only its heading until it is clicked.
+        var cardTag = c.collapsed ? 'details' : 'div', topTag = c.collapsed ? 'summary' : 'div';
         return '' +
-          '<div class="wln-card">' +
-            '<div class="wln-card-top">' +
+          '<' + cardTag + ' class="wln-card">' +
+            '<' + topTag + ' class="wln-card-top">' +
               iconHtml +
               '<div class="wln-card-heading">' +
                 '<div class="wln-card-name">' + sr(c.name || '') + '</div>' +
                 '<div class="wln-card-tag">' + sr(c.tag || '') + '</div>' +
               '</div>' +
-            '</div>' +
+            '</' + topTag + '>' +
             bodyHtml +
             cta +
-          '</div>';
-      }).join('');
+          '</' + cardTag + '>';
+      });
 
       var heroFile = safeAssetFile(note.heroImg);
       var heroHtml = heroFile
@@ -226,19 +238,31 @@
           '" target="_blank" rel="noopener noreferrer">' + sr(note.blogLink.label || T('Read more →')) + '</a>';
       }
 
+      // The invitation to write in: each button opens the feedback form with a type chosen.
+      var ideasHtml = note.ideas
+        ? '<div class="wln-ideas"><p>' + sr(note.ideas.text) + '</p><div class="wln-ideas-btns">' +
+            note.ideas.buttons.map(function(b) {
+              return '<button type="button" class="k-btn--sm" data-wln-feedback="' + escapeHtml(b.type) + '">' + sr(b.label) + '</button>';
+            }).join('') + '</div></div>'
+        : '';
+
       return '' +
         '<div class="wln">' +
           '<button data-i18n-attr="aria-label" type="button" class="wln-dismiss" id="wwnDismiss" aria-label="Dismiss">✕</button>' +
           heroHtml +
-          '<span class="wln-eyebrow">' + KestrelIcon('sparkle') + '&nbsp; ' + sr(note.eyebrow || '') + '</span>' +
           '<h2 class="wln-title">' + sr(note.title || '') + '</h2>' +
           (note.subtitle ? '<div class="wln-subtitle">' + sr(note.subtitle) + '</div>' : '') +
-          '<div class="wln-cards">' + cards + '</div>' +
-          ((note.note || note.sign)
-            ? '<div class="wln-note">' + sr(note.note || '') +
-                (note.sign ? ' <span class="wln-sign">' + sr(note.sign) + '</span>' : '') +
-              '</div>'
-            : '') +
+          // Two columns when there is room (css/welcome.css): the first card, then the rest.
+          '<div class="wln-columns">' +
+            '<div class="wln-column">' + (cards[0] || '') + '</div>' +
+            '<div class="wln-column">' + cards.slice(1).join('') + ideasHtml +
+              ((note.note || note.sign)
+                ? '<div class="wln-note">' + sr(note.note || '') +
+                    (note.sign ? ' <span class="wln-sign">' + sr(note.sign) + '</span>' : '') +
+                  '</div>'
+                : '') +
+            '</div>' +
+          '</div>' +
           blogBtn +
         '</div>';
     }
@@ -250,6 +274,9 @@
       function showNote(note, channel) {
         banner.innerHTML = buildNoteHTML(note, channel);
         banner.classList.remove('hidden');
+        banner.querySelectorAll('[data-wln-feedback]').forEach(function(b) {
+          b.addEventListener('click', function() { openFeedbackDialog(b.dataset.wlnFeedback); });
+        });
         var dismiss = banner.querySelector('#wwnDismiss');
         if (dismiss) dismiss.addEventListener('click', async function() {
           banner.classList.add('hidden');
@@ -377,16 +404,17 @@
       document.getElementById('donateDlgGoBtn').addEventListener('click', function() {
         noteDonatePromptChoice('support');
         dlg.close();
-        openSupportLink();
+        openSupportLink('app_milestone');
       });
       document.getElementById('donateDlgFeedbackBtn').addEventListener('click', function() {
         noteDonatePromptChoice('feedback');
         dlg.close();
         setTimeout(function() {
-          document.getElementById('feedbackDlg').showModal();
+          openFeedbackDialog();
         }, 150);
       });
       document.getElementById('donateDlgShareBtn').addEventListener('click', function() {
+        noteDonatePromptChoice('share');
         dlg.close();
         if (window.KestrelStats) window.KestrelStats.openAtShare();
         setTimeout(function() { void showSettings('stats'); }, 150);

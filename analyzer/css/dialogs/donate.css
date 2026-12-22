@@ -63,7 +63,7 @@
   height: auto;
   white-space: nowrap;
 }
-.donate-dlg-btns #donateDlgShareBtn[hidden] { display: none; }
+.donate-dlg-btns button[hidden] { display: none; }
 
 /* Milestone stats: top species thumbnails, then culling numbers. */
 .donate-dlg-stats { width: 100%; }
