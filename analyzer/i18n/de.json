@@ -1284,7 +1284,6 @@
     "Publish a perch from this folder and share a link with friends, family, or co-photographers — no Kestrel install required on their end.": "Veröffentlichen Sie einen Perch aus diesem Ordner und teilen Sie einen Link mit Freunden, Familie oder anderen Fotografen – dort muss Kestrel nicht installiert sein.",
     "Published to Perch": "Auf Perch veröffentlicht",
     "Published {when}": "Veröffentlicht {when}",
-    "Push your corrected species & family names to the live perch.": "Übertragen Sie Ihre korrigierten Arten- und Familiennamen in den veröffentlichten Perch.",
     "Quality": "Qualität",
     "Quality Score": "Qualitätswert",
     "Quality scores updated": "Qualitätswerte aktualisiert",
@@ -1584,7 +1583,6 @@
     "Sign in to Perch": "Bei Perch anmelden",
     "Sign in to Perch first (use the account button).": "Melden Sie sich zuerst bei Perch an (über die Kontoschaltfläche).",
     "Sign in to Perch to see live status.": "Melden Sie sich bei Perch an, um den aktuellen Status zu sehen.",
-    "Sign in to Perch to sync tag changes.": "Melden Sie sich bei Perch an, um Tag-Änderungen zu synchronisieren.",
     "Sign in to Project Kestrel": "Bei Project Kestrel anmelden",
     "Sign in to use Cloud Compute": "Melden Sie sich an, um Cloud Compute zu nutzen",
     "Sign in with Apple": "Mit Apple anmelden",
@@ -1724,24 +1722,13 @@
     "Sync": "Synchronisieren",
     "Sync failed: {error}": "Synchronisierung fehlgeschlagen: {error}",
     "Sync my stats to my account": "Meine Statistiken mit meinem Konto synchronisieren",
-    "Sync tag changes to Perch": "Tag-Änderungen mit Perch synchronisieren",
     "Sync to Perch": "Mit Perch synchronisieren",
-    "Sync {n} scenes": {
-      "one": "{n} Szene synchronisieren",
-      "other": "{n} Szenen synchronisieren"
-    },
-    "Synced {n} scenes to Perch.": {
-      "one": "{n} Szene mit Perch synchronisiert.",
-      "other": "{n} Szenen mit Perch synchronisiert."
-    },
     "Syncing…": "Wird synchronisiert…",
     "syncing…": "wird synchronisiert…",
     "System": "System",
     "System default": "Systemstandard",
     "System Default": "Systemstandard",
     "Tab": "Tab",
-    "Tag changes since you published": "Tag-Änderungen seit der Veröffentlichung",
-    "Tags are already up to date on Perch.": "Die Tags auf Perch sind bereits aktuell.",
     "Take this folder out of the upgrade queue.": "Diesen Ordner aus der Upgrade-Warteschlange nehmen.",
     "Target": "Ziel",
     "Tell us more": "Erzählen Sie uns mehr",
@@ -1809,7 +1796,6 @@
     "These folders will lose all ratings, decisions and scene names:\n\n{names}": "Diese Ordner verlieren alle Bewertungen, Entscheidungen und Szenennamen:\n\n{names}",
     "These images upload in ~{upload} but take ~{compute} to analyze — Cloud Compute is the bottleneck.": "Diese Bilder sind in ~{upload} hochgeladen, brauchen aber ~{compute} für die Analyse – Cloud Compute ist der Engpass.",
     "These keys always work. Add an extra key for any of them.": "Diese Tasten funktionieren immer. Fügen Sie für jede davon eine zusätzliche Taste hinzu.",
-    "These scenes have local species/family changes that aren't on Perch yet. Photos aren't re-uploaded — only the tags update, and the perch keeps its link, social, and groups.": "Diese Szenen haben lokale Arten-/Familienänderungen, die noch nicht auf Perch sind. Fotos werden nicht erneut hochgeladen – nur die Tags werden aktualisiert, und der Perch behält seinen Link, seine sozialen Funktionen und Gruppen.",
     "This cannot be undone. Other queued folders (that don't need re-analysis) are unaffected.": "Dies kann nicht rückgängig gemacht werden. Andere eingereihte Ordner (die keine Neuanalyse brauchen) sind nicht betroffen.",
     "This cannot be undone. Photos in the folder are not touched.": "Dies kann nicht rückgängig gemacht werden. Die Fotos im Ordner werden nicht angetastet.",
     "This computer": "Dieser Computer",
@@ -2505,6 +2491,26 @@
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>Gestalten Sie es nach Ihrem Geschmack</b>: Wählen Sie ein Titelfoto und eine Farbpalette und fügen Sie einen Ort und Ihre eBird-Checkliste hinzu.",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>Teilen Sie es an mehr Orten</b>: Erstellen Sie ein Bild Ihres Perches für einen Instagram-Beitrag oder eine Story.",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>Sagen Sie mir, was Sie denken.</b> Drücken Sie auf einer beliebigen Perch-Seite die Schaltfläche <b>Feedback</b>. Ihr Feedback beeinflusst stark, woran ich als Nächstes arbeite.",
-    "See what’s new on Perch →": "Sehen Sie, was es Neues auf Perch gibt →"
+    "See what’s new on Perch →": "Sehen Sie, was es Neues auf Perch gibt →",
+    "(none)": "(keine)",
+    "Changes since you published": "Änderungen seit der Veröffentlichung",
+    "Perch is already up to date.": "Perch ist bereits aktuell.",
+    "Sign in to Perch to sync changes.": "Melden Sie sich bei Perch an, um Änderungen zu synchronisieren.",
+    "Sync changes to Perch": "Änderungen mit Perch synchronisieren",
+    "Synced to Perch.": "Mit Perch synchronisiert.",
+    "These changes aren't on Perch yet. Your photos aren't uploaded again, and the perch keeps its link, comments and groups.": "Diese Änderungen sind noch nicht auf Perch. Ihre Fotos werden nicht erneut hochgeladen, und der Perch behält seinen Link, seine Kommentare und Gruppen.",
+    "Update the species names and favorites on Perch.": "Artnamen und Favoriten auf Perch aktualisieren.",
+    "{n} added": {
+      "one": "{n} hinzugefügt",
+      "other": "{n} hinzugefügt"
+    },
+    "{n} favorites could not be synced. Try again.": {
+      "one": "{n} Favorit konnte nicht synchronisiert werden. Versuchen Sie es erneut.",
+      "other": "{n} Favoriten konnten nicht synchronisiert werden. Versuchen Sie es erneut."
+    },
+    "{n} removed": {
+      "one": "{n} entfernt",
+      "other": "{n} entfernt"
+    }
   }
 }

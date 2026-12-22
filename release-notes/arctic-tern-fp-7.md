@@ -6,9 +6,13 @@
 
 - **Ready for the redesigned Perch.** Perch, where you can share a whole birding outing, has a new look, a slideshow, cover photos, sets of colors and more ways to share. When you publish from this version, the app sends what the new Perch can show:
   - **Your favorites.** Kestrel tells Perch which photos you marked as favorites. Best photos count as favorites.
-  - **Suggested species.** Scenes you haven't confirmed now upload with the species Kestrel suggests, shown in a lighter tag, and how sure it is of each. Names you confirmed always take priority. If you confirm a scene after publishing, Kestrel offers to send the change.
+  - **Suggested species.** Scenes you haven't confirmed now upload with the species Kestrel suggests, shown in a lighter tag, and how sure it is of each. Names you confirmed always take priority.
   - **Your camera's own time.** Capture times appear on Perch exactly as in Kestrel, for every visitor. A correction made with **Adjust capture time** before publishing carries over.
-  - These apply to perches published from FP 7 onward. Perches you already published don't change.
+  - Suggested species and camera times apply to perches published from FP 7 onward.
+- **Better sync with Perch.** Favorites you change after publishing can now be synced to Perch, along with species names. Click **On Perch** in the folder's header, then **Sync to Perch**.
+  - This works for perches you published before FP 7 too.
+  - Species names go to the right scenes even after you regroup or split them, and names confirmed during an upload are offered for sync.
+  - Favorites are sent for folders analyzed on Windows and published from a Mac.
 - **Fewer prompts.**
   - Requests for feedback and donations now share one schedule with two other small cards, one about Perch and one asking how you use Kestrel. You see at most one every 30 days, and each kind at most once every six months.
   - The pop-up that marks how many photos you have analyzed follows the same 30-day gap and appears at fewer milestones.

@@ -1242,7 +1242,6 @@
     "Publish a perch from this folder and share a link with friends, family, or co-photographers — no Kestrel install required on their end.": "เผยแพร่ Perch จากโฟลเดอร์นี้แล้วแชร์ลิงก์ให้เพื่อน ครอบครัว หรือเพื่อนช่างภาพ โดยไม่ต้องติดตั้ง Kestrel ฝั่งผู้รับ",
     "Published to Perch": "เผยแพร่บน Perch แล้ว",
     "Published {when}": "เผยแพร่ {when}",
-    "Push your corrected species & family names to the live perch.": "ส่งชื่อชนิดนกและวงศ์ที่แก้ไขแล้วไปยัง Perch ที่เผยแพร่อยู่",
     "Quality": "คุณภาพ",
     "Quality Score": "คะแนนคุณภาพ",
     "Quality scores updated": "อัปเดตคะแนนคุณภาพแล้ว",
@@ -1529,7 +1528,6 @@
     "Sign in to Perch": "ลงชื่อเข้าใช้ Perch",
     "Sign in to Perch first (use the account button).": "โปรดลงชื่อเข้าใช้ Perch ก่อน (ใช้ปุ่มบัญชี)",
     "Sign in to Perch to see live status.": "ลงชื่อเข้าใช้ Perch เพื่อดูสถานะสด",
-    "Sign in to Perch to sync tag changes.": "ลงชื่อเข้าใช้ Perch เพื่อซิงก์การเปลี่ยนแปลงแท็ก",
     "Sign in to Project Kestrel": "ลงชื่อเข้าใช้ Project Kestrel",
     "Sign in to use Cloud Compute": "ลงชื่อเข้าใช้เพื่อใช้ Cloud Compute",
     "Sign in with Apple": "ลงชื่อเข้าใช้ด้วย Apple",
@@ -1665,22 +1663,13 @@
     "Sync": "ซิงก์",
     "Sync failed: {error}": "ซิงก์ไม่สำเร็จ: {error}",
     "Sync my stats to my account": "ซิงค์สถิติของฉันกับบัญชีของฉัน",
-    "Sync tag changes to Perch": "ซิงก์การเปลี่ยนแปลงแท็กไปยัง Perch",
     "Sync to Perch": "ซิงก์ไปยัง Perch",
-    "Sync {n} scenes": {
-      "other": "ซิงก์ {n} ฉาก"
-    },
-    "Synced {n} scenes to Perch.": {
-      "other": "ซิงก์ {n} ฉากไปยัง Perch แล้ว"
-    },
     "Syncing…": "กำลังซิงก์…",
     "syncing…": "กำลังซิงก์…",
     "System": "ระบบ",
     "System default": "ค่าเริ่มต้นของระบบ",
     "System Default": "ค่าเริ่มต้นของระบบ",
     "Tab": "Tab",
-    "Tag changes since you published": "การเปลี่ยนแปลงแท็กตั้งแต่เผยแพร่",
-    "Tags are already up to date on Perch.": "แท็กเป็นปัจจุบันบน Perch แล้ว",
     "Take this folder out of the upgrade queue.": "นำโฟลเดอร์นี้ออกจากคิวอัปเกรด",
     "Target": "เป้าหมาย",
     "Tell us more": "บอกเราเพิ่มเติม",
@@ -1747,7 +1736,6 @@
     "These folders will lose all ratings, decisions and scene names:\n\n{names}": "โฟลเดอร์เหล่านี้จะสูญเสียการให้ดาว การตัดสินใจ และชื่อฉากทั้งหมด:\n\n{names}",
     "These images upload in ~{upload} but take ~{compute} to analyze — Cloud Compute is the bottleneck.": "ภาพเหล่านี้อัปโหลดใน ~{upload} แต่ใช้เวลา ~{compute} ในการวิเคราะห์ — Cloud Compute เป็นคอขวด",
     "These keys always work. Add an extra key for any of them.": "ปุ่มเหล่านี้ใช้ได้เสมอ เพิ่มปุ่มเสริมให้ปุ่มใดก็ได้",
-    "These scenes have local species/family changes that aren't on Perch yet. Photos aren't re-uploaded — only the tags update, and the perch keeps its link, social, and groups.": "ฉากเหล่านี้มีการเปลี่ยนแปลงชนิดนก/วงศ์ในเครื่องที่ยังไม่ขึ้นบน Perch ภาพจะไม่ถูกอัปโหลดซ้ำ — เฉพาะแท็กเท่านั้นที่อัปเดต และ Perch ยังคงลิงก์ การแชร์ และกลุ่มเดิม",
     "This cannot be undone. Other queued folders (that don't need re-analysis) are unaffected.": "ไม่สามารถยกเลิกได้ โฟลเดอร์อื่นที่อยู่ในคิว (ที่ไม่ต้องวิเคราะห์ใหม่) จะไม่ได้รับผลกระทบ",
     "This cannot be undone. Photos in the folder are not touched.": "ไม่สามารถยกเลิกได้ ภาพในโฟลเดอร์จะไม่ถูกแตะต้อง",
     "This computer": "คอมพิวเตอร์เครื่องนี้",
@@ -2378,6 +2366,23 @@
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>ปรับแต่งให้เป็นของคุณ</b>: เลือกภาพปกและชุดสี แล้วเพิ่มสถานที่และรายการ eBird ของคุณได้",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>แชร์ได้ในที่มากขึ้น</b>: สร้างภาพจาก Perch ของคุณสำหรับโพสต์หรือสตอรี่ Instagram",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>บอกให้ฉันรู้ว่าคุณคิดอย่างไร</b> กดปุ่ม <b>Feedback</b> ในหน้า Perch ใดก็ได้ ความคิดเห็นของคุณมีอิทธิพลมากต่อสิ่งที่ฉันจะทำต่อไป",
-    "See what’s new on Perch →": "ดูสิ่งใหม่ใน Perch →"
+    "See what’s new on Perch →": "ดูสิ่งใหม่ใน Perch →",
+    "(none)": "(ไม่มี)",
+    "Changes since you published": "การเปลี่ยนแปลงตั้งแต่เผยแพร่",
+    "Perch is already up to date.": "Perch เป็นปัจจุบันแล้ว",
+    "Sign in to Perch to sync changes.": "ลงชื่อเข้าใช้ Perch เพื่อซิงก์การเปลี่ยนแปลง",
+    "Sync changes to Perch": "ซิงก์การเปลี่ยนแปลงไปยัง Perch",
+    "Synced to Perch.": "ซิงก์ไปยัง Perch แล้ว",
+    "These changes aren't on Perch yet. Your photos aren't uploaded again, and the perch keeps its link, comments and groups.": "การเปลี่ยนแปลงเหล่านี้ยังไม่ขึ้นบน Perch ภาพจะไม่ถูกอัปโหลดซ้ำ และ Perch ยังคงลิงก์ ความคิดเห็น และกลุ่มเดิม",
+    "Update the species names and favorites on Perch.": "อัปเดตชื่อชนิดนกและรายการโปรดบน Perch",
+    "{n} added": {
+      "other": "เพิ่มรายการโปรด {n} รายการแล้ว"
+    },
+    "{n} favorites could not be synced. Try again.": {
+      "other": "ไม่สามารถซิงก์รายการโปรด {n} รายการได้ กรุณาลองอีกครั้ง"
+    },
+    "{n} removed": {
+      "other": "นำรายการโปรด {n} รายการออกแล้ว"
+    }
   }
 }

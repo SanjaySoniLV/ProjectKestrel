@@ -1242,7 +1242,6 @@
     "Publish a perch from this folder and share a link with friends, family, or co-photographers — no Kestrel install required on their end.": "Đăng một perch từ thư mục này và chia sẻ liên kết với bạn bè, gia đình hoặc đồng nghiệp chụp ảnh — họ không cần cài Kestrel.",
     "Published to Perch": "Đã đăng lên Perch",
     "Published {when}": "Đã đăng {when}",
-    "Push your corrected species & family names to the live perch.": "Đẩy tên loài & họ đã sửa của bạn lên perch đang hoạt động.",
     "Quality": "Chất lượng",
     "Quality Score": "Điểm chất lượng",
     "Quality scores updated": "Đã cập nhật điểm chất lượng",
@@ -1529,7 +1528,6 @@
     "Sign in to Perch": "Đăng nhập Perch",
     "Sign in to Perch first (use the account button).": "Hãy đăng nhập Perch trước (dùng nút tài khoản).",
     "Sign in to Perch to see live status.": "Đăng nhập Perch để xem trạng thái trực tiếp.",
-    "Sign in to Perch to sync tag changes.": "Đăng nhập Perch để đồng bộ thay đổi thẻ.",
     "Sign in to Project Kestrel": "Đăng nhập Project Kestrel",
     "Sign in to use Cloud Compute": "Đăng nhập để dùng Cloud Compute",
     "Sign in with Apple": "Đăng nhập bằng Apple",
@@ -1665,22 +1663,13 @@
     "Sync": "Đồng bộ",
     "Sync failed: {error}": "Đồng bộ thất bại: {error}",
     "Sync my stats to my account": "Đồng bộ thống kê của tôi với tài khoản",
-    "Sync tag changes to Perch": "Đồng bộ thay đổi thẻ lên Perch",
     "Sync to Perch": "Đồng bộ lên Perch",
-    "Sync {n} scenes": {
-      "other": "Đồng bộ {n} cảnh"
-    },
-    "Synced {n} scenes to Perch.": {
-      "other": "Đã đồng bộ {n} cảnh lên Perch."
-    },
     "Syncing…": "Đang đồng bộ…",
     "syncing…": "đang đồng bộ…",
     "System": "Hệ thống",
     "System default": "Mặc định hệ thống",
     "System Default": "Mặc định hệ thống",
     "Tab": "Tab",
-    "Tag changes since you published": "Thay đổi thẻ kể từ khi bạn đăng",
-    "Tags are already up to date on Perch.": "Thẻ trên Perch đã được cập nhật.",
     "Take this folder out of the upgrade queue.": "Đưa thư mục này ra khỏi hàng đợi nâng cấp.",
     "Target": "Đích",
     "Tell us more": "Cho chúng tôi biết thêm",
@@ -1747,7 +1736,6 @@
     "These folders will lose all ratings, decisions and scene names:\n\n{names}": "Các thư mục này sẽ mất mọi đánh giá, quyết định và tên cảnh:\n\n{names}",
     "These images upload in ~{upload} but take ~{compute} to analyze — Cloud Compute is the bottleneck.": "Các ảnh này tải lên trong khoảng {upload} nhưng mất khoảng {compute} để phân tích — Cloud Compute là nút thắt.",
     "These keys always work. Add an extra key for any of them.": "Các phím này luôn hoạt động. Thêm một phím bổ sung cho bất kỳ phím nào trong số đó.",
-    "These scenes have local species/family changes that aren't on Perch yet. Photos aren't re-uploaded — only the tags update, and the perch keeps its link, social, and groups.": "Các cảnh này có thay đổi loài/họ cục bộ chưa có trên Perch. Ảnh không được tải lên lại — chỉ thẻ được cập nhật, còn perch giữ nguyên liên kết, phần xã hội và nhóm.",
     "This cannot be undone. Other queued folders (that don't need re-analysis) are unaffected.": "Việc này không thể hoàn tác. Các thư mục khác trong hàng đợi (không cần phân tích lại) không bị ảnh hưởng.",
     "This cannot be undone. Photos in the folder are not touched.": "Việc này không thể hoàn tác. Ảnh trong thư mục không bị động đến.",
     "This computer": "Máy tính này",
@@ -2378,6 +2366,23 @@
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>Biến nó thành của bạn</b>: chọn ảnh bìa và bộ màu, thêm địa điểm và danh sách eBird của bạn.",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>Chia sẻ ở nhiều nơi hơn</b>: tạo ảnh perch của bạn để đăng bài hoặc story trên Instagram.",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>Hãy cho tôi biết bạn nghĩ gì.</b> Nhấn nút <b>Feedback</b> trên bất kỳ trang Perch nào. Phản hồi của bạn có ảnh hưởng lớn đến việc tôi sẽ làm gì tiếp theo.",
-    "See what’s new on Perch →": "Xem có gì mới trên Perch →"
+    "See what’s new on Perch →": "Xem có gì mới trên Perch →",
+    "(none)": "(không có)",
+    "Changes since you published": "Thay đổi kể từ khi bạn đăng",
+    "Perch is already up to date.": "Perch đã được cập nhật.",
+    "Sign in to Perch to sync changes.": "Đăng nhập Perch để đồng bộ thay đổi.",
+    "Sync changes to Perch": "Đồng bộ thay đổi lên Perch",
+    "Synced to Perch.": "Đã đồng bộ lên Perch.",
+    "These changes aren't on Perch yet. Your photos aren't uploaded again, and the perch keeps its link, comments and groups.": "Các thay đổi này chưa có trên Perch. Ảnh không được tải lên lại, và perch giữ nguyên liên kết, bình luận và nhóm.",
+    "Update the species names and favorites on Perch.": "Cập nhật tên loài và mục yêu thích trên Perch.",
+    "{n} added": {
+      "other": "Đã thêm {n} ảnh yêu thích"
+    },
+    "{n} favorites could not be synced. Try again.": {
+      "other": "Không thể đồng bộ {n} ảnh yêu thích. Thử lại."
+    },
+    "{n} removed": {
+      "other": "Đã xóa {n} ảnh yêu thích"
+    }
   }
 }

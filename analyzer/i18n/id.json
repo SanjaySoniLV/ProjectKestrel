@@ -1242,7 +1242,6 @@
     "Publish a perch from this folder and share a link with friends, family, or co-photographers — no Kestrel install required on their end.": "Terbitkan outing Perch dari folder ini dan bagikan tautan dengan teman, keluarga, atau sesama fotografer — penerima tidak perlu memasang Kestrel.",
     "Published to Perch": "Diterbitkan ke Perch",
     "Published {when}": "Diterbitkan {when}",
-    "Push your corrected species & family names to the live perch.": "Kirim koreksi nama spesies dan famili Anda ke outing Perch yang aktif.",
     "Quality": "Kualitas",
     "Quality Score": "Skor Kualitas",
     "Quality scores updated": "Skor kualitas diperbarui",
@@ -1529,7 +1528,6 @@
     "Sign in to Perch": "Masuk ke Perch",
     "Sign in to Perch first (use the account button).": "Masuk ke Perch dulu (gunakan tombol akun).",
     "Sign in to Perch to see live status.": "Masuk ke Perch untuk melihat status langsung.",
-    "Sign in to Perch to sync tag changes.": "Masuk ke Perch untuk menyinkronkan perubahan tag.",
     "Sign in to Project Kestrel": "Masuk ke Project Kestrel",
     "Sign in to use Cloud Compute": "Masuk untuk menggunakan Cloud Compute",
     "Sign in with Apple": "Masuk dengan Apple",
@@ -1665,22 +1663,13 @@
     "Sync": "Sinkron",
     "Sync failed: {error}": "Sinkronisasi gagal: {error}",
     "Sync my stats to my account": "Sinkronkan statistik saya ke akun saya",
-    "Sync tag changes to Perch": "Sinkronkan perubahan tag ke Perch",
     "Sync to Perch": "Sinkronkan ke Perch",
-    "Sync {n} scenes": {
-      "other": "Sinkronkan {n} adegan"
-    },
-    "Synced {n} scenes to Perch.": {
-      "other": "{n} adegan disinkronkan ke Perch."
-    },
     "Syncing…": "Menyinkronkan…",
     "syncing…": "menyinkronkan…",
     "System": "Sistem",
     "System default": "Bawaan sistem",
     "System Default": "Bawaan Sistem",
     "Tab": "Tab",
-    "Tag changes since you published": "Perubahan tag sejak Anda menerbitkan",
-    "Tags are already up to date on Perch.": "Tag sudah terbaru di Perch.",
     "Take this folder out of the upgrade queue.": "Keluarkan folder ini dari antrean peningkatan.",
     "Target": "Target",
     "Tell us more": "Ceritakan lebih banyak",
@@ -1747,7 +1736,6 @@
     "These folders will lose all ratings, decisions and scene names:\n\n{names}": "Folder-folder ini akan kehilangan semua peringkat, keputusan, dan nama adegan:\n\n{names}",
     "These images upload in ~{upload} but take ~{compute} to analyze — Cloud Compute is the bottleneck.": "Gambar-gambar ini diunggah dalam ~{upload} tetapi memerlukan ~{compute} untuk dianalisis — Cloud Compute adalah hambatannya.",
     "These keys always work. Add an extra key for any of them.": "Tombol-tombol ini selalu berfungsi. Tambahkan tombol ekstra untuk salah satunya.",
-    "These scenes have local species/family changes that aren't on Perch yet. Photos aren't re-uploaded — only the tags update, and the perch keeps its link, social, and groups.": "Adegan-adegan ini memiliki perubahan spesies/famili lokal yang belum ada di Perch. Foto tidak diunggah ulang — hanya tag yang diperbarui, dan outing tetap menyimpan tautan, sosial, dan grupnya.",
     "This cannot be undone. Other queued folders (that don't need re-analysis) are unaffected.": "Ini tidak dapat dibatalkan. Folder lain dalam antrean (yang tidak perlu dianalisis ulang) tidak terpengaruh.",
     "This cannot be undone. Photos in the folder are not touched.": "Ini tidak dapat dibatalkan. Foto di folder tidak disentuh.",
     "This computer": "Komputer ini",
@@ -2378,6 +2366,23 @@
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>Buat sesuai selera Anda</b>: pilih foto sampul dan sekumpulan warna, lalu tambahkan lokasi dan daftar eBird Anda.",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>Bagikan di lebih banyak tempat</b>: buat gambar outing Perch Anda untuk postingan atau story Instagram.",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>Beri tahu saya pendapat Anda.</b> Tekan tombol <b>Feedback</b> di halaman Perch mana pun. Masukan Anda sangat memengaruhi apa yang saya kerjakan berikutnya.",
-    "See what’s new on Perch →": "Lihat yang baru di Perch →"
+    "See what’s new on Perch →": "Lihat yang baru di Perch →",
+    "(none)": "(tidak ada)",
+    "Changes since you published": "Perubahan sejak Anda menerbitkan",
+    "Perch is already up to date.": "Perch sudah terbaru.",
+    "Sign in to Perch to sync changes.": "Masuk ke Perch untuk menyinkronkan perubahan.",
+    "Sync changes to Perch": "Sinkronkan perubahan ke Perch",
+    "Synced to Perch.": "Disinkronkan ke Perch.",
+    "These changes aren't on Perch yet. Your photos aren't uploaded again, and the perch keeps its link, comments and groups.": "Perubahan ini belum ada di Perch. Foto Anda tidak diunggah ulang, dan outing tetap menyimpan tautan, komentar, dan grupnya.",
+    "Update the species names and favorites on Perch.": "Perbarui nama spesies dan favorit di Perch.",
+    "{n} added": {
+      "other": "{n} ditambahkan"
+    },
+    "{n} favorites could not be synced. Try again.": {
+      "other": "{n} favorit tidak dapat disinkronkan. Coba lagi."
+    },
+    "{n} removed": {
+      "other": "{n} dihapus"
+    }
   }
 }

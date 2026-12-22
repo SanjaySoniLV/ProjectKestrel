@@ -1284,7 +1284,6 @@
     "Publish a perch from this folder and share a link with friends, family, or co-photographers — no Kestrel install required on their end.": "इस फ़ोल्डर से एक पर्च प्रकाशित करें और दोस्तों, परिवार या साथी फ़ोटोग्राफ़रों के साथ लिंक साझा करें — उन्हें Kestrel इंस्टॉल करने की ज़रूरत नहीं।",
     "Published to Perch": "Perch पर प्रकाशित",
     "Published {when}": "{when} प्रकाशित",
-    "Push your corrected species & family names to the live perch.": "अपने सुधारे गए प्रजाति और परिवार के नाम लाइव पर्च पर भेजें।",
     "Quality": "गुणवत्ता",
     "Quality Score": "गुणवत्ता स्कोर",
     "Quality scores updated": "गुणवत्ता स्कोर अपडेट किए गए",
@@ -1584,7 +1583,6 @@
     "Sign in to Perch": "Perch में साइन इन करें",
     "Sign in to Perch first (use the account button).": "पहले Perch में साइन इन करें (अकाउंट बटन का उपयोग करें)।",
     "Sign in to Perch to see live status.": "लाइव स्थिति देखने के लिए Perch में साइन इन करें।",
-    "Sign in to Perch to sync tag changes.": "टैग बदलाव सिंक करने के लिए Perch में साइन इन करें।",
     "Sign in to Project Kestrel": "Project Kestrel में साइन इन करें",
     "Sign in to use Cloud Compute": "Cloud Compute का उपयोग करने के लिए साइन इन करें",
     "Sign in with Apple": "Apple से साइन इन करें",
@@ -1724,24 +1722,13 @@
     "Sync": "सिंक करें",
     "Sync failed: {error}": "सिंक विफल: {error}",
     "Sync my stats to my account": "मेरे आँकड़े मेरे खाते में सिंक करें",
-    "Sync tag changes to Perch": "टैग बदलाव Perch पर सिंक करें",
     "Sync to Perch": "Perch पर सिंक करें",
-    "Sync {n} scenes": {
-      "one": "{n} दृश्य सिंक करें",
-      "other": "{n} दृश्य सिंक करें"
-    },
-    "Synced {n} scenes to Perch.": {
-      "one": "{n} दृश्य Perch पर सिंक किया गया।",
-      "other": "{n} दृश्य Perch पर सिंक किए गए।"
-    },
     "Syncing…": "सिंक हो रहा है…",
     "syncing…": "सिंक हो रहा है…",
     "System": "सिस्टम",
     "System default": "सिस्टम डिफ़ॉल्ट",
     "System Default": "सिस्टम डिफ़ॉल्ट",
     "Tab": "Tab",
-    "Tag changes since you published": "प्रकाशित करने के बाद से टैग बदलाव",
-    "Tags are already up to date on Perch.": "Perch पर टैग पहले से अप टू डेट हैं।",
     "Take this folder out of the upgrade queue.": "इस फ़ोल्डर को अपग्रेड कतार से हटाएँ।",
     "Target": "लक्ष्य",
     "Tell us more": "हमें और बताएँ",
@@ -1809,7 +1796,6 @@
     "These folders will lose all ratings, decisions and scene names:\n\n{names}": "इन फ़ोल्डरों की सभी रेटिंग, फ़ैसले और दृश्य के नाम मिट जाएँगे:\n\n{names}",
     "These images upload in ~{upload} but take ~{compute} to analyze — Cloud Compute is the bottleneck.": "ये इमेज ~{upload} में अपलोड होती हैं पर विश्लेषण में ~{compute} लगता है — Cloud Compute रुकावट है।",
     "These keys always work. Add an extra key for any of them.": "ये कुंजियाँ हमेशा काम करती हैं। इनमें से किसी के लिए भी एक अतिरिक्त कुंजी जोड़ें।",
-    "These scenes have local species/family changes that aren't on Perch yet. Photos aren't re-uploaded — only the tags update, and the perch keeps its link, social, and groups.": "इन दृश्यों में प्रजाति/परिवार के लोकल बदलाव हैं जो अभी Perch पर नहीं हैं। फ़ोटो दोबारा अपलोड नहीं होतीं — केवल टैग अपडेट होते हैं, और पर्च का लिंक, सोशल और समूह बने रहते हैं।",
     "This cannot be undone. Other queued folders (that don't need re-analysis) are unaffected.": "इसे पूर्ववत नहीं किया जा सकता। कतार के दूसरे फ़ोल्डर (जिनका दोबारा विश्लेषण ज़रूरी नहीं) प्रभावित नहीं होते।",
     "This cannot be undone. Photos in the folder are not touched.": "इसे पूर्ववत नहीं किया जा सकता। फ़ोल्डर की फ़ोटो को छुआ नहीं जाता।",
     "This computer": "यह कंप्यूटर",
@@ -2505,6 +2491,26 @@
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>इसे अपना बनाएँ</b>: कवर फ़ोटो और रंगों का एक सेट चुनें, और एक जगह तथा अपनी eBird चेकलिस्ट जोड़ें।",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>इसे और जगहों पर साझा करें</b>: Instagram पोस्ट या स्टोरी के लिए अपने पर्च की एक इमेज बनाएँ।",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>मुझे बताइए आपको क्या लगता है।</b> किसी भी Perch पेज पर <b>Feedback</b> बटन दबाइए। आपके फ़ीडबैक का मेरे अगले काम पर बहुत असर पड़ता है।",
-    "See what’s new on Perch →": "Perch पर नया क्या है, देखिए →"
+    "See what’s new on Perch →": "Perch पर नया क्या है, देखिए →",
+    "(none)": "(कोई नहीं)",
+    "Changes since you published": "प्रकाशित करने के बाद से बदलाव",
+    "Perch is already up to date.": "Perch पहले से अप टू डेट है।",
+    "Sign in to Perch to sync changes.": "बदलाव सिंक करने के लिए Perch में साइन इन करें।",
+    "Sync changes to Perch": "बदलाव Perch पर सिंक करें",
+    "Synced to Perch.": "Perch पर सिंक हो गया।",
+    "These changes aren't on Perch yet. Your photos aren't uploaded again, and the perch keeps its link, comments and groups.": "ये बदलाव अभी Perch पर नहीं हैं। आपकी फ़ोटो दोबारा अपलोड नहीं होतीं, और पर्च का लिंक, टिप्पणियाँ और समूह बने रहते हैं।",
+    "Update the species names and favorites on Perch.": "Perch पर प्रजाति के नाम और पसंदीदा अपडेट करें।",
+    "{n} added": {
+      "one": "{n} जोड़ा गया",
+      "other": "{n} जोड़े गए"
+    },
+    "{n} favorites could not be synced. Try again.": {
+      "one": "{n} पसंदीदा सिंक नहीं हो सका। फिर से कोशिश करें।",
+      "other": "{n} पसंदीदा सिंक नहीं हो सके। फिर से कोशिश करें।"
+    },
+    "{n} removed": {
+      "one": "{n} हटाया गया",
+      "other": "{n} हटाए गए"
+    }
   }
 }

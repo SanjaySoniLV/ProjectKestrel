@@ -1242,7 +1242,6 @@
     "Publish a perch from this folder and share a link with friends, family, or co-photographers — no Kestrel install required on their end.": "このフォルダーから Perch を公開して、友人、家族、撮影仲間とリンクを共有できます。相手は Kestrel をインストールする必要はありません。",
     "Published to Perch": "Perch で公開済み",
     "Published {when}": "{when} に公開",
-    "Push your corrected species & family names to the live perch.": "修正した種名と科名を公開中の Perch に反映します。",
     "Quality": "品質",
     "Quality Score": "品質スコア",
     "Quality scores updated": "品質スコアを更新しました",
@@ -1529,7 +1528,6 @@
     "Sign in to Perch": "Perch にサインイン",
     "Sign in to Perch first (use the account button).": "先に Perch にサインインしてください（アカウントボタンを使用）。",
     "Sign in to Perch to see live status.": "最新の状態を見るには Perch にサインインしてください。",
-    "Sign in to Perch to sync tag changes.": "タグの変更を同期するには Perch にサインインしてください。",
     "Sign in to Project Kestrel": "Project Kestrel にサインイン",
     "Sign in to use Cloud Compute": "Cloud Compute を使うにはサインインしてください",
     "Sign in with Apple": "Apple でサインイン",
@@ -1665,22 +1663,13 @@
     "Sync": "同期",
     "Sync failed: {error}": "同期に失敗しました：{error}",
     "Sync my stats to my account": "統計をアカウントに同期",
-    "Sync tag changes to Perch": "タグの変更を Perch に同期",
     "Sync to Perch": "Perch に同期",
-    "Sync {n} scenes": {
-      "other": "{n} シーンを同期"
-    },
-    "Synced {n} scenes to Perch.": {
-      "other": "{n} シーンを Perch に同期しました。"
-    },
     "Syncing…": "同期しています…",
     "syncing…": "同期中…",
     "System": "システム",
     "System default": "システムの既定",
     "System Default": "システムの既定",
     "Tab": "Tab",
-    "Tag changes since you published": "公開後のタグの変更",
-    "Tags are already up to date on Perch.": "Perch のタグはすでに最新です。",
     "Take this folder out of the upgrade queue.": "このフォルダーをアップグレードのキューから外します。",
     "Target": "対象",
     "Tell us more": "詳しく教えてください",
@@ -1747,7 +1736,6 @@
     "These folders will lose all ratings, decisions and scene names:\n\n{names}": "次のフォルダーの評価、判定、シーン名がすべて失われます：\n\n{names}",
     "These images upload in ~{upload} but take ~{compute} to analyze — Cloud Compute is the bottleneck.": "これらの画像はアップロードに約 {upload}、解析に約 {compute} かかります — Cloud Compute がボトルネックです。",
     "These keys always work. Add an extra key for any of them.": "これらのキーは常に使えます。どれにも追加のキーを割り当てられます。",
-    "These scenes have local species/family changes that aren't on Perch yet. Photos aren't re-uploaded — only the tags update, and the perch keeps its link, social, and groups.": "これらのシーンには、まだ Perch に反映されていない種 / 科のローカルの変更があります。写真は再アップロードされず、タグだけが更新されます。Perch のリンク、ソーシャル機能、グループはそのまま残ります。",
     "This cannot be undone. Other queued folders (that don't need re-analysis) are unaffected.": "この操作は元に戻せません。キュー内の他のフォルダー（再解析が不要なもの）には影響しません。",
     "This cannot be undone. Photos in the folder are not touched.": "この操作は元に戻せません。フォルダー内の写真には触れません。",
     "This computer": "このコンピューター",
@@ -2378,6 +2366,23 @@
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>自分好みにカスタマイズ</b>: カバー写真と配色を選び、場所と eBird のチェックリストを追加できます。",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>より多くの場所で共有</b>: Perch の画像を作成して、Instagram の投稿やストーリーに使えます。",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>ご意見を聞かせてください。</b>どの Perch ページでも <b>Feedback</b> ボタンを押してください。皆さんのフィードバックは、次に取り組む内容に大きく影響します。",
-    "See what’s new on Perch →": "Perch の新機能を見る →"
+    "See what’s new on Perch →": "Perch の新機能を見る →",
+    "(none)": "(なし)",
+    "Changes since you published": "公開後の変更",
+    "Perch is already up to date.": "Perch はすでに最新です。",
+    "Sign in to Perch to sync changes.": "変更を同期するには Perch にサインインしてください。",
+    "Sync changes to Perch": "変更を Perch に同期",
+    "Synced to Perch.": "Perch に同期しました。",
+    "These changes aren't on Perch yet. Your photos aren't uploaded again, and the perch keeps its link, comments and groups.": "これらの変更はまだ Perch に反映されていません。写真は再アップロードされず、Perch のリンク、コメント、グループはそのまま残ります。",
+    "Update the species names and favorites on Perch.": "Perch 上の種名とお気に入りを更新します。",
+    "{n} added": {
+      "other": "{n} 件追加"
+    },
+    "{n} favorites could not be synced. Try again.": {
+      "other": "{n} 件のお気に入りを同期できませんでした。もう一度お試しください。"
+    },
+    "{n} removed": {
+      "other": "{n} 件削除"
+    }
   }
 }

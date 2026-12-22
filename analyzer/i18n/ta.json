@@ -1284,7 +1284,6 @@
     "Publish a perch from this folder and share a link with friends, family, or co-photographers — no Kestrel install required on their end.": "இந்தக் கோப்புறையிலிருந்து ஒரு பதிவை வெளியிட்டு நண்பர்கள், குடும்பத்தினர் அல்லது சக புகைப்படக்காரர்களுடன் இணைப்பைப் பகிருங்கள் — அவர்களின் பக்கத்தில் Kestrel நிறுவ வேண்டியதில்லை.",
     "Published to Perch": "Perch இல் வெளியிடப்பட்டது",
     "Published {when}": "{when} வெளியிடப்பட்டது",
-    "Push your corrected species & family names to the live perch.": "உங்கள் திருத்திய இன மற்றும் குடும்பப் பெயர்களை நேரடிப் பதிவுக்கு அனுப்புங்கள்.",
     "Quality": "தரம்",
     "Quality Score": "தர மதிப்பெண்",
     "Quality scores updated": "தர மதிப்பெண்கள் புதுப்பிக்கப்பட்டன",
@@ -1584,7 +1583,6 @@
     "Sign in to Perch": "Perch இல் உள்நுழை",
     "Sign in to Perch first (use the account button).": "முதலில் Perch இல் உள்நுழையவும் (கணக்குப் பொத்தானைப் பயன்படுத்துங்கள்).",
     "Sign in to Perch to see live status.": "நேரடி நிலையைக் காண Perch இல் உள்நுழையவும்.",
-    "Sign in to Perch to sync tag changes.": "குறிச்சொல் மாற்றங்களை ஒத்திசைக்க Perch இல் உள்நுழையவும்.",
     "Sign in to Project Kestrel": "Project Kestrel இல் உள்நுழை",
     "Sign in to use Cloud Compute": "Cloud Compute ஐப் பயன்படுத்த உள்நுழை",
     "Sign in with Apple": "Apple உடன் உள்நுழை",
@@ -1724,24 +1722,13 @@
     "Sync": "ஒத்திசை",
     "Sync failed: {error}": "ஒத்திசைவு தோல்வியடைந்தது: {error}",
     "Sync my stats to my account": "என் புள்ளிவிவரங்களை என் கணக்குடன் ஒத்திசை",
-    "Sync tag changes to Perch": "குறிச்சொல் மாற்றங்களை Perch க்கு ஒத்திசை",
     "Sync to Perch": "Perch க்கு ஒத்திசை",
-    "Sync {n} scenes": {
-      "one": "{n} காட்சியை ஒத்திசை",
-      "other": "{n} காட்சிகளை ஒத்திசை"
-    },
-    "Synced {n} scenes to Perch.": {
-      "one": "{n} காட்சி Perch க்கு ஒத்திசைக்கப்பட்டது.",
-      "other": "{n} காட்சிகள் Perch க்கு ஒத்திசைக்கப்பட்டன."
-    },
     "Syncing…": "ஒத்திசைக்கிறது…",
     "syncing…": "ஒத்திசைக்கிறது…",
     "System": "கணினி",
     "System default": "கணினி இயல்புநிலை",
     "System Default": "கணினி இயல்புநிலை",
     "Tab": "Tab",
-    "Tag changes since you published": "நீங்கள் வெளியிட்டதிலிருந்து குறிச்சொல் மாற்றங்கள்",
-    "Tags are already up to date on Perch.": "Perch இல் குறிச்சொற்கள் ஏற்கனவே புதுப்பிக்கப்பட்டுள்ளன.",
     "Take this folder out of the upgrade queue.": "இந்தக் கோப்புறையை மேம்படுத்தல் வரிசையிலிருந்து நீக்கு.",
     "Target": "இலக்கு",
     "Tell us more": "மேலும் சொல்லுங்கள்",
@@ -1809,7 +1796,6 @@
     "These folders will lose all ratings, decisions and scene names:\n\n{names}": "இந்தக் கோப்புறைகள் எல்லா மதிப்பீடுகளையும், முடிவுகளையும் காட்சிப் பெயர்களையும் இழக்கும்:\n\n{names}",
     "These images upload in ~{upload} but take ~{compute} to analyze — Cloud Compute is the bottleneck.": "இந்தப் படங்கள் ~{upload} இல் பதிவேறுகின்றன, ஆனால் பகுப்பாய்வுக்கு ~{compute} ஆகிறது — Cloud Compute தடையாக உள்ளது.",
     "These keys always work. Add an extra key for any of them.": "இந்த விசைகள் எப்போதும் வேலை செய்யும். ஒவ்வொன்றுக்கும் கூடுதல் விசையைச் சேர்க்கலாம்.",
-    "These scenes have local species/family changes that aren't on Perch yet. Photos aren't re-uploaded — only the tags update, and the perch keeps its link, social, and groups.": "இந்தக் காட்சிகளில் உள்ளூர் இன/குடும்ப மாற்றங்கள் உள்ளன, அவை இன்னும் Perch இல் இல்லை. படங்கள் மீண்டும் பதிவேற்றப்படாது — குறிச்சொற்கள் மட்டுமே புதுப்பிக்கப்படும்; perch அதன் இணைப்பையும் சமூக அம்சங்களையும் குழுக்களையும் வைத்திருக்கும்.",
     "This cannot be undone. Other queued folders (that don't need re-analysis) are unaffected.": "இதைச் செயல்தவிர்க்க முடியாது. வரிசையில் உள்ள மற்ற கோப்புறைகள் (மீண்டும் பகுப்பாய்வு தேவையில்லாதவை) பாதிக்கப்படாது.",
     "This cannot be undone. Photos in the folder are not touched.": "இதைச் செயல்தவிர்க்க முடியாது. கோப்புறையில் உள்ள படங்கள் தொடப்படாது.",
     "This computer": "இந்தக் கணினி",
@@ -2505,6 +2491,26 @@
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>உங்களுக்கேற்ப மாற்றுங்கள்</b>: அட்டைப் படத்தையும் வண்ணத் தொகுப்பையும் தேர்ந்தெடுங்கள்; ஓர் இடத்தையும் உங்கள் eBird பட்டியலையும் சேர்க்கலாம்.",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>மேலும் பல இடங்களில் பகிருங்கள்</b>: Instagram பதிவு அல்லது கதைக்காக உங்கள் perch-இன் படத்தை உருவாக்குங்கள்.",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>உங்கள் கருத்தைச் சொல்லுங்கள்.</b> எந்த Perch பக்கத்திலும் <b>Feedback</b> பொத்தானை அழுத்துங்கள். அடுத்து நான் எதில் வேலை செய்வது என்பதில் உங்கள் கருத்து பெரும் தாக்கம் செலுத்துகிறது.",
-    "See what’s new on Perch →": "Perch-இல் புதியவற்றைப் பாருங்கள் →"
+    "See what’s new on Perch →": "Perch-இல் புதியவற்றைப் பாருங்கள் →",
+    "(none)": "(எதுவும் இல்லை)",
+    "Changes since you published": "நீங்கள் வெளியிட்டதிலிருந்து மாற்றங்கள்",
+    "Perch is already up to date.": "Perch ஏற்கனவே புதுப்பிக்கப்பட்டுள்ளது.",
+    "Sign in to Perch to sync changes.": "மாற்றங்களை ஒத்திசைக்க Perch இல் உள்நுழையவும்.",
+    "Sync changes to Perch": "மாற்றங்களை Perch க்கு ஒத்திசை",
+    "Synced to Perch.": "Perch க்கு ஒத்திசைக்கப்பட்டது.",
+    "These changes aren't on Perch yet. Your photos aren't uploaded again, and the perch keeps its link, comments and groups.": "இந்த மாற்றங்கள் இன்னும் Perch இல் இல்லை. படங்கள் மீண்டும் பதிவேற்றப்படாது; perch அதன் இணைப்பு, கருத்துகள் மற்றும் குழுக்களை வைத்திருக்கும்.",
+    "Update the species names and favorites on Perch.": "Perch இல் இனப் பெயர்களையும் பிடித்தவைகளையும் புதுப்பி.",
+    "{n} added": {
+      "one": "{n} பிடித்தது சேர்க்கப்பட்டது",
+      "other": "{n} பிடித்தவை சேர்க்கப்பட்டன"
+    },
+    "{n} favorites could not be synced. Try again.": {
+      "one": "{n} பிடித்தது ஒத்திசைக்க முடியவில்லை. மீண்டும் முயலவும்.",
+      "other": "{n} பிடித்தவை ஒத்திசைக்க முடியவில்லை. மீண்டும் முயலவும்."
+    },
+    "{n} removed": {
+      "one": "{n} பிடித்தது நீக்கப்பட்டது",
+      "other": "{n} பிடித்தவை நீக்கப்பட்டன"
+    }
   }
 }

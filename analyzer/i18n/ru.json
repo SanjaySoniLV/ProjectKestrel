@@ -1363,7 +1363,6 @@
     "Publish a perch from this folder and share a link with friends, family, or co-photographers — no Kestrel install required on their end.": "Опубликуйте альбом Perch из этой папки и поделитесь ссылкой с друзьями, семьёй или другими фотографами — им не нужно устанавливать Kestrel.",
     "Published to Perch": "Опубликовано в Perch",
     "Published {when}": "Опубликовано {when}",
-    "Push your corrected species & family names to the live perch.": "Отправьте исправленные названия видов и семейств в опубликованный альбом Perch.",
     "Quality": "Качество",
     "Quality Score": "Оценка качества",
     "Quality scores updated": "Оценки качества обновлены",
@@ -1689,7 +1688,6 @@
     "Sign in to Perch": "Войти в Perch",
     "Sign in to Perch first (use the account button).": "Сначала войдите в Perch (кнопка аккаунта).",
     "Sign in to Perch to see live status.": "Войдите в Perch, чтобы видеть текущий статус.",
-    "Sign in to Perch to sync tag changes.": "Войдите в Perch, чтобы синхронизировать изменения тегов.",
     "Sign in to Project Kestrel": "Вход в Project Kestrel",
     "Sign in to use Cloud Compute": "Войдите, чтобы использовать Cloud Compute",
     "Sign in with Apple": "Войти через Apple",
@@ -1837,28 +1835,13 @@
     "Sync": "Синхронизировать",
     "Sync failed: {error}": "Не удалось синхронизировать: {error}",
     "Sync my stats to my account": "Синхронизировать мою статистику с аккаунтом",
-    "Sync tag changes to Perch": "Синхронизировать изменения тегов с Perch",
     "Sync to Perch": "Синхронизировать с Perch",
-    "Sync {n} scenes": {
-      "one": "Синхронизировать {n} сцену",
-      "few": "Синхронизировать {n} сцены",
-      "many": "Синхронизировать {n} сцен",
-      "other": "Синхронизировать {n} сцены"
-    },
-    "Synced {n} scenes to Perch.": {
-      "one": "С Perch синхронизирована {n} сцена.",
-      "few": "С Perch синхронизировано {n} сцены.",
-      "many": "С Perch синхронизировано {n} сцен.",
-      "other": "С Perch синхронизировано {n} сцены."
-    },
     "Syncing…": "Синхронизация…",
     "syncing…": "синхронизация…",
     "System": "Система",
     "System default": "По умолчанию в системе",
     "System Default": "По умолчанию в системе",
     "Tab": "Tab",
-    "Tag changes since you published": "Изменения тегов после публикации",
-    "Tags are already up to date on Perch.": "Теги в Perch уже актуальны.",
     "Take this folder out of the upgrade queue.": "Убрать эту папку из очереди обновления.",
     "Target": "Цель",
     "Tell us more": "Расскажите подробнее",
@@ -1928,7 +1911,6 @@
     "These folders will lose all ratings, decisions and scene names:\n\n{names}": "Эти папки потеряют все рейтинги, решения и названия сцен:\n\n{names}",
     "These images upload in ~{upload} but take ~{compute} to analyze — Cloud Compute is the bottleneck.": "Эти снимки загрузятся примерно за {upload}, но анализ займёт около {compute} — узкое место — Cloud Compute.",
     "These keys always work. Add an extra key for any of them.": "Эти клавиши работают всегда. Для любой из них можно добавить дополнительную клавишу.",
-    "These scenes have local species/family changes that aren't on Perch yet. Photos aren't re-uploaded — only the tags update, and the perch keeps its link, social, and groups.": "В этих сценах есть локальные изменения видов/семейств, которых ещё нет в Perch. Фото не загружаются заново — обновляются только теги, а альбом сохраняет ссылку, реакции и группы.",
     "This cannot be undone. Other queued folders (that don't need re-analysis) are unaffected.": "Это действие нельзя отменить. Другие папки в очереди (которым не нужен повторный анализ) не затрагиваются.",
     "This cannot be undone. Photos in the folder are not touched.": "Это действие нельзя отменить. Фото в папке не затрагиваются.",
     "This computer": "Этот компьютер",
@@ -2749,6 +2731,32 @@
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>Сделайте его своим</b>: выберите обложку и набор цветов, добавьте место и свой чек-лист eBird.",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>Делитесь в большем числе мест</b>: создайте изображение вашего альбома Perch для поста или истории в Instagram.",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>Расскажите, что думаете.</b> Нажмите кнопку <b>Feedback</b> на любой странице Perch. Ваши отзывы сильно влияют на то, над чем я работаю дальше.",
-    "See what’s new on Perch →": "Что нового в Perch →"
+    "See what’s new on Perch →": "Что нового в Perch →",
+    "(none)": "(нет)",
+    "Changes since you published": "Изменения после публикации",
+    "Perch is already up to date.": "Perch уже актуален.",
+    "Sign in to Perch to sync changes.": "Войдите в Perch, чтобы синхронизировать изменения.",
+    "Sync changes to Perch": "Синхронизировать изменения с Perch",
+    "Synced to Perch.": "Синхронизировано с Perch.",
+    "These changes aren't on Perch yet. Your photos aren't uploaded again, and the perch keeps its link, comments and groups.": "Эти изменения ещё не в Perch. Фото не загружаются заново, а альбом сохраняет ссылку, комментарии и группы.",
+    "Update the species names and favorites on Perch.": "Обновить названия видов и избранное в Perch.",
+    "{n} added": {
+      "one": "{n} фото добавлено в избранное",
+      "few": "{n} фото добавлено в избранное",
+      "many": "{n} фото добавлено в избранное",
+      "other": "{n} фото добавлено в избранное"
+    },
+    "{n} favorites could not be synced. Try again.": {
+      "one": "Не удалось синхронизировать {n} фото в избранном. Попробуйте ещё раз.",
+      "few": "Не удалось синхронизировать {n} фото в избранном. Попробуйте ещё раз.",
+      "many": "Не удалось синхронизировать {n} фото в избранном. Попробуйте ещё раз.",
+      "other": "Не удалось синхронизировать {n} фото в избранном. Попробуйте ещё раз."
+    },
+    "{n} removed": {
+      "one": "{n} фото удалено из избранного",
+      "few": "{n} фото удалено из избранного",
+      "many": "{n} фото удалено из избранного",
+      "other": "{n} фото удалено из избранного"
+    }
   }
 }

@@ -1324,7 +1324,6 @@
     "Publish a perch from this folder and share a link with friends, family, or co-photographers — no Kestrel install required on their end.": "Publiez une perche à partir de ce dossier et partagez un lien avec vos amis, votre famille ou vos co-photographes — sans qu’ils aient besoin d’installer Kestrel.",
     "Published to Perch": "Publié sur Perch",
     "Published {when}": "Publié {when}",
-    "Push your corrected species & family names to the live perch.": "Envoyez vos noms d’espèces et de familles corrigés vers la perche en ligne.",
     "Quality": "Qualité",
     "Quality Score": "Score de qualité",
     "Quality scores updated": "Scores de qualité mis à jour",
@@ -1637,7 +1636,6 @@
     "Sign in to Perch": "Se connecter à Perch",
     "Sign in to Perch first (use the account button).": "Connectez-vous d’abord à Perch (avec le bouton du compte).",
     "Sign in to Perch to see live status.": "Connectez-vous à Perch pour voir l’état en direct.",
-    "Sign in to Perch to sync tag changes.": "Connectez-vous à Perch pour synchroniser les modifications d’étiquettes.",
     "Sign in to Project Kestrel": "Se connecter à Project Kestrel",
     "Sign in to use Cloud Compute": "Connectez-vous pour utiliser Cloud Compute",
     "Sign in with Apple": "Se connecter avec Apple",
@@ -1781,26 +1779,13 @@
     "Sync": "Synchroniser",
     "Sync failed: {error}": "Échec de la synchronisation : {error}",
     "Sync my stats to my account": "Synchroniser mes statistiques avec mon compte",
-    "Sync tag changes to Perch": "Synchroniser les modifications d’étiquettes avec Perch",
     "Sync to Perch": "Synchroniser avec Perch",
-    "Sync {n} scenes": {
-      "one": "Synchroniser {n} scène",
-      "many": "Synchroniser {n} scènes",
-      "other": "Synchroniser {n} scènes"
-    },
-    "Synced {n} scenes to Perch.": {
-      "one": "{n} scène synchronisée avec Perch.",
-      "many": "{n} scènes synchronisées avec Perch.",
-      "other": "{n} scènes synchronisées avec Perch."
-    },
     "Syncing…": "Synchronisation…",
     "syncing…": "synchronisation…",
     "System": "Système",
     "System default": "Système par défaut",
     "System Default": "Système par défaut",
     "Tab": "Tab",
-    "Tag changes since you published": "Modifications d’étiquettes depuis la publication",
-    "Tags are already up to date on Perch.": "Les étiquettes sont déjà à jour sur Perch.",
     "Take this folder out of the upgrade queue.": "Retirer ce dossier de la file de mise à niveau.",
     "Target": "Cible",
     "Tell us more": "Dites-nous-en plus",
@@ -1869,7 +1854,6 @@
     "These folders will lose all ratings, decisions and scene names:\n\n{names}": "Ces dossiers perdront toutes leurs notes, décisions et noms de scènes :\n\n{names}",
     "These images upload in ~{upload} but take ~{compute} to analyze — Cloud Compute is the bottleneck.": "Ces images s’envoient en ~{upload} mais leur analyse prend ~{compute} — c’est Cloud Compute qui limite.",
     "These keys always work. Add an extra key for any of them.": "Ces touches fonctionnent toujours. Ajoutez une touche supplémentaire pour n’importe laquelle.",
-    "These scenes have local species/family changes that aren't on Perch yet. Photos aren't re-uploaded — only the tags update, and the perch keeps its link, social, and groups.": "Ces scènes ont des modifications locales d’espèce/famille qui ne sont pas encore sur Perch. Les photos ne sont pas renvoyées — seules les étiquettes sont mises à jour, et la perche conserve son lien, ses interactions et ses groupes.",
     "This cannot be undone. Other queued folders (that don't need re-analysis) are unaffected.": "Cette action est irréversible. Les autres dossiers en file (qui n’ont pas besoin d’une nouvelle analyse) ne sont pas concernés.",
     "This cannot be undone. Photos in the folder are not touched.": "Cette action est irréversible. Les photos du dossier ne sont pas touchées.",
     "This computer": "Cet ordinateur",
@@ -2626,6 +2610,29 @@
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>Personnalisez-le</b> : choisissez une photo de couverture et un jeu de couleurs, puis ajoutez un lieu et votre liste eBird.",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>Partagez-la sur d’autres supports</b> : créez une image de votre perche pour une publication ou une story Instagram.",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>Dites-moi ce que vous en pensez.</b> Appuyez sur le bouton <b>Feedback</b> sur n’importe quelle page de Perch. Vos commentaires influencent beaucoup ce sur quoi je travaille ensuite.",
-    "See what’s new on Perch →": "Découvrez les nouveautés de Perch →"
+    "See what’s new on Perch →": "Découvrez les nouveautés de Perch →",
+    "(none)": "(aucun)",
+    "Changes since you published": "Modifications depuis la publication",
+    "Perch is already up to date.": "Perch est déjà à jour.",
+    "Sign in to Perch to sync changes.": "Connectez-vous à Perch pour synchroniser les modifications.",
+    "Sync changes to Perch": "Synchroniser les modifications avec Perch",
+    "Synced to Perch.": "Synchronisé avec Perch.",
+    "These changes aren't on Perch yet. Your photos aren't uploaded again, and the perch keeps its link, comments and groups.": "Ces modifications ne sont pas encore sur Perch. Vos photos ne sont pas renvoyées, et la perche conserve son lien, ses commentaires et ses groupes.",
+    "Update the species names and favorites on Perch.": "Mettre à jour les noms d’espèces et les favoris sur Perch.",
+    "{n} added": {
+      "one": "{n} ajouté",
+      "many": "{n} ajoutés",
+      "other": "{n} ajoutés"
+    },
+    "{n} favorites could not be synced. Try again.": {
+      "one": "{n} favori n’a pas pu être synchronisé. Réessayez.",
+      "many": "{n} favoris n’ont pas pu être synchronisés. Réessayez.",
+      "other": "{n} favoris n’ont pas pu être synchronisés. Réessayez."
+    },
+    "{n} removed": {
+      "one": "{n} retiré",
+      "many": "{n} retirés",
+      "other": "{n} retirés"
+    }
   }
 }

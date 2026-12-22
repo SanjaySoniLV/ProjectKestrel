@@ -1284,7 +1284,6 @@
     "Publish a perch from this folder and share a link with friends, family, or co-photographers — no Kestrel install required on their end.": "Chapisha perch kutoka folda hii na ushiriki kiungo na marafiki, familia, au wapiga picha wenzako — hakuna haja ya Kestrel upande wao.",
     "Published to Perch": "Imechapishwa kwenye Perch",
     "Published {when}": "Imechapishwa {when}",
-    "Push your corrected species & family names to the live perch.": "Sukuma majina yako ya spishi na familia yaliyorekebishwa kwenye perch hai.",
     "Quality": "Ubora",
     "Quality Score": "Alama ya Ubora",
     "Quality scores updated": "Alama za ubora zimesasishwa",
@@ -1584,7 +1583,6 @@
     "Sign in to Perch": "Ingia kwenye Perch",
     "Sign in to Perch first (use the account button).": "Ingia kwenye Perch kwanza (tumia kitufe cha akaunti).",
     "Sign in to Perch to see live status.": "Ingia kwenye Perch ili kuona hali ya moja kwa moja.",
-    "Sign in to Perch to sync tag changes.": "Ingia kwenye Perch ili kusawazisha mabadiliko ya lebo.",
     "Sign in to Project Kestrel": "Ingia kwenye Project Kestrel",
     "Sign in to use Cloud Compute": "Ingia ili utumie Cloud Compute",
     "Sign in with Apple": "Ingia kwa Apple",
@@ -1724,24 +1722,13 @@
     "Sync": "Sawazisha",
     "Sync failed: {error}": "Usawazishaji umeshindwa: {error}",
     "Sync my stats to my account": "Sawazisha takwimu zangu kwenye akaunti yangu",
-    "Sync tag changes to Perch": "Sawazisha mabadiliko ya lebo kwenye Perch",
     "Sync to Perch": "Sawazisha kwenye Perch",
-    "Sync {n} scenes": {
-      "one": "Sawazisha matukio {n}",
-      "other": "Sawazisha matukio {n}"
-    },
-    "Synced {n} scenes to Perch.": {
-      "one": "Matukio {n} yamesawazishwa kwenye Perch.",
-      "other": "Matukio {n} yamesawazishwa kwenye Perch."
-    },
     "Syncing…": "Inasawazisha…",
     "syncing…": "inasawazisha…",
     "System": "Mfumo",
     "System default": "Chaguo-msingi la mfumo",
     "System Default": "Chaguo-msingi la Mfumo",
     "Tab": "Tab",
-    "Tag changes since you published": "Mabadiliko ya lebo tangu ulipochapisha",
-    "Tags are already up to date on Perch.": "Lebo tayari zimesasishwa kwenye Perch.",
     "Take this folder out of the upgrade queue.": "Ondoa folda hii kwenye foleni ya uboreshaji.",
     "Target": "Lengo",
     "Tell us more": "Tuambie zaidi",
@@ -1809,7 +1796,6 @@
     "These folders will lose all ratings, decisions and scene names:\n\n{names}": "Folda hizi zitapoteza ukadiriaji, maamuzi na majina ya matukio yote:\n\n{names}",
     "These images upload in ~{upload} but take ~{compute} to analyze — Cloud Compute is the bottleneck.": "Picha hizi zinapakiwa kwa takriban {upload} lakini zinachukua takriban {compute} kuchambua — Cloud Compute ndiyo kikwazo.",
     "These keys always work. Add an extra key for any of them.": "Vitufe hivi hufanya kazi kila wakati. Ongeza kitufe cha ziada kwa yoyote kati yao.",
-    "These scenes have local species/family changes that aren't on Perch yet. Photos aren't re-uploaded — only the tags update, and the perch keeps its link, social, and groups.": "Matukio haya yana mabadiliko ya spishi na familia ya ndani ambayo bado hayako kwenye Perch. Picha hazipakiwi tena — lebo pekee zinasasishwa, na perch inabaki na kiungo, mitandao ya kijamii na vikundi vyake.",
     "This cannot be undone. Other queued folders (that don't need re-analysis) are unaffected.": "Hili haliwezi kutenguliwa. Folda nyingine zilizo kwenye foleni (ambazo hazihitaji uchambuzi upya) hazibadiliki.",
     "This cannot be undone. Photos in the folder are not touched.": "Hili haliwezi kutenguliwa. Picha kwenye folda haziguswi.",
     "This computer": "Kompyuta hii",
@@ -2505,6 +2491,26 @@
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>Ifanye yako</b>: chagua picha ya jalada na seti ya rangi, kisha ongeza mahali na orodha yako ya eBird.",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>Ishiriki katika sehemu nyingi zaidi</b>: tengeneza picha ya perch yako kwa chapisho au hadithi ya Instagram.",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>Niambie unavyofikiri.</b> Bonyeza kitufe cha <b>Feedback</b> kwenye ukurasa wowote wa Perch. Maoni yako yana ushawishi mkubwa kwenye ninachofanyia kazi baadaye.",
-    "See what’s new on Perch →": "Ona kilichomo kipya kwenye Perch →"
+    "See what’s new on Perch →": "Ona kilichomo kipya kwenye Perch →",
+    "(none)": "(hakuna)",
+    "Changes since you published": "Mabadiliko tangu ulipochapisha",
+    "Perch is already up to date.": "Perch tayari imesasishwa.",
+    "Sign in to Perch to sync changes.": "Ingia kwenye Perch ili kusawazisha mabadiliko.",
+    "Sync changes to Perch": "Sawazisha mabadiliko kwenye Perch",
+    "Synced to Perch.": "Imesawazishwa kwenye Perch.",
+    "These changes aren't on Perch yet. Your photos aren't uploaded again, and the perch keeps its link, comments and groups.": "Mabadiliko haya bado hayako kwenye Perch. Picha hazipakiwi tena, na perch inabaki na kiungo, maoni na vikundi.",
+    "Update the species names and favorites on Perch.": "Sasisha majina ya spishi na vipendwa kwenye Perch.",
+    "{n} added": {
+      "one": "kipendwa {n} kimeongezwa",
+      "other": "vipendwa {n} vimeongezwa"
+    },
+    "{n} favorites could not be synced. Try again.": {
+      "one": "kipendwa {n} hakikuweza kusawazishwa. Jaribu tena.",
+      "other": "vipendwa {n} havikuweza kusawazishwa. Jaribu tena."
+    },
+    "{n} removed": {
+      "one": "kipendwa {n} kimeondolewa",
+      "other": "vipendwa {n} vimeondolewa"
+    }
   }
 }

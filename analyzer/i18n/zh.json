@@ -1242,7 +1242,6 @@
     "Publish a perch from this folder and share a link with friends, family, or co-photographers — no Kestrel install required on their end.": "从此文件夹发布一个 Perch，并把链接分享给朋友、家人或同行摄影师 — 对方无需安装 Kestrel。",
     "Published to Perch": "已发布到 Perch",
     "Published {when}": "发布于 {when}",
-    "Push your corrected species & family names to the live perch.": "将你更正后的物种和科名称推送到在线 Perch。",
     "Quality": "质量",
     "Quality Score": "质量评分",
     "Quality scores updated": "质量评分已更新",
@@ -1529,7 +1528,6 @@
     "Sign in to Perch": "登录 Perch",
     "Sign in to Perch first (use the account button).": "请先登录 Perch（使用账户按钮）。",
     "Sign in to Perch to see live status.": "登录 Perch 以查看实时状态。",
-    "Sign in to Perch to sync tag changes.": "登录 Perch 以同步标签更改。",
     "Sign in to Project Kestrel": "登录 Project Kestrel",
     "Sign in to use Cloud Compute": "登录以使用 Cloud Compute",
     "Sign in with Apple": "通过 Apple 登录",
@@ -1665,22 +1663,13 @@
     "Sync": "同步",
     "Sync failed: {error}": "同步失败：{error}",
     "Sync my stats to my account": "将我的统计数据同步到账户",
-    "Sync tag changes to Perch": "将标签更改同步到 Perch",
     "Sync to Perch": "同步到 Perch",
-    "Sync {n} scenes": {
-      "other": "同步 {n} 个场景"
-    },
-    "Synced {n} scenes to Perch.": {
-      "other": "已将 {n} 个场景同步到 Perch。"
-    },
     "Syncing…": "正在同步…",
     "syncing…": "正在同步…",
     "System": "系统",
     "System default": "系统默认",
     "System Default": "系统默认",
     "Tab": "Tab",
-    "Tag changes since you published": "发布后的标签更改",
-    "Tags are already up to date on Perch.": "Perch 上的标签已是最新。",
     "Take this folder out of the upgrade queue.": "将此文件夹移出升级队列。",
     "Target": "目标",
     "Tell us more": "详细说明",
@@ -1747,7 +1736,6 @@
     "These folders will lose all ratings, decisions and scene names:\n\n{names}": "这些文件夹将丢失所有星级、决定和场景名称：\n\n{names}",
     "These images upload in ~{upload} but take ~{compute} to analyze — Cloud Compute is the bottleneck.": "这些图片上传约需 {upload}，但分析约需 {compute} — 瓶颈在 Cloud Compute。",
     "These keys always work. Add an extra key for any of them.": "这些按键始终有效。你可以为其中任何一个添加额外按键。",
-    "These scenes have local species/family changes that aren't on Perch yet. Photos aren't re-uploaded — only the tags update, and the perch keeps its link, social, and groups.": "这些场景有尚未同步到 Perch 的本地物种/科更改。照片不会重新上传 — 只更新标签，Perch 保留其链接、互动和分组。",
     "This cannot be undone. Other queued folders (that don't need re-analysis) are unaffected.": "此操作无法撤销。队列中其他（不需要重新分析的）文件夹不受影响。",
     "This cannot be undone. Photos in the folder are not touched.": "此操作无法撤销。文件夹中的照片不会受影响。",
     "This computer": "这台电脑",
@@ -2378,6 +2366,23 @@
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>打造你的专属页面</b>：选择封面照片和配色，并添加地点和你的 eBird 清单。",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>分享到更多地方</b>：为你的 Perch 生成图片，用于 Instagram 帖子或动态。",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>告诉我你的想法。</b>在任意 Perch 页面按下<b>Feedback</b>按钮。你的反馈对我接下来做什么有很大影响。",
-    "See what’s new on Perch →": "查看 Perch 上的最新动态 →"
+    "See what’s new on Perch →": "查看 Perch 上的最新动态 →",
+    "(none)": "（无）",
+    "Changes since you published": "发布后的更改",
+    "Perch is already up to date.": "Perch 已是最新。",
+    "Sign in to Perch to sync changes.": "登录 Perch 以同步更改。",
+    "Sync changes to Perch": "将更改同步到 Perch",
+    "Synced to Perch.": "已同步到 Perch。",
+    "These changes aren't on Perch yet. Your photos aren't uploaded again, and the perch keeps its link, comments and groups.": "这些更改尚未同步到 Perch。照片不会重新上传，Perch 保留其链接、评论和分组。",
+    "Update the species names and favorites on Perch.": "更新 Perch 上的物种名称和收藏。",
+    "{n} added": {
+      "other": "已添加 {n} 个收藏"
+    },
+    "{n} favorites could not be synced. Try again.": {
+      "other": "无法同步 {n} 个收藏。请重试。"
+    },
+    "{n} removed": {
+      "other": "已移除 {n} 个收藏"
+    }
   }
 }

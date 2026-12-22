@@ -1284,7 +1284,6 @@
     "Publish a perch from this folder and share a link with friends, family, or co-photographers — no Kestrel install required on their end.": "ഈ ഫോൾഡറിൽ നിന്ന് ഒരു perch പ്രസിദ്ധീകരിച്ച് സുഹൃത്തുക്കൾക്കോ കുടുംബത്തിനോ സഹ-ഫോട്ടോഗ്രാഫർമാർക്കോ ഒരു ലിങ്ക് പങ്കിടുക — അവരുടെ ഭാഗത്ത് Kestrel ഇൻസ്റ്റാൾ ചെയ്യേണ്ടതില്ല.",
     "Published to Perch": "Perch-ൽ പ്രസിദ്ധീകരിച്ചു",
     "Published {when}": "{when} പ്രസിദ്ധീകരിച്ചു",
-    "Push your corrected species & family names to the live perch.": "തിരുത്തിയ ഇനം, കുടുംബ പേരുകൾ തത്സമയ perch-ലേക്ക് അയയ്ക്കുക.",
     "Quality": "ഗുണനിലവാരം",
     "Quality Score": "ഗുണനിലവാര സ്കോർ",
     "Quality scores updated": "ഗുണനിലവാര സ്കോറുകൾ അപ്‌ഡേറ്റ് ചെയ്തു",
@@ -1584,7 +1583,6 @@
     "Sign in to Perch": "Perch-ൽ സൈൻ ഇൻ ചെയ്യുക",
     "Sign in to Perch first (use the account button).": "ആദ്യം Perch-ൽ സൈൻ ഇൻ ചെയ്യുക (അക്കൗണ്ട് ബട്ടൺ ഉപയോഗിക്കുക).",
     "Sign in to Perch to see live status.": "തത്സമയ നില കാണാൻ Perch-ൽ സൈൻ ഇൻ ചെയ്യുക.",
-    "Sign in to Perch to sync tag changes.": "ടാഗ് മാറ്റങ്ങൾ സമന്വയിപ്പിക്കാൻ Perch-ൽ സൈൻ ഇൻ ചെയ്യുക.",
     "Sign in to Project Kestrel": "Project Kestrel-ൽ സൈൻ ഇൻ ചെയ്യുക",
     "Sign in to use Cloud Compute": "Cloud Compute ഉപയോഗിക്കാൻ സൈൻ ഇൻ ചെയ്യുക",
     "Sign in with Apple": "Apple ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക",
@@ -1724,24 +1722,13 @@
     "Sync": "സമന്വയിപ്പിക്കുക",
     "Sync failed: {error}": "സമന്വയം പരാജയപ്പെട്ടു: {error}",
     "Sync my stats to my account": "എന്റെ സ്ഥിതിവിവരങ്ങൾ എന്റെ അക്കൗണ്ടുമായി സമന്വയിപ്പിക്കുക",
-    "Sync tag changes to Perch": "ടാഗ് മാറ്റങ്ങൾ Perch-ലേക്ക് സമന്വയിപ്പിക്കുക",
     "Sync to Perch": "Perch-ലേക്ക് സമന്വയിപ്പിക്കുക",
-    "Sync {n} scenes": {
-      "one": "{n} സീൻ സമന്വയിപ്പിക്കുക.",
-      "other": "{n} സീനുകൾ സമന്വയിപ്പിക്കുക."
-    },
-    "Synced {n} scenes to Perch.": {
-      "one": "{n} സീൻ Perch-ലേക്ക് സമന്വയിപ്പിച്ചു.",
-      "other": "{n} സീനുകൾ Perch-ലേക്ക് സമന്വയിപ്പിച്ചു."
-    },
     "Syncing…": "സമന്വയിപ്പിക്കുന്നു…",
     "syncing…": "സമന്വയിപ്പിക്കുന്നു…",
     "System": "സിസ്റ്റം",
     "System default": "സിസ്റ്റം ഡിഫോൾട്ട്",
     "System Default": "സിസ്റ്റം ഡിഫോൾട്ട്",
     "Tab": "Tab",
-    "Tag changes since you published": "നിങ്ങൾ പ്രസിദ്ധീകരിച്ചതിന് ശേഷമുള്ള ടാഗ് മാറ്റങ്ങൾ",
-    "Tags are already up to date on Perch.": "ടാഗുകൾ Perch-ൽ ഇതിനകം അപ്‌ഡേറ്റായിട്ടുണ്ട്.",
     "Take this folder out of the upgrade queue.": "ഈ ഫോൾഡർ അപ്‌ഗ്രേഡ് ക്യൂവിൽ നിന്ന് നീക്കുക.",
     "Target": "ലക്ഷ്യം",
     "Tell us more": "കൂടുതൽ പറയുക",
@@ -1809,7 +1796,6 @@
     "These folders will lose all ratings, decisions and scene names:\n\n{names}": "ഈ ഫോൾഡറുകൾക്ക് എല്ലാ റേറ്റിങ്ങുകളും തീരുമാനങ്ങളും സീൻ പേരുകളും നഷ്ടപ്പെടും:\n\n{names}",
     "These images upload in ~{upload} but take ~{compute} to analyze — Cloud Compute is the bottleneck.": "ഈ ചിത്രങ്ങൾ ~{upload} കൊണ്ട് അപ്‌ലോഡ് ചെയ്യുന്നു, എന്നാൽ വിശകലനം ചെയ്യാൻ ~{compute} എടുക്കുന്നു — Cloud Compute ആണ് തടസ്സം.",
     "These keys always work. Add an extra key for any of them.": "ഈ കീകൾ എപ്പോഴും പ്രവർത്തിക്കും. ഓരോന്നിനും ഒരു അധിക കീ ചേർക്കാം.",
-    "These scenes have local species/family changes that aren't on Perch yet. Photos aren't re-uploaded — only the tags update, and the perch keeps its link, social, and groups.": "ഈ സീനുകളിൽ Perch-ൽ ഇതുവരെയില്ലാത്ത പ്രാദേശിക ഇനം/കുടുംബ മാറ്റങ്ങളുണ്ട്. ഫോട്ടോകൾ വീണ്ടും അപ്‌ലോഡ് ചെയ്യില്ല — ടാഗുകൾ മാത്രം അപ്‌ഡേറ്റ് ചെയ്യും, perch-ന്റെ ലിങ്ക്, സോഷ്യൽ, ഗ്രൂപ്പുകൾ എന്നിവ നിലനിൽക്കും.",
     "This cannot be undone. Other queued folders (that don't need re-analysis) are unaffected.": "ഇത് പഴയപടിയാക്കാനാവില്ല. പുനർവിശകലനം ആവശ്യമില്ലാത്ത മറ്റ് ക്യൂവിലുള്ള ഫോൾഡറുകൾ ബാധിക്കില്ല.",
     "This cannot be undone. Photos in the folder are not touched.": "ഇത് പഴയപടിയാക്കാനാവില്ല. ഫോൾഡറിലെ ഫോട്ടോകളെ തൊടില്ല.",
     "This computer": "ഈ കമ്പ്യൂട്ടർ",
@@ -2505,6 +2491,26 @@
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>നിങ്ങളുടേതാക്കൂ</b>: ഒരു കവർ ഫോട്ടോയും നിറങ്ങളുടെ ഒരു സെറ്റും തിരഞ്ഞെടുക്കുക, ഒരു സ്ഥലവും നിങ്ങളുടെ eBird ചെക്ക്‌ലിസ്റ്റും ചേർക്കുക.",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>കൂടുതൽ ഇടങ്ങളിൽ പങ്കിടുക</b>: Instagram പോസ്റ്റിനോ സ്റ്റോറിക്കോ വേണ്ടി നിങ്ങളുടെ പെർച്ചിന്റെ ഒരു ചിത്രം ഉണ്ടാക്കുക.",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>നിങ്ങളുടെ അഭിപ്രായം പറയൂ.</b> ഏതൊരു Perch പേജിലും <b>Feedback</b> ബട്ടൺ അമർത്തുക. നിങ്ങളുടെ ഫീഡ്ബാക്ക് അടുത്തതായി ഞാൻ എന്തിൽ പ്രവർത്തിക്കണം എന്നതിനെ വലിയ തോതിൽ സ്വാധീനിക്കുന്നു.",
-    "See what’s new on Perch →": "Perch-ലെ പുതിയ കാര്യങ്ങൾ കാണുക →"
+    "See what’s new on Perch →": "Perch-ലെ പുതിയ കാര്യങ്ങൾ കാണുക →",
+    "(none)": "(ഒന്നുമില്ല)",
+    "Changes since you published": "നിങ്ങൾ പ്രസിദ്ധീകരിച്ചതിന് ശേഷമുള്ള മാറ്റങ്ങൾ",
+    "Perch is already up to date.": "Perch ഇതിനകം അപ്‌ഡേറ്റായിട്ടുണ്ട്.",
+    "Sign in to Perch to sync changes.": "മാറ്റങ്ങൾ സമന്വയിപ്പിക്കാൻ Perch-ൽ സൈൻ ഇൻ ചെയ്യുക.",
+    "Sync changes to Perch": "മാറ്റങ്ങൾ Perch-ലേക്ക് സമന്വയിപ്പിക്കുക",
+    "Synced to Perch.": "Perch-ലേക്ക് സമന്വയിപ്പിച്ചു.",
+    "These changes aren't on Perch yet. Your photos aren't uploaded again, and the perch keeps its link, comments and groups.": "ഈ മാറ്റങ്ങൾ Perch-ൽ ഇതുവരെയില്ല. നിങ്ങളുടെ ഫോട്ടോകൾ വീണ്ടും അപ്‌ലോഡ് ചെയ്യില്ല, perch-ന്റെ ലിങ്ക്, കമന്റുകൾ, ഗ്രൂപ്പുകൾ എന്നിവ നിലനിൽക്കും.",
+    "Update the species names and favorites on Perch.": "Perch-ൽ ഇനം പേരുകളും പ്രിയപ്പെട്ടവയും പുതുക്കുക.",
+    "{n} added": {
+      "one": "{n} ചേർത്തു",
+      "other": "{n} ചേർത്തു"
+    },
+    "{n} favorites could not be synced. Try again.": {
+      "one": "{n} പ്രിയപ്പെട്ടത് സമന്വയിപ്പിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
+      "other": "{n} പ്രിയപ്പെട്ടവ സമന്വയിപ്പിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
+    },
+    "{n} removed": {
+      "one": "{n} നീക്കം ചെയ്തു",
+      "other": "{n} നീക്കം ചെയ്തു"
+    }
   }
 }

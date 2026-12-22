@@ -1324,7 +1324,6 @@
     "Publish a perch from this folder and share a link with friends, family, or co-photographers — no Kestrel install required on their end.": "Publica un perch a partir de esta carpeta y comparte un enlace con amigos, familia u otros fotógrafos, sin que tengan que instalar Kestrel.",
     "Published to Perch": "Publicado en Perch",
     "Published {when}": "Publicado {when}",
-    "Push your corrected species & family names to the live perch.": "Envía tus nombres de especie y familia corregidos al perch publicado.",
     "Quality": "Calidad",
     "Quality Score": "Puntuación de calidad",
     "Quality scores updated": "Puntuaciones de calidad actualizadas",
@@ -1637,7 +1636,6 @@
     "Sign in to Perch": "Iniciar sesión en Perch",
     "Sign in to Perch first (use the account button).": "Inicia sesión en Perch primero (usa el botón de la cuenta).",
     "Sign in to Perch to see live status.": "Inicia sesión en Perch para ver el estado en tiempo real.",
-    "Sign in to Perch to sync tag changes.": "Inicia sesión en Perch para sincronizar los cambios de etiquetas.",
     "Sign in to Project Kestrel": "Iniciar sesión en Project Kestrel",
     "Sign in to use Cloud Compute": "Inicia sesión para usar Cloud Compute",
     "Sign in with Apple": "Iniciar sesión con Apple",
@@ -1781,26 +1779,13 @@
     "Sync": "Sincronizar",
     "Sync failed: {error}": "La sincronización falló: {error}",
     "Sync my stats to my account": "Sincronizar mis estadísticas con mi cuenta",
-    "Sync tag changes to Perch": "Sincronizar los cambios de etiquetas con Perch",
     "Sync to Perch": "Sincronizar con Perch",
-    "Sync {n} scenes": {
-      "one": "Sincronizar {n} escena",
-      "many": "Sincronizar {n} escenas",
-      "other": "Sincronizar {n} escenas"
-    },
-    "Synced {n} scenes to Perch.": {
-      "one": "Se sincronizó {n} escena con Perch.",
-      "many": "Se sincronizaron {n} escenas con Perch.",
-      "other": "Se sincronizaron {n} escenas con Perch."
-    },
     "Syncing…": "Sincronizando…",
     "syncing…": "sincronizando…",
     "System": "Sistema",
     "System default": "Predeterminado del sistema",
     "System Default": "Predeterminado del sistema",
     "Tab": "Tab",
-    "Tag changes since you published": "Cambios de etiquetas desde que publicaste",
-    "Tags are already up to date on Perch.": "Las etiquetas ya están actualizadas en Perch.",
     "Take this folder out of the upgrade queue.": "Quitar esta carpeta de la cola de actualización.",
     "Target": "Objetivo",
     "Tell us more": "Cuéntanos más",
@@ -1869,7 +1854,6 @@
     "These folders will lose all ratings, decisions and scene names:\n\n{names}": "Estas carpetas perderán todas sus valoraciones, decisiones y nombres de escena:\n\n{names}",
     "These images upload in ~{upload} but take ~{compute} to analyze — Cloud Compute is the bottleneck.": "Estas imágenes se suben en ~{upload}, pero tardan ~{compute} en analizarse: Cloud Compute es el cuello de botella.",
     "These keys always work. Add an extra key for any of them.": "Estas teclas siempre funcionan. Añade una tecla adicional para cualquiera de ellas.",
-    "These scenes have local species/family changes that aren't on Perch yet. Photos aren't re-uploaded — only the tags update, and the perch keeps its link, social, and groups.": "Estas escenas tienen cambios locales de especie/familia que aún no están en Perch. Las fotos no se vuelven a subir: solo se actualizan las etiquetas, y el perch mantiene su enlace, su actividad social y sus grupos.",
     "This cannot be undone. Other queued folders (that don't need re-analysis) are unaffected.": "Esto no se puede deshacer. Las demás carpetas en cola (que no necesitan un nuevo análisis) no se ven afectadas.",
     "This cannot be undone. Photos in the folder are not touched.": "Esto no se puede deshacer. Las fotos de la carpeta no se tocan.",
     "This computer": "Este equipo",
@@ -2624,6 +2608,29 @@
     "<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.": "<b>Hazlo tuyo</b>: elige una foto de portada y un conjunto de colores, y añade un lugar y tu lista de eBird.",
     "<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.": "<b>Compártelo en más sitios</b>: crea una imagen de tu perch para una publicación o historia de Instagram.",
     "<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.": "<b>Cuéntame qué te parece.</b> Pulsa el botón <b>Feedback</b> en cualquier página de Perch. Tus comentarios influyen mucho en lo que trabajo a continuación.",
-    "See what’s new on Perch →": "Mira las novedades de Perch →"
+    "See what’s new on Perch →": "Mira las novedades de Perch →",
+    "(none)": "(ninguno)",
+    "Changes since you published": "Cambios desde que publicaste",
+    "Perch is already up to date.": "Perch ya está actualizado.",
+    "Sign in to Perch to sync changes.": "Inicia sesión en Perch para sincronizar los cambios.",
+    "Sync changes to Perch": "Sincronizar cambios con Perch",
+    "Synced to Perch.": "Sincronizado con Perch.",
+    "These changes aren't on Perch yet. Your photos aren't uploaded again, and the perch keeps its link, comments and groups.": "Estos cambios aún no están en Perch. Tus fotos no se vuelven a subir, y el perch mantiene su enlace, sus comentarios y sus grupos.",
+    "Update the species names and favorites on Perch.": "Actualiza los nombres de especie y las favoritas en Perch.",
+    "{n} added": {
+      "one": "{n} añadida",
+      "many": "{n} añadidas",
+      "other": "{n} añadidas"
+    },
+    "{n} favorites could not be synced. Try again.": {
+      "one": "No se pudo sincronizar {n} favorita. Inténtalo de nuevo.",
+      "many": "No se pudieron sincronizar {n} favoritas. Inténtalo de nuevo.",
+      "other": "No se pudieron sincronizar {n} favoritas. Inténtalo de nuevo."
+    },
+    "{n} removed": {
+      "one": "{n} eliminada",
+      "many": "{n} eliminadas",
+      "other": "{n} eliminadas"
+    }
   }
 }
