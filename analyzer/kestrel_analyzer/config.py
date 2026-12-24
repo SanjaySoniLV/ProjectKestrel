@@ -26,7 +26,7 @@ MIN_UPGRADABLE_VERSION = (2, 0, 0)
 
 ANALYZER_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = ANALYZER_DIR.parent
-MODELS_DIR = ANALYZER_DIR / "models"
+MODELS_DIR = Path(os.environ["KESTREL_MODELS_DIR"]).resolve() if os.environ.get("KESTREL_MODELS_DIR") else (ANALYZER_DIR / "models")
 
 # Bird species: BioCLIP 2 zero-shot image tower + precomputed IOC species text
 # embeddings (see kestrel_analyzer/ml/bioclip_species.py).

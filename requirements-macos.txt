@@ -11,6 +11,8 @@
 # there. Intel Macs are deprecated after this release.
 onnxruntime==1.28.0; platform_machine == "arm64"
 onnxruntime==1.23.2; platform_machine == "x86_64"
+# Native CoreML MLProgram (.mlpackage) runtime for Apple Silicon GPU/ANE acceleration
+coremltools>=8.0; platform_machine == "arm64"
 
 numpy==2.4.4
 

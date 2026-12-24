@@ -90,6 +90,8 @@ class ResilientOnnxSession:
         self._vendor_active = False
         if not self._force_cpu and self._build_vendor():
             return
+        if not self._force_cpu and self._build_coreml_native():
+            return
         if was_vendor:  # rebuilt without the vendor EP (the run moved to CPU): not an error of the EP itself
             try:
                 from .enhanced_gpu import note_vendor_left
@@ -144,6 +146,39 @@ class ResilientOnnxSession:
         if note is not None:
             note(self._kind, f"the GPU could not load this model ({reason})")
         return session
+
+    def _build_coreml_native(self) -> bool:
+        """On Apple Silicon when GPU is enabled, prefer a pre-converted native CoreML
+        MLProgram (.mlpackage) over ORT's fragmented CoreMLExecutionProvider."""
+        if not getattr(self._coord, "effective_use_gpu", False):
+            return False
+        try:
+            from . import coreml_backend
+            sess = coreml_backend.try_build_session(self._path, kind=self._kind)
+            if sess is None:
+                return False
+            self._session = sess
+            self.model_path_used = str(sess.mlpackage_path)
+            try:
+                from .providers import _record_session
+                _record_session(
+                    self._kind,
+                    str(sess.mlpackage_path),
+                    sess.get_providers(),
+                    sess.get_providers(),
+                    {sess.get_providers()[0]: 1},
+                    None,
+                )
+            except Exception:
+                pass
+            return True
+        except Exception as e:
+            try:
+                from ..logging_utils import debug
+                debug(f"[providers] {self._kind}: native CoreML load failed ({type(e).__name__}: {str(e)[:200]}); falling back to ORT")
+            except Exception:
+                pass
+            return False
 
     def _build_vendor(self) -> bool:
         """Try the enhanced-GPU vendor EP for this model; False means use the normal providers."""
