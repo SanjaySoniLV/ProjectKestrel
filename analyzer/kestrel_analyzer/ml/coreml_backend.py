@@ -37,7 +37,7 @@ PREFERRED_COMPUTE_UNIT: Dict[str, str] = {
     "detector": "CPU_AND_NE",
     "bird_species": "CPU_AND_NE",
     "siglip_image": "CPU_AND_NE",
-    "quality_v5": "CPU_AND_NE",
+    "quality_v5": "CPU_AND_GPU",
     "sam_enc": "CPU_AND_GPU",
 }
 

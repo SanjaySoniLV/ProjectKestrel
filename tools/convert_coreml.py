@@ -32,6 +32,8 @@ from coremltools.converters.mil.frontend.torch.torch_op_registry import register
 
 
 def _patch_converters() -> None:
+    from coremltools.converters.mil import Builder as mb
+
     @register_torch_op
     def resolve_conj(context, node):
         context.add(_get_inputs(context, node, expected=1)[0], node.name)
@@ -39,6 +41,11 @@ def _patch_converters() -> None:
     @register_torch_op
     def resolve_neg(context, node):
         context.add(_get_inputs(context, node, expected=1)[0], node.name)
+
+    @register_torch_op
+    def greater_equal(context, node):
+        inputs = _get_inputs(context, node, expected=2)
+        context.add(mb.greater_equal(x=inputs[0], y=inputs[1], name=node.name))
 
     # Alias every onnx2torch op from its highest supported opset up to 21
     by_op = {}
@@ -56,11 +63,29 @@ def _patch_converters() -> None:
 
 def _prep_standard_onnx(path: Path) -> onnx.ModelProto:
     m = onnx.load(str(path), load_external_data=True)
+    inits = {t.name: numpy_helper.to_array(t) for t in m.graph.initializer}
+    # Also collect Constant node outputs so opset-18 Reduce* axes inputs can be folded to attributes
+    for n in m.graph.node:
+        if n.op_type == "Constant" and n.output:
+            for a in n.attribute:
+                if a.name == "value":
+                    inits[n.output[0]] = numpy_helper.to_array(a.t)
+
     for n in m.graph.node:
         if n.op_type == "Reshape":
             for a in list(n.attribute):
                 if a.name == "allowzero":
                     n.attribute.remove(a)
+        elif n.op_type in ("ReduceMean", "ReduceMax", "ReduceMin") and len(n.input) == 2:
+            axes_name = n.input[1]
+            if axes_name in inits:
+                axes_vals = [int(x) for x in np.atleast_1d(inits[axes_name]).tolist()]
+                # Remove second input and attach opset-13 style 'axes' attribute
+                del n.input[1]
+                for a in list(n.attribute):
+                    if a.name in ("axes", "noop_with_empty_axes"):
+                        n.attribute.remove(a)
+                n.attribute.append(onnx.helper.make_attribute("axes", axes_vals))
     return m
 
 
@@ -112,6 +137,7 @@ MODEL_SPECS = {
     "mdv1000-cedar": ("speciesnet/mdv1000-cedar.onnx", "images", (1, 3, 640, 640), False),
     "mdv5a": ("speciesnet/mdv5a.onnx", "images", (1, 3, 1280, 1280), False),
     "sam_enc": ("speciesnet/sam_hq_vit_tiny_encoder.onnx", "input_image", (1, 3, 683, 1024), False),
+    "quality_v5": ("quality/model.onnx", "input", (1, 4, 1024, 1024), False),
     "bioclip2": ("bioclip/bioclip2_image_wdq16.onnx", "image", (1, 3, 224, 224), True),
     "siglip2": ("siglip/siglip2_b16_image_wdq16.onnx", "image", (1, 3, 224, 224), True),
 }
