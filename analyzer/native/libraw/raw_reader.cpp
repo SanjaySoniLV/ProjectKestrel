@@ -15,7 +15,7 @@
 
 // Mirrored field by field by _RawInfo in bundled_raw.py.
 // Raise this and _INFO_VERSION in bundled_raw.py together when RawInfo or a call changes.
-constexpr int RAW_INFO_VERSION = 2;
+constexpr int RAW_INFO_VERSION = 3;
 
 struct RawInfo
 {

@@ -30,7 +30,7 @@ from .native_library import NativeLibrary
 
 # Raise this and RAW_INFO_VERSION in raw_reader.cpp together when RawInfo or a call changes.
 # A library left over from an older build would otherwise fill the fields with wrong values.
-_INFO_VERSION = 2
+_INFO_VERSION = 3
 
 
 class _RawInfo(ctypes.Structure):
