@@ -123,6 +123,7 @@ class SiglipImageEmbedder:
         self.providers_used = list(self.session.get_providers())
 
     def embed_prepared(self, x) -> np.ndarray:
+        """``embed`` for one image already through ``preprocess`` (``[1, 3, H, W]``)."""
         return _l2(self.session.run(None, {self._input_name: x})[0].astype(np.float32))
 
     def embed(self, images) -> np.ndarray:
@@ -131,11 +132,7 @@ class SiglipImageEmbedder:
             images = [images]
         if not len(images):
             return np.zeros((0, DIM), np.float32)
-        out = np.concatenate([
-            self.session.run(None, {self._input_name: preprocess(im)[None]})[0]
-            for im in images
-        ]).astype(np.float32)
-        return _l2(out)
+        return np.concatenate([self.embed_prepared(preprocess(im)[None]) for im in images])
 
 
 class SiglipTextEncoder:

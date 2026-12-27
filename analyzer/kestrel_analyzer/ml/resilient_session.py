@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 # One model call or session rebuild at a time, across all sessions: they share one DirectML device,
 # which can be lost when two threads use it at once, and a rebuild swaps the session under a caller.
 # Reentrant because a failed run rebuilds sessions, its own included, before it retries.
-_DEVICE_LOCK = threading.RLock()
+DEVICE_LOCK = threading.RLock()
 
 
 def _cpu_only(providers) -> bool:
@@ -69,7 +69,8 @@ class ResilientOnnxSession:
         self._skip_vendor = False
         # Set when the DirectML device was lost: this session stays on the CPU for the process.
         self._force_cpu = False
-        self._build()
+        with DEVICE_LOCK:
+            self._build()
         # Register with the coordinator so a single recreate_all() call walks
         # every ONNX session in the run — wrapper sessions AND classifier
         # sessions owned by pipeline.py.
@@ -219,7 +220,7 @@ class ResilientOnnxSession:
         ``run()`` calls surface the original ONNX error rather than an
         uninformative ``AttributeError: 'NoneType' object has no attribute 'run'``.
         """
-        with _DEVICE_LOCK:
+        with DEVICE_LOCK:
             old = self._session
             self._session = None  # Release so DML/CoreML can free device memory
             try:
@@ -231,7 +232,7 @@ class ResilientOnnxSession:
     # ---- pass-through API mirroring ort.InferenceSession ----
 
     def run(self, output_names, input_feed, run_options=None):
-        with _DEVICE_LOCK:
+        with DEVICE_LOCK:
             return self._run_locked(output_names, input_feed, run_options)
 
     def _run_locked(self, output_names, input_feed, run_options):

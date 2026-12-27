@@ -43,14 +43,6 @@ class TightMask:
             out[r0 - y0:r1 - y0, c0 - x0:c1 - x0] = self.data[r0 - self.y0:r1 - self.y0, c0 - self.x0:c1 - self.x0]
         return out
 
-    def count(self, y0: int, y1: int, x0: int, x1: int) -> int:
-        """True pixels inside a box."""
-        r0, r1, c0, c1 = max(y0, self.y0), min(y1, self.y1), max(x0, self.x0), min(x1, self.x1)
-        if r1 <= r0 or c1 <= c0:
-            return 0
-        return int(cv2.countNonZero(
-            self.data[r0 - self.y0:r1 - self.y0, c0 - self.x0:c1 - self.x0].view(np.uint8)))
-
     def __array__(self, dtype=None, copy=None):
         full = np.zeros(self.shape, dtype=bool)
         full[self.y0:self.y1, self.x0:self.x1] = self.data

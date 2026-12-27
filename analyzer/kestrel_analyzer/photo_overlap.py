@@ -1,8 +1,10 @@
-"""Prototype: find and cut out the next photo's birds while the current photo is being scored.
+"""Find and cut out the next photo's subjects while the current photo is being scored.
 
-The main loop alternates between model calls and CPU work, so the GPU idles during the CPU part.
-Here one thread runs detection and masks a photo ahead, a small pool prepares the bird crops and
-the arrays the models take, and the main loop is left with the per-bird model calls.
+Model calls and CPU work alternate within a photo, so on its own a photo leaves the GPU idle during
+the CPU part. One thread runs detection and masks a photo ahead, and a small pool prepares the crops
+and the arrays the models take. Model calls from the two threads still run one at a time (see
+``ml/resilient_session.py``). Photos are handed on in order, and errors surface when the main loop
+asks for the result, inside its per-photo handler.
 """
 
 from __future__ import annotations
@@ -10,12 +12,10 @@ from __future__ import annotations
 import os
 import queue
 import threading
+import time
 from concurrent.futures import Future, ThreadPoolExecutor
-from typing import Callable, Iterator, List
+from typing import Callable, Generator, Iterator, List
 
-_FLAGS = {f.strip() for f in os.environ.get("KESTREL_PROTO", "overlap").split(",")}
-OVERLAP = "overlap" in _FLAGS
-BATCH = "batch" in _FLAGS
 CROP_WORKERS = min(4, max(2, (os.cpu_count() or 4) // 2))
 
 
@@ -23,9 +23,10 @@ class Subjects:
     """One photo's detections, and its crops as they become ready."""
 
     def __init__(self) -> None:
-        self.error: BaseException | None = None
+        self.error: Exception | None = None
         self.prediction: tuple = ([], [], [], [])
         self.crops: List[Future] = []
+        self.seconds = 0.0
 
     def result(self) -> tuple:
         if self.error is not None:
@@ -34,30 +35,57 @@ class Subjects:
 
 
 class LookAhead:
+    """``detect(decoded)`` returns (masks, boxes, classes, scores); ``cut(decoded, prediction, i)`` one crop."""
+
     def __init__(self, detect: Callable[[dict], tuple], cut: Callable[[dict, tuple, int], dict]):
         self._detect, self._cut = detect, cut
+        # One photo waits here, so at most two are held beyond the one being scored.
         self._ready: queue.Queue = queue.Queue(maxsize=1)
         self._stop = threading.Event()
 
-    def _run(self, frames, pool) -> None:
+    def iterate(self, frames: Iterator[dict]) -> Generator[dict, None, None]:
+        """Yield ``frames`` in order, each readable one with its ``Subjects`` under "subjects".
+
+        Close the generator to stop early: that waits for the detection in progress."""
+        pool = ThreadPoolExecutor(CROP_WORKERS, thread_name_prefix="kestrel-crop")
+        thread = threading.Thread(target=self._run, args=(frames, pool), name="kestrel-detect", daemon=True)
+        thread.start()
+        try:
+            while (item := self._ready.get()) is not None:
+                if isinstance(item, BaseException):
+                    raise item
+                yield item
+        finally:
+            self._stop.set()
+            thread.join()
+            pool.shutdown(wait=True, cancel_futures=True)
+
+    def _run(self, frames: Iterator[dict], pool: ThreadPoolExecutor) -> None:
         try:
             for decoded in frames:
+                if self._stop.is_set():
+                    break
                 if decoded.get("error") is None and decoded.get("img") is not None:
-                    subjects = Subjects()
-                    try:
-                        subjects.prediction = self._detect(decoded)
-                        n = len(subjects.prediction[2])
-                        subjects.crops = [pool.submit(self._cut, decoded, subjects.prediction, i) for i in range(n)]
-                    except Exception as exc:  # raised again by the main loop, inside its per-photo handler
-                        subjects.error = exc
-                    decoded["subjects"] = subjects
+                    decoded["subjects"] = self._find(decoded, pool)
                 if not self._put(decoded):
                     break
-        except BaseException as exc:
+        except BaseException as exc:  # thread boundary: raised again in the main loop
             self._put(exc)
         finally:
             frames.close()
             self._put(None)
+
+    def _find(self, decoded: dict, pool: ThreadPoolExecutor) -> Subjects:
+        subjects = Subjects()
+        t0 = time.perf_counter()
+        try:
+            subjects.prediction = self._detect(decoded)
+            subjects.seconds = time.perf_counter() - t0
+            subjects.crops = [pool.submit(self._cut, decoded, subjects.prediction, i)
+                              for i in range(len(subjects.prediction[2]))]
+        except Exception as exc:  # this photo's error, raised by Subjects.result()
+            subjects.error = exc
+        return subjects
 
     def _put(self, item) -> bool:
         while not self._stop.is_set():
@@ -67,16 +95,3 @@ class LookAhead:
             except queue.Full:
                 continue
         return False
-
-    def iterate(self, frames: Iterator[dict]) -> Iterator[dict]:
-        with ThreadPoolExecutor(CROP_WORKERS, thread_name_prefix="kestrel-crop") as pool:
-            thread = threading.Thread(target=self._run, args=(frames, pool), name="kestrel-detect", daemon=True)
-            thread.start()
-            try:
-                while (item := self._ready.get()) is not None:
-                    if isinstance(item, BaseException):
-                        raise item
-                    yield item
-            finally:
-                self._stop.set()
-                thread.join()

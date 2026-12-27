@@ -239,25 +239,21 @@ class BioClipSpeciesClassifier:
     # ------------------------------------------------------------------ inference
 
     def embed_prepared(self, x) -> np.ndarray:
+        """``embed`` for one image already through ``preprocess`` (``[1, 3, H, W]``)."""
+        if self.session is None:
+            raise RuntimeError("image tower not loaded (text-only classifier)")
         emb = self.session.run(None, {self._input_name: x})[0].astype(np.float32)
         return emb / np.maximum(np.linalg.norm(emb, axis=1, keepdims=True), 1e-12)
 
     def embed(self, images) -> np.ndarray:
         """L2-normalised float32 embeddings, one row per RGB uint8 image."""
-        if self.session is None:
-            raise RuntimeError("image tower not loaded (text-only classifier)")
         if isinstance(images, np.ndarray) and images.ndim == 3:
             images = [images]
         # One crop per run, deliberately. The tower is dynamically quantised:
         # DynamicQuantizeLinear picks one scale per tensor over the WHOLE batch,
         # so batching would make a crop's embedding (and its species) depend
         # on which other birds share the frame.
-        emb = np.concatenate([
-            self.session.run(None, {self._input_name: preprocess(im)[None]})[0]
-            for im in images
-        ]).astype(np.float32)
-        emb /= np.maximum(np.linalg.norm(emb, axis=1, keepdims=True), 1e-12)
-        return emb
+        return np.concatenate([self.embed_prepared(preprocess(im)[None]) for im in images])
 
     def scores_from_embedding(self, emb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Return ``(allowed_row_indices, probabilities)`` for one embedding."""

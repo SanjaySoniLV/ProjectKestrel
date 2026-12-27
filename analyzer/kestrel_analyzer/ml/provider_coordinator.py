@@ -258,6 +258,7 @@ class ProviderCoordinator:
         # in-process, so these components stay on the CPU until Kestrel is restarted.
         self._cpu_components: dict[str, dict] = {}
         self._dml_lost = False
+        self.rebuilds = 0  # completed recreate_all() calls
         self._fallback_listeners: list[Callable[[str, str], None]] = []
 
     # ---- public read-only ----
@@ -360,6 +361,7 @@ class ProviderCoordinator:
         """
         for sess in list(self._sessions):
             sess._rebuild()
+        self.rebuilds += 1
         gc.collect()
 
     def providers_for(self, kind: str) -> list[str]:

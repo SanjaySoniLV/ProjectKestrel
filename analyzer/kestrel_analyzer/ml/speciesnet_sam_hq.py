@@ -32,9 +32,10 @@ from .provider_coordinator import (
     FailureAction,
     ProviderCoordinator,
     ResilienceConfig,
+    is_session_dead,
 )
 from .providers import half_precision_path
-from .resilient_session import ResilientOnnxSession
+from .resilient_session import DEVICE_LOCK, ResilientOnnxSession
 from .sam_mask import box_prompt, enlarge_mask
 from .tight_mask import TightMask
 
@@ -701,36 +702,19 @@ class DetectorSAMHQWrapper:
         same image is retried once. Any other exception propagates immediately
         so the pipeline's per-image catcher marks it errored as before.
         """
-        if self._coord.should_try_promote():
-            self._coord.attempt_promotion()
-
-        last_exc: Optional[BaseException] = None
-        for attempt in range(self._coord.cfg.max_attempts_per_image):
-            try:
-                result = self._get_prediction_inner(
-                    image_data,
-                    image_path,
-                    wildlife_enabled=wildlife_enabled,
-                    threshold=threshold,
-                    mask_threshold=mask_threshold,
-                    detector_input=detector_input,
-                )
-                self._coord.on_run_success()
-                return result
-            except Exception as e:
-                last_exc = e
-                if attempt + 1 >= self._coord.cfg.max_attempts_per_image:
-                    raise
-                action = self._coord.on_run_failure(e)
-                if action != FailureAction.RECREATE_AND_RETRY:
-                    raise
-                try:
-                    self.recreate_sessions(target_use_gpu=False)
-                except Exception as recreate_err:
-                    raise last_exc from recreate_err
-        if last_exc is not None:
-            raise last_exc
-        return [], [], [], []
+        with DEVICE_LOCK:
+            if self._coord.should_try_promote():
+                self._coord.attempt_promotion()
+        result = self.run_with_resilience(lambda: self._get_prediction_inner(
+            image_data,
+            image_path,
+            wildlife_enabled=wildlife_enabled,
+            threshold=threshold,
+            mask_threshold=mask_threshold,
+            detector_input=detector_input,
+        ))
+        self._coord.on_run_success()
+        return result
 
     def prepare_detector_input(self, image_data: np.ndarray) -> Optional[tuple]:
         """Resize a frame for the detector. Safe to call from a decode worker.
@@ -744,24 +728,30 @@ class DetectorSAMHQWrapper:
         return detector.preprocess(Image.fromarray(image_data))
 
     def run_with_resilience(self, fn: Callable[[], Any]) -> Any:
-        """Run ``fn`` (one pipeline-owned model call, e.g. BioCLIP/SigLIP on a
-        crop) with the same demote-and-retry-once policy as ``get_prediction``."""
-        last_exc: Optional[BaseException] = None
-        for attempt in range(self._coord.cfg.max_attempts_per_image):
+        """Run ``fn`` (model calls on one image or crop), demoting to the CPU and retrying once
+        when its session died.
+
+        Detection and scoring call this from two threads. When the other thread already rebuilt the
+        sessions while ``fn`` ran, a dead-session error is only retried, not handled a second time.
+        """
+        attempts = self._coord.cfg.max_attempts_per_image
+        for attempt in range(1, attempts + 1):
+            rebuilds = self._coord.rebuilds
             try:
                 return fn()
             except Exception as e:
-                last_exc = e
-                if attempt + 1 >= self._coord.cfg.max_attempts_per_image:
+                if attempt >= attempts:
                     raise
-                if self._coord.on_run_failure(e) != FailureAction.RECREATE_AND_RETRY:
-                    raise
-                try:
-                    self.recreate_sessions(target_use_gpu=False)
-                except Exception as recreate_err:
-                    raise last_exc from recreate_err
-        if last_exc is not None:
-            raise last_exc
+                with DEVICE_LOCK:
+                    if self._coord.rebuilds != rebuilds and is_session_dead(
+                            e, aggressive=self._coord.cfg.aggressive_recreate):
+                        continue
+                    if self._coord.on_run_failure(e) != FailureAction.RECREATE_AND_RETRY:
+                        raise
+                    try:
+                        self.recreate_sessions(target_use_gpu=False)
+                    except Exception as recreate_err:
+                        raise e from recreate_err
         return None
 
     def _get_prediction_inner(
