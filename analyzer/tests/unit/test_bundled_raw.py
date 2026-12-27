@@ -120,6 +120,14 @@ def test_preview_overrules_rawpy_with_wrong_colours(decoders):
     assert decoders.open() is decoders.ours
 
 
+def test_layout_that_rawpy_misreads_is_settled_by_the_preview(decoders):
+    scene = _scene()
+    decoders.ours = _ours(scene, raw_pattern=np.ones((6, 6), dtype=np.uint8))
+    decoders.theirs = _Raw(scene, raw_pattern=np.full((6, 6), 18, dtype=np.uint8))
+    decoders.preview = _camera_jpeg(scene)
+    assert decoders.open() is decoders.ours
+
+
 @pytest.mark.parametrize("wrong", [_scene(seed=9), (_scene() * np.array([1.0, 0.45, 0.9])).astype(np.uint16)])
 def test_wrong_decode_is_rejected_for_the_kind(decoders, wrong):
     decoders.ours, decoders.theirs = _ours(wrong), _Raw(_scene())
