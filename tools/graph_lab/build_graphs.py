@@ -80,6 +80,24 @@ def simplify(m):
     r, ok = onnxsim.simplify(m, attention_fusion_backend="none")
     if not ok:
         raise RuntimeError("onnxsim could not verify the simplified graph")
+    return lift_constants(r)
+
+
+def fold_only(m):
+    """Constant folding by ONNX Runtime, with no operator fusion."""
+    import tempfile
+
+    import onnxruntime as ort
+    with tempfile.TemporaryDirectory() as tmp:
+        so = ort.SessionOptions()
+        so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+        so.optimized_model_filepath = str(Path(tmp) / "folded.onnx")
+        ort.InferenceSession(m.SerializeToString(), so, providers=["CPUExecutionProvider"],
+                             disabled_optimizers=["MatMulAddFusion"])
+        return lift_constants(onnx.load(so.optimized_model_filepath))
+
+
+def lift_constants(r):
     g = r.graph
     nodes = []
     for n in g.node:
@@ -140,6 +158,8 @@ def fuse_channel_layernorm(m):
     for k, n in enumerate([n for n in g.node if n.op_type == "Sqrt"]):
         add = producer[n.input[0]]
         mean = producer[next(i for i in add.input if i not in ini)]
+        if "LayerNormalization__decomp" in n.name:
+            continue  # last-axis LayerNorm, written out in the shipped file; safe in float16
         square = producer[mean.input[0]]
         sub = producer[square.input[0]]
         div = consumers[n.output[0]][0]
@@ -239,7 +259,31 @@ def detector():
     return finish(simplify(m))
 
 
-BUILDERS = {"sam_enc": sam_enc, "sam_dec": sam_dec, "quality": quality, "detector": detector}
+def enc_variant(kind):
+    m = onnx.load(MODELS / "speciesnet" / "sam_hq_vit_tiny_encoder.onnx")
+    if kind == "dynamic":
+        m = lift_constants(m)
+    else:
+        fix_input(m, "input_image", [1, 3, 683, 1024])
+        m = simplify(m) if kind == "gemm6d" else fold_only(m)
+    if kind == "plainln5d":
+        windows_to_5d(m)
+    fuse_channel_layernorm(m)
+    return finish(m)
+
+
+def det_variant(kind):
+    m = onnx.load(MODELS / "speciesnet" / "mdv5a.onnx")
+    if kind == "static":
+        fix_input(m, "images", [1, 3, 1280, 1280])
+        del m.graph.value_info[:]
+    return m
+
+
+VARIANTS = {"sam_enc_dynamic": lambda: enc_variant("dynamic"), "sam_enc_gemm6d": lambda: enc_variant("gemm6d"),
+            "sam_enc_plainln": lambda: enc_variant("plainln"), "sam_enc_plainln5d": lambda: enc_variant("plainln5d"),
+            "detector_dynamic": lambda: det_variant("dynamic"), "detector_static": lambda: det_variant("static")}
+BUILDERS = {"sam_enc": sam_enc, "sam_dec": sam_dec, "quality": quality, "detector": detector, **VARIANTS}
 
 
 def save(m, path: Path):
@@ -255,7 +299,7 @@ def main():
     from onnxruntime.transformers.float16 import convert_float_to_float16
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True, type=Path)
-    ap.add_argument("--only", default=",".join(BUILDERS))
+    ap.add_argument("--only", default="sam_enc,sam_dec,quality,detector")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     for name in a.only.split(","):

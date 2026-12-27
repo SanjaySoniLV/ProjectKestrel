@@ -118,6 +118,7 @@ def main():
     ap.add_argument("--models", default="sam_dec,sam_enc,quality,detector")
     ap.add_argument("--providers", default="")
     ap.add_argument("--runs", type=int, default=10)
+    ap.add_argument("--all-variants", action="store_true", help="every <model>*.onnx file in --graphs")
     ap.add_argument("--timeout", type=int, default=240)
     ap.add_argument("--out", type=Path, default=Path("graph_bench.json"))
     ap.add_argument("--one", nargs=4, help=argparse.SUPPRESS)
@@ -136,12 +137,14 @@ def main():
         for model in a.models.split(","):
             graphs = {"shipped": SHIPPED[model], "new": a.graphs / f"{model}.onnx",
                       "new_fp16": a.graphs / f"{model}_fp16.onnx"}
+            if a.all_variants:
+                graphs = {"shipped": SHIPPED[model], **{f.stem: f for f in sorted(a.graphs.glob(f"{model}*.onnx"))}}
             ref = None
             for provider in providers:
                 for tag, path in graphs.items():
                     # ORT's CPU kernels have no float16 path worth timing, and its Core ML
                     # provider places almost no float16 nodes.
-                    if tag == "new_fp16" and not (provider in ("dml", "vendor")):
+                    if tag.endswith("_fp16") and not (provider in ("dml", "vendor")):
                         continue
                     out = os.path.join(tmp, f"{model}_{provider}_{tag}.json")
                     row = {"model": model, "provider": provider, "graph": tag}
