@@ -1022,6 +1022,8 @@
         const k = item.current_export_path + '|' + item.path + '|' + (item.live_frame_ver || 0);
         if (_liveLastThumbKey !== k) {
           _liveLastThumbKey = k;
+          // Labels change at once but crops take a moment to load: blank beats the last photo's bird.
+          document.querySelectorAll('#liveDlgCrops .live-dlg-crop-img').forEach(_releaseOwnedImg);
           _loadImg(thumbEl, item.current_export_path, item.path, { swap: true });
         }
       }
@@ -1030,7 +1032,6 @@
       // when its version counter moves. Between frames the old overlay stays
       // (dimmed, with a shimmer) until the new one is ready instead of going blank.
       const overlayEl = document.getElementById('liveDlgOverlay');
-      const overlayStage = document.getElementById('liveDlgOverlayStage');
       if (overlayEl) {
         if (item.current_overlay_rel) {
           const k = item.current_overlay_rel + '|' + item.path + '|' + (item.live_overlay_ver || 0);
@@ -1141,7 +1142,6 @@
           }
         } else {
           _releaseOwnedImg(imgEl);
-          imgEl._swapSeq = (imgEl._swapSeq || 0) + 1; // drop any load still in flight
           _liveLastCropKeys[i] = '';
           confEl.textContent = '–';
           qualityEl.textContent = T('Quality —');

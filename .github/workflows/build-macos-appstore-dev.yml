@@ -271,6 +271,31 @@ jobs:
             echo "::warning::no in-container validate output produced"
           fi
 
+      - name: Bundled RAW libraries load inside the signed sandbox
+        if: ${{ steps.sign.outputs.signed == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # macOS kills an app that claims an app ID or Sign in with Apple without a matching
+          # provisioning profile, so test a copy that keeps only the sandbox entitlements.
+          TEST_APP="$RUNNER_TEMP/sandboxed/Project Kestrel.app"
+          mkdir -p "$(dirname "$TEST_APP")"
+          cp -Rc "$APP_BUNDLE" "$TEST_APP"
+          cp "$ENTITLEMENTS" "$RUNNER_TEMP/sandbox.plist"
+          for key in com.apple.application-identifier com.apple.developer.team-identifier com.apple.developer.applesignin; do
+            /usr/libexec/PlistBuddy -c "Delete :$key" "$RUNNER_TEMP/sandbox.plist"
+          done
+          codesign --force --options runtime --entitlements "$RUNNER_TEMP/sandbox.plist" \
+            --sign "Developer ID Application: Sanjay Soni (${APPLE_TEAM_ID})" "$TEST_APP"
+          CDATA="$HOME/Library/Containers/org.projectkestrel.desktop/Data"
+          mkdir -p "$CDATA"
+          cp test_imgs/IMG_3361.CR3 "$CDATA/"
+          "$TEST_APP/Contents/MacOS/ProjectKestrel" --cli --check-raw "$CDATA/IMG_3361.CR3"
+          if "$TEST_APP/Contents/MacOS/ProjectKestrel" --cli --check-raw "$PWD/test_imgs/IMG_3362.CR3"; then
+            echo "::error::a photo outside the container opened, so the sandbox was not active"
+            exit 1
+          fi
+
       # ---------------------------------------------------------------------
       # Always-green gate: unsigned onedir --validate + UI probe (proves the
       # build + UI are sound regardless of the sandbox diagnostics above).

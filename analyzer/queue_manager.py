@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 
 from settings_utils import load_persisted_settings, save_persisted_settings, debug, info, warn, error
 from kestrel_analyzer.atomic_io import write_bytes_atomic
+from live_preview import LivePreview
 
 # Telemetry — failsafe import (never blocks startup)
 try:
@@ -186,14 +187,6 @@ _GPU_LOST_MESSAGE = (
     'Restart Kestrel, then analyze this folder again to continue on the GPU.'
 )
 
-# Live-preview JPEG limits. The Live Analysis dialog shows these in panes a few
-# hundred pixels wide, so full-size frames only cost encode time on the analysis
-# thread and IPC/base64 time on the UI side.
-_LIVE_OVERLAY_MAX_DIM = 720
-_LIVE_OVERLAY_QUALITY = 80
-_LIVE_CROP_MAX_DIM = 224
-_LIVE_CROP_QUALITY = 85
-
 
 def _write_live_jpeg(path: str, rgb, max_dim: int, quality: int) -> bool:
     """Best-effort write of a small live-preview JPEG from an RGB array.
@@ -233,6 +226,7 @@ class _QueueItem:
                  # Live-preview change counters: bumped each time the matching
                  # preview image is rewritten, so the UI refetches only on change.
                  'live_frame_ver', 'live_overlay_ver', 'live_crops_ver',
+                 'live',  # LivePreview of the current run; fills the current_* fields above
                  # Per-item options (set at enqueue time by the analyze
                  # dialog; honored by the worker just-before processing).
                  'delete_kestrel_on_start', 'skip_if_already_done',
@@ -269,6 +263,7 @@ class _QueueItem:
         self.live_frame_ver: int = 0
         self.live_overlay_ver: int = 0
         self.live_crops_ver: int = 0
+        self.live: LivePreview | None = None
         self.initial_processed: int = 0  # files already done before this session
         # Persistent, user-facing problem with this folder's run (e.g. results
         # can't be saved). Unlike current_status_msg it is not overwritten per
@@ -458,6 +453,9 @@ class QueueManager:
 
     def get_status(self) -> dict:
         with self._lock:
+            for it in self._items:
+                if it.live is not None:
+                    it.live.refresh(final=it.status != 'running')
             return {
                 'available': _PIPELINE_AVAILABLE,
                 'unavailable_reason': _pipeline_import_error if not _PIPELINE_AVAILABLE else '',
@@ -541,6 +539,7 @@ class QueueManager:
                         existing_item.live_frame_ver = 0
                         existing_item.live_overlay_ver = 0
                         existing_item.live_crops_ver = 0
+                        existing_item.live = None
                         existing_item.initial_processed = 0
                         existing_item.delete_kestrel_on_start = bool(opts.get('delete_kestrel_on_start'))
                         existing_item.skip_if_already_done = bool(opts.get('skip_if_already_done'))
@@ -839,51 +838,20 @@ class QueueManager:
                         _it.current_status_msg = msg
                     debug(f'[queue:{_it.name}]', msg)
 
-                def _on_thumbnail(data, _it=item):
-                    with self._lock:
-                        _it.current_filename = data.get('filename', '')
-                        export_rel = data.get('export_path', '')
-                        _it.current_export_path = export_rel.replace('\\', '/')
-                        _it.current_overlay_rel = ''
-                        _it.current_crops_rel = []
-                        _it.current_detections = []
-                        _it.current_quality_results = []
-                        _it.current_species_results = []
-                        _it.live_frame_ver += 1
+                live = LivePreview(item, self._lock, _write_live_jpeg)
+                with self._lock:
+                    item.live = live
 
-                def _on_detection(data, _it=item):
-                    overlay_np = data.get('overlay')
-                    rel = ''
-                    if overlay_np is not None:
-                        overlay_path = os.path.join(_it.path, '.kestrel', 'export',
-                                                     '__live_overlay.jpg')
-                        if _write_live_jpeg(overlay_path, overlay_np,
-                                            _LIVE_OVERLAY_MAX_DIM, _LIVE_OVERLAY_QUALITY):
-                            rel = os.path.relpath(overlay_path, _it.path).replace('\\', '/')
-                    with self._lock:
-                        _it.current_overlay_rel = rel
-                        if rel:
-                            _it.live_overlay_ver += 1
+                def _on_thumbnail(data, _live=live):
+                    _live.on_thumbnail(data.get('filename', ''), data.get('export_path', ''))
 
-                def _on_crops(data, _it=item):
-                    crops = data.get('crops') or []
-                    confidences = data.get('confidences') or []
-                    saved_rels = []
-                    export_dir = os.path.join(_it.path, '.kestrel', 'export')
-                    for idx, crop in enumerate(crops):
-                        if crop is None:
-                            continue
-                        cp = os.path.join(export_dir, f'__live_crop_{idx}.jpg')
-                        if _write_live_jpeg(cp, crop, _LIVE_CROP_MAX_DIM, _LIVE_CROP_QUALITY):
-                            saved_rels.append(
-                                os.path.relpath(cp, _it.path).replace('\\', '/'))
-                    with self._lock:
-                        _it.current_crops_rel = saved_rels
-                        _it.current_detections = [
-                            {'confidence': float(c)} for c in confidences]
-                        _it.live_crops_ver += 1
+                def _on_detection(data, _live=live):
+                    _live.on_detection(data.get('overlay'))
 
-                def _on_quality(data, _it=item):
+                def _on_crops(data, _live=live):
+                    _live.on_crops(data.get('crops') or [], data.get('confidences') or [])
+
+                def _on_quality(data, _live=live):
                     incoming = list(data.get('results') or [])
                     normalized = []
                     for entry in incoming:
@@ -901,12 +869,10 @@ class QueueManager:
                             # Keep legacy field for compatibility with existing UI readers.
                             'rating': raw_rating,
                         })
-                    with self._lock:
-                        _it.current_quality_results = normalized
+                    _live.on_quality(normalized)
 
-                def _on_species(data, _it=item):
-                    with self._lock:
-                        _it.current_species_results = list(data.get('results') or [])
+                def _on_species(data, _live=live):
+                    _live.on_species(list(data.get('results') or []))
 
                 def _on_watch_state(state, _it=item):
                     with self._lock:

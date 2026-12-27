@@ -7,7 +7,10 @@ writes small JPEGs atomically and bumps per-item ``live_*_ver`` counters so the
 frontend reloads an image only when it actually changed.
 """
 
+import json
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -16,6 +19,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+import live_preview
 import queue_manager
 
 pytestmark = pytest.mark.unit
@@ -100,9 +104,106 @@ def test_live_callbacks_write_small_files_and_bump_versions(tmp_path):
     assert d['current_crops_rel'] == ['.kestrel/export/__live_crop_0.jpg',
                                       '.kestrel/export/__live_crop_1.jpg']
     export = tmp_path / '.kestrel' / 'export'
-    assert _jpeg_size(export / '__live_overlay.jpg') == (queue_manager._LIVE_OVERLAY_MAX_DIM, 480)
-    assert _jpeg_size(export / '__live_crop_0.jpg') == (queue_manager._LIVE_CROP_MAX_DIM,) * 2
+    assert _jpeg_size(export / '__live_overlay.jpg') == (live_preview.OVERLAY_MAX_DIM, 480)
+    assert _jpeg_size(export / '__live_crop_0.jpg') == (live_preview.CROP_MAX_DIM,) * 2
     assert list(export.glob('*.tmp')) == []
+
+
+# ── each photo stays long enough to be seen ──────────────────────────────────
+
+class _Clock:
+    now = 0.0
+
+    def __call__(self):
+        return self.now
+
+
+@pytest.fixture
+def live(tmp_path):
+    """A LivePreview on a fake clock, plus a helper that feeds it one whole photo."""
+    import threading
+    item, clock, written = queue_manager._QueueItem(str(tmp_path), 'x'), _Clock(), []
+
+    def write(path, *_):
+        written.append(Path(path).name)
+        return True
+
+    view = live_preview.LivePreview(item, threading.Lock(), write, clock)
+
+    def photo(name, seconds):
+        view.on_thumbnail(name, f'.kestrel/export/{name}.jpg')
+        clock.now += seconds
+        view.on_detection(object())
+        view.on_crops([object()], [0.9])
+        view.on_quality([{'quality': 0.5}])
+        view.on_species([{'species': name}])
+
+    return item, view, clock, written, photo
+
+
+def _on_screen(item):
+    return (item.current_filename, bool(item.current_overlay_rel), len(item.current_crops_rel),
+            [r['species'] for r in item.current_species_results])
+
+
+def test_fast_photos_are_shown_whole_and_held(live):
+    item, view, clock, _, photo = live
+    seen = []
+    for i in range(20):
+        photo(f'p{i:02d}', 0.4)
+        view.refresh()
+        state = _on_screen(item)
+        # Never a photo without its own results, once the first one is done.
+        assert state == (state[0], True, 1, [state[0]])
+        if not seen or seen[-1][0] != state[0]:
+            seen.append((state[0], clock.now))
+    assert len(seen) >= 5
+    gaps = [b[1] - a[1] for a, b in zip(seen, seen[1:])]
+    assert min(gaps) >= live_preview.HOLD_SECONDS - 1e-6
+    assert max(gaps) <= live_preview.HOLD_SECONDS + 0.81
+
+
+def test_slow_photos_are_all_shown_step_by_step(live):
+    item, view, clock, _, _ = live
+    for name in ('a', 'b', 'c'):
+        view.on_thumbnail(name, f'{name}.jpg')
+        clock.now += live_preview.HOLD_SECONDS + live_preview.UNFINISHED_SECONDS
+        view.refresh()
+        assert _on_screen(item) == (name, False, 0, [])  # thumbnail first, results when they come
+        clock.now += 5
+        view.on_detection(object())
+        assert item.current_overlay_rel
+        view.on_crops([object()], [0.9])
+        view.on_quality([{'quality': 0.5}])
+        view.on_species([{'species': name}])
+        assert _on_screen(item) == (name, True, 1, [name])
+
+
+def test_preview_files_on_screen_are_not_rewritten_by_the_next_photo(live):
+    item, _, _, written, photo = live
+    photo('a', 0.1)
+    shown = {Path(p).name for p in [item.current_overlay_rel, *item.current_crops_rel]}
+    written.clear()
+    photo('b', 0.1)
+    assert item.current_filename == 'a' and written and not shown & set(written)
+
+
+def test_photo_without_results_does_not_block_the_next(live):
+    item, view, clock, _, photo = live
+    view.on_thumbnail('broken', 'broken.jpg')  # it fails: no further callbacks
+    clock.now += 0.1
+    photo('b', 0.1)
+    clock.now += live_preview.HOLD_SECONDS
+    view.refresh()
+    assert _on_screen(item) == ('b', True, 1, ['b'])
+
+
+def test_the_waiting_photo_is_shown_when_the_run_ends(live):
+    item, view, _, _, photo = live
+    photo('a', 0.1)
+    photo('b', 0.1)
+    view.refresh(final=True)
+    assert item.current_filename == 'b'
 
 
 def test_new_item_starts_with_zero_versions():
@@ -122,6 +223,37 @@ def test_empty_detection_overlay_does_not_bump_version(tmp_path):
     assert mgr.join_worker(timeout=30) is True
     d = mgr._items[0].to_dict()
     assert d['live_overlay_ver'] == 0 and d['current_overlay_rel'] == ''
+
+
+# ── the view itself, run in Node ─────────────────────────────────────────────
+
+@pytest.mark.skipif(shutil.which('node') is None, reason='node not installed')
+def test_a_new_photo_never_keeps_the_last_photos_crop_next_to_its_labels(queue_js):
+    def func(name):
+        start = queue_js.index(f'function {name}(')
+        return queue_js[start:queue_js.index('\n    }\n', start) + 6]
+
+    script = """
+let hasPywebviewApi = true, _liveAnalysisDlgOpen = true;
+let _liveLastItemPath = '', _liveLastThumbKey = '', _liveLastOverlayKey = '', _liveLastCropsVer = -1;
+const T = (s) => s, _loadImg = () => {}, _updateLiveCropCards = () => {};
+const img = (src) => ({ src, getAttribute() { return this.src; }, removeAttribute() { this.src = ''; } });
+const crop = img('blob:old'), thumb = img('');
+const document = {
+  getElementById: (id) => id === 'liveAnalysisDlg' ? { open: true } : id === 'liveDlgThumb' ? thumb : null,
+  querySelectorAll: (sel) => sel.includes('.live-dlg-crop-img') ? [crop] : [],
+};
+""" + func('_releaseOwnedImg') + func('updateLiveAnalysisDlg') + """
+const item = { path: '/p', name: 'p', status: 'running', current_export_path: 'a.jpg', live_frame_ver: 1 };
+const out = [];
+updateLiveAnalysisDlg(item); crop.src = 'blob:a'; out.push(crop.src);
+updateLiveAnalysisDlg(item); out.push(crop.src);  // same photo, next poll
+updateLiveAnalysisDlg({ ...item, current_export_path: 'b.jpg', live_frame_ver: 2 }); out.push(crop.src);
+console.log(JSON.stringify(out));
+"""
+    run = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=30)
+    assert run.returncode == 0, run.stderr
+    assert json.loads(run.stdout) == ['blob:a', 'blob:a', '']
 
 
 # ── frontend contracts (static) ──────────────────────────────────────────────
