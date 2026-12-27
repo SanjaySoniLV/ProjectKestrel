@@ -212,7 +212,8 @@ python analyzer/cli.py test_imgs --no-gpu --parallel-prefetch 1
 
 ## Native RAW libraries
 
-CR2, CR3, ARW and NEF files go through two small C++ libraries, built with:
+CR2, CR3, ARW, NEF, ORF, RW2, RAF and DNG files with an ordinary 2x2 (Bayer) sensor pattern go through
+two small C++ libraries, built with:
 
 ```bash
 python tools/build_native.py
@@ -230,8 +231,8 @@ PyInstaller spec along with the rest of `kestrel_analyzer/`. Building needs git,
 and the Visual Studio C++ build tools on Windows, or clang++ or g++ elsewhere. The packaging scripts
 run it; CI builds fail if a library cannot be compiled, local ones carry on.
 
-Both are optional. Without them, or for a file they do not handle (other formats, X-Trans sensors,
-small-size RAW modes), rawpy does the work.
+Both are optional. Without them, or for a file they do not handle (other formats, Fujifilm
+X-Trans sensors, linear DNGs, small-size RAW modes), rawpy does the work.
 
 ### When the bundled LibRaw is trusted
 

@@ -148,7 +148,7 @@ def test_file_the_library_cannot_read_goes_to_rawpy(decoders):
 
 def test_other_formats_never_reach_the_library(decoders):
     decoders.ours, decoders.theirs = AssertionError("opened"), _Raw(_scene())
-    assert decoders.open("photo.raf") is decoders.theirs
+    assert decoders.open("photo.pef") is decoders.theirs
 
 
 def test_missing_library_uses_rawpy(decoders, monkeypatch):
