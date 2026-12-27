@@ -39,6 +39,9 @@ def build(compiler: str) -> Path:
     if windows:
         # /MT links the C++ runtime in, so the DLL has no redistributable to miss.
         flags = ["/nologo", "/c", "/O2", "/MT", "/EHsc", "/std:c++17", "/clang:-O3", "/clang:-ffp-contract=off"]
+        # Microsoft's headers reject any clang older than the newest one, although this code
+        # needs nothing recent. A real incompatibility would still fail to compile.
+        flags.append("/D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH")
         avx2, define, name_object = ["/arch:AVX2"], "/D", lambda p: [f"/Fo{p}"]
     else:
         flags = ["-c", "-O3", "-std=c++17", "-fPIC", "-fvisibility=hidden", "-ffp-contract=off"]

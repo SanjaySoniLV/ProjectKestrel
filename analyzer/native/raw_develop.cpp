@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <memory>
 #include <new>
 #include <thread>
 #include <vector>
@@ -161,17 +162,13 @@ EXPORT int kestrel_develop(const uint16_t *raw, int height, int width, int strid
     const int tile_rows = (height + TILE_H - 1) / TILE_H;
     std::atomic<bool> failed(false);
     parallel_for(tile_rows, threads, [&](int row) {
-      static thread_local std::vector<char> scratch;
-      try
-      {
-        scratch.resize(sizeof(TileBuffers) + 64);
-      }
-      catch (const std::bad_alloc &)
+      const std::unique_ptr<char[]> scratch(new (std::nothrow) char[sizeof(TileBuffers) + 64]);
+      if (!scratch)
       {
         failed = true;
         return;
       }
-      const uintptr_t aligned = (reinterpret_cast<uintptr_t>(scratch.data()) + 63) & ~uintptr_t(63);
+      const uintptr_t aligned = (reinterpret_cast<uintptr_t>(scratch.get()) + 63) & ~uintptr_t(63);
       for (int x = 0; x < width; x += TILE_W)
         develop_tile(job, *reinterpret_cast<TileBuffers *>(aligned), row * TILE_H, x);
     });
