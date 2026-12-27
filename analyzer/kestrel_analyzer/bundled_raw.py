@@ -170,6 +170,8 @@ def same_decode(ours: BundledRaw, theirs: rawpy.RawPy) -> bool:
     pattern = theirs.raw_pattern
     if pattern is None or pattern.shape != ours.raw_pattern.shape or theirs.num_colors != ours.num_colors:
         return False
+    if pattern.max() >= len(theirs.color_desc):  # rawpy misreads the layout of some newer X-Trans files
+        return False
     if [ours.color_desc[i] for i in ours.raw_pattern.ravel()] != [theirs.color_desc[i] for i in pattern.ravel()]:
         return False
     if (ours.sizes.height, ours.sizes.width, ours.sizes.flip) != (
