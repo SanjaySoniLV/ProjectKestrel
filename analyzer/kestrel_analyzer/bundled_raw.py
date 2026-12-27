@@ -28,6 +28,11 @@ from .logging_utils import info, warn
 from .native_library import NativeLibrary
 
 
+# Raise this and RAW_INFO_VERSION in raw_reader.cpp together when RawInfo or a call changes.
+# A library left over from an older build would otherwise fill the fields with wrong values.
+_INFO_VERSION = 2
+
+
 class _RawInfo(ctypes.Structure):
     """Mirrors RawInfo in analyzer/native/libraw/raw_reader.cpp."""
 
@@ -54,6 +59,9 @@ class _RawInfo(ctypes.Structure):
 
 
 def _declare(lib: ctypes.CDLL) -> None:
+    version = lib.kestrel_raw_info_version()
+    if version != _INFO_VERSION:
+        raise OSError(f"built for version {version}, need {_INFO_VERSION}: run python tools/build_native.py")
     handle = ctypes.c_void_p
     lib.kestrel_raw_open.argtypes = [
         ctypes.c_char_p, ctypes.c_int64, ctypes.c_int, ctypes.POINTER(handle), ctypes.POINTER(_RawInfo),

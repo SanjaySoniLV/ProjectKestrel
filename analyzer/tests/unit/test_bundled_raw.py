@@ -173,3 +173,9 @@ def test_preview_cropped_by_the_camera_still_matches():
     structure, colour = bundled_raw.compare_to_preview(scene, wide)
     assert structure > 0.95
     assert colour < 0.03
+
+
+def test_a_library_from_an_older_build_is_not_used():
+    old = SimpleNamespace(kestrel_raw_info_version=lambda: bundled_raw._INFO_VERSION - 1)
+    with pytest.raises(OSError, match="build_native"):
+        bundled_raw._declare(old)
