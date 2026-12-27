@@ -351,6 +351,10 @@ caller. All ML model loading is lazy and triggered by
   species) → SigLIP 2 crop embedding (search, head/occlusion probes) + the quality model
   on the crop and its mask → SigLIP 2 whole-frame embedding → scene grouping →
   CSV write (pipeline 4.0).
+- `photo_overlap.py`, `subject_crops.py` — detection and masks run one photo ahead of the main loop on
+  their own thread, and a small pool cuts the crops and prepares the model inputs. Every ONNX `run` and
+  session rebuild takes `DEVICE_LOCK` (`ml/resilient_session.py`): two threads using DirectML at once
+  can lose the device or return wrong results without an error.
 - `database.py` — `kestrel_database.csv` I/O. Includes a one-time migration that
   moves user-editable columns (`rating`, `scene_name`, etc.) out of the CSV
   and into `kestrel_scenedata.json`.

@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from .provider_coordinator import ProviderCoordinator
 
 # One model call or session rebuild at a time, across all sessions: they share one DirectML device,
-# which can be lost when two threads use it at once, and a rebuild swaps the session under a caller.
+# which can be lost or return wrong results when two threads use it at once, and a rebuild swaps the session under a caller.
 # Reentrant because a failed run rebuilds sessions, its own included, before it retries.
 DEVICE_LOCK = threading.RLock()
 
