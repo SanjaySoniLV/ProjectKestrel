@@ -50,6 +50,8 @@ ProjectKestrel/
 │   │   ├── pipeline.py              # Main orchestration (`AnalysisPipeline`)
 │   │   ├── config.py                # Paths and constants
 │   │   ├── database.py              # kestrel_database.csv I/O + scenedata migration
+│   │   ├── folder_watch.py          # Hands out photos while they are still being copied
+│   │   ├── scene_grouping.py        # Which photos share a scene
 │   │   ├── bundled_raw.py           # Opens RAW files with the bundled LibRaw, checked against rawpy
 │   │   ├── raw_develop.py           # Fast RAW develop through the native library
 │   │   ├── atomic_io.py             # The one atomic file writer (temp file + os.replace)
@@ -359,6 +361,14 @@ caller. All ML model loading is lazy and triggered by
   their own thread, and a small pool cuts the crops and prepares the model inputs. Every ONNX `run` and
   session rebuild takes `DEVICE_LOCK` (`ml/resilient_session.py`): two threads using DirectML at once
   can lose the device or return wrong results without an error.
+- `folder_watch.py` — lets a run start while photos are still being copied into the folder. It hands out
+  each photo once its copy is complete, holds a JPEG back until its RAW could have arrived, and ends the
+  run after 30 seconds without a new file. Only the queue uses it; the CLI and Cloud Compute analyze the
+  files that are there at the start.
+- `scene_grouping.py` — compares each photo with the one before it. Photos that arrive out of order are
+  compared again with their real neighbours at the end of the run, so the scenes match those of an
+  ordered run. Scenes the user named, tagged or reviewed are never split or merged. The key
+  `scenes_unsettled` in `kestrel_metadata.json` marks a folder whose run stopped before that step.
 - `overlap_guard.py` — after a GPU failure, analysis goes back to one photo at a time. The choice is kept
   in `photo_overlap.json` in the user data folder: off for a day, then a week, then until the next app
   version. A leftover `photo_overlap_running_<pid>` file means a run crashed, which counts as a failure.

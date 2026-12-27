@@ -270,7 +270,7 @@
       }
 
       // Overall ETA: aggregate remaining images across queue using inspection data for accuracy
-      if (overallEtaEl && running && cur) {
+      if (overallEtaEl && running && cur && !cur.copying) {
         if (!inspectionReady) {
           // Inspection data still in flight — show placeholder so user isn't misled
           overallEtaEl.textContent = T('Calculating ETA…');
@@ -546,11 +546,11 @@
       else if (showDone) fill.style.width = '100%';
 
       etaEl.hidden = !showRunning;
+      KestrelCopyStatus.render(div, item);
       preview.hidden = !(showRunning && item.current_export_path && hasPywebviewApi);
       if (showRunning) {
-        // One muted line: count, paused state, current file. The ETA lives in the
-        // panel header (queueOverallEta).
-        let line = T('{processed} of {total}', { processed: item.processed, total: item.total });
+        // One muted line: count, paused state, current file. The ETA is in the panel header.
+        let line = KestrelCopyStatus.count(item);
         if (item.is_paused) line = T('{progress} · Paused', { progress: line });
         if (item.current_filename) line += ` · ${item.current_filename}`;
         etaEl.textContent = line;
@@ -994,7 +994,7 @@
       if (folderEl) folderEl.textContent = item ? item.name : '–';
       if (fnameEl) fnameEl.textContent = item ? (item.current_filename || '') : '';
       if (statusEl) {
-        const msg = item ? (item.current_status_msg || '') : '';
+        const msg = item ? (KestrelCopyStatus.waitingText(item) || item.current_status_msg || '') : '';
         const paused = item && item.is_paused;
         statusEl.textContent = paused ? T('Paused — {message}', { message: msg }) : msg;
       }
