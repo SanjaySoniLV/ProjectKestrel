@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from kestrel_analyzer import raw_develop
+from kestrel_analyzer import bundled_raw, raw_develop
 from kestrel_analyzer.image_utils import read_image, read_image_for_pipeline
 from kestrel_analyzer.exposure_compensation import (
     build_metered_detection_image,
@@ -103,6 +103,33 @@ class TestReadImageForPipeline:
         finally:
             if raw_obj is not None:
                 raw_obj.close()
+
+    @pytest.mark.parametrize("ext", [".cr2", ".cr3"])
+    def test_bundled_library_reads_the_same_data_as_rawpy(self, set_b_paths, ext, monkeypatch):
+        """Canon files are read by the bundled library, and match rawpy exactly."""
+        if ext not in set_b_paths:
+            pytest.skip(f"No {ext} fixture")
+        if not bundled_raw.available():
+            pytest.skip("native libraries not built (python tools/build_native.py)")
+        monkeypatch.setattr(bundled_raw, "_verdicts", {})
+        path = str(set_b_paths[ext])
+
+        _, ours = read_image_for_pipeline(path)
+        assert isinstance(ours, bundled_raw.BundledRaw)
+        with ours, rawpy.imread(path) as theirs:
+            assert bundled_raw.same_decode(ours, theirs)
+            np.testing.assert_array_equal(
+                raw_develop.develop_linear(ours, path), raw_develop.develop_linear(theirs, path)
+            )
+
+    def test_damaged_file_raises_what_rawpy_raises(self, set_b_paths, tmp_path):
+        if ".cr2" not in set_b_paths:
+            pytest.skip("No .cr2 fixture")
+        cut = tmp_path / "cut.CR2"
+        cut.write_bytes(set_b_paths[".cr2"].read_bytes()[:-2_000_000])
+        with pytest.raises(rawpy.LibRawError):
+            _, raw = read_image_for_pipeline(str(cut))
+            raw.raw_image_visible  # noqa: B018  (rawpy unpacks on first access)
 
     def test_jpeg_returns_array_and_none(self, set_d_path):
         """JPEG → returns (array, None)."""

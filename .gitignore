@@ -62,3 +62,6 @@ _kestrel*
 # JS lint tooling (development only)
 node_modules/
 
+# tools/build_native.py and tools/check_raw_samples.py downloads
+.native-build/
+.raw-samples/

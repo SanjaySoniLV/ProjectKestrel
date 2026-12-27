@@ -1,0 +1,179 @@
+diff --git a/internal/libraw_internal_funcs.h b/internal/libraw_internal_funcs.h
+index 44fe4ee..1316e7c 100644
+--- a/internal/libraw_internal_funcs.h
++++ b/internal/libraw_internal_funcs.h
+@@ -184,6 +184,7 @@ it under the terms of the one of two licenses as you choose:
+ 
+ // Nikon (and Minolta Z2)
+ 	void        nikon_load_raw();
++	bool        nikon_load_raw_fast(const uchar *tree, const uchar *tree_after_split, const ushort (*vpred_in)[2], int max, int split);
+     void        nikon_he_load_raw();
+ 	void        nikon_read_curve();
+ 	void        nikon_load_striped_packed_raw();
+diff --git a/src/decoders/decoders_dcraw.cpp b/src/decoders/decoders_dcraw.cpp
+index f5b2833..259e235 100644
+--- a/src/decoders/decoders_dcraw.cpp
++++ b/src/decoders/decoders_dcraw.cpp
+@@ -906,6 +906,8 @@ void LibRaw::nikon_load_raw()
+ 
+   while (max > 2 && (curve[max - 2] == curve[max - 1]))
+     max--;
++  if (nikon_load_raw_fast(nikon_tree[tree], split ? nikon_tree[tree + 1] : 0, vpred, max, split))
++    return;
+   huff = make_decoder(nikon_tree[tree]);
+   fseek(ifp, data_offset, SEEK_SET);
+   getbits(-1);
+diff --git a/src/decoders/nikon_fast.cpp b/src/decoders/nikon_fast.cpp
+new file mode 100644
+index 0000000..0ac91c9
+--- /dev/null
++++ b/src/decoders/nikon_fast.cpp
+@@ -0,0 +1,148 @@
++/* -*- C++ -*-
++ * File: nikon_fast.cpp
++ *
++   Table-driven decoder for Nikon compressed NEF
++
++LibRaw is free software; you can redistribute it and/or modify
++it under the terms of the one of two licenses as you choose:
++
++1. GNU LESSER GENERAL PUBLIC LICENSE version 2.1
++   (See file LICENSE.LGPL provided in LibRaw distribution archive for details).
++
++2. COMMON DEVELOPMENT AND DISTRIBUTION LICENSE (CDDL) Version 1.0
++   (See file LICENSE.CDDL provided in LibRaw distribution archive for details).
++
++ */
++
++#include "../../internal/dcraw_defs.h"
++#include <stdint.h>
++#include <vector>
++
++namespace
++{
++const int LUT_BITS = 14;
++
++struct NikonEntry
++{
++  int16_t diff;
++  uint8_t bits;  // code plus difference bits; 0 = the table holds only the code
++  uint8_t code;  // code bits
++  uint8_t extra; // difference bits
++  uint8_t len, shl;
++};
++
++inline int nikon_diff(unsigned raw, int len, int shl)
++{
++  int diff = int((raw << 1) + 1) << shl >> 1;
++  if (len > 0 && !(diff & (1 << (len - 1))))
++    diff -= (1 << len) - !shl;
++  return diff;
++}
++
++// `source` is the format make_decoder() takes: 16 code counts, then the leaves.
++bool build_table(const uchar *source, std::vector<NikonEntry> &table)
++{
++  const NikonEntry none = {0, 0, 0, 0, 0, 0};
++  table.assign(size_t(1) << LUT_BITS, none);
++  const uchar *leaf = source + 16;
++  size_t at = 0;
++  for (int code = 1; code <= 16; code++)
++    for (int n = 0; n < source[code - 1]; n++, leaf++)
++    {
++      if (code > LUT_BITS)
++        return false;
++      const int len = *leaf & 15, shl = *leaf >> 4, extra = len - shl, rest = LUT_BITS - code;
++      if (extra < 0)
++        return false;
++      for (size_t k = 0; k < (size_t(1) << rest) && at < table.size(); k++, at++)
++      {
++        NikonEntry &e = table[at];
++        e.code = uint8_t(code);
++        e.extra = uint8_t(extra);
++        e.len = uint8_t(len);
++        e.shl = uint8_t(shl);
++        if (extra <= rest)
++        {
++          e.bits = uint8_t(code + extra);
++          e.diff = int16_t(nikon_diff(unsigned(k >> (rest - extra)), len, shl));
++        }
++      }
++    }
++  return true;
++}
++} // namespace
++
++// Decodes the rows of nikon_load_raw() from memory. Returns false, leaving the file for the
++// general loop, if a code is invalid or the data runs out, so that is handled in one place.
++bool LibRaw::nikon_load_raw_fast(const uchar *tree, const uchar *tree_after_split, const ushort (*vpred_in)[2],
++                                 int max, int split)
++{
++  const INT64 left = ifp->size() - data_offset;
++  // The longest code and difference together are under 32 bits per pixel.
++  const INT64 want = MIN(left, INT64(raw_width) * height * 4);
++  if (want < 16 || height > raw_height)
++    return false;
++  std::vector<NikonEntry> table;
++  if (!build_table(tree, table))
++    return false;
++  const int PADDING = 12;
++  std::vector<uchar> data(size_t(want) + PADDING);
++  ifp->seek(data_offset, SEEK_SET);
++  if (INT64(ifp->read(data.data(), 1, size_t(want))) != want)
++    return false;
++
++  ushort vpred[2][2], hpred[2] = {0, 0};
++  memcpy(vpred, vpred_in, sizeof vpred);
++  // Refilling reads ahead, so the last pixels may be reached with p past the real data. The
++  // zero padding covers that, and the count at the end tells if any of it was used.
++  const uchar *p = data.data(), *end = p + want + PADDING - 4;
++  uint64_t acc = 0; // next bits, left-aligned
++  int have = 0, min = 0;
++  for (int row = 0; row < height; row++)
++  {
++    checkCancel();
++    if (split && row == split)
++    {
++      if (!build_table(tree_after_split, table))
++        return false;
++      max += (min = 16) << 1;
++    }
++    ushort *out = &raw_image[size_t(row) * raw_width];
++    int bad = 0;
++    for (int col = 0; col < raw_width; col++)
++    {
++      if (have < 32)
++      {
++        if (p > end)
++          return false;
++        const uint32_t w = (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | p[3];
++        acc |= uint64_t(w) << (32 - have);
++        have += 32;
++        p += 4;
++      }
++      const NikonEntry &e = table[acc >> (64 - LUT_BITS)];
++      int diff = e.diff;
++      if (e.bits)
++      {
++        acc <<= e.bits;
++        have -= e.bits;
++      }
++      else
++      {
++        if (!e.code)
++          return false;
++        acc <<= e.code;
++        diff = nikon_diff(unsigned(acc >> (64 - e.extra)), e.len, e.shl);
++        acc <<= e.extra;
++        have -= e.code + e.extra;
++      }
++      const ushort value = col < 2 ? (vpred[row & 1][col] += diff) : ushort(hpred[col & 1] + diff);
++      hpred[col & 1] = value;
++      bad |= ushort(value + min) >= max;
++      out[col] = curve[LIM(short(value), 0, 0x3fff)];
++    }
++    if (bad)
++      derror(); // counted, not fatal: overexposed areas can exceed the curve's end
++  }
++  return (p - data.data()) * 8 - have <= want * 8;
++}

@@ -1,13 +1,13 @@
 // C entry points used by kestrel_analyzer/raw_develop.py through ctypes.
 // Every function returns 0 on success; the caller falls back to LibRaw otherwise.
 #include "develop_kernel.h"
+#include "parallel.h"
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <memory>
 #include <new>
-#include <thread>
 #include <vector>
 
 #if defined(_WIN32)
@@ -52,29 +52,6 @@ DevelopTileFn pick_kernel()
     return develop_tile_avx2;
 #endif
   return develop_tile_base;
-}
-
-// Run work(index) for 0..count-1 on up to `threads` threads. If the system refuses
-// a thread, the ones already running finish the work.
-template <class Work> void parallel_for(int count, int threads, const Work &work)
-{
-  std::atomic<int> next(0);
-  auto loop = [&] {
-    for (int i; (i = next.fetch_add(1)) < count;)
-      work(i);
-  };
-  std::vector<std::thread> pool;
-  try
-  {
-    for (int i = 1; i < std::min(threads, count); i++)
-      pool.emplace_back(loop);
-  }
-  catch (...)
-  {
-  }
-  loop();
-  for (auto &t : pool)
-    t.join();
 }
 
 const float *cbrt_lut()

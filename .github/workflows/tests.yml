@@ -92,7 +92,7 @@ jobs:
           pip install pytest
 
       # --required, so the tests that compare it with NumPy cannot skip themselves here.
-      - name: Build the native RAW library
+      - name: Build the native RAW libraries
         shell: powershell
         run: python tools/build_native.py --required
 
@@ -101,8 +101,8 @@ jobs:
         run: python -m pytest analyzer/tests/ -m unit -q --tb=short
 
   native-macos:
-    name: Native RAW library (macOS)
-    # The unit lane compiles the library for Windows only. This catches a Mac compile or
+    name: Native RAW libraries (macOS)
+    # The unit lane compiles the libraries for Windows only. This catches a Mac compile or
     # rounding difference (arm64 has its own code path) before a release build does.
     runs-on: macos-latest
     steps:
@@ -118,12 +118,13 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-macos.txt pytest
 
-      - name: Build the native RAW library
+      - name: Build the native RAW libraries
         run: python tools/build_native.py --required
 
       - name: Compare it with NumPy and LibRaw
         run: |
           python -m pytest -q --tb=short analyzer/tests/unit/test_raw_develop.py \
+            analyzer/tests/unit/test_bundled_raw.py \
             analyzer/tests/unit/test_exposure_compensation.py \
             analyzer/tests/integration/test_raw_decode.py
 
@@ -181,7 +182,7 @@ jobs:
           pip install -r requirements-windows.txt
           pip install pytest
 
-      - name: Build the native RAW library
+      - name: Build the native RAW libraries
         shell: powershell
         run: python tools/build_native.py --required
 
