@@ -49,9 +49,12 @@ def build(compiler: str) -> Path:
             flags.append("-mmacosx-version-min=14.0")
         avx2, define, name_object = ["-mavx2"], "-D", lambda p: ["-o", str(p)]
     have_avx2 = [f"{define}KESTREL_HAVE_AVX2"] if x86 else []
+    # LibRaw's arm64 builds fuse multiply-adds, its x86 builds do not. The kernel follows it on
+    # each; the rest of the library never fuses, because it has to match NumPy.
+    kernel_rounding = [] if x86 else ["/clang:-ffp-contract=on" if windows else "-ffp-contract=on"]
     units = [
         ("raw_develop.cpp", "raw_develop", have_avx2),
-        ("develop_kernel.cpp", "kernel_base", [f"{define}DEVELOP_TILE=develop_tile_base"]),
+        ("develop_kernel.cpp", "kernel_base", [f"{define}DEVELOP_TILE=develop_tile_base", *kernel_rounding]),
     ]
     if x86:
         units.append(("develop_kernel.cpp", "kernel_avx2", [f"{define}DEVELOP_TILE=develop_tile_avx2", *have_avx2, *avx2]))
