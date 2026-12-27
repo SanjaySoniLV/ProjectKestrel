@@ -48,7 +48,8 @@ def isolated(tmp_path, monkeypatch):
 
 
 def _good_state(**over):
-    st = {"ok": True, "ep_name": "OpenVINOExecutionProvider", "ort_version": "1.25.2", "pipeline_version": "3.0.0",
+    st = {"ok": True, "ep_name": "OpenVINOExecutionProvider", "ort_version": "1.25.2", "pipeline_version": "4.0.0",
+          "model_fingerprint": _TEST_FINGERPRINT,
           "models": {
               "detector": {"file": "mdv5a.onnx", "enabled": True, "speedup": 4.0},
               "sam_enc": {"file": "sam_hq_vit_tiny_encoder.onnx", "enabled": True, "speedup": 2.0},
@@ -110,7 +111,7 @@ def test_routes_only_validated_models_and_files():
     assert eg.vendor_spec_for("sam_enc", "sam_hq_vit_tiny_encoder.onnx") is not None
     assert eg.vendor_spec_for("bird_species", "bioclip2_image_wdq16.onnx") is None   # did not pass validation
     assert eg.vendor_spec_for("detector", "mdv1000-cedar.onnx") is None             # other detector: never validated
-    for kind in ("sam_dec", "quality", "siglip_image"):                               # never vendor-routed
+    for kind in ("quality", "siglip_image"):                               # never vendor-routed
         assert eg.vendor_spec_for(kind, "x.onnx") is None
     assert eg.vendor_spec_for("quality_v5", "model.onnx") is None                     # not validated by this setup
 
@@ -143,10 +144,16 @@ def _use_real_fingerprint(monkeypatch, paths):
     eg._fp_cache.clear()
 
 
-def test_fingerprint_paths_follow_the_quality_model_constant():
+def test_fingerprint_covers_the_files_a_gpu_session_loads():
+    from kestrel_analyzer import config
     from kestrel_analyzer.ml import quality
+    from kestrel_analyzer.ml.providers import half_precision_path
     resolved = {p.resolve() for p in eg._fingerprinted_model_paths()}
-    assert quality.MODEL_PATH.resolve() in resolved
+    shipped = {"detector": config.DETECTOR_ONNX_PATHS["mdv5a"], "sam_enc": config.SAM_ENC_ONNX_PATH,
+               "sam_dec": config.SAM_DEC_ONNX_PATH, "quality_v5": quality.MODEL_PATH}
+    for kind, path in shipped.items():
+        assert half_precision_path(path).resolve() in resolved
+        assert ev.model_file(kind) == half_precision_path(path).name
     assert quality.SESSION_KIND in eg.ROUTABLE_KINDS
     from kestrel_analyzer.config import MODELS_DIR
     for kind in eg.ROUTABLE_KINDS:
@@ -206,35 +213,13 @@ def test_ort_version_change_is_stale(monkeypatch):
     assert eg.status()["stale"] is True
 
 
-def test_legacy_pipeline_3_or_4_is_current_and_stores_a_fingerprint(tmp_path, monkeypatch):
-    det = tmp_path / "det.onnx"
-    qual = tmp_path / "quality.onnx"
-    det.write_bytes(b"detector")
-    qual.write_bytes(b"quality-when-set-up")
-    _use_real_fingerprint(monkeypatch, [det, qual])
-
-    _good_state(pipeline_version="2.0.0")
+def test_setup_without_a_fingerprint_is_stale():
+    """Such a setup validated the float32 files, which are no longer the ones a GPU session loads."""
+    st = _good_state()
+    del st["model_fingerprint"]
+    eg.save_state(st)
     assert eg._state_is_current(eg.load_state()) is False
-    assert "model_fingerprint" not in eg.load_state()
-
-    _good_state(pipeline_version="4.0.0")
-    assert eg._state_is_current(eg.load_state()) is True
-    assert eg.load_state()["model_fingerprint"] == eg._model_fingerprint()
-
-    # The quality file can differ on the first check: that setup never validated one.
-    qual.write_bytes(b"quality-replaced-this-release")
-    eg._fp_cache.clear()
-    _good_state(pipeline_version="3.0.0")
-    assert "model_fingerprint" not in eg.load_state()
-    assert eg._state_is_current(eg.load_state()) is True
-    assert eg.status()["stale"] is False
-    assert eg.load_state()["model_fingerprint"] == eg._model_fingerprint()
-
-    qual.write_bytes(b"quality-changed-again")
-    eg._fp_cache.clear()
-    assert eg._state_is_current(eg.load_state()) is False
-    st = eg.status()
-    assert st["stale"] is True and st["set_up"] is True and st["enabled"] is True
+    assert eg.status()["stale"] is True
 
 
 def test_stale_flag_is_what_the_startup_prompt_reads(monkeypatch):
@@ -491,7 +476,8 @@ def test_compare_outputs_detects_mismatch_and_nan():
 
 
 def test_every_routable_model_is_validated():
-    assert set(ev._MODELS) == set(eg.ROUTABLE_KINDS) == {"detector", "sam_enc", "bird_species", "quality_v5"}
+    assert set(ev._MODELS) == set(eg.ROUTABLE_KINDS) == {
+        "detector", "sam_enc", "sam_dec", "bird_species", "quality_v5"}
     assert ev.model_file("bird_species") == "bioclip2_image_wdq16.onnx"
 
 
@@ -624,7 +610,8 @@ def test_child_crash_marks_that_model_and_continues_with_the_rest(monkeypatch):
     by = {r["kind"]: r for r in res["models"]}
     assert by["sam_enc"]["crashed"] and not by["sam_enc"]["enabled"]
     assert by["detector"]["enabled"] and by["bird_species"]["enabled"] and by["quality_v5"]["enabled"]
-    assert calls == [["detector", "sam_enc", "bird_species", "quality_v5"], ["bird_species", "quality_v5"]]
+    assert calls == [["detector", "sam_enc", "sam_dec", "bird_species", "quality_v5"],
+                     ["sam_dec", "bird_species", "quality_v5"]]
 
 
 def test_child_command_uses_the_frozen_exe_with_cli_flag(monkeypatch, tmp_path):

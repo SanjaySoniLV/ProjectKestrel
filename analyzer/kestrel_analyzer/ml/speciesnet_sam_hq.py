@@ -32,7 +32,9 @@ from .provider_coordinator import (
     ProviderCoordinator,
     ResilienceConfig,
 )
+from .providers import half_precision_path
 from .resilient_session import ResilientOnnxSession
+from .sam_mask import box_prompt, enlarge_mask
 
 _DEFAULT_MAX_BIRD_CROPS = 5
 _MIN_MAX_BIRD_CROPS = 1
@@ -282,7 +284,8 @@ class OnnxMDv5Detector:
                 f"MDv5a weights not found: {onnx_path}\n"
                 "Place mdv5a.onnx (and mdv5a.onnx.data) under models/speciesnet/."
             )
-        self._session = ResilientOnnxSession("detector", onnx_path, coord)
+        self._session = ResilientOnnxSession("detector", onnx_path, coord,
+                                             gpu_model_path=half_precision_path(onnx_path), gpu_graph_optional=True)
         _provs = self._session.get_providers()
         self.device = "ONNX/GPU" if is_gpu_active(_provs) else "ONNX/CPU"
         debug(f"[OnnxMDv5Detector] Loaded {onnx_path.name}  providers={_provs}")
@@ -618,13 +621,6 @@ class OnnxMDv1000CedarDetector:
         return {"filepath": filepath, "detections": detections}
 
 
-# Batched prompt decoding is switched off: every box is decoded in its own decoder run. A batched
-# run on DirectML failed with a device-lost error (887A0005) on frames with many boxes, and one box
-# per run keeps a failure attributable to a single run that can be retried on the CPU. The batching
-# code below is kept; set this to True to use it again on decoders whose graph supports it.
-_BATCH_DECODE_ENABLED = False
-
-
 class OnnxSamPredictor:
     """
     SAM-HQ ViT-Tiny via ONNX Runtime (split encoder + decoder).
@@ -639,104 +635,15 @@ class OnnxSamPredictor:
     _IMG_SIZE = 1024
 
     def __init__(self, enc_path: Path, dec_path: Path, coord: ProviderCoordinator) -> None:
-        self._enc_session = ResilientOnnxSession("sam_enc", enc_path, coord)
-        self._dec_session = ResilientOnnxSession("sam_dec", dec_path, coord)
-        self._decoder_input_shapes = {
-            inp.name: inp.shape for inp in self._dec_session.get_inputs()
-        }
-        self._decoder_requires_padded_im_size = "padded_im_size" in self._decoder_input_shapes
-        self._supports_prompt_batching = self._detect_prompt_batch_support()
-        self._batch_unsupported_logged = False
-        # Some execution providers (notably CoreMLExecutionProvider on macOS)
-        # advertise dynamic batch shapes via the ONNX graph but reject batched
-        # prompt input at runtime with "Unable to compute the prediction".
-        # When that happens we permanently downgrade to per-box decode for the
-        # rest of the session — otherwise every multi-detection image pays a
-        # failed batch attempt before falling back.
-        self._batch_decode_runtime_failed = False
+        self._enc_session = ResilientOnnxSession("sam_enc", enc_path, coord,
+                                                 gpu_model_path=half_precision_path(enc_path), gpu_graph_optional=True)
+        self._dec_session = ResilientOnnxSession("sam_dec", dec_path, coord,
+                                                 gpu_model_path=half_precision_path(dec_path), gpu_graph_optional=True)
         _provs = self._enc_session.get_providers()
         self.device = "ONNX/GPU" if is_gpu_active(_provs) else "ONNX/CPU"
         _active = _provs[0] if _provs else "unknown"
         debug(f"[OnnxSamPredictor] Loaded encoder+decoder  Active provider: {_active}  all providers: {_provs}")
-        debug(f"[OnnxSamPredictor] Prompt batching support: {self._supports_prompt_batching}")
-        debug(f"[OnnxSamPredictor] Decoder requires padded_im_size: {self._decoder_requires_padded_im_size}")
         debug(f"[OnnxSamPredictor] Encoder fixed input HW: {self._encoder_fixed_hw()}")
-
-    def _detect_prompt_batch_support(self) -> bool:
-        """
-        Infer whether decoder graph supports prompt batching (N > 1) by checking
-        input tensor batch dimensions. If any prompt-related input has a fixed
-        first dimension of 1, treat batching as unsupported.
-        """
-        if not _BATCH_DECODE_ENABLED:
-            return False
-        try:
-            inputs = {inp.name: inp.shape for inp in self._dec_session.get_inputs()}
-        except Exception:
-            return False
-
-        def _first_dim(name: str):
-            shape = inputs.get(name)
-            if not shape or len(shape) == 0:
-                return None
-            return shape[0]
-
-        for name in ("point_coords", "point_labels", "mask_input", "has_mask_input", "orig_im_size"):
-            d0 = _first_dim(name)
-            if isinstance(d0, int) and d0 == 1:
-                return False
-        return True
-
-    def _decoder_input_rank(self, name: str) -> int:
-        shape = self._decoder_input_shapes.get(name)
-        return len(shape) if shape is not None else 0
-
-    def _build_decoder_inputs(
-        self,
-        image_embeddings: np.ndarray,
-        interm_embeddings: np.ndarray,
-        point_coords: np.ndarray,
-        point_labels: np.ndarray,
-        batch: int,
-        resized_hw: tuple[int, int],
-        original_hw: tuple[int, int],
-    ) -> dict[str, np.ndarray]:
-        orig_h, orig_w = original_hw
-        resized_h, resized_w = resized_hw
-
-        feed: dict[str, np.ndarray] = {
-            "image_embeddings": image_embeddings,
-            "interm_embeddings": interm_embeddings,
-            "point_coords": point_coords.astype(np.float32),
-            "point_labels": point_labels.astype(np.float32),
-            "mask_input": np.zeros((batch, 1, 256, 256), dtype=np.float32),
-        }
-
-        # Old exports often accept (G,), newer exports require (G,1).
-        has_mask_rank = self._decoder_input_rank("has_mask_input")
-        if has_mask_rank == 2:
-            feed["has_mask_input"] = np.zeros((batch, 1), dtype=np.float32)
-        else:
-            feed["has_mask_input"] = np.zeros((batch,), dtype=np.float32)
-
-        # Old exports often accept (2,), newer exports require (G,2).
-        orig_rank = self._decoder_input_rank("orig_im_size")
-        if orig_rank == 1:
-            feed["orig_im_size"] = np.array([orig_h, orig_w], dtype=np.float32)
-        else:
-            feed["orig_im_size"] = np.tile(
-                np.array([[orig_h, orig_w]], dtype=np.float32),
-                (batch, 1),
-            )
-
-        # New decoder export requires resized (pre-pad) H,W for each prompt group.
-        if self._decoder_requires_padded_im_size:
-            feed["padded_im_size"] = np.tile(
-                np.array([[resized_h, resized_w]], dtype=np.float32),
-                (batch, 1),
-            )
-
-        return feed
 
     @staticmethod
     def _resize_longest_side(image: np.ndarray, target: int) -> np.ndarray:
@@ -814,31 +721,12 @@ class OnnxSamPredictor:
         Returns:
             (mask bool HxW at original resolution, iou float)
         """
-        orig_h, orig_w = original_hw
-        resized_h, resized_w = resized_hw
-        x1, y1, x2, y2 = box_xyxy
-
-        # Transform box corners from original space to the resized (apply_image) space
-        box_pts = np.array([
-            [x1 * resized_w / orig_w, y1 * resized_h / orig_h],
-            [x2 * resized_w / orig_w, y2 * resized_h / orig_h],
-        ], dtype=np.float32)
-
-        point_coords = box_pts[np.newaxis]                        # (1, 2, 2)
-        point_labels = np.array([[2.0, 3.0]], dtype=np.float32)   # TL=2, BR=3
-        feed = self._build_decoder_inputs(
-            image_embeddings=image_embeddings,
-            interm_embeddings=interm_embeddings,
-            point_coords=point_coords,
-            point_labels=point_labels,
-            batch=1,
-            resized_hw=resized_hw,
-            original_hw=original_hw,
-        )
-        masks_out, iou_out, _ = self._dec_session.run(None, feed)
-        mask = masks_out[0, 0] > 0.0
-        iou  = float(iou_out[0, 0])
-        return mask, iou
+        low_res, iou = self._dec_session.run(["low_res_masks", "iou_predictions"], {
+            "image_embeddings": image_embeddings,
+            "interm_embeddings": interm_embeddings,
+            "point_coords": box_prompt(box_xyxy, resized_hw, original_hw),
+        })
+        return enlarge_mask(low_res[0, 0], resized_hw, original_hw), float(iou[0, 0])
 
     def decode_boxes(
         self,
@@ -848,59 +736,10 @@ class OnnxSamPredictor:
         resized_hw: tuple,
         original_hw: tuple,
     ) -> list[tuple[np.ndarray, float]]:
-        """
-        Batch decode multiple bounding-box prompts to masks for one image.
-
-        Returns:
-            List of (mask bool HxW at original resolution, iou float), one per box.
-        """
-        if not boxes_xyxy:
-            return []
-        if len(boxes_xyxy) == 1:
-            return [self.decode_box(image_embeddings, interm_embeddings, boxes_xyxy[0], resized_hw, original_hw)]
-        if not self._supports_prompt_batching or self._batch_decode_runtime_failed:
-            if not self._batch_unsupported_logged:
-                debug(
-                    "[SAM-HQ] decoder ONNX export has fixed batch=1 on prompt inputs; "
-                    "using per-box decode path."
-                )
-                self._batch_unsupported_logged = True
-            return [
-                self.decode_box(image_embeddings, interm_embeddings, box_xyxy, resized_hw, original_hw)
-                for box_xyxy in boxes_xyxy
-            ]
-
-        orig_h, orig_w = original_hw
-        resized_h, resized_w = resized_hw
-        batch = len(boxes_xyxy)
-
-        box_pts = np.zeros((batch, 2, 2), dtype=np.float32)
-        for i, (x1, y1, x2, y2) in enumerate(boxes_xyxy):
-            box_pts[i, 0, 0] = x1 * resized_w / orig_w
-            box_pts[i, 0, 1] = y1 * resized_h / orig_h
-            box_pts[i, 1, 0] = x2 * resized_w / orig_w
-            box_pts[i, 1, 1] = y2 * resized_h / orig_h
-
-        point_coords = box_pts
-        point_labels = np.tile(np.array([[2.0, 3.0]], dtype=np.float32), (batch, 1))
-        # Decoder repeats one image embedding across prompt groups internally.
-        feed = self._build_decoder_inputs(
-            image_embeddings=image_embeddings,
-            interm_embeddings=interm_embeddings,
-            point_coords=point_coords,
-            point_labels=point_labels,
-            batch=batch,
-            resized_hw=resized_hw,
-            original_hw=original_hw,
-        )
-        masks_out, iou_out, _ = self._dec_session.run(None, feed)
-
-        results: list[tuple[np.ndarray, float]] = []
-        for i in range(batch):
-            mask = masks_out[i, 0] > 0.0
-            iou = float(iou_out[i, 0])
-            results.append((mask, iou))
-        return results
+        """``decode_box`` for each box of one image. One box per run keeps a failure attributable to a
+        single run, which the session can retry on the CPU."""
+        return [self.decode_box(image_embeddings, interm_embeddings, box, resized_hw, original_hw)
+                for box in boxes_xyxy]
 
 
 class DetectorSAMHQWrapper:

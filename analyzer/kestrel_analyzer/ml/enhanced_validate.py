@@ -28,15 +28,18 @@ from .enhanced_gpu import MIN_COSINE, MIN_SPEEDUP, ROUTABLE_KINDS, TIMED_RUNS, W
 
 # kind -> (model path relative to MODELS_DIR, session config, normalisation, sample source)
 _MODELS: Dict[str, dict] = {
-    "detector": {"file": "speciesnet/mdv5a.onnx", "config": {}, "norm": "unit", "sample": "export"},
-    "sam_enc": {"file": "speciesnet/sam_hq_vit_tiny_encoder.onnx", "config": {}, "norm": "imagenet",
+    "detector": {"file": "speciesnet/mdv5a_fp16.onnx", "config": {}, "norm": "unit", "sample": "export"},
+    # The encoder normalises inside the graph, so it is fed 0-255 pixels, as in OnnxSamPredictor.encode.
+    "sam_enc": {"file": "speciesnet/sam_hq_vit_tiny_encoder_fp16.onnx", "config": {}, "norm": "pixels",
+                "sample": "export"},
+    "sam_dec": {"file": "speciesnet/sam_hq_vit_tiny_decoder_fp16.onnx", "config": {}, "norm": "sam_dec",
                 "sample": "export"},
     "bird_species": {"file": "bioclip/bioclip2_image_wdq16.onnx",
                      "config": {"session.disable_quant_qdq": "1"}, "norm": "imagenet", "sample": "crop"},
-    # Must match quality.MODEL_PATH; its input is built by quality.preprocess (crop + mask).
+    # Must be the float16 copy of quality.MODEL_PATH; its input is built by quality.preprocess (crop + mask).
     # Its output is one logit per crop, where cosine only compares signs, so it also gets an
     # absolute limit: 0.05 logit is far below one percentile step of the star curve.
-    "quality_v5": {"file": "quality/model.onnx", "config": {}, "norm": "quality", "sample": "crop",
+    "quality_v5": {"file": "quality/model_fp16.onnx", "config": {}, "norm": "quality", "sample": "crop",
                    "max_abs_diff": 0.05},
 }
 _IMAGENET_MEAN = (0.485, 0.456, 0.406)
@@ -72,10 +75,39 @@ def _quality_feed(path: Path, size: int):
     return preprocess(rgb, mask, size)
 
 
+def _pixels(path: Path, w: int, h: int):
+    """One bundled photo as the SAM-HQ encoder takes it: ``[1, 3, h, w]`` float32, 0-255."""
+    import numpy as np
+    from PIL import Image
+    with Image.open(path) as im:
+        arr = np.asarray(im.convert("RGB").resize((w, h)), dtype=np.float32)
+    return np.ascontiguousarray(arr.transpose(2, 0, 1)[None])
+
+
+def _decoder_feeds(source: str) -> List[dict]:
+    """Real encoder output (CPU, float32) with a box around the middle of each photo."""
+    import onnxruntime as ort
+    from ..config import SAM_ENC_ONNX_PATH
+    from .sam_mask import box_prompt
+    enc = ort.InferenceSession(str(SAM_ENC_ONNX_PATH), providers=["CPUExecutionProvider"])
+    h, w = enc.get_inputs()[0].shape[2:]
+    feeds = []
+    for p in _sample_images(source):
+        emb, interm = enc.run(None, {"input_image": _pixels(p, w, h)})
+        box = (w // 4, h // 4, 3 * w // 4, 3 * h // 4)
+        feeds.append({"image_embeddings": emb, "interm_embeddings": interm,
+                      "point_coords": box_prompt(box, (h, w), (h, w))})
+    return feeds
+
+
 def _feeds(sess, norm: str, source: str) -> List[dict]:
     import numpy as np
     from PIL import Image
+    if norm == "sam_dec":
+        return _decoder_feeds(source)
     inp = sess.get_inputs()[0]
+    if norm == "pixels":
+        return [{inp.name: _pixels(p, inp.shape[3], inp.shape[2])} for p in _sample_images(source)]
     if norm == "quality":
         return [{inp.name: _quality_feed(p, int(inp.shape[2]))} for p in _sample_images(source)]
     shape = list(inp.shape)

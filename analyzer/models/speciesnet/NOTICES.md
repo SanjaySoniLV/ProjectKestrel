@@ -10,7 +10,8 @@ The folder name is historical: it no longer holds any SpeciesNet files.
 | `mdv5a.onnx` + `mdv5a.onnx.data` | MegaDetector v5a (YOLOv5x6, 1280 px input), exported to ONNX with its weights in the `.data` sidecar. The accurate detector. |
 | `mdv1000-cedar.onnx` | MegaDetector MDv1000-cedar (YOLOv9 gelan-c, 640 px input), exported to ONNX as a single file. The fast detector. |
 | `sam_hq_vit_tiny_encoder.onnx` | SAM-HQ "Light HQ-SAM" ViT-Tiny image encoder, exported to ONNX. |
-| `sam_hq_vit_tiny_decoder.onnx` | The matching SAM-HQ mask decoder, exported to ONNX. |
+| `sam_hq_vit_tiny_decoder.onnx` | The matching SAM-HQ mask decoder, exported to ONNX and rewritten by `tools/build_gpu_graphs.py`: fixed input sizes, and it stops at the 256 x 256 mask, which `ml/sam_mask.py` enlarges. |
+| `mdv5a_fp16.onnx` + `mdv5a_fp16.onnx.data`, `sam_hq_vit_tiny_encoder_fp16.onnx`, `sam_hq_vit_tiny_decoder_fp16.onnx` | Half-precision copies of the three models above for Windows GPUs, with fixed input sizes, built by the same script. |
 
 These are ONNX conversions of the upstream checkpoints, not the upstream release files.
 Converted weights are still covered by the original licence.

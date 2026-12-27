@@ -104,6 +104,8 @@ All under `analyzer/models/`:
 - `birds/birds_global.csv`
 - `quality/` (quality model and its percentile curve)
 - `speciesnet/` (MegaDetector ONNX variants, SAM-HQ ViT-Tiny encoder/decoder ONNX)
+- `*_fp16.onnx` in those two folders: half-precision copies used on Windows GPUs. Rebuild them with
+  `tools/build_gpu_graphs.py` whenever the model beside them changes.
 
 All weights are bundled in the repo via Git LFS. No first-run downloads are needed.
 Pipeline 3.0 removed the SpeciesNet classifier (224 MB) and the OpenAI CLIP prototype

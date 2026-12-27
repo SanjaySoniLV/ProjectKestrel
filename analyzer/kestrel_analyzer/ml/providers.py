@@ -1,6 +1,6 @@
 """ONNX Runtime execution-provider diagnostics and per-model device policy.
 
-Two jobs:
+Three jobs:
 
 1. **Placement diagnostics.** For every ``ResilientOnnxSession`` built, record
    the providers that were *requested*, the providers ORT *actually* enabled,
@@ -50,6 +50,10 @@ Two jobs:
    ``gpu``. ``gpu`` on CoreML still means the int8 graph on CoreML (split);
    a CoreML-friendly tower (fp32-folded wdq graph + ModelCacheDirectory) is a
    follow-up that needs real Apple hardware.
+
+3. **Float16 copies.** The detector, SAM-HQ and quality models have a ``*_fp16.onnx`` copy for
+   Windows GPUs (``tools/build_gpu_graphs.py``). Unlike the towers, their float32 graph also runs
+   well on a GPU, so a missing or rejected copy falls back to it before the CPU.
 """
 
 from __future__ import annotations
@@ -148,6 +152,18 @@ def tower_graph(providers: list, cpu_path, gpu_path) -> Tuple[str, list, Dict[st
             return str(gpu_path), list(providers), dict(GPU_GRAPH_SESSION_CONFIG)
         return str(cpu_path), ["CPUExecutionProvider"], {}
     return str(cpu_path), list(providers), {}
+
+
+def half_precision_path(path) -> Path:
+    """The float16 copy of a float32 model (``tools/build_gpu_graphs.py``): ``x.onnx`` -> ``x_fp16.onnx``."""
+    p = Path(path)
+    return p.with_name(f"{p.stem}_fp16{p.suffix}")
+
+
+def wants_half_precision(providers: list, gpu_path) -> bool:
+    """Whether a session on ``providers`` should load ``gpu_path``. Only DirectML: the CPU has no fast
+    float16 kernels, Core ML places few float16 nodes, and vendor runtimes are chosen elsewhere."""
+    return _usable(gpu_path) and any(_ep_name(p) == "DmlExecutionProvider" for p in providers)
 
 
 def parse_placement(log_text: str) -> Dict[str, int]:

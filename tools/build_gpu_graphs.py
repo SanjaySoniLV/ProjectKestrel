@@ -1,16 +1,16 @@
-"""Build GPU-friendly copies of Kestrel's ONNX models, without changing any weight.
+"""Build the graphs Kestrel runs on a Windows GPU, plus the SAM-HQ mask decoder used everywhere.
 
-    python tools/graph_lab/build_graphs.py --out DIR [--only sam_enc,sam_dec,quality,detector]
+    python tools/build_gpu_graphs.py --sam-decoder UPSTREAM_DECODER.onnx [--only detector,sam_enc]
 
-Writes ``<name>.onnx`` (float32) and ``<name>_fp16.onnx`` (float16 inside, float32 inputs and
-outputs). Needs ``onnx``, ``onnxsim`` and ``onnxruntime`` (development only, never in the app).
+Reads the shipped float32 models and writes, beside them, a ``*_fp16.onnx`` copy: float16 inside,
+float32 inputs and outputs, input size fixed so nothing is worked out at run time. The weights are the
+same ones, rounded to float16. Needs ``onnx``, ``onnxsim`` and ``onnxruntime`` (development only).
 
-What changes in every graph: the input size is fixed, so shape arithmetic folds away.
-SAM-HQ encoder: MatMul + Add instead of flatten/Gemm pairs, window partitions in 5 dimensions
-instead of 6 (Core ML stops at 5), LayerNorm as one node.
-SAM-HQ decoder: only the inputs Kestrel varies are left (the prompt is always one box and there is
-never a previous mask), and it stops at the 256 x 256 mask. The caller enlarges the mask, because
-doing it in the graph makes the output size depend on the photo.
+``sam_dec`` also rewrites ``sam_hq_vit_tiny_decoder.onnx`` itself. ``--sam-decoder`` is the full
+upstream export it starts from, which is the file of that name in release v7.7.0 and earlier. The
+rewritten decoder takes only what Kestrel varies (the prompt is always one box, never with an earlier
+mask) and stops at the 256 x 256 mask. ``ml/sam_mask.py`` enlarges it, because doing that in the graph
+makes the output size depend on the photo, which GPU runtimes cannot compile ahead.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ import onnx
 from onnx import TensorProto, helper
 from onnx import numpy_helper as nh
 
-MODELS = Path(__file__).resolve().parents[2] / "analyzer" / "models"
+MODELS = Path(__file__).resolve().parents[1] / "analyzer" / "models"
 SAM_CONSTANTS = {
     "point_labels": np.array([[2, 3]], np.float32),  # top-left and bottom-right box corners
     "mask_input": np.zeros((1, 1, 256, 256), np.float32),
@@ -45,12 +45,6 @@ def maps(g):
         for i in n.input:
             consumers[i].append(n)
     return producer, consumers, {i.name: i for i in g.initializer}
-
-
-def shapes(m):
-    r = onnx.shape_inference.infer_shapes(m)
-    return {v.name: [d.dim_value for d in v.type.tensor_type.shape.dim]
-            for v in [*r.graph.value_info, *r.graph.input, *r.graph.output]}
 
 
 def drop_dead(m):
@@ -113,42 +107,6 @@ def lift_constants(r):
     return r
 
 
-def gemm_to_matmul(m):
-    g, v = m.graph, shapes(m)
-    producer, _, ini = maps(g)
-    nodes = []
-    for n in g.node:
-        if n.op_type == "Gemm" and n.input[1] in ini and not attr(n, "transA", 0) and not attr(n, "transB", 0):
-            x = n.input[0]
-            p = producer.get(x)
-            if p is not None and p.op_type == "Reshape" and len(v[x]) == 2 and v[p.input[0]][-1] == v[x][-1]:
-                x = p.input[0]
-            mm = n.output[0] + "_mm"
-            nodes += [helper.make_node("MatMul", [x, n.input[1]], [mm], name=n.name + "_mm"),
-                      helper.make_node("Add", [mm, n.input[2]], [n.output[0]], name=n.name + "_add")]
-        else:
-            nodes.append(n)
-    del g.node[:]
-    g.node.extend(nodes)
-    del g.value_info[:]
-
-
-def windows_to_5d(m):
-    g, v = m.graph, shapes(m)
-    producer, consumers, _ = maps(g)
-    for t in [n for n in g.node if n.op_type == "Transpose" and len(v[n.input[0]]) == 6]:
-        src, perm = producer[t.input[0]], list(attr(t, "perm"))
-        if not (src.op_type == "Reshape" and perm[0] == 0 and v[t.input[0]][0] == 1
-                and len(consumers[src.output[0]]) == 1
-                and all(c.op_type == "Reshape" for c in consumers[t.output[0]])):
-            raise RuntimeError(f"unexpected window pattern at {t.name}")
-        name = t.name + "_shape5"
-        g.initializer.append(nh.from_array(np.array(v[t.input[0]][1:], np.int64), name))
-        src.input[1] = name
-        t.attribute[0].ints[:] = [p - 1 for p in perm[1:]]
-    del g.value_info[:]
-
-
 def fuse_channel_layernorm(m):
     """LayerNorm over channels, exported as nine small nodes, to Transpose/LayerNormalization/Transpose.
 
@@ -208,18 +166,16 @@ def finish(m):
 
 
 def sam_enc():
+    # Folded without onnxsim: its operator fusions make this encoder slower on DirectML and OpenVINO.
     m = onnx.load(MODELS / "speciesnet" / "sam_hq_vit_tiny_encoder.onnx")
     fix_input(m, "input_image", [1, 3, 683, 1024])
-    m = simplify(m)
-    gemm_to_matmul(m)
-    drop_dead(m)
-    windows_to_5d(m)
+    m = fold_only(m)
     fuse_channel_layernorm(m)
     return finish(m)
 
 
-def sam_dec():
-    m = onnx.load(MODELS / "speciesnet" / "sam_hq_vit_tiny_decoder.onnx")
+def sam_dec(source: Path):
+    m = onnx.load(source)
     g = m.graph
     fix_input(m, "point_coords", [1, 2, 2])
     producer, _, _ = maps(g)
@@ -254,42 +210,25 @@ def quality():
 
 
 def detector():
+    # Not simplified: DirectML refuses to load the onnxsim version of this graph (80070057).
     m = onnx.load(MODELS / "speciesnet" / "mdv5a.onnx")
     fix_input(m, "images", [1, 3, 1280, 1280])
-    return finish(simplify(m))
-
-
-def enc_variant(kind):
-    m = onnx.load(MODELS / "speciesnet" / "sam_hq_vit_tiny_encoder.onnx")
-    if kind == "dynamic":
-        m = lift_constants(m)
-    else:
-        fix_input(m, "input_image", [1, 3, 683, 1024])
-        m = simplify(m) if kind == "gemm6d" else fold_only(m)
-    if kind == "plainln5d":
-        windows_to_5d(m)
-    fuse_channel_layernorm(m)
-    return finish(m)
-
-
-def det_variant(kind):
-    m = onnx.load(MODELS / "speciesnet" / "mdv5a.onnx")
-    if kind == "static":
-        fix_input(m, "images", [1, 3, 1280, 1280])
-        del m.graph.value_info[:]
+    del m.graph.value_info[:]
     return m
 
 
-VARIANTS = {"sam_enc_dynamic": lambda: enc_variant("dynamic"), "sam_enc_gemm6d": lambda: enc_variant("gemm6d"),
-            "sam_enc_plainln": lambda: enc_variant("plainln"), "sam_enc_plainln5d": lambda: enc_variant("plainln5d"),
-            "detector_dynamic": lambda: det_variant("dynamic"), "detector_static": lambda: det_variant("static")}
-BUILDERS = {"sam_enc": sam_enc, "sam_dec": sam_dec, "quality": quality, "detector": detector, **VARIANTS}
+OUTPUTS = {
+    "detector": MODELS / "speciesnet" / "mdv5a_fp16.onnx",
+    "sam_enc": MODELS / "speciesnet" / "sam_hq_vit_tiny_encoder_fp16.onnx",
+    "sam_dec": MODELS / "speciesnet" / "sam_hq_vit_tiny_decoder_fp16.onnx",
+    "quality": MODELS / "quality" / "model_fp16.onnx",
+}
 
 
 def save(m, path: Path):
-    big = sum(len(i.raw_data) for i in m.graph.initializer) > 200_000_000
-    data = path.with_suffix(".data")
-    data.unlink(missing_ok=True)
+    big = sum(len(i.raw_data) for i in m.graph.initializer) > 100_000_000
+    data = path.with_name(path.name + ".data")
+    data.unlink(missing_ok=True)  # onnx.save appends to an existing data file
     onnx.save(m, path, **({"save_as_external_data": True, "location": data.name} if big else {}))
     size = path.stat().st_size + (data.stat().st_size if data.exists() else 0)
     print(f"{path.name}: {len(m.graph.node)} nodes, {size / 1e6:.0f} MB", flush=True)
@@ -297,17 +236,19 @@ def save(m, path: Path):
 
 def main():
     from onnxruntime.transformers.float16 import convert_float_to_float16
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", required=True, type=Path)
-    ap.add_argument("--only", default="sam_enc,sam_dec,quality,detector")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--only", default=",".join(OUTPUTS))
+    ap.add_argument("--sam-decoder", type=Path, help="the full upstream decoder export (needed for sam_dec)")
     a = ap.parse_args()
-    a.out.mkdir(parents=True, exist_ok=True)
     for name in a.only.split(","):
-        m = BUILDERS[name]()
-        half = convert_float_to_float16(m, keep_io_types=True, op_block_list=[])
-        save(half, a.out / f"{name}_fp16.onnx")
-        # The converter edits its input, so the float32 graph is built again.
-        save(BUILDERS[name](), a.out / f"{name}.onnx")
+        if name == "sam_dec":
+            if a.sam_decoder is None:
+                ap.error("sam_dec needs --sam-decoder")
+            m = sam_dec(a.sam_decoder)
+            save(m, MODELS / "speciesnet" / "sam_hq_vit_tiny_decoder.onnx")
+        else:
+            m = {"detector": detector, "sam_enc": sam_enc, "quality": quality}[name]()
+        save(convert_float_to_float16(m, keep_io_types=True, op_block_list=[]), OUTPUTS[name])
 
 
 if __name__ == "__main__":

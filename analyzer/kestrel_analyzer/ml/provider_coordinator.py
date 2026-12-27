@@ -322,7 +322,7 @@ class ProviderCoordinator:
             if sess is failing or sess.on_directml():
                 had_gpu_graph = getattr(sess, "_gpu_path", None) is not None
                 sess.fall_back_to_cpu()
-                # The transformer towers have a separate GPU graph; the CPU graph can score slightly differently.
+                # A session with its own GPU graph moves to the original one, which can score slightly differently.
                 self.note_cpu_component(
                     sess.kind, reason + (" [now on the CPU graph; scores may differ slightly]" if had_gpu_graph else ""))
         if first:
