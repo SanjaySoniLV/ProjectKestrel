@@ -169,3 +169,27 @@ def test_an_error_after_a_rebuild_by_this_thread_is_not_retried_forever():
     with pytest.raises(RuntimeError):
         DetectorSAMHQWrapper.run_with_resilience(wrapper, model)
     assert coord.rebuilds == 1
+
+
+def test_a_pointer_stall_arrives_after_every_earlier_photo():
+    """Cloud Compute stops at the first photo that has not been downloaded. Everything before it must
+    have been scored by then, and closing must not wait for the photos after it."""
+    closed = []
+
+    def frames():
+        try:
+            yield from _frames(3)
+            for i in range(3, 50):
+                yield {"n": i, "img": None, "error": None, "pointer_stall": True}
+        finally:
+            closed.append(True)
+
+    order = []
+    photos = LookAhead(_detect, _cut).iterate(frames())
+    for d in photos:
+        if d.get("pointer_stall"):
+            break
+        order.append((d["n"], len(d["subjects"].result()[2])))
+    photos.close()
+    assert (d["n"], order) == (3, [(0, 0), (1, 1), (2, 2)])
+    assert "subjects" not in d and closed and not _threads()
