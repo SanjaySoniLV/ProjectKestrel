@@ -235,7 +235,7 @@ def test_sam_decodes_one_box_per_run_never_batched():
     out = p.decode_boxes(np.zeros((1, 4, 4, 4), np.float32), np.zeros((1, 1), np.float32), boxes, (32, 48), (H, W))
     assert len(out) == 3 and len(dec.feeds) == 3
     assert all(f["point_coords"].shape == (1, 2, 2) for f in dec.feeds)
-    assert all(mask.shape == (H, W) and mask.all() for mask, _ in out)
+    assert all(mask.shape == (H, W) and np.asarray(mask).all() for mask, _ in out)
 
 
 def test_sam_decode_error_is_raised_not_swallowed():
