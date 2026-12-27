@@ -13,10 +13,10 @@
   color: var(--muted);
 }
 
-/* What the feedback is about: four tiles, one selected. */
+/* What the feedback is about: six tiles, one selected. */
 .feedback-types {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
 }
 .feedback-types > button {
@@ -66,6 +66,10 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 12em);
   gap: var(--space-3);
 }
+.feedback-pair .feedback-note { grid-column: 1 / -1; margin-top: calc(-1 * var(--space-2)); }
+.feedback-note { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--muted); }
+.feedback-share { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); font-size: var(--fs-md); }
+.feedback-share.hidden { display: none; }
 
 .feedback-ss-preview {
   max-width: 100%;

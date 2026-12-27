@@ -17,8 +17,10 @@ import hashlib
 import json
 import os
 import platform
+import socket
 import sys
 import threading
+import time
 import traceback
 import uuid
 from typing import Any, Dict, List, Optional
@@ -83,6 +85,13 @@ KESTREL_API_URL = "https://api.projectkestrel.org"  # production endpoint
 KESTREL_SHARED_SECRET = "kestrel_secret_dev_shared"  # basic abuse-prevention
 
 _TIMEOUT_SECONDS = 10
+# One retry when the worker says the event wasn't stored (503) or the
+# connection failed before a request went out. A timeout is not retried: the
+# worker may already have stored the event, and a second copy would be counted.
+_RETRY_DELAY_SECONDS = 5
+# Set to a non-empty value other than '0' to send nothing (the test suite sets
+# it in conftest.py so test runs never reach the production analytics).
+TELEMETRY_DISABLED_ENV = 'KESTREL_TELEMETRY_DISABLED'
 
 
 def is_frozen() -> bool:
@@ -175,9 +184,23 @@ def _warn(msg: str) -> None:
         print(msg, file=sys.stderr, flush=True)
 
 
+def telemetry_disabled() -> bool:
+    """True when the environment turns all outbound telemetry off."""
+    return os.environ.get(TELEMETRY_DISABLED_ENV, '').strip() not in ('', '0')
+
+
+def _should_retry(exc: Exception) -> bool:
+    """Retry only when the event is known not to have been stored."""
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code == 503
+    if isinstance(exc, urllib.error.URLError):
+        return not isinstance(exc.reason, (TimeoutError, socket.timeout))
+    return False
+
+
 def _post_json(endpoint: str, payload: dict) -> None:
     """POST JSON to the Cloudflare Worker (fire-and-forget, failsafe)."""
-    if urllib is None:
+    if urllib is None or telemetry_disabled():
         return
     url = f"{KESTREL_API_URL}{endpoint}"
     try:
@@ -203,20 +226,29 @@ def _post_json(endpoint: str, payload: dict) -> None:
             headers.update(attestation)
         else:
             headers['X-Kestrel-Key'] = KESTREL_SHARED_SECRET
-        req = urllib.request.Request(
-            url,
-            data=data,
-            headers=headers,
-            method='POST',
-        )
-        with urllib.request.urlopen(req, timeout=_TIMEOUT_SECONDS, context=_get_ssl_context()):
-            pass
-    except urllib.error.HTTPError as e:
+    except Exception as e:
+        _warn(f'[telemetry] Error preparing post to {url}: {e}')
+        return
+    for attempt in (1, 2):
+        try:
+            req = urllib.request.Request(url, data=data, headers=headers, method='POST')
+            with urllib.request.urlopen(req, timeout=_TIMEOUT_SECONDS, context=_get_ssl_context()):
+                pass
+            return
+        except Exception as e:
+            _warn_post_failure(url, e)
+            if attempt == 2 or not _should_retry(e):
+                return
+            time.sleep(_RETRY_DELAY_SECONDS)
+
+
+def _warn_post_failure(url: str, e: Exception) -> None:
+    if isinstance(e, urllib.error.HTTPError):
         body = e.read().decode('utf-8', errors='replace') if hasattr(e, 'read') else ''
         _warn(f'[telemetry] HTTP {e.code} from {url}: {body[:300]}')
-    except urllib.error.URLError as e:
+    elif isinstance(e, urllib.error.URLError):
         _warn(f'[telemetry] URLError posting to {url}: {e.reason}')
-    except Exception as e:
+    else:
         _warn(f'[telemetry] Error posting to {url}: {e}')
 
 
@@ -440,6 +472,7 @@ def send_folder_analytics(
     was_cancelled: bool = False,
     machine_id: str = '',
     version: str = '',
+    completed_at: str = '',
 ) -> None:
     """Send per-folder analytics after analysis completes (async, failsafe).
 
@@ -463,6 +496,11 @@ def send_folder_analytics(
         Whether the analysis was cancelled before completion.
     machine_id, version : str
         Machine identifier and app version.
+    completed_at : str
+        UTC ISO time the folder finished, when its completion event was sent.
+        A session held until the user answers the consent prompt is sent much
+        later; the worker uses this time so it pairs with that completion
+        instead of being counted as a second folder.
     """
     try:
         avg_size = sum(file_sizes_kb) / len(file_sizes_kb) if file_sizes_kb else 0
@@ -481,22 +519,29 @@ def send_folder_analytics(
             'active_compute_time_s': round(active_compute_time_s, 1),
             'was_cancelled': was_cancelled,
         }
+        if completed_at:
+            payload['completed_at'] = completed_at
         _post_json_async('/api/analytics', payload)
     except Exception:
         pass  # failsafe
 
 
-# Donate-prompt and Support-button interactions, counted so the prompt's
-# conversion can be measured. The worker keeps the same allowlist and drops
-# anything else.
+# Milestone pop-up, corner card (js/asks.js) and Donate/Support button
+# interactions, counted so each ask's conversion can be measured. The worker
+# keeps the same allowlists and drops anything else.
 DONATE_EVENTS = frozenset({
     'donate_prompt_shown',
     'donate_prompt_support',
     'donate_prompt_feedback',
+    'donate_prompt_share',
     'donate_prompt_close',
     'support_button_click',
+    'ask_shown',
+    'ask_yes',
+    'ask_later',
+    'ask_donated',
 })
-DONATE_TRIGGERS = frozenset({'analysis', 'startup'})
+DONATE_TRIGGERS = frozenset({'analysis', 'startup', 'feedback', 'donate', 'perch', 'story'})
 
 
 def get_build_label() -> str:
@@ -544,7 +589,8 @@ def send_donate_event(
         Lifetime-photos milestone the prompt was shown for (0 for the
         top-strip button).
     trigger : str
-        'analysis' (after a folder finished) or 'startup'; '' for the button.
+        'analysis' (after a folder finished) or 'startup' for the pop-up, the
+        kind of ask for a corner card; '' for the button.
     donate_link : bool, optional
         Whether this build's Support link includes a payment path
         (``get_support_url()['donate']``).
@@ -565,57 +611,6 @@ def send_donate_event(
             'milestone': milestone,
             'trigger': trigger if trigger in DONATE_TRIGGERS else '',
             'donate_link': donate_link if isinstance(donate_link, bool) else None,
-        }
-        _post_json_async('/api/ui_event', payload)
-        return True
-    except Exception:
-        return False
-
-
-# "Did Kestrel sort by sharpness well?" thumbs-up in the scene viewer. Sent as
-# one /api/ui_event with only aggregate counts and the active scorer name:
-# no filenames, paths, species, image data or scene ids. The worker keeps the
-# same allowlist and rejects anything else.
-QUALITY_THUMBS_UP_EVENT = 'quality_thumbs_up'
-QUALITY_THUMBS_SCORERS = frozenset({'v5'})
-
-
-def send_quality_thumbs_up(
-    scene_images: int,
-    scene_crops: int = 0,
-    scorer: str = '',
-    machine_id: str = '',
-    version: str = '',
-) -> bool:
-    """Record one scene-viewer thumbs-up (async, failsafe).
-
-    Only called when the user has opted in to analytics. Returns True when an
-    event was queued, False when building it failed.
-
-    Parameters
-    ----------
-    scene_images : int
-        Number of images in the scene.
-    scene_crops : int
-        How many of them have a bird crop.
-    scorer : str
-        Sharpness scorer, ``'v5'`` ('' if unknown).
-    """
-    try:
-        def _count(v) -> int:
-            try:
-                return max(0, min(int(v or 0), 100_000))
-            except (TypeError, ValueError):
-                return 0
-        payload = {
-            'machine_id': machine_id,
-            'version': version or _read_version(),
-            'os': _get_os_info(),
-            'build': get_build_label(),
-            'event': QUALITY_THUMBS_UP_EVENT,
-            'scene_images': _count(scene_images),
-            'scene_crops': _count(scene_crops),
-            'scorer': scorer if scorer in QUALITY_THUMBS_SCORERS else '',
         }
         _post_json_async('/api/ui_event', payload)
         return True

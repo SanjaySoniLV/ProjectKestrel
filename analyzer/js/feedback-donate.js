@@ -32,6 +32,7 @@
       if (sendBtn) {
         sendBtn.textContent = (signedIn && cb?.checked) ? T('Send as {who}', { who: who }) : T('Send anonymously');
       }
+      document.getElementById('feedbackContactNote').hidden = !!(signedIn && cb?.checked);
       const hint = document.getElementById('feedbackSignInHint');
       if (hint) {
         if (!signedIn) {
@@ -61,8 +62,18 @@
       liked: T('What do you like? It helps to know what to keep.'),
       general: T('What would you like to tell us?'),
       translation: T('Which text is wrong or unclear, and what should it say? A screenshot helps.'),
+      story: T('What do you photograph, and how does Kestrel fit in? Add your first name if you’d like it shown with your story.'),
     };
     let _feedbackScreen = '';
+    // Set when a diagnostics button (GPU mode, advanced diagnostics) opened the dialog: the detail
+    // is in the attached log, so the report may go without words.
+    let _feedbackLogsOnly = false;
+
+    /** True when the report can't be sent yet because it needs a description. */
+    function _feedbackNeedsDescription(desc, type, logsAttached) {
+      if (desc) return false;
+      return !(_feedbackLogsOnly && type === 'bug' && logsAttached);
+    }
 
     /** Where the user was when they opened Feedback: the top open dialog, or the main mode. */
     function _currentScreen() {
@@ -72,8 +83,12 @@
       return 'library';
     }
 
-    /** Translation reports go out as bug reports with the language and screen in front. */
-    function _feedbackPayloadText(type, desc) {
+    /** Types the server doesn't know go out as one it does, with a heading line in
+     *  front: a translation report as a bug, a story as a general message. */
+    function _feedbackPayloadText(type, desc, mayShare) {
+      if (type === 'story') {
+        return { type: 'general', description: `[Story · may share on website: ${mayShare ? 'yes' : 'no'}]\n\n${desc}` };
+      }
       if (type !== 'translation') return { type, description: desc };
       const head = `[Translation problem · language: ${T.lang} · screen: ${_feedbackScreen}]`;
       return { type: 'bug', description: `${head}\n\n${desc}` };
@@ -89,20 +104,27 @@
         b.setAttribute('aria-checked', on ? 'true' : 'false');
       });
       document.getElementById('feedbackDesc').placeholder = FEEDBACK_PLACEHOLDERS[sel.value];
+      document.getElementById('feedbackShipsNote').hidden = sel.value !== 'suggestion';
+      document.getElementById('feedbackContactNote').textContent = sel.value === 'suggestion'
+        ? T('Without an email, I can’t reply or tell you when it ships.') : T('Without an email, I can’t reply.');
+      document.getElementById('feedbackStoryShareRow').classList.toggle('hidden', sel.value !== 'story');
       if (fromUser) sel.dispatchEvent(new Event('change'));
     }
     document.querySelectorAll('#feedbackDlg [data-feedback-type]').forEach(b => {
       b.addEventListener('click', () => _setFeedbackType(b.dataset.feedbackType, true));
     });
 
-    function openFeedbackDialog() {
+    function openFeedbackDialog(type) {
       _feedbackScreen = _currentScreen();
-      _setFeedbackType('general', false);
+      _feedbackLogsOnly = false;
+      _setFeedbackType(type || 'general', false);
+      document.getElementById('feedbackStoryShare').checked = false;
       document.getElementById('feedbackDesc').value = '';
       document.getElementById('feedbackContact').value = '';
       document.getElementById('feedbackCaseRef').value = '';
       document.getElementById('feedbackStatus').textContent = '';
       document.getElementById('feedbackIncludeLogs').checked = false;
+      window.KestrelDiagnostics?.reset();
       document.getElementById('feedbackIncludeScreenshot').checked = false;
       document.getElementById('feedbackScreenshotFile').value = '';
       document.getElementById('feedbackSendAsUser').checked = false;
@@ -112,12 +134,15 @@
       document.getElementById('feedbackDlg').showModal();
     }
 
-    // Open the feedback dialog with a type, description and "include logs" already filled in
-    // (used by the enhanced GPU setup to offer a bug report when it fails).
-    window.openFeedbackWithPrefill = function (type, description, includeLogs) {
+    // Open the feedback dialog with a type, description and "include logs" already filled in.
+    // opts.logsOnly: the report's detail is in the attached log, so it may be sent with no words.
+    window.openFeedbackWithPrefill = function (type, description, includeLogs, opts) {
       openFeedbackDialog();
       _setFeedbackType(type || 'bug', false);
-      document.getElementById('feedbackDesc').value = description || '';
+      _feedbackLogsOnly = !!(opts && opts.logsOnly);
+      const descEl = document.getElementById('feedbackDesc');
+      descEl.value = description || '';
+      if (_feedbackLogsOnly) descEl.placeholder = T('Optional. The details are in the attached log. Add anything you noticed, or just send it.');
       document.getElementById('feedbackIncludeLogs').checked = !!includeLogs;
     };
 
@@ -161,7 +186,8 @@
 
     async function submitFeedback() {
       const desc = document.getElementById('feedbackDesc').value.trim();
-      if (!desc) {
+      const logsAttached = document.getElementById('feedbackIncludeLogs').checked || !!window.KestrelDiagnostics?.wanted();
+      if (_feedbackNeedsDescription(desc, document.getElementById('feedbackType').value, logsAttached)) {
         document.getElementById('feedbackStatus').textContent = T('Please tell us a little more first.');
         document.getElementById('feedbackDesc').focus();
         return;
@@ -174,12 +200,19 @@
       }
       const sendBtn = document.getElementById('feedbackSend');
       sendBtn.disabled = true;
+      const diagnostics = !!window.KestrelDiagnostics?.wanted();
+      if (diagnostics) {
+        const setStatus = msg => { document.getElementById('feedbackStatus').textContent = msg; };
+        if (!await window.KestrelDiagnostics.runForReport(setStatus)) { sendBtn.disabled = false; return; }
+      }
       document.getElementById('feedbackStatus').textContent = T('Sending…');
+      const chosenType = document.getElementById('feedbackType').value;
       const data = {
-        ..._feedbackPayloadText(document.getElementById('feedbackType').value, desc),
+        ..._feedbackPayloadText(chosenType, desc, document.getElementById('feedbackStoryShare').checked),
         contact: document.getElementById('feedbackContact').value.trim(),
         case_ref: caseRef,
-        include_logs: document.getElementById('feedbackIncludeLogs').checked,
+        include_logs: document.getElementById('feedbackIncludeLogs').checked || diagnostics,
+        include_diagnostics: diagnostics,
         screenshot_b64: document.getElementById('feedbackSsPreview').dataset.b64 || '',
         send_as_user: document.getElementById('feedbackSendAsUser').checked
           && !document.getElementById('feedbackSendAsUser').disabled,
@@ -190,6 +223,7 @@
         }
         const result = await window.pywebview.api.send_feedback(data);
         if (result && result.success !== false) {
+          window.KestrelAsks.noteAnswered(chosenType === 'story' ? 'story' : 'feedback');
           let msg = T('Sent. Thank you!');
           if (result.ref) msg += ' ' + T('Your case reference is {ref}.', { ref: result.ref });
           if (result.screenshot_dropped) msg += ' ' + T('The screenshot could not be attached (it must be a PNG, JPEG or WebP under 10 MB).');
@@ -208,7 +242,7 @@
       }
     }
 
-    document.getElementById('openFeedback').addEventListener('click', openFeedbackDialog);
+    document.getElementById('openFeedback').addEventListener('click', () => openFeedbackDialog());
     document.getElementById('feedbackCancel').addEventListener('click', () => document.getElementById('feedbackDlg').close());
     document.getElementById('feedbackSend').addEventListener('click', submitFeedback);
 
@@ -249,6 +283,8 @@
     // re-queries (cheap) and keeps getting /support.
     let _supportUrlSticky = null;   // set once we get a donate:true result
     let _supportUrlInflight = null; // dedupe concurrent lookups
+    // The Mac App Store build: people paid for it, so it thanks them and never asks.
+    let _paidBuild = false;
 
     /** Resolve this build's support URL. Fails closed to the no-payment page —
      *  a missing donate link costs a click, while a stray one on a non-US App
@@ -261,7 +297,10 @@
           if (hasPywebviewApi && window.pywebview?.api?.get_support_url) {
             const r = await window.pywebview.api.get_support_url();
             if (r?.success && r.url) {
-              if (r.donate === true) _supportUrlSticky = r.url;  // lock in only the positive answer
+              if (r.donate === true) {   // lock in only the positive answer
+                _supportUrlSticky = r.url;
+                document.getElementById('donateBtnLabel').textContent = T('Donate');
+              } else _paidBuild = r.donate === false;
               return r.url;
             }
           }
@@ -273,8 +312,20 @@
       return p;
     }
 
-    async function openSupportLink() {
-      const url = await _ensureSupportUrl();
+    /** True once the backend has said this build may link to a donation page. */
+    async function canShowDonate() {
+      await _ensureSupportUrl();
+      return !!_supportUrlSticky;
+    }
+
+    /** Open the support page. `from` says which button was used, so the website
+     *  can tell which ask a donation came from; it says nothing about the person. */
+    async function openSupportLink(from) {
+      let url = await _ensureSupportUrl();
+      if (_supportUrlSticky) {
+        url += '?from=' + from;
+        window.KestrelAsks.noteDonated();
+      }
       if (hasPywebviewApi && window.pywebview?.api?.open_url) {
         window.pywebview.api.open_url(url);
       } else {
@@ -297,10 +348,10 @@
       }
     }
 
-    // Photos analyzed. The first prompt waits until Kestrel has clearly been
-    // useful; after that the stats change enough to be worth showing often.
-    const DONATE_THRESHOLDS = [2500, 5000, 10000, 15000, 20000, 30000, 40000, 50000, 75000, 100000];
-    const DONATE_STEP_AFTER = 25000;
+    // Photos analyzed. The first pop-up waits until Kestrel has clearly been
+    // useful, and the steps are wide enough that each one is worth celebrating.
+    const DONATE_THRESHOLDS = [2500, 10000, 25000, 50000, 100000];
+    const DONATE_STEP_AFTER = 100000;
     // A run smaller than this reads oddly as a headline ("just sorted 12
     // photos"), so the prompt falls back to the lifetime-only copy.
     const DONATE_RUN_COPY_MIN_FILES = 50;
@@ -351,10 +402,17 @@
       return { heading: T('You’ve organized over {fmt} photos with Kestrel!', { fmt: fmt(milestone) }), subline: '' };
     }
 
+    /** The line under the stats, and whether the Donate button goes with it. */
+    function donatePromptLine(paidBuild, canDonate, donatedRecently) {
+      if (paidBuild) return { text: T('Thank you for buying Kestrel. Your purchase helps keep it going.'), donate: false };
+      if (canDonate && !donatedRecently) return { text: T('Kestrel is my passion project, and donations keep it free.'), donate: true };
+      return { text: T('Kestrel is my passion project. Thank you for using it!'), donate: false };
+    }
+
     // ── Donate click counting ──
-    // Counts prompt shown / Support / Feedback / closed and the top-strip
-    // Support button, so the prompt's conversion can be measured. The bridge
-    // sends nothing unless the user opted in to analytics.
+    // Counts what happens to the pop-up (shown and each button), the corner
+    // cards (js/asks.js) and the top-strip button, so each ask's conversion can
+    // be measured. The bridge sends nothing unless the user opted in to analytics.
     let _donatePromptCtx = null;   // { milestone, trigger } while the prompt is open
 
     async function recordDonateEvent(event, milestone, trigger) {
@@ -376,8 +434,7 @@
       if (!_donatePromptCtx) return;
       const ctx = _donatePromptCtx;
       _donatePromptCtx = null;
-      const event = choice === 'support' ? 'donate_prompt_support' : 'donate_prompt_feedback';
-      recordDonateEvent(event, ctx.milestone, ctx.trigger);
+      recordDonateEvent('donate_prompt_' + choice, ctx.milestone, ctx.trigger);   // support, feedback or share
     }
 
     function _onDonatePromptClosed() {
@@ -409,6 +466,9 @@
         sublineEl.textContent = copy.subline;
         sublineEl.hidden = !copy.subline;
       }
+      const line = donatePromptLine(_paidBuild, !!_supportUrlSticky, window.KestrelAsks.hasDonatedRecently());
+      document.getElementById('donateDlgLine').textContent = line.text;
+      document.getElementById('donateDlgGoBtn').hidden = !line.donate;
       dlg.showModal();
       _donatePromptCtx = { milestone, trigger };
       recordDonateEvent('donate_prompt_shown', milestone, trigger);
@@ -416,21 +476,22 @@
     }
 
     /** Show the prompt for the first lifetime milestone that hasn't been shown
-     *  yet. A milestone is marked shown only once the dialog really opened, so
-     *  one blocked by another dialog is retried later. */
+     *  yet, and return true if it opened. A milestone is marked shown only then,
+     *  so one that had to wait is offered again later. */
     function _showNextDonateMilestone(total, run, trigger, stats) {
       const shown = _loadDonateThresholdsShown();
       kdebug('[donation] Thresholds already shown:', shown);
       // Only the newest milestone is shown; ones skipped past (a large first
       // analysis, or milestones added in an update) are marked shown with it.
       const t = donateMilestoneFor(total);
-      if (!t || shown.includes(t)) return;
+      // Someone who has seen a larger one never gets a smaller one.
+      if (!t || shown.some(x => x >= t)) return false;
       kdebug('[donation] Milestone crossed:', t, '- showing dialog');
-      if (showDonatePrompt(total, run, trigger, stats)) {
-        const below = DONATE_THRESHOLDS.filter(x => x < t);
-        for (let x = DONATE_THRESHOLDS[DONATE_THRESHOLDS.length - 1] + DONATE_STEP_AFTER; x < t; x += DONATE_STEP_AFTER) below.push(x);
-        _saveDonateThresholdsShown(Array.from(new Set([...shown, ...below, t])));
-      }
+      if (!showDonatePrompt(total, run, trigger, stats)) return false;
+      const below = DONATE_THRESHOLDS.filter(x => x < t);
+      for (let x = DONATE_THRESHOLDS[DONATE_THRESHOLDS.length - 1] + DONATE_STEP_AFTER; x < t; x += DONATE_STEP_AFTER) below.push(x);
+      _saveDonateThresholdsShown(Array.from(new Set([...shown, ...below, t])));
+      return true;
     }
 
     /** Milestones count photos analyzed; the stats only shape the prompt's copy. */
@@ -454,7 +515,7 @@
         }
         const m = await _milestoneCount(total);
         if (m.total <= 0) return;
-        _showNextDonateMilestone(m.total, run || null, 'analysis', m.stats);
+        window.KestrelAsks.offerMilestone(() => _showNextDonateMilestone(m.total, run || null, 'analysis', m.stats));
       } catch (_) { /* failsafe */ }
     }
 
@@ -479,8 +540,7 @@
           kdebug('[donation] Below the first milestone, skipping');
           return;
         }
-        // Let the UI settle before showing anything at launch.
-        setTimeout(() => _showNextDonateMilestone(m.total, null, 'startup', m.stats), 1000);
+        window.KestrelAsks.offerMilestone(() => _showNextDonateMilestone(m.total, null, 'startup', m.stats));
       } catch (e) {
         console.error('[donation] checkDonationThresholdOnStartup error:', e);
       }
@@ -488,7 +548,7 @@
 
     document.getElementById('donateBtnMain')?.addEventListener('click', () => {
       recordDonateEvent('support_button_click', 0, '');
-      openSupportLink();
+      openSupportLink('app_button');
     });
     document.getElementById('donateDlg')?.addEventListener('close', _onDonatePromptClosed);
     // The dialog's three buttons are wired in welcome.js; each calls

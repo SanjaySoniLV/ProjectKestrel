@@ -36,6 +36,7 @@ ProjectKestrel/
 │   ├── ProjectKestrel.spec          # PyInstaller spec (Windows)
 │   ├── ProjectKestrel-macos.spec    # PyInstaller spec (macOS, direct download)
 │   ├── ProjectKestrel-macos-appstore.spec  # PyInstaller spec (sandboxed Mac App Store)
+│   ├── native/                      # C++ source of the RAW libraries, LibRaw patches
 │   ├── sample_sets/                 # Sample bird-photo sets shown in onboarding
 │   ├── models/                      # Bundled AI model files
 │   │   ├── bioclip/                 # BioCLIP 2 species head: int8 image tower ONNX,
@@ -49,6 +50,8 @@ ProjectKestrel/
 │   │   ├── pipeline.py              # Main orchestration (`AnalysisPipeline`)
 │   │   ├── config.py                # Paths and constants
 │   │   ├── database.py              # kestrel_database.csv I/O + scenedata migration
+│   │   ├── bundled_raw.py           # Opens RAW files with the bundled LibRaw, checked against rawpy
+│   │   ├── raw_develop.py           # Fast RAW develop through the native library
 │   │   ├── atomic_io.py             # The one atomic file writer (temp file + os.replace)
 │   │   ├── image_utils.py, raw_exif.py, similarity.py, ratings.py, ...
 │   │   └── ml/                      # detector+SAM-HQ wrapper, BioCLIP head, gate, SigLIP, quality model
@@ -129,10 +132,9 @@ Optional environment variables:
 - `KESTREL_ALLOWED_ROOT` — jail bridge calls to this root directory.
 - `KESTREL_ALLOWED_EXTENSIONS` — override the editor-launch extension allowlist
   (comma-separated list, e.g. `.cr3,.jpg`).
-- `KESTREL_QF_API_BASE` — send quality feedback (the scene viewer's "sort these by
-  sharpness" prompt) to this API base instead of `https://perchapi.projectkestrel.org`,
-  e.g. `http://127.0.0.1:8787` for a local `wrangler dev`. Local testing only; there is
-  no settings or UI override. See `analyzer/quality_feedback_client.py`.
+- `KESTREL_QF_API_BASE` — where "delete the bird crops I shared" is sent, instead of
+  `https://perchapi.projectkestrel.org`, e.g. `http://127.0.0.1:8787` for a local
+  `wrangler dev`. Local testing only. See `analyzer/quality_feedback_client.py`.
 
 ### 4. Output layout
 
@@ -205,6 +207,50 @@ Pipeline smoke test on the bundled images:
 ```bash
 python analyzer/cli.py test_imgs --no-gpu --parallel-prefetch 1
 ```
+
+## Native RAW libraries
+
+CR2, CR3, ARW and NEF files go through two small C++ libraries, built with:
+
+```bash
+python tools/build_native.py
+```
+
+- **`raw_reader`** opens and unpacks the file. It is LibRaw at a pinned commit, with the patches in
+  `analyzer/native/libraw/`, and it replaces rawpy because it supports newer cameras and decodes on
+  several threads. The build fetches the LibRaw source with git.
+- **`raw_develop`** (`analyzer/native/`) does white balance, demosaic and colour conversion. It
+  follows LibRaw's AHD algorithm (LGPL-2.1, see the file headers) but works in small tiles on
+  several threads.
+
+Both land in `analyzer/kestrel_analyzer/native/`, which is ignored by git and bundled by every
+PyInstaller spec along with the rest of `kestrel_analyzer/`. Building needs git, plus clang-cl (LLVM)
+and the Visual Studio C++ build tools on Windows, or clang++ or g++ elsewhere. The packaging scripts
+run it; CI builds fail if a library cannot be compiled, local ones carry on.
+
+Both are optional. Without them, or for a file they do not handle (other formats, X-Trans sensors,
+small-size RAW modes), rawpy does the work.
+
+### When the bundled LibRaw is trusted
+
+`bundled_raw.py` decides per kind of file: camera, compression and frame size. The first file of
+each kind in a session is also opened by rawpy. Identical sensor data and calibration settle it.
+If they differ, or rawpy cannot open the file, the developed picture is compared with the camera's
+embedded JPEG: the pattern of light and dark must match and the overall colour must be close. A
+file that settles nothing (no preview, or a flat scene) goes to rawpy and the next one is tried.
+
+### Changing LibRaw
+
+1. Update `LIBRAW_COMMIT` in `tools/build_native.py`, or edit a patch in `analyzer/native/libraw/`.
+   Drop a patch once LibRaw includes it.
+2. Rebuild, then run `python tools/check_raw_samples.py`. It downloads public-domain samples from
+   raw.pixls.us and checks each against rawpy or its embedded JPEG. The "RAW samples" workflow does
+   the same on Windows and macOS.
+3. Run `analyzer/tests/integration/test_raw_decode.py`, which compares `raw_develop` with LibRaw.
+
+Nikon's High Efficiency (HE and HE*) decoder is left out of the build because the compression is
+patented and licensed separately from LibRaw's code. Kestrel uses the camera's embedded JPEG for
+those files. `--nikon-he` includes it for local testing only.
 
 ## Building Executables
 

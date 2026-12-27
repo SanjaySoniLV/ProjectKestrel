@@ -1,21 +1,32 @@
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    // ── Lazy image loader (throttled) ────────────────────────────────────────────
-    // Concurrency-limited to avoid flooding the Python IPC bridge with dozens of
-    // simultaneous read_image_file calls when a large section of the grid scrolls
-    // into view.  Excess loads are queued and drained as earlier ones finish.
+    // Limit pywebview calls, including point-in-time bursts during scene changes.
     const _IMG_LOAD_QUEUE_MAX = 256;
-    const _imgLoadThrottle = { active: 0, max: 100, queue: [] };
+    const _imgLoadThrottle = { active: 0, max: 16, queue: [], deferred: false };
     function _scheduleLoad(fn) {
-      if (_imgLoadThrottle.active < _imgLoadThrottle.max) {
-        _imgLoadThrottle.active++;
+      const state = _imgLoadThrottle;
+      if (state.active < state.max) {
+        state.active++;
         fn().finally(() => {
-          _imgLoadThrottle.active--;
-          if (_imgLoadThrottle.queue.length) _scheduleLoad(_imgLoadThrottle.queue.shift());
+          state.active--;
+          if (state.queue.length) _scheduleLoad(state.queue.shift());
+          if (state.deferred && state.queue.length < _IMG_LOAD_QUEUE_MAX / 2) {
+            state.deferred = false;
+            // Only connected images survive this query. Don't retain entire
+            // abandoned strips in an overflow list or spin while saturated.
+            for (const img of document.querySelectorAll('img[data-lazy-waiting]')) {
+              delete img.dataset.lazyWaiting;
+              if (img._lazyLoader) _lazyObserver.observe(img);
+            }
+          }
         });
       } else {
-        while (_imgLoadThrottle.queue.length >= _IMG_LOAD_QUEUE_MAX) {
-          _imgLoadThrottle.queue.shift();
+        if (_imgLoadThrottle.queue.length >= _IMG_LOAD_QUEUE_MAX) {
+          const old = _imgLoadThrottle.queue.shift();
+          if (old.img.isConnected && old.img._lazyLoader === old) {
+            old.img.dataset.lazyWaiting = '1';
+            state.deferred = true;
+          }
         }
         _imgLoadThrottle.queue.push(fn);
       }
@@ -23,38 +34,49 @@
 
     const _lazyObserver = new IntersectionObserver((entries) => {
       for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
         const img = entry.target;
-        const loader = img._lazyLoader;
-        if (loader) { _scheduleLoad(loader); delete img._lazyLoader; }
+        if (!entry.isIntersecting && img.isConnected) continue;
         _lazyObserver.unobserve(img);
+        if (img.isConnected && img._lazyLoader) _scheduleLoad(img._lazyLoader);
       }
     }, { rootMargin: '300px' });
 
     function lazyLoadImg(img, resolverFn) {
-      img._lazyLoader = async () => {
-        // Skip stale loads. When a grid/filmstrip is rebuilt (e.g. on every
-        // rating keypress the scene dialog does grid.innerHTML='' and recreates
-        // every card) the old <img> nodes are detached from the document. Their
-        // loaders may still be waiting in the shared FIFO concurrency queue;
-        // running them wastes one read_image_file IPC round-trip each.
-        // _scheduleLoad drops the oldest queued loaders beyond
-        // _IMG_LOAD_QUEUE_MAX so a rebuild cannot grow the FIFO without bound.
-        if (!img.isConnected) return;
-        const url = await resolverFn();
-        // The element may have been detached while we awaited the IPC read; if so
-        // don't set src / decode an image that is no longer on screen.
-        if (!img.isConnected) return;
-        if (url) {
-          img.src = url;
-          // Let the browser decode the image off the main thread before the
-          // next paint, preventing jank from synchronous decode.
-          try { await img.decode(); } catch (_) { /* broken/aborted image */ }
+      // The observer already gates visibility. Browser lazy loading can defer
+      // decode indefinitely when the strip moves outside the viewport.
+      img.loading = 'eager';
+      let attempts = 0;
+      const current = () => img.isConnected && img._lazyLoader === load;
+      const load = async () => {
+        if (!current()) return;
+        let timer;
+        try {
+          const url = await resolverFn();
+          if (!current()) return;
+          if (url) {
+            img.src = url;
+            await Promise.race([img.decode(), new Promise((_, reject) => {
+              timer = setTimeout(() => reject(new Error('Thumbnail decode timed out')), 8000);
+            })]);
+            if (current()) delete img._lazyLoader;
+            return;
+          }
+        } catch (error) {
+          if (attempts >= 2 && current()) console.warn('Thumbnail decode failed', error);
+        } finally {
+          clearTimeout(timer);
+        }
+        if (!current()) return;
+        if (++attempts <= 2) {
+          setTimeout(() => { if (current()) _lazyObserver.observe(img); }, 200 * attempts);
+        } else {
+          delete img._lazyLoader;
         }
       };
+      load.img = img;
+      img._lazyLoader = load;
       _lazyObserver.observe(img);
     }
-    // ── End lazy image loader ────────────────────────────────────────────────────
 
     // Generic debounce helper
     function debounce(fn, ms) {

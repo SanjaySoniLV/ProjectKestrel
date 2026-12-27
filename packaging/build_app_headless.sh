@@ -55,6 +55,9 @@ echo
 KESTREL_SPEC="${KESTREL_SPEC:-ProjectKestrel-macos.spec}"
 echo "[OK] Building spec: ${KESTREL_SPEC}"
 
+# Optional locally, but a CI build must not ship without the fast RAW develop.
+python tools/build_native.py ${CI:+--required}
+
 pushd analyzer || exit 1
 python -m PyInstaller "${KESTREL_SPEC}"
 popd

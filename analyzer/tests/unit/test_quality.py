@@ -29,6 +29,25 @@ def test_preprocess_shape_mask_channel_and_resize():
     assert np.allclose(x01[0, 3], x[0, 3])
 
 
+@pytest.mark.parametrize("src, size", [(1024, 1024), (700, 1024), (1024, 512)])
+def test_preprocess_matches_training_formula(src, size):
+    cv2 = pytest.importorskip("cv2")
+    rng = np.random.default_rng(0)
+    rgb = rng.integers(0, 256, (src, src, 3), dtype=np.uint8)
+    mask = (rng.random((src, src, 1)) > 0.5).astype(np.uint8) * 255
+    x = quality.preprocess(rgb, mask, size)
+    # The training-time formula, written the straightforward way.
+    r = cv2.resize(rgb, (size, size), interpolation=cv2.INTER_AREA) if src != size else rgb
+    m = mask[..., 0].astype(np.float32) / 255.0
+    m = cv2.resize(m, (size, size), interpolation=cv2.INTER_LINEAR) if src != size else m
+    want = np.concatenate(
+        [(r.astype(np.float32) / 255.0 - quality.IMAGENET_MEAN) / quality.IMAGENET_STD, (m - 0.5)[..., None]],
+        axis=-1,
+    ).transpose(2, 0, 1)[None]
+    assert x.shape == want.shape and x.dtype == np.float32 and x.flags.c_contiguous
+    assert np.abs(x - want).max() < 1e-5
+
+
 def test_negative_logits_are_normalized(tmp_path):
     csv = tmp_path / "n.csv"
     csv.write_text("percentile,quality\n0,-20\n50,-2\n100,10\n", encoding="utf-8")

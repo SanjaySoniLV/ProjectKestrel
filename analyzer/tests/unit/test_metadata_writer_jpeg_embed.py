@@ -318,6 +318,18 @@ class TestEmbedFavorite:
         assert "Xmp.kestrel.Favorite" not in xmp
 
 
+    def test_best_keyword_embedded_and_removed_with_the_favorite(self, jpeg_dir):
+        root, names = jpeg_dir
+        target = root / names[0]
+        only = {"rating": False, "label": False, "species": False, "family": False,
+                "quality": False, "favorite": True}
+        write_xmp_metadata(str(root), [_entry(names[0], favorite=True, best=True)], fields=only, embed_jpeg=True)
+        subject = _read_xmp(target).get("Xmp.dc.subject", [])
+        assert "Kestrel|Favorite" in subject and "Kestrel|Favorite|Best" in subject
+        write_xmp_metadata(str(root), [_entry(names[0], favorite=False)], fields=only, embed_jpeg=True)
+        subject = _read_xmp(target).get("Xmp.dc.subject") or []
+        assert "Kestrel|Favorite" not in subject and "Kestrel|Favorite|Best" not in subject
+
 class TestEmbedSpeciesHierarchy:
     def test_default_keeps_separate_branches_and_no_lr_hierarchy(self, jpeg_dir):
         root, names = jpeg_dir

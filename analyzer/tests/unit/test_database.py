@@ -93,6 +93,48 @@ class TestDatabaseSave:
         assert int(reloaded.loc[0, 'favorite']) == 1
 
 
+    def test_save_database_writes_favorite_as_one(self, temp_kestrel_dir):
+        """A float-typed favorite column (as pandas reads "1" and blanks) is
+        written back as "1" / blank; an earlier "1.0" is repaired."""
+        csv_path = temp_kestrel_dir / "kestrel_database.csv"
+        frame = pd.DataFrame({"filename": ["A.CR3", "B.CR3", "C.CR3"],
+                              "favorite": [1.0, float("nan"), 0.0]})
+        save_database(frame, str(csv_path))
+        raw = pd.read_csv(csv_path, dtype=str, keep_default_na=False)
+        assert raw["favorite"].tolist() == ["1", "", ""]
+
+        csv_path.write_text("filename,favorite\nA.CR3,1.0\nB.CR3,true\n", encoding="utf-8")
+        save_database(pd.read_csv(csv_path), str(csv_path))
+        raw = pd.read_csv(csv_path, dtype=str, keep_default_na=False)
+        assert raw["favorite"].tolist() == ["1", "1"]
+
+    def test_save_database_preserves_best_from_disk(self, temp_kestrel_dir):
+        """A Best pick set in the UI survives the pipeline's next save as "1"."""
+        csv_path = temp_kestrel_dir / "kestrel_database.csv"
+        csv_path.write_text("filename,species,favorite,best\nA.CR3,aves,1,1\nB.CR3,aves,1,\n",
+                            encoding="utf-8")
+        pipeline = pd.DataFrame({"filename": ["A.CR3", "B.CR3", "C.CR3"], "species": ["aves"] * 3})
+        save_database(pipeline, str(csv_path))
+        raw = pd.read_csv(csv_path, dtype=str, keep_default_na=False)
+        assert raw["favorite"].tolist() == ["1", "1", ""]
+        assert raw["best"].tolist() == ["1", "", ""]
+
+        # A float round trip ("1.0") is written back in the canonical form.
+        save_database(pd.read_csv(csv_path), str(csv_path))
+        raw = pd.read_csv(csv_path, dtype=str, keep_default_na=False)
+        assert raw["best"].tolist() == ["1", "", ""]
+
+    def test_folder_without_best_column_has_no_best_photos(self, temp_kestrel_dir):
+        """A database written before Best existed gains no column and reads as not-best."""
+        import cull_session
+
+        csv_path = temp_kestrel_dir / "kestrel_database.csv"
+        csv_path.write_text("filename,species,favorite\nA.CR3,aves,1\n", encoding="utf-8")
+        save_database(pd.read_csv(csv_path), str(csv_path))
+        assert "best" not in pd.read_csv(csv_path).columns
+        assert cull_session.read_user_columns(str(csv_path))["A.CR3"]["best"] == ""
+
+
 class TestScenedata:
     """Tests for scenedata JSON read/write."""
 

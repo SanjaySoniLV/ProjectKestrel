@@ -19,6 +19,12 @@ from kestrel_analyzer.database import BASE_COLUMNS
 _NODE_PRELUDE = (Path(__file__).parent / "node_i18n_prelude.js").as_posix()
 os.environ["NODE_OPTIONS"] = (os.environ.get("NODE_OPTIONS", "") + f' --require "{_NODE_PRELUDE}"').strip()
 
+# Test runs must never send telemetry to the production analytics worker: each
+# CI job starts with an empty settings file, so every run would add a new
+# machine to the daily active user count. Tests that exercise the HTTP path
+# clear this with monkeypatch.delenv and stub urlopen.
+os.environ["KESTREL_TELEMETRY_DISABLED"] = "1"
+
 
 # ============================================================================
 # Fixtures for real image test sets

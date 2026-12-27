@@ -71,24 +71,21 @@ _ALLOWED_WILDLIFE_MODEL_MODES = {'fast', 'accurate'}
 _ALLOWED_QUALITY_INFLUENCE = {'none', 'slight', 'moderate', 'strong'}
 DEFAULT_QUALITY_INFLUENCE = 'slight'
 _ALLOWED_TOWER_DEVICES = {'auto', 'cpu', 'gpu'}
-# Quality feedback (scene viewer "sort these by sharpness" prompt): whether to
-# ask before sharing, always share, or never show the prompt. Default "ask";
-# nothing is ever sent without the user's say-so.
-_ALLOWED_QUALITY_FEEDBACK_MODES = {'ask', 'always', 'never'}
 _ALLOWED_SCENE_FILMSTRIP_ORDERS = {'quality', 'time'}
 # Main scene grid spacing (View menu → Layout); js/grid-density.js applies it.
 _ALLOWED_GRID_DENSITIES = {'relaxed', 'compact'}
 # Action ids the user can bind keys to; must match ACTIONS in js/keybindings.js.
 _ALLOWED_KEYBINDING_ACTIONS = {
     'prevPhoto', 'nextPhoto', 'firstPhoto', 'lastPhoto', 'nextScene', 'prevScene', 'prevBird', 'nextBird',
-    'close', 'accept', 'reject', 'favorite', 'focusBird', 'flip', 'confirmNext', 'acceptAll', 'rejectAll',
-    'cullMainBird', 'clear', 'rate1', 'rate2', 'rate3', 'rate4', 'rate5', 'openEditor', 'mainBird',
+    'close', 'accept', 'reject', 'favorite', 'bestFavorite', 'focusBird', 'flip', 'confirmNext', 'acceptAll', 'rejectAll',
+    'rejectUndecided', 'cullMainBird', 'clear', 'rate1', 'rate2', 'rate3', 'rate4', 'rate5', 'openEditor', 'mainBird',
     'birdNumbers', 'confirmSpecies', 'speciesTag', 'familyTag', 'clearTags', 'resetTags',
 }
 _MAX_KEYS_PER_ACTION = 2
 _KEY_ID_RE = re.compile(r'^[^\x00-\x1f]{1,16}$')
 _ALLOWED_ANALYZE_SETTINGS_VIEWS = {'essentials', 'all'}
 _ALLOWED_XMP_SPECIES_HIERARCHIES = {'separate', 'family'}
+_ALLOWED_XMP_SPECIES_LANGUAGES = {'en', 'app'}
 _MAX_XMP_TOP_LEVEL_CHARS = 64
 _XMP_FIELD_KEYS = ('rating', 'label', 'species', 'family', 'quality', 'favorite')
 _QUALITY_FEEDBACK_INSTALL_ID_RE = re.compile(r'^qfi_[0-9a-f]{32}$')
@@ -314,6 +311,27 @@ def _sanitize_keybindings(value: Any) -> dict[str, list[str]]:
             if isinstance(key, str) and _KEY_ID_RE.match(key) and key not in cleaned:
                 cleaned.append(key)
         out[action] = cleaned[:_MAX_KEYS_PER_ACTION]
+    return out
+
+
+_DAY_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+_ASK_HISTORY_DAYS = ('first_day', 'last_ask', 'donated', 'next_feedback', 'next_donate', 'next_perch', 'next_story')
+
+
+def _sanitize_ask_history(value: Any) -> dict:
+    """When Kestrel last showed each kind of card, and any card (js/asks.js).
+
+    Only ``YYYY-MM-DD`` strings survive, so a damaged entry reads as "not yet".
+    """
+    if not isinstance(value, dict):
+        return {}
+    def _is_day(v: Any) -> bool:
+        return isinstance(v, str) and bool(_DAY_RE.match(v))
+
+    out: dict = {k: value[k] for k in _ASK_HISTORY_DAYS if _is_day(value.get(k))}
+    used = value.get('used_days')
+    if isinstance(used, list):
+        out['used_days'] = [d for d in used if _is_day(d)][:10]
     return out
 
 
@@ -581,6 +599,9 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     # pass them as runtime parameters.
     _set_bool('wildlife_enabled', default=True)
     _set_bool('species_detection_enabled', default=True)
+    # Analyze folders' "Use the GPU when available", remembered so a user whose
+    # GPU gives wrong results doesn't have to untick it on every launch.
+    _set_bool('analysis_use_gpu', default=True)
     # Smart search: also embed each image's downscaled whole frame with SigLIP
     # at analysis time (one extra tower run per photo) for context queries.
     # The per-crop SigLIP embedding always runs (smart search and the optional siglip scorer).
@@ -594,13 +615,9 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
             out[key] = _coerce_enum(data.get(key), _ALLOWED_QUALITY_INFLUENCE, default=DEFAULT_QUALITY_INFLUENCE)
     if 'tower_device' in data:
         out['tower_device'] = _coerce_enum(data.get('tower_device'), _ALLOWED_TOWER_DEVICES, default='auto')
-    if 'quality_feedback_mode' in data:
-        out['quality_feedback_mode'] = _coerce_enum(
-            data.get('quality_feedback_mode'), _ALLOWED_QUALITY_FEEDBACK_MODES, default='ask',
-        )
     if 'quality_feedback_install_id' in data:
-        # Anonymous random id; anything that isn't the exact shape is dropped
-        # (a fresh one is generated on the next share).
+        # Anonymous random id, needed to delete crops shared by an earlier
+        # release; anything that isn't the exact shape is dropped.
         iid = data.get('quality_feedback_install_id')
         out['quality_feedback_install_id'] = (
             iid if isinstance(iid, str) and _QUALITY_FEEDBACK_INSTALL_ID_RE.match(iid) else ''
@@ -694,6 +711,10 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
         )
     if 'xmp_species_top_level' in data:
         out['xmp_species_top_level'] = _sanitize_xmp_top_level(data.get('xmp_species_top_level'))
+    if 'xmp_species_language' in data:
+        out['xmp_species_language'] = _coerce_enum(
+            data.get('xmp_species_language'), _ALLOWED_XMP_SPECIES_LANGUAGES, default='en',
+        )
     if 'xmp_fields' in data:
         out['xmp_fields'] = _sanitize_xmp_fields(data.get('xmp_fields'))
 
@@ -728,6 +749,9 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     # opened. Showing the notice does not, so it comes back on the next launch.
     _set_str('rewind_prompt_dismissed_year', max_len=4)
     _set_str('rewind_opened_year', max_len=4)
+
+    if 'ask_history' in data:
+        out['ask_history'] = _sanitize_ask_history(data.get('ask_history'))
 
     _set_bool('main_tutorial_seen', default=False)
     if 'kestrel_donate_thresholds_shown' in data:

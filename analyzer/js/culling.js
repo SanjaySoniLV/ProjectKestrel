@@ -1,23 +1,27 @@
     // ---- Adjust Capture Time dialog ----
     //
     // Shifts every row's `capture_time` in the given folder by a user-supplied
-    // number of hours (can be fractional and/or negative). Values are parsed
-    // as ISO strings, offset in milliseconds, and re-serialised as ISO without
-    // timezone suffixes so the shift stays consistent on reload. Rows that
+    // amount and re-serialises them as ISO without a timezone suffix. Rows that
     // lack a parseable capture time are left untouched.
     function _shiftIsoTime(iso, offsetMs) {
       if (!iso) return '';
       const trimmed = String(iso).trim();
       if (!trimmed) return '';
-      let d = new Date(trimmed);
-      if (isNaN(d)) d = new Date(trimmed.replace(' ', 'T'));
-      if (isNaN(d)) return trimmed;
-      const shifted = new Date(d.getTime() + offsetMs);
-      if (isNaN(shifted)) return trimmed;
-      const p = (n) => String(n).padStart(2, '0');
-      // Mirror the pipeline format: local-ish ISO without timezone suffix,
-      // matching `datetime.isoformat()` output on capture_time writes.
-      return `${shifted.getFullYear()}-${p(shifted.getMonth()+1)}-${p(shifted.getDate())}T${p(shifted.getHours())}:${p(shifted.getMinutes())}:${p(shifted.getSeconds())}`;
+      const wall = _wallClockMs(trimmed);
+      if (!Number.isFinite(wall)) return trimmed;
+      const shifted = new Date(wall + offsetMs);
+      // Mirror the pipeline format: ISO without a timezone suffix.
+      return isNaN(shifted) ? trimmed : shifted.toISOString().slice(0, 19);
+    }
+
+    // A capture time's clock reading, counted as if every day had 24 hours. The
+    // camera saves no zone, so this computer's daylight-saving changes must not
+    // stretch or shrink the shift.
+    function _wallClockMs(text) {
+      const m = String(text).trim().match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2})?)(?:\.\d+)?$/);
+      if (m) return Date.parse(`${m[1]}T${m[2]}Z`);
+      const ms = parseCaptureTimeMs(text);  // older forms that carry a zone
+      return Number.isFinite(ms) ? Date.parse(`${_msToDatetimeLocalValue(ms)}Z`) : Number.NaN;
     }
 
     // Format a ms timestamp as a friendly local string like
@@ -199,7 +203,7 @@
           setApplyEnabled(false);
           return;
         }
-        const offsetMs = newMs - anchorOriginalMs;
+        const offsetMs = _wallClockMs(dateInput.value) - _wallClockMs(anchorOriginalIso);
         const prettyOriginal = _formatPrettyLocalTime(anchorOriginalMs);
         if (offsetMs === 0) {
           summaryEl.innerHTML = `
@@ -227,7 +231,7 @@
         applyBtn.addEventListener('click', () => {
           const newMs = _datetimeLocalValueToMs(dateInput.value);
           if (!Number.isFinite(newMs) || !Number.isFinite(anchorOriginalMs)) { closeAndRemove(); return; }
-          const offsetMs = newMs - anchorOriginalMs;
+          const offsetMs = _wallClockMs(dateInput.value) - _wallClockMs(anchorOriginalIso);
           if (offsetMs === 0) { closeAndRemove(); return; }
           let changed = 0;
           for (const r of targetRows) {
@@ -296,6 +300,7 @@
       const speciesHierarchy = getSetting('xmp_species_hierarchy', 'separate') === 'family' ? 'family' : 'separate';
       const rawTopLevel = getSetting('xmp_species_top_level', 'Birds');
       const speciesTopLevel = typeof rawTopLevel === 'string' ? rawTopLevel : 'Birds';
+      const speciesLanguage = window.KestrelMetadataSettings?.speciesLanguage?.() || '';
       const hierarchyNote = speciesHierarchy === 'family'
         ? `<div style="font-size:11px;color:#7a90b8;margin-top:6px;">${escapeHtml(
           speciesTopLevel
@@ -352,7 +357,7 @@
               ${fieldRow('species', T('Species Tag'), T('kestrel:Species + species keyword.'))}
               ${fieldRow('family', T('Family Tag'), T('kestrel:Family + family keyword.'))}
               ${fieldRow('quality', T('Quality Score'), T('kestrel:QualityScore (0–1).'))}
-              ${fieldRow('favorite', T('Favorite'), T('kestrel:Favorite + Kestrel|Favorite keyword.'))}
+              ${fieldRow('favorite', T('Favorite'), T('kestrel:Favorite + Kestrel|Favorite keyword, and Kestrel|Favorite|Best for best photos.'))}
             </div>
             ${hierarchyNote}
           </div>
@@ -437,6 +442,7 @@
           family: tags.family,
           quality: r.quality != null ? r.quality : null,
           favorite: KestrelFavorites.isFavorite(r),
+          best: KestrelFavorites.isBest(r),
         };
       });
 
@@ -478,7 +484,7 @@
         addStep('write', embedJpeg ? T('Writing XMP sidecars + embedding into JPEGs') : T('Writing XMP sidecar files'), 'running');
         try {
           const res = await window.pywebview.api.write_xmp_metadata(
-            rootPath, payload, false, false, fieldSelection, embedJpeg, speciesHierarchy, speciesTopLevel,
+            rootPath, payload, false, false, fieldSelection, embedJpeg, speciesHierarchy, speciesTopLevel, speciesLanguage,
           );
           if (!res.success) {
             setStep('write', 'failed', res.error || T('Unknown error'));
@@ -514,7 +520,7 @@
               addStep('overwrite', T('Overwriting conflicting XMP files'), 'running');
               try {
                 const res2 = await window.pywebview.api.write_xmp_metadata(
-                  rootPath, payload, true, false, fieldSelection, embedJpeg, speciesHierarchy, speciesTopLevel,
+                  rootPath, payload, true, false, fieldSelection, embedJpeg, speciesHierarchy, speciesTopLevel, speciesLanguage,
                 );
                 if (!res2.success) {
                   setStep('overwrite', 'failed', res2.error || T('Unknown error'));

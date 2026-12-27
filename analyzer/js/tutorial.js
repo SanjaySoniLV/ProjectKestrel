@@ -196,7 +196,7 @@
       },
       {
         title: T('Please send feedback!'),
-        body: T('I (the person who made Project Kestrel) would really love to hear from you! Please tell me if you found the app useful, or if you find any bugs or have suggestions for improvements.<br><br>Thank you for trying Kestrel!'),
+        body: T('I (the person who made Project Kestrel) would really love to hear from you! Please tell me if you found the app useful, or if you find any bugs or have suggestions for improvements. I read every message, and suggestions often ship in the app within a month.<br><br>Thank you for trying Kestrel!'),
         target: '#openFeedback',
         position: 'top',
       },

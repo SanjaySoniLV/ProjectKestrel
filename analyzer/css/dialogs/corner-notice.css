@@ -1,0 +1,28 @@
+/* Corner card (js/corner-notice.js). Same corner as #toastContainer (bottom/right
+   18px); JS lifts it above that stack. Under dialogs (11000) and toasts (20000),
+   so a modal covers the card. */
+.corner-notice {
+  position: fixed;
+  z-index: 9000;
+  right: 18px;
+  bottom: 18px;
+  width: min(360px, calc(100vw - 36px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+}
+.corner-notice-top { display: flex; align-items: flex-start; gap: var(--space-2); }
+.corner-notice-top strong { flex: 1; font-size: var(--fs-base); line-height: 1.35; }
+.corner-notice-top .k-btn--icon { margin: -8px -8px -8px 0; }
+.corner-notice p { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
+.corner-notice-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* Same pink as the Donate button in the sidebar. */
+.corner-notice button.corner-notice-donate { background: var(--support); border-color: var(--support); color: var(--bg); font-weight: 600; }
+.corner-notice button.corner-notice-donate:hover { background: var(--support-hover); border-color: var(--support-hover); }
+/* Cull mode fills the window and is for one task. */
+body.cull-mode-on .corner-notice { display: none; }

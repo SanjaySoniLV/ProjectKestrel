@@ -980,6 +980,7 @@ class QueueManager:
                 elapsed = max(0.0, (end - item.start_time) - item.paused_duration)
 
             avg_time_per_file_s = elapsed / files_this_session if files_this_session > 0 else 0.0
+            completed_at = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
             _telemetry.send_analysis_completion_telemetry(
                 files_analyzed=files_this_session,
                 machine_id=machine_id,
@@ -1028,7 +1029,8 @@ class QueueManager:
                 'file_formats': stats.get('file_formats', {}),
                 'was_cancelled': was_cancelled,
                 'machine_id': machine_id,
-                'version': version
+                'version': version,
+                'completed_at': completed_at,
             }
 
             if not settings.get('analytics_consent_shown', False):

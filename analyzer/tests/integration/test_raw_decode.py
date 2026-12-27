@@ -11,8 +11,12 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+from kestrel_analyzer import bundled_raw, raw_develop
 from kestrel_analyzer.image_utils import read_image, read_image_for_pipeline
-from kestrel_analyzer.exposure_compensation import build_metered_detection_image
+from kestrel_analyzer.exposure_compensation import (
+    build_metered_detection_image,
+    linear_u16_to_float,
+)
 
 
 pytestmark = pytest.mark.integration
@@ -100,6 +104,33 @@ class TestReadImageForPipeline:
             if raw_obj is not None:
                 raw_obj.close()
 
+    @pytest.mark.parametrize("ext", [".cr2", ".cr3"])
+    def test_bundled_library_reads_the_same_data_as_rawpy(self, set_b_paths, ext, monkeypatch):
+        """Canon files are read by the bundled library, and match rawpy exactly."""
+        if ext not in set_b_paths:
+            pytest.skip(f"No {ext} fixture")
+        if not bundled_raw.available():
+            pytest.skip("native libraries not built (python tools/build_native.py)")
+        monkeypatch.setattr(bundled_raw, "_verdicts", {})
+        path = str(set_b_paths[ext])
+
+        _, ours = read_image_for_pipeline(path)
+        assert isinstance(ours, bundled_raw.BundledRaw)
+        with ours, rawpy.imread(path) as theirs:
+            assert bundled_raw.same_decode(ours, theirs)
+            np.testing.assert_array_equal(
+                raw_develop.develop_linear(ours, path), raw_develop.develop_linear(theirs, path)
+            )
+
+    def test_damaged_file_raises_what_rawpy_raises(self, set_b_paths, tmp_path):
+        if ".cr2" not in set_b_paths:
+            pytest.skip("No .cr2 fixture")
+        cut = tmp_path / "cut.CR2"
+        cut.write_bytes(set_b_paths[".cr2"].read_bytes()[:-2_000_000])
+        with pytest.raises(rawpy.LibRawError):
+            _, raw = read_image_for_pipeline(str(cut))
+            raw.raw_image_visible  # noqa: B018  (rawpy unpacks on first access)
+
     def test_jpeg_returns_array_and_none(self, set_d_path):
         """JPEG → returns (array, None)."""
         if not set_d_path.exists():
@@ -168,9 +199,28 @@ class TestBuildMeteredDetectionImage:
             assert isinstance(meter_scale, float)
             assert isinstance(debug, dict)
             assert noauto_linear is not None
-            assert noauto_linear.dtype == np.float32
+            assert noauto_linear.dtype == np.uint16
         finally:
             raw_obj.close()
+
+    def test_native_develop_matches_libraw(self, set_a_path):
+        """The native develop gives LibRaw's image, and is the one the pipeline uses."""
+        cr3_files = sorted(set_a_path.glob("*.CR3")) if set_a_path.exists() else []
+        if not cr3_files:
+            pytest.skip("No CR3 files in set_a_fresh")
+        if not raw_develop.available():
+            pytest.skip("native library not built (python tools/build_native.py)")
+
+        with rawpy.imread(str(cr3_files[0])) as raw_obj:
+            native = raw_develop.develop_linear(raw_obj, cr3_files[0])
+            _, scale, _, used = build_metered_detection_image(raw_obj, str(cr3_files[0]))
+            _, libraw_scale, _, libraw = build_metered_detection_image(raw_obj)
+        assert native is not None
+        np.testing.assert_array_equal(used, native)
+        assert native.shape == libraw.shape
+        # A few pixels differ where a floating-point tie in AHD breaks the other way.
+        assert np.count_nonzero((native != libraw).any(axis=2)) < native.shape[0] * native.shape[1] * 1e-4
+        assert scale == pytest.approx(libraw_scale, rel=1e-5)
 
     def test_meter_scale_in_valid_range(self, set_a_path):
         """meter_scale is clamped to [0.25, 8.0]."""
@@ -192,7 +242,7 @@ class TestBuildMeteredDetectionImage:
             raw_obj.close()
 
     def test_noauto_linear_in_zero_one_range(self, set_a_path):
-        """noauto_linear float32 array is in [0, 1] range."""
+        """noauto_linear converts to float32 in the [0, 1] range."""
         if not set_a_path.exists():
             pytest.skip(f"Fixture {set_a_path} not present")
 
@@ -206,7 +256,9 @@ class TestBuildMeteredDetectionImage:
 
         try:
             _, _, _, noauto_linear = build_metered_detection_image(raw_obj)
-            assert noauto_linear.min() >= 0.0
-            assert noauto_linear.max() <= 1.0
+            as_float = linear_u16_to_float(noauto_linear)
+            assert as_float.dtype == np.float32
+            assert as_float.min() >= 0.0
+            assert as_float.max() <= 1.0
         finally:
             raw_obj.close()

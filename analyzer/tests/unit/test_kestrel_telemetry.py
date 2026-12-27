@@ -195,6 +195,7 @@ class TestDistChannelTag:
     @pytest.fixture
     def capture_post(self, monkeypatch):
         """Intercept the JSON body that _post_json would serialise and POST."""
+        monkeypatch.delenv(kestrel_telemetry.TELEMETRY_DISABLED_ENV, raising=False)
         captured = {}
 
         class _FakeReq:
@@ -239,3 +240,92 @@ class TestDistChannelTag:
     def test_get_dist_channel_defaults_direct(self, monkeypatch):
         monkeypatch.setattr(kestrel_telemetry, '_dist_channel_mod', None)
         assert kestrel_telemetry._get_dist_channel() == 'direct'
+
+
+class TestPostDeliveryRules:
+    """Test runs send nothing; a post is retried once only when it wasn't stored."""
+
+    @pytest.fixture
+    def fake_net(self, monkeypatch):
+        monkeypatch.delenv(kestrel_telemetry.TELEMETRY_DISABLED_ENV, raising=False)
+        monkeypatch.setattr(kestrel_telemetry, '_RETRY_DELAY_SECONDS', 0)
+        monkeypatch.setattr(kestrel_telemetry, '_build_auth_headers', lambda: None)
+        state = {'calls': 0, 'outcomes': []}
+
+        class _Resp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def _urlopen(req, timeout=None, context=None):
+            state['calls'] += 1
+            outcome = state['outcomes'].pop(0) if state['outcomes'] else None
+            if outcome is not None:
+                raise outcome
+            return _Resp()
+
+        monkeypatch.setattr(kestrel_telemetry.urllib.request, 'urlopen', _urlopen)
+        return state
+
+    @staticmethod
+    def _http(code):
+        return kestrel_telemetry.urllib.error.HTTPError('u', code, 'x', {}, None)
+
+    def test_disabled_env_sends_nothing(self, fake_net, monkeypatch):
+        monkeypatch.setenv(kestrel_telemetry.TELEMETRY_DISABLED_ENV, '1')
+        kestrel_telemetry._post_json('/api/completion', {'machine_id': 'm'})
+        assert fake_net['calls'] == 0
+
+    def test_suite_runs_with_telemetry_disabled(self):
+        assert kestrel_telemetry.telemetry_disabled()
+
+    def test_success_posts_once(self, fake_net):
+        kestrel_telemetry._post_json('/api/open', {'machine_id': 'm'})
+        assert fake_net['calls'] == 1
+
+    def test_retries_once_when_not_stored(self, fake_net):
+        fake_net['outcomes'] = [self._http(503), self._http(503)]
+        kestrel_telemetry._post_json('/api/open', {'machine_id': 'm'})
+        assert fake_net['calls'] == 2
+
+    def test_retries_once_on_connection_failure(self, fake_net):
+        fake_net['outcomes'] = [kestrel_telemetry.urllib.error.URLError(ConnectionRefusedError())]
+        kestrel_telemetry._post_json('/api/open', {'machine_id': 'm'})
+        assert fake_net['calls'] == 2
+
+    @pytest.mark.parametrize('code', [400, 401, 429, 500])
+    def test_no_retry_when_the_event_may_be_stored_or_is_rejected(self, fake_net, code):
+        fake_net['outcomes'] = [self._http(code)]
+        kestrel_telemetry._post_json('/api/open', {'machine_id': 'm'})
+        assert fake_net['calls'] == 1
+
+    def test_no_retry_on_timeout(self, fake_net):
+        fake_net['outcomes'] = [kestrel_telemetry.urllib.error.URLError(TimeoutError())]
+        kestrel_telemetry._post_json('/api/open', {'machine_id': 'm'})
+        assert fake_net['calls'] == 1
+
+
+class TestFolderAnalyticsCompletedAt:
+    """A session held for the consent prompt carries its folder's completion time."""
+
+    def test_completed_at_sent_when_given(self, monkeypatch):
+        sent = []
+        monkeypatch.setattr(kestrel_telemetry, '_post_json_async', lambda ep, p: sent.append((ep, p)))
+        kestrel_telemetry.send_folder_analytics(
+            folder_path='/x/y', files_analyzed=3, total_files=3, active_compute_time_s=1.0,
+            file_sizes_kb=[1.0], file_formats={'.jpg': 3}, machine_id='m',
+            completed_at='2026-12-19T10:00:00Z',
+        )
+        assert sent[0][0] == '/api/analytics'
+        assert sent[0][1]['completed_at'] == '2026-12-19T10:00:00Z'
+
+    def test_old_pending_payload_without_completed_at_still_sends(self, monkeypatch):
+        sent = []
+        monkeypatch.setattr(kestrel_telemetry, '_post_json_async', lambda ep, p: sent.append((ep, p)))
+        kestrel_telemetry.send_folder_analytics(
+            folder_path='/x/y', files_analyzed=3, total_files=3, active_compute_time_s=1.0,
+            file_sizes_kb=[], file_formats={}, machine_id='m',
+        )
+        assert 'completed_at' not in sent[0][1]

@@ -1,0 +1,122 @@
+/* The Perch animation on the corner card (js/perch-nudge.js). It plays twice and
+   rests on the finished page. Every rule outside the animations describes that last
+   frame, so it is also what people who prefer reduced motion see. */
+.perch-nudge {
+  --play: 12s;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.perch-nudge-stage {
+  position: relative;
+  height: 204px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  /* Hides the cut from the finished page back to the first frame. */
+  animation: perch-nudge-wrap 1s linear calc(var(--play) - .5s) 1;
+}
+.perch-nudge-photo {
+  aspect-ratio: 1;
+  background: url("../img/perch-nudge-scenes.jpg") 0 0 / 500% 200%;
+  border-radius: var(--radius-sm);
+}
+
+/* The timeline */
+.perch-nudge-strip {
+  position: absolute;
+  top: 46px;
+  left: 0;
+  display: flex;
+  animation: perch-nudge-pan var(--play) ease-in-out 2;
+}
+.perch-nudge-scene { width: 82px; padding: 0 4px; box-sizing: border-box; flex: none; text-align: center; }
+.perch-nudge-slot { border-radius: var(--radius-sm); background: var(--panel); box-shadow: inset 0 0 0 1px var(--card-border); }
+.perch-nudge-time {
+  position: relative;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+.perch-nudge-time::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: -4px;
+  right: -4px;
+  height: 2px;
+  background: var(--card-border);
+}
+.perch-nudge-scene--rest .perch-nudge-photo {
+  animation: perch-nudge-fill var(--play) ease-out calc(var(--i) * .14s) 2 backwards;
+}
+
+/* The perch it becomes */
+.perch-nudge-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  animation: perch-nudge-page var(--play) cubic-bezier(.2, .8, .2, 1) 2;
+}
+.perch-nudge-address {
+  margin: 5px auto;
+  padding: 2px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--fs-2xs);
+}
+.perch-nudge-cover { position: relative; flex: 1; overflow: hidden; }
+.perch-nudge-cover-photo {
+  position: absolute;
+  inset: 0;
+  background: url("../img/perch-nudge-cover.jpg") 50% 22% / cover;
+  animation: perch-nudge-zoom var(--play) ease-out 2;
+}
+.perch-nudge-title {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 28px 12px 8px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .75));
+  color: white;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.perch-nudge-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 4px 0 0; }
+.perch-nudge-row .perch-nudge-photo { border-radius: var(--radius-xs); }
+
+.perch-nudge-captions { display: grid; text-align: center; font-size: var(--fs-sm); font-weight: 600; }
+.perch-nudge-caption { grid-area: 1 / 1; animation: perch-nudge-caption-page var(--play) linear 2; }
+.perch-nudge-caption--keepers { opacity: 0; animation-name: perch-nudge-caption-keepers; }
+.perch-nudge-caption--timeline { opacity: 0; animation-name: perch-nudge-caption-timeline; }
+
+@keyframes perch-nudge-wrap { 50% { opacity: 0; } }
+@keyframes perch-nudge-pan {
+  0%, 26% { transform: translateX(-82px); }
+  54%, 100% { transform: translateX(-492px); }
+}
+@keyframes perch-nudge-fill {
+  0%, 20% { opacity: 0; transform: scale(.85); }
+  25%, 70% { opacity: 1; transform: none; }
+  75%, 100% { opacity: 0; }
+}
+@keyframes perch-nudge-page {
+  0%, 56% { transform: translateY(100%); }
+  64%, 100% { transform: none; }
+}
+@keyframes perch-nudge-zoom {
+  0%, 56% { transform: scale(1.12); }
+  100% { transform: none; }
+}
+@keyframes perch-nudge-caption-keepers { 0%, 18% { opacity: 1; } 21%, 100% { opacity: 0; } }
+@keyframes perch-nudge-caption-timeline { 0%, 21% { opacity: 0; } 24%, 55% { opacity: 1; } 58%, 100% { opacity: 0; } }
+@keyframes perch-nudge-caption-page { 0%, 58% { opacity: 0; } 62%, 100% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .perch-nudge-stage, .perch-nudge-strip, .perch-nudge-page, .perch-nudge-cover-photo, .perch-nudge-caption,
+  .perch-nudge-scene--rest .perch-nudge-photo { animation: none; }
+}

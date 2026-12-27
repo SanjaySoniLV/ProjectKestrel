@@ -4,7 +4,7 @@
 else CPU), runs bundled sample frames through both, and decides whether the model may be
 routed to the vendor EP:
 
-* the first vendor inference must succeed (the legacy quality model failed here on OpenVINO),
+* the first vendor inference must succeed,
 * every output must be finite and match the baseline (cosine >= ``MIN_COSINE``),
 * the median model-run time, measured in steady state after ``WARMUP_RUNS`` runs, must be
   more than ``MIN_SPEEDUP`` times as fast as the baseline. Only model time is compared; RAW
@@ -33,6 +33,11 @@ _MODELS: Dict[str, dict] = {
                 "sample": "export"},
     "bird_species": {"file": "bioclip/bioclip2_image_wdq16.onnx",
                      "config": {"session.disable_quant_qdq": "1"}, "norm": "imagenet", "sample": "crop"},
+    # Must match quality.MODEL_PATH; its input is built by quality.preprocess (crop + mask).
+    # Its output is one logit per crop, where cosine only compares signs, so it also gets an
+    # absolute limit: 0.05 logit is far below one percentile step of the star curve.
+    "quality_v5": {"file": "quality/model.onnx", "config": {}, "norm": "quality", "sample": "crop",
+                   "max_abs_diff": 0.05},
 }
 _IMAGENET_MEAN = (0.485, 0.456, 0.406)
 _IMAGENET_STD = (0.229, 0.224, 0.225)
@@ -53,10 +58,26 @@ def _sample_images(source: str) -> List[Path]:
     return files[::step][:_SAMPLE_COUNT]
 
 
+def _quality_feed(path: Path, size: int):
+    """The quality model's 4-channel input for one bundled crop. The bundle has no SAM masks,
+    so a centred ellipse stands in: the check compares vendor against DirectML on the same
+    input, so it only has to look like a bird mask, not be one."""
+    import numpy as np
+    from PIL import Image
+    from .quality import preprocess
+    with Image.open(path) as im:
+        rgb = np.asarray(im.convert("RGB").resize((size, size)), dtype=np.uint8)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) / size - 0.5
+    mask = ((xx / 0.35) ** 2 + (yy / 0.4) ** 2 <= 1.0).astype(np.uint8)
+    return preprocess(rgb, mask, size)
+
+
 def _feeds(sess, norm: str, source: str) -> List[dict]:
     import numpy as np
     from PIL import Image
     inp = sess.get_inputs()[0]
+    if norm == "quality":
+        return [{inp.name: _quality_feed(p, int(inp.shape[2]))} for p in _sample_images(source)]
     shape = list(inp.shape)
     h = shape[2] if isinstance(shape[2], int) else 640
     w = shape[3] if isinstance(shape[3], int) else 640
@@ -83,24 +104,32 @@ def _cosine(a, b) -> float:
 
 
 def compare_outputs(base_outs: Sequence[Sequence], vendor_outs: Sequence[Sequence]) -> dict:
-    """Minimum cosine over all outputs and inputs, and whether every vendor value is finite."""
+    """Minimum cosine and largest absolute difference over all outputs and inputs, and whether
+    every vendor value is finite."""
     import numpy as np
     cos = 1.0
+    max_abs = 0.0
     finite = True
     for b_run, v_run in zip(base_outs, vendor_outs):
         for b, v in zip(b_run, v_run):
             if not np.all(np.isfinite(v)):
                 finite = False
+                continue
             cos = min(cos, _cosine(b, v))
-    return {"cosine": cos, "finite": finite}
+            diff = np.abs(np.asarray(b, dtype=np.float64) - np.asarray(v, dtype=np.float64))
+            max_abs = max(max_abs, float(diff.max()) if diff.size else 0.0)
+    return {"cosine": cos, "finite": finite, "max_abs": max_abs}
 
 
-def decide(cosine: float, finite: bool, speedup: float) -> Optional[str]:
+def decide(cosine: float, finite: bool, speedup: float, max_abs: float = 0.0,
+           max_abs_limit: Optional[float] = None) -> Optional[str]:
     """None when the model passes, else the reason it does not."""
     if not finite:
         return "vendor output contained non-finite values"
     if cosine < MIN_COSINE:
         return f"output differs from DirectML (cosine {cosine:.6f} < {MIN_COSINE})"
+    if max_abs_limit is not None and max_abs > max_abs_limit:
+        return f"output differs from DirectML (largest difference {max_abs:.4f} > {max_abs_limit})"
     if speedup <= MIN_SPEEDUP:
         return f"not faster than DirectML ({speedup:.2f}x <= {MIN_SPEEDUP}x)"
     return None
@@ -152,9 +181,9 @@ def validate_kind(kind: str, ep_name: str) -> dict:
         cmp = compare_outputs(base_outs, vend_outs)
         vend_ms = _timed(vend, feeds)
         speedup = base_ms / vend_ms if vend_ms > 0 else 0.0
-        result.update(cosine=round(cmp["cosine"], 6), baseline_ms=round(base_ms, 1), vendor_ms=round(vend_ms, 1),
-                      speedup=round(speedup, 2))
-        reason = decide(cmp["cosine"], cmp["finite"], speedup)
+        result.update(cosine=round(cmp["cosine"], 6), max_abs_diff=round(cmp["max_abs"], 6),
+                      baseline_ms=round(base_ms, 1), vendor_ms=round(vend_ms, 1), speedup=round(speedup, 2))
+        reason = decide(cmp["cosine"], cmp["finite"], speedup, cmp["max_abs"], spec.get("max_abs_diff"))
         result["enabled"] = reason is None
         result["reason"] = reason or ""
     except Exception as e:

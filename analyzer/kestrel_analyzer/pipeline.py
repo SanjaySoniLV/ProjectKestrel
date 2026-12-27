@@ -406,7 +406,7 @@ class AnalysisPipeline:
                 result["exposure_pipeline"] = "numpy_linear_v2"
                 try:
                     metered_img, raw_meter_scale, meter_debug, noauto_linear = (
-                        build_metered_detection_image(raw_obj)
+                        build_metered_detection_image(raw_obj, image_path)
                     )
                 finally:
                     raw_obj.close()
@@ -1763,7 +1763,7 @@ class AnalysisPipeline:
                     # render directly from noauto_linear (no meter scale). For
                     # non-RAW, img already has no correction applied.
                     #
-                    # Downsize FIRST in linear float space, THEN apply the sRGB
+                    # Downsize FIRST in linear space, THEN apply the sRGB
                     # curve. This was the biggest single cost in the gap between
                     # "bird thumbnails shown for image N" and "thumbnail shown
                     # for image N+1" — the old code ran the full gamma LUT on
