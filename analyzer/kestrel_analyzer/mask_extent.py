@@ -12,6 +12,8 @@ def mask_extent(mask) -> tuple[int, int, int, int, int]:
     x1/y1 are exclusive. Empty masks return area 0 and a zero-size box. This is the
     one full-frame pass a mask needs; later work can stay inside its tight box.
     """
+    if hasattr(mask, "extent"):
+        return mask.extent
     arr = np.asarray(mask)
     m8 = arr.view(np.uint8) if arr.dtype == np.bool_ else (arr != 0).astype(np.uint8)
     area = int(cv2.countNonZero(m8))

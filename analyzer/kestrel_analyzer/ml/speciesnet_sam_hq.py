@@ -36,6 +36,7 @@ from .provider_coordinator import (
 from .providers import half_precision_path
 from .resilient_session import ResilientOnnxSession
 from .sam_mask import box_prompt, enlarge_mask
+from .tight_mask import TightMask
 
 _DEFAULT_MAX_BIRD_CROPS = 5
 _MIN_MAX_BIRD_CROPS = 1
@@ -122,6 +123,12 @@ def _box_intersection_over_min_area(box_a, box_b) -> float:
     return float(inter / min_area)
 
 
+def _mask_crop(mask, y0: int, y1: int, x0: int, x1: int) -> np.ndarray:
+    if isinstance(mask, TightMask):
+        return mask.crop(y0, y1, x0, x1)
+    return np.asarray(mask)[y0:y1, x0:x1]
+
+
 def filter_overlapping_detections(
     masks,
     pred_boxes,
@@ -174,8 +181,8 @@ def filter_overlapping_detections(
             intersection = 0
             if ox1 > ox0 and oy1 > oy0:
                 intersection = int(np.logical_and(
-                    np.asarray(masks[i])[oy0:oy1, ox0:ox1],
-                    np.asarray(masks[j])[oy0:oy1, ox0:ox1],
+                    _mask_crop(masks[i], oy0, oy1, ox0, ox1),
+                    _mask_crop(masks[j], oy0, oy1, ox0, ox1),
                 ).sum())
             union = area_i + area_j - intersection
             min_mask_area = float(min(area_i, area_j))
@@ -194,7 +201,7 @@ def filter_overlapping_detections(
         return masks, pred_boxes, pred_class, pred_score
 
     return (
-        masks[indices],
+        masks[indices] if isinstance(masks, np.ndarray) else [masks[i] for i in indices],
         [pred_boxes[i] for i in indices],
         [pred_class[i] for i in indices],
         [pred_score[i] for i in indices],
@@ -835,7 +842,7 @@ class DetectorSAMHQWrapper:
         ]
         if not rows:
             return [], [], [], []
-        masks_arr = np.stack([m for m, _ in rows], axis=0)
+        masks_arr = [m for m, _ in rows]
         pred_boxes = [c["pred_boxes"] for _, c in rows]
         pred_class = ["animal"] * len(rows)
         pred_score = [c["detector_confidence"] for _, c in rows]
@@ -882,7 +889,7 @@ class DetectorSAMHQWrapper:
         if mask_sum == 0:
             h, w = mask.shape[:2]
             return 0, w, 0, h
-        tight = mask[ty0:ty1, tx0:tx1]
+        tight = _mask_crop(mask, ty0, ty1, tx0, tx1)
         cols_sum = tight.sum(axis=0, dtype=np.int64)
         rows_sum = tight.sum(axis=1, dtype=np.int64)
         cx = int(np.dot(cols_sum.astype(np.float64), np.arange(tx0, tx1, dtype=np.float64)) / mask_sum)
@@ -896,7 +903,8 @@ class DetectorSAMHQWrapper:
             y_max2 = min(ty1, int(center_of_mass[1] + S / 2))
             if x_max2 <= x_min2 or y_max2 <= y_min2:
                 return 0.0
-            return int(mask[y_min2:y_max2, x_min2:x_max2].sum()) / mask_sum
+            part = np.ascontiguousarray(tight[y_min2 - ty0:y_max2 - ty0, x_min2 - tx0:x_max2 - tx0])
+            return cv2.countNonZero(part.view(np.uint8)) / mask_sum
 
         S = self._fsolve(lambda S: fraction_inside(center, S) - 0.8, 10, 3000)
         S = int(S * 1 / 0.5)
@@ -933,7 +941,7 @@ class DetectorSAMHQWrapper:
         y_max = bbox["y_max"]
         if crop is None:
             crop = img[y_min:y_max, x_min:x_max]
-        mask_crop = mask[y_min:y_max, x_min:x_max]
+        mask_crop = _mask_crop(mask, y_min, y_max, x_min, x_max)
         if resize:
             crop = cv2.resize(crop, (1024, 1024))
             mask_crop = cv2.resize(mask_crop.astype(np.uint8), (1024, 1024))
