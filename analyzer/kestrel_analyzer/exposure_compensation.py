@@ -131,16 +131,35 @@ def normalize_quality_name(quality: str) -> str:
 _LUMA_WEIGHTS = np.array([[0.2126, 0.7152, 0.0722]], dtype=np.float32)
 
 
-def _luminance_percentiles_u16(linear_u16: np.ndarray, percentiles) -> list[float]:
-    """Luminance percentiles in [0, 1] from a histogram, to 16-bit resolution.
+def _float_luminance(rgb: np.ndarray) -> np.ndarray:
+    return 0.2126 * rgb[..., 0] + 0.7152 * rgb[..., 1] + 0.0722 * rgb[..., 2]
 
-    Much cheaper than ``np.percentile``, which partially sorts every pixel.
+
+def _luminance_percentiles_u16(linear_u16: np.ndarray, percentiles) -> list[float]:
+    """``np.percentile`` of the float luminance, without sorting the whole frame.
+
+    A histogram of rounded luminance finds which few levels hold each percentile;
+    only the pixels at those levels are then compared at full precision.
     """
-    lum = cv2.transform(linear_u16, _LUMA_WEIGHTS)
-    hist = cv2.calcHist([lum], [0], None, [65536], [0, 65536]).ravel()
-    cumulative = np.cumsum(hist, dtype=np.float64)
-    ranks = np.asarray(percentiles, dtype=np.float64) / 100.0 * (cumulative[-1] - 1)
-    return [int(v) / 65535.0 for v in np.searchsorted(cumulative, ranks, side="right")]
+    lum16 = cv2.transform(linear_u16, _LUMA_WEIGHTS)
+    hist = cv2.calcHist([lum16], [0], None, [65536], [0, 65536]).ravel()
+    cumulative = np.cumsum(hist, dtype=np.int64)
+    pixels = linear_u16.reshape(-1, 3)
+    out = []
+    for q in percentiles:
+        rank = q / 100.0 * (pixels.shape[0] - 1)
+        k = int(rank)
+        # One level either side covers rounding differences at the bin edges.
+        lo = max(int(np.searchsorted(cumulative, k, side="right")) - 1, 0)
+        hi = min(int(np.searchsorted(cumulative, k + 1, side="right")) + 1, 65535)
+        near = np.flatnonzero(cv2.inRange(lum16, lo, hi) != 0)
+        below = int(cumulative[lo - 1]) if lo else 0
+        lum = _float_luminance(linear_u16_to_float(pixels[near]))
+        first, second = k - below, min(k - below + 1, lum.size - 1)
+        lum.partition((first, second))
+        # The list form interpolates in float64, as the float path's np.percentile call does.
+        out.append(float(np.quantile(lum[[first, second]], [rank - k])[0]))
+    return out
 
 
 def compute_global_meter_scale(
@@ -154,11 +173,7 @@ def compute_global_meter_scale(
     if noauto_linear_rgb.dtype == np.uint16:
         p50, p90, p98 = _luminance_percentiles_u16(noauto_linear_rgb, (50, 90, 98))
     else:
-        lum = (
-            0.2126 * noauto_linear_rgb[..., 0]
-            + 0.7152 * noauto_linear_rgb[..., 1]
-            + 0.0722 * noauto_linear_rgb[..., 2]
-        )
+        lum = _float_luminance(noauto_linear_rgb)
         p50, p90, p98 = [float(x) for x in np.percentile(lum, [50, 90, 98])]
     eps = 1e-4
     # Fixed targets — we just want a reasonable scene exposure for detection

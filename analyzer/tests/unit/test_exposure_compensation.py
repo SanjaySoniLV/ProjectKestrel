@@ -135,7 +135,13 @@ class TestUint16Linear:
         frame = (frame * gain).astype(np.uint16)
         from_float, _ = compute_global_meter_scale(frame.astype(np.float32) / 65535.0)
         from_u16, _ = compute_global_meter_scale(frame)
-        assert from_u16 == pytest.approx(from_float, rel=5e-3)
+        assert from_u16 == from_float
+
+    @pytest.mark.parametrize("value", [0, 700, 65535])
+    def test_meter_scale_on_a_flat_frame(self, value):
+        frame = np.full((40, 50, 3), value, dtype=np.uint16)
+        from_float, _ = compute_global_meter_scale(frame.astype(np.float32) / 65535.0)
+        assert compute_global_meter_scale(frame)[0] == from_float
 
     def test_solver_and_crop_match_float_path(self, frame):
         as_float = frame.astype(np.float32) / 65535.0
