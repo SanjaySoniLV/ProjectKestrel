@@ -90,8 +90,13 @@ def test_only_a_dng_uses_the_matrix_stored_in_the_file(samples):
     plain = raw_develop.develop_linear(fake_raw(samples), "a.orf")
     raw = fake_raw(samples)
     raw.color_matrix = np.array([[1.6, -0.5, -0.1, 0], [-0.2, 1.5, -0.3, 0], [0, -0.6, 1.6, 0]])
-    np.testing.assert_array_equal(raw_develop.develop_linear(raw, "a.orf"), plain)
-    assert not np.array_equal(raw_develop.develop_linear(raw, "a.dng"), plain)
+    np.testing.assert_array_equal(raw_develop.develop_linear(raw, "a.orf", is_dng=False), plain)
+    dng = raw_develop.develop_linear(raw, "a.dng")
+    assert not np.array_equal(dng, plain)
+    # The name says CR2, the content is a DNG, and a rawpy object cannot tell.
+    assert raw_develop.develop_linear(raw, "a.cr2") is None
+    raw.is_dng = True
+    np.testing.assert_array_equal(raw_develop.develop_linear(raw, "a.cr2"), dng)
 
 
 @needs_library
