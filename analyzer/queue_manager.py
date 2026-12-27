@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import csv
+import math
 import os
 import shutil
 import sys
@@ -222,7 +223,8 @@ def _write_live_jpeg(path: str, rgb, max_dim: int, quality: int) -> bool:
 
 
 class _QueueItem:
-    __slots__ = ('path', 'name', 'status', 'processed', 'total', 'error',
+    __slots__ = ('copying', 'copy_waiting', 'copy_seconds_left', 'idle_duration', 'idle_start_time',
+                 'path', 'name', 'status', 'processed', 'total', 'error',
                  'start_time', 'end_time', 'paused_duration', 'pause_start_time',
                  'current_filename', 'current_export_path', 'current_status_msg',
                  'current_overlay_rel', 'current_crops_rel', 'current_detections',
@@ -249,6 +251,13 @@ class _QueueItem:
         self.end_time: float | None = None
         self.paused_duration: float = 0.0
         self.pause_start_time: float | None = None
+        # Files are still arriving in the folder; every photo so far is analyzed; the seconds until
+        # Kestrel stops waiting for more (None: unknown). Idle time is not analysis time.
+        self.copying: bool = False
+        self.copy_waiting: bool = False
+        self.copy_seconds_left: float | None = None
+        self.idle_duration: float = 0.0
+        self.idle_start_time: float | None = None
         self.current_filename: str = ''
         self.current_export_path: str = ''
         self.current_status_msg: str = ''
@@ -274,12 +283,35 @@ class _QueueItem:
         self.skip_if_already_done: bool = False
         self.species_regions: list | None = None
 
+    def set_idle(self, idle: bool) -> None:
+        now = _time_mod.time()
+        if idle and self.idle_start_time is None:
+            self.idle_start_time = now
+        elif not idle and self.idle_start_time is not None:
+            self.idle_duration += now - self.idle_start_time
+            self.idle_start_time = None
+
+    def set_watch_state(self, state) -> None:
+        """Take over what the pipeline's FolderWatch reports."""
+        self.total = state.total
+        self.copying = state.copying
+        self.copy_waiting = state.waiting and self.processed >= state.handed
+        self.copy_seconds_left = state.seconds_left if self.copy_waiting else None
+        self.set_idle(self.copy_waiting)
+
+    def end_watch(self) -> None:
+        self.set_idle(False)
+        self.copying = self.copy_waiting = False
+        self.copy_seconds_left = None
+
     def to_dict(self) -> dict:
         elapsed = 0.0
         if self.start_time is not None:
             end = self.end_time if self.end_time is not None else _time_mod.time()
             raw = end - self.start_time
-            paused = self.paused_duration
+            paused = self.paused_duration + self.idle_duration
+            if self.idle_start_time is not None:
+                paused += _time_mod.time() - self.idle_start_time
             if self.pause_start_time is not None:
                 paused += _time_mod.time() - self.pause_start_time
             elapsed = max(0.0, raw - paused)
@@ -292,6 +324,9 @@ class _QueueItem:
             'error': self.error,
             'elapsed_seconds': round(elapsed, 1),
             'is_paused': self.pause_start_time is not None,
+            'copying': self.copying,
+            'copy_waiting': self.copy_waiting,
+            'copy_seconds_left': None if self.copy_seconds_left is None else math.ceil(self.copy_seconds_left),
             'current_filename': self.current_filename,
             'current_export_path': self.current_export_path,
             'current_status_msg': self.current_status_msg,
@@ -344,6 +379,7 @@ class QueueManager:
         # A lost device cannot be recovered inside this process, so it stays
         # set until the app is restarted; the UI shows a banner.
         self._gpu_lost: dict | None = None
+        self._watch = None   # FolderWatch of the running item
 
     # ---- public read-only properties ----
 
@@ -492,6 +528,8 @@ class QueueManager:
                         existing_item.end_time = None
                         existing_item.paused_duration = 0.0
                         existing_item.pause_start_time = None
+                        existing_item.idle_duration = 0.0
+                        existing_item.idle_start_time = None
                         existing_item.current_filename = ''
                         existing_item.current_export_path = ''
                         existing_item.current_status_msg = ''
@@ -584,6 +622,14 @@ class QueueManager:
                 running.pause_start_time = None
         self._pause_event.set()
         return {'success': True, 'paused': False}
+
+    def finish_waiting(self) -> dict:
+        """Stop waiting for more photos to be copied into the running folder and finish it."""
+        watch = self._watch
+        if watch is None:
+            return {'success': False, 'error': 'No folder is being analyzed'}
+        watch.finish()
+        return {'success': True}
 
     def cancel(self) -> dict:
         self._cancel_event.set()
@@ -862,8 +908,15 @@ class QueueManager:
                     with self._lock:
                         _it.current_species_results = list(data.get('results') or [])
 
+                def _on_watch_state(state, _it=item):
+                    with self._lock:
+                        _it.set_watch_state(state)
+
+                from kestrel_analyzer.folder_watch import FolderWatch
+                self._watch = FolderWatch(item.path, self._cancel_event, _on_watch_state)
                 self._pipeline.process_folder(
                     item.path,
+                    watch=self._watch,
                     pause_event=self._pause_event,
                     cancel_event=self._cancel_event,
                     callbacks={
@@ -891,6 +944,9 @@ class QueueManager:
                     stop_on_gpu_loss=bool(self._use_gpu),
                     max_consecutive_errors=_DEFAULT_MAX_CONSECUTIVE_ERRORS,
                 )
+                self._watch = None
+                with self._lock:
+                    item.end_watch()
                 lost = getattr(self._pipeline, 'gpu_lost', None)
                 if isinstance(lost, dict) and lost and self._use_gpu:
                     # Device lost: process_folder stopped at an image boundary
@@ -955,7 +1011,9 @@ class QueueManager:
                 self._send_folder_analytics(item)
             except Exception as exc:
                 error(f'[queue] Error processing {item.path!r}:', exc)
+                self._watch = None
                 with self._lock:
+                    item.end_watch()
                     item.status = 'error'
                     item.end_time = _time_mod.time()
                     item.error = str(exc) or type(exc).__name__
@@ -977,7 +1035,7 @@ class QueueManager:
             elapsed = 0.0
             if item.start_time is not None:
                 end = item.end_time if item.end_time is not None else _time_mod.time()
-                elapsed = max(0.0, (end - item.start_time) - item.paused_duration)
+                elapsed = max(0.0, (end - item.start_time) - item.paused_duration - item.idle_duration)
 
             avg_time_per_file_s = elapsed / files_this_session if files_this_session > 0 else 0.0
             completed_at = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')

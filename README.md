@@ -158,6 +158,9 @@ Kestrel runs a four-stage pipeline that builds objective data about every frame.
 - A custom image similarity algorithm was developed to identify images that belong to the same scene.
 - Bursts are automatically grouped together, allowing their relative quality to be ranked with ease.
 
+### 5. Analyzing While You Copy
+- You can start analyzing a folder while photos are still being copied into it. Kestrel analyzes each photo once it has arrived and finishes by itself shortly after the copy ends.
+
 ## Project Structure
 
 ```

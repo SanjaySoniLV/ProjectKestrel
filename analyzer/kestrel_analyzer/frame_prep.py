@@ -49,6 +49,8 @@ class FramePrep:
     scene_time_threshold: float
     scene_break_gap_seconds: float
     detector_input: Callable[[np.ndarray], Optional[tuple]]
+    # For a run whose file list is still growing: FolderWatch.neighbours, instead of ``files``.
+    neighbours: Optional[Callable[[str], tuple]] = None
     _position: Dict[str, int] = field(init=False)
 
     def __post_init__(self) -> None:
@@ -75,15 +77,22 @@ class FramePrep:
             decoded["thumbnail_jpeg"] = jpeg
 
     def _akaze(self, decoded: dict) -> None:
-        i = self._position[decoded["file_name"]]
-        if self._compares(i - 1, i) or self._compares(i, i + 1):
+        name = decoded["file_name"]
+        previous, following, open_ended = (self.neighbours or self._listed_neighbours)(name)
+        if (self._compares(previous, name) or self._compares(name, following)
+                or (following is None and open_ended)):
             decoded["akaze_features"] = prepare_akaze_features(decoded["img"])
 
-    def _compares(self, i: int, j: int) -> bool:
-        """Whether scene grouping will look at the pixels of files ``i`` and ``j``, or go by their times alone."""
-        if i < 0 or j >= len(self.files):
+    def _listed_neighbours(self, name: str) -> tuple:
+        i = self._position[name]
+        return (self.files[i - 1] if i else None,
+                self.files[i + 1] if i + 1 < len(self.files) else None, False)
+
+    def _compares(self, a: Optional[str], b: Optional[str]) -> bool:
+        """Whether scene grouping will look at the pixels of files ``a`` and ``b``, or go by their times alone."""
+        if a is None or b is None:
             return False
-        gap = compute_capture_time_gap(*(os.path.join(self.folder, self.files[k]) for k in (i, j)))
+        gap = compute_capture_time_gap(*(os.path.join(self.folder, n) for n in (a, b)))
         if gap is None:
             return True
         return gap > self.scene_time_threshold and not 0 < self.scene_break_gap_seconds < gap
