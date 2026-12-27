@@ -6,6 +6,7 @@ import numpy as np
 import rawpy
 from PIL import Image, ImageOps
 
+from . import bundled_raw
 from .config import RAW_EXTENSIONS
 from .logging_utils import warn as _warn
 
@@ -307,12 +308,12 @@ def read_image(path: str):
 
 def read_image_for_pipeline(path: str):
     """
-    Like read_image, but for RAW files returns the rawpy.RawPy object *open*
+    Like read_image, but for RAW files returns the RAW object *open* (see bundled_raw)
     alongside the postprocessed RGB array so that the pipeline can request a
     re-processed image with different exposure settings without re-reading the
     file from disk.
 
-    Returns: (ndarray | None, rawpy.RawPy | None)
+    Returns: (ndarray | None, BundledRaw | rawpy.RawPy | None)
       - For RAW files: (rgb_array, raw_obj)  — caller must call raw_obj.close()
       - For non-RAW:   (rgb_array, None)
 
@@ -340,8 +341,7 @@ def read_image_for_pipeline(path: str):
             # Do NOT call raw.postprocess() here — the pipeline immediately calls
             # build_metered_detection_image() which does its own decode.  The
             # default postprocess result would be discarded, wasting ~2 s per image.
-            raw = rawpy.imread(path)
-            return None, raw
+            return None, bundled_raw.open_raw(path, decode_embedded_preview)
         else:
             # Not read_image(): that one swallows the cause by contract, and
             # its other callers still depend on the None return.

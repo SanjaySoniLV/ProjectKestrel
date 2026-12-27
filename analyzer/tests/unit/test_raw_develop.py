@@ -9,13 +9,13 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from kestrel_analyzer import raw_develop
+from kestrel_analyzer import native_library, raw_develop
 
 pytestmark = pytest.mark.unit
 
 RGGB = np.array([[0, 1], [3, 2]], dtype=np.uint8)
 needs_library = pytest.mark.skipif(
-    not (Path(raw_develop.__file__).parent / "native" / raw_develop.LIBRARY_NAME).is_file(),
+    not native_library.path("raw_develop").is_file(),
     reason="native library not built (python tools/build_native.py)",
 )
 
@@ -72,7 +72,7 @@ def test_every_instruction_set_gives_the_same_image(samples, monkeypatch):
 @needs_library
 def test_thread_count_does_not_change_the_image(samples, monkeypatch):
     many = raw_develop.develop_linear(fake_raw(samples), "a.nef")
-    monkeypatch.setattr(raw_develop, "_threads", lambda: 1)
+    monkeypatch.setattr(raw_develop, "thread_count", lambda: 1)
     np.testing.assert_array_equal(raw_develop.develop_linear(fake_raw(samples), "a.nef"), many)
 
 

@@ -1,15 +1,22 @@
-"""Build the native RAW develop library that kestrel_analyzer/raw_develop.py loads.
+"""Build the native RAW libraries that kestrel_analyzer/ loads through ctypes.
 
-    python tools/build_native.py [--required]
+    python tools/build_native.py [--required] [--nikon-he]
 
-Writes analyzer/kestrel_analyzer/native/<library>, which the PyInstaller specs bundle
-with the rest of kestrel_analyzer/. Needs a C++ compiler: clang-cl from LLVM plus the
-Visual Studio C++ build tools on Windows, clang++ or g++ elsewhere. Kestrel runs
-without the library, only slower, so a failed build is an error only with --required.
+* raw_develop: Kestrel's own demosaic and colour conversion (analyzer/native/).
+* raw_reader: LibRaw at a pinned commit plus the patches in analyzer/native/libraw/,
+  which opens and unpacks the files. The source is fetched with git, which checks it
+  against the commit hash, into .native-build/.
+
+Writes to analyzer/kestrel_analyzer/native/, which the PyInstaller specs bundle with the
+rest of kestrel_analyzer/. Needs git and a C++ compiler: clang-cl from LLVM plus the
+Visual Studio C++ build tools on Windows, clang++ or g++ elsewhere. Kestrel runs without
+either library, so a failed build is an error only with --required.
 """
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
+import functools
 import os
 import platform
 import shutil
@@ -23,75 +30,142 @@ SOURCE = ROOT / "analyzer" / "native"
 OUTPUT = ROOT / "analyzer" / "kestrel_analyzer" / "native"
 sys.path.insert(0, str(ROOT / "analyzer"))
 
-from kestrel_analyzer.raw_develop import LIBRARY_NAME  # noqa: E402
+from kestrel_analyzer.native_library import file_name  # noqa: E402
+
+LIBRAW_URL = "https://github.com/LibRaw/LibRaw.git"
+LIBRAW_COMMIT = "a8f6488f4403ea3bd8d7ec6b16e904b2e82b89b3"
+
+WINDOWS = sys.platform == "win32"
+MAC = sys.platform == "darwin"
+X86 = platform.machine().lower() in ("amd64", "x86_64")
+DEFINE = "/D" if WINDOWS else "-D"
+INCLUDE = "/I" if WINDOWS else "-I"
+MAC_TARGET = ["-mmacosx-version-min=14.0"] if MAC else []
 
 
-def find_compiler() -> str | None:
-    if sys.platform == "win32":
+def find_compiler() -> str:
+    if WINDOWS:
         llvm = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "LLVM" / "bin" / "clang-cl.exe"
-        return shutil.which("clang-cl") or (str(llvm) if llvm.is_file() else None)
-    return shutil.which("clang++") or shutil.which("g++")
-
-
-def build(compiler: str) -> Path:
-    windows = sys.platform == "win32"
-    x86 = platform.machine().lower() in ("amd64", "x86_64")
-    if windows:
-        # /MT links the C++ runtime in, so the DLL has no redistributable to miss.
-        flags = ["/nologo", "/c", "/O2", "/MT", "/EHsc", "/std:c++17", "/clang:-O3", "/clang:-ffp-contract=off"]
-        # Microsoft's headers reject any clang older than the newest one, although this code
-        # needs nothing recent. A real incompatibility would still fail to compile.
-        flags.append("/D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH")
-        avx2, define, name_object = ["/arch:AVX2"], "/D", lambda p: [f"/Fo{p}"]
+        found = shutil.which("clang-cl") or (str(llvm) if llvm.is_file() else None)
     else:
-        flags = ["-c", "-O3", "-std=c++17", "-fPIC", "-fvisibility=hidden", "-ffp-contract=off"]
-        if sys.platform == "darwin":
-            flags.append("-mmacosx-version-min=14.0")
-        avx2, define, name_object = ["-mavx2"], "-D", lambda p: ["-o", str(p)]
-    have_avx2 = [f"{define}KESTREL_HAVE_AVX2"] if x86 else []
-    # LibRaw's arm64 builds fuse multiply-adds, its x86 builds do not. The kernel follows it on
-    # each; the rest of the library never fuses, because it has to match NumPy.
-    kernel_rounding = [] if x86 else ["/clang:-ffp-contract=on" if windows else "-ffp-contract=on"]
-    units = [
-        ("raw_develop.cpp", "raw_develop", have_avx2),
-        ("develop_kernel.cpp", "kernel_base", [f"{define}DEVELOP_TILE=develop_tile_base", *kernel_rounding]),
-    ]
-    if x86:
-        units.append(("develop_kernel.cpp", "kernel_avx2", [f"{define}DEVELOP_TILE=develop_tile_avx2", *have_avx2, *avx2]))
+        found = shutil.which("clang++") or shutil.which("g++")
+    if found is None:
+        raise FileNotFoundError("no C++ compiler found")
+    return found
 
+
+def base_flags() -> list[str]:
+    if WINDOWS:
+        return [
+            # /MT links the C++ runtime in, so the DLLs have no redistributable to miss.
+            "/nologo", "/c", "/O2", "/MT", "/EHsc", "/std:c++17",
+            # Microsoft's headers reject any clang older than the newest one, although this code
+            # needs nothing recent. A real incompatibility would still fail to compile.
+            "/D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH",
+        ]
+    return ["-c", "-O3", "-std=c++17", "-fPIC", "-fvisibility=hidden", *MAC_TARGET]
+
+
+def compile_and_link(compiler: str, name: str, units: list[tuple[Path, str, list[str]]], libs: list[str]) -> Path:
+    """Compile (source, object name, extra flags) units in parallel into one shared library."""
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    target = OUTPUT / LIBRARY_NAME
+    target = OUTPUT / file_name(name)
     with tempfile.TemporaryDirectory() as tmp:
-        objects = []
-        for source, name, extra in units:
-            obj = Path(tmp) / f"{name}.obj"
-            subprocess.run([compiler, *flags, *extra, *name_object(obj), str(SOURCE / source)], check=True)
-            objects.append(str(obj))
-        built = Path(tmp) / LIBRARY_NAME
-        if windows:
-            link = [compiler, "/nologo", "/LD", "/MT", *objects, f"/Fe{built}"]
-        elif sys.platform == "darwin":
-            link = [compiler, "-dynamiclib", "-mmacosx-version-min=14.0", *objects, "-o", str(built)]
+
+        def compile_one(unit: tuple[Path, str, list[str]]) -> str:
+            source, object_name, extra = unit
+            obj = Path(tmp) / f"{object_name}.obj"
+            to_object = [f"/Fo{obj}"] if WINDOWS else ["-o", str(obj)]
+            subprocess.run([compiler, *base_flags(), *extra, *to_object, str(source)], check=True)
+            return str(obj)
+
+        with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as pool:
+            objects = list(pool.map(compile_one, units))
+        built = Path(tmp) / target.name
+        if WINDOWS:
+            link = [compiler, "/nologo", "/LD", "/MT", *objects, f"/Fe{built}", *libs]
+        elif MAC:
+            link = [compiler, "-dynamiclib", *MAC_TARGET, *objects, "-o", str(built), *libs]
         else:
-            link = [compiler, "-shared", "-pthread", *objects, "-o", str(built)]
+            link = [compiler, "-shared", "-pthread", *objects, "-o", str(built), *libs]
         subprocess.run(link, check=True, cwd=tmp)
         shutil.copyfile(built, target)
     return target
 
 
+def build_raw_develop(compiler: str) -> Path:
+    contract = "/clang:-ffp-contract=" if WINDOWS else "-ffp-contract="
+    flags = [*(["/clang:-O3"] if WINDOWS else []), f"{contract}off"]
+    # LibRaw's arm64 builds fuse multiply-adds, its x86 builds do not. The kernel follows it on
+    # each; the rest of the library never fuses, because it has to match NumPy.
+    kernel_flags = [*flags, *([] if X86 else [f"{contract}on"])]
+    kernel = SOURCE / "develop_kernel.cpp"
+    have_avx2 = [f"{DEFINE}KESTREL_HAVE_AVX2"] if X86 else []
+    units = [
+        (SOURCE / "raw_develop.cpp", "raw_develop", [*flags, *have_avx2]),
+        (kernel, "kernel_base", [*kernel_flags, f"{DEFINE}DEVELOP_TILE=develop_tile_base"]),
+    ]
+    if X86:
+        avx2 = "/arch:AVX2" if WINDOWS else "-mavx2"
+        units.append((kernel, "kernel_avx2", [*kernel_flags, *have_avx2, f"{DEFINE}DEVELOP_TILE=develop_tile_avx2", avx2]))
+    return compile_and_link(compiler, "raw_develop", units, [])
+
+
+def fetch_libraw() -> Path:
+    """A checkout of the pinned commit with our patches applied, reused while neither changes."""
+    patches = sorted((SOURCE / "libraw").glob("*.patch"))
+    wanted = LIBRAW_COMMIT + "".join(f"\n{p.name}\n{p.read_text(encoding='utf-8')}" for p in patches)
+    checkout = ROOT / ".native-build" / "libraw"
+    stamp = checkout / ".kestrel-stamp"
+    if stamp.is_file() and stamp.read_text(encoding="utf-8") == wanted:
+        return checkout
+
+    def git(*args: str) -> None:
+        subprocess.run(["git", "-c", "core.autocrlf=false", *args], check=True, cwd=checkout)
+
+    checkout.mkdir(parents=True, exist_ok=True)
+    git("init", "-q")
+    git("fetch", "-q", "--depth", "1", LIBRAW_URL, LIBRAW_COMMIT)
+    git("checkout", "-q", "--force", "FETCH_HEAD")
+    git("clean", "-fdq")
+    for patch in patches:
+        git("apply", str(patch))
+    stamp.write_text(wanted, encoding="utf-8")
+    return checkout
+
+
+def build_raw_reader(compiler: str, nikon_he: bool = False) -> Path:
+    libraw = fetch_libraw()
+    sources = [p for p in [*libraw.glob("src/*.cpp"), *libraw.glob("src/*/*.cpp")] if not p.stem.endswith("_ph")]
+    quiet = "/w" if WINDOWS else "-w"
+    # LIBRAW_NODLL: LibRaw's own API stays private, only raw_reader.cpp is exported.
+    common = [f"{INCLUDE}{libraw}", f"{DEFINE}LIBRAW_NODLL", *(["/DWIN32", "/DNOMINMAX"] if WINDOWS else [])]
+    if nikon_he:
+        common.append(f"{DEFINE}KESTREL_NIKON_HE")
+    else:
+        sources = [p for p in sources if p.stem != "nikonhe"] + [SOURCE / "libraw" / "no_nikon_he.cpp"]
+    units = [(SOURCE / "libraw" / "raw_reader.cpp", "raw_reader", common)]
+    units += [(p, f"{p.parent.name}_{p.stem}", [*common, quiet]) for p in sorted(sources)]
+    return compile_and_link(compiler, "raw_reader", units, ["ws2_32.lib"] if WINDOWS else [])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--required", action="store_true", help="exit with an error if the library cannot be built")
+    parser.add_argument("--required", action="store_true", help="exit with an error if a library cannot be built")
+    parser.add_argument(
+        "--nikon-he", action="store_true",
+        help="include LibRaw's Nikon HE/HE* decoder (for testing: see analyzer/native/libraw/no_nikon_he.cpp)",
+    )
     args = parser.parse_args()
-    compiler = find_compiler()
-    try:
-        if compiler is None:
-            raise FileNotFoundError("no C++ compiler found")
-        print(f"[native] built {build(compiler)}")
-        return 0
-    except (OSError, subprocess.CalledProcessError) as exc:
-        print(f"[native] not built: {exc}. Kestrel will use LibRaw for the whole decode.", file=sys.stderr)
-        return 1 if args.required else 0
+    failed = False
+    builds = (build_raw_develop, functools.partial(build_raw_reader, nikon_he=args.nikon_he))
+    for build, name in zip(builds, ("raw_develop", "raw_reader"), strict=True):
+        try:
+            print(f"[native] built {build(find_compiler())}", flush=True)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            failed = True
+            print(f"[native] {name} failed: {exc}. Kestrel will use rawpy instead.", file=sys.stderr)
+    return 1 if failed and args.required else 0
 
 
 if __name__ == "__main__":

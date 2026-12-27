@@ -9,16 +9,11 @@ from __future__ import annotations
 
 import ctypes
 import os
-import sys
-import threading
 from pathlib import Path
 
 import numpy as np
 
-_BASENAME = "kestrel_raw_develop"
-LIBRARY_NAME = {"win32": f"{_BASENAME}.dll", "darwin": f"lib{_BASENAME}.dylib"}.get(
-    sys.platform, f"lib{_BASENAME}.so"
-)
+from .native_library import NativeLibrary
 
 # Formats whose output was compared with LibRaw across many cameras. LibRaw scales some
 # others (ORF, RW2, PEF) differently, so everything else takes its path.
@@ -29,27 +24,10 @@ _XYZ_RGB = np.array(
 )
 _D65_WHITE = np.array([0.95047, 1.0, 1.08883], dtype=np.float32)
 
-_load_lock = threading.Lock()
-_library: ctypes.CDLL | None = None
-_load_attempted = False
 _ALLOW_AVX2 = 1  # 0 forces the baseline code path, which must give the same image
 
 
-def _load() -> ctypes.CDLL | None:
-    global _library, _load_attempted
-    with _load_lock:
-        if not _load_attempted:
-            _load_attempted = True
-            path = Path(__file__).resolve().parent / "native" / LIBRARY_NAME
-            if path.is_file():
-                try:
-                    _library = _declare(ctypes.CDLL(str(path)))
-                except (OSError, AttributeError) as exc:
-                    print(f"[raw-develop] {path.name} not usable, using LibRaw: {exc}", file=sys.stderr)
-        return _library
-
-
-def _declare(lib: ctypes.CDLL) -> ctypes.CDLL:
+def _declare(lib: ctypes.CDLL) -> None:
     u8, u16, f32 = (ctypes.POINTER(t) for t in (ctypes.c_uint8, ctypes.c_uint16, ctypes.c_float))
     i32, i64, c_int = ctypes.POINTER(ctypes.c_int32), ctypes.POINTER(ctypes.c_int64), ctypes.c_int
     lib.kestrel_develop.argtypes = [u16, c_int, c_int, c_int, i32, f32, f32, f32, f32, u16, c_int, c_int]
@@ -57,14 +35,20 @@ def _declare(lib: ctypes.CDLL) -> ctypes.CDLL:
     lib.kestrel_apply_lut.argtypes = [u16, ctypes.c_int64, u8, u8, c_int]
     for fn in (lib.kestrel_develop, lib.kestrel_luminance_at_ranks, lib.kestrel_apply_lut):
         fn.restype = c_int
-    return lib
+
+
+_library = NativeLibrary("raw_develop", _declare)
+
+
+def _load() -> ctypes.CDLL | None:
+    return _library.get()
 
 
 def available() -> bool:
     return _load() is not None
 
 
-def _threads() -> int:
+def thread_count() -> int:
     return max(1, min(os.cpu_count() or 1, 16))
 
 
@@ -122,7 +106,7 @@ def develop_linear(raw, image_path: str | os.PathLike | None) -> np.ndarray | No
         or raw.num_colors != 3
         or bytes(raw.color_desc[i] for i in pattern.ravel()) not in (b"RGGB", b"BGGR", b"GRBG", b"GBRG")
         or sizes.pixel_aspect != 1.0
-        or sizes.flip not in _ROTATIONS
+        or sizes.flip not in ROTATIONS
     ):
         return None
     wb = np.array(raw.camera_whitebalance, dtype=np.float32)
@@ -150,16 +134,16 @@ def develop_linear(raw, image_path: str | os.PathLike | None) -> np.ndarray | No
         _ptr(np.ascontiguousarray(scale[pattern]), ctypes.c_float),
         _ptr(_camera_to_xyz(rgb_cam), ctypes.c_float),
         _ptr(np.ascontiguousarray(rgb_cam), ctypes.c_float),
-        _ptr(out, ctypes.c_uint16), _threads(), _ALLOW_AVX2,
+        _ptr(out, ctypes.c_uint16), thread_count(), _ALLOW_AVX2,
     )
     if status != 0:
         return None
-    quarter_turns = _ROTATIONS[sizes.flip]
+    quarter_turns = ROTATIONS[sizes.flip]
     return np.ascontiguousarray(np.rot90(out, quarter_turns)) if quarter_turns else out
 
 
 # LibRaw's flip code -> counter-clockwise quarter turns. Mirrored codes are left to LibRaw.
-_ROTATIONS = {0: 0, 3: 2, 5: 1, 6: 3}
+ROTATIONS = {0: 0, 3: 2, 5: 1, 6: 3}
 
 
 def luminance_at_ranks(linear_u16: np.ndarray, ranks: list[int]) -> np.ndarray | None:
@@ -171,7 +155,7 @@ def luminance_at_ranks(linear_u16: np.ndarray, ranks: list[int]) -> np.ndarray |
     out = np.empty(wanted.size, dtype=np.float32)
     status = lib.kestrel_luminance_at_ranks(
         _ptr(linear_u16, ctypes.c_uint16), linear_u16.shape[0], linear_u16.shape[1],
-        _ptr(wanted, ctypes.c_int64), wanted.size, _ptr(out, ctypes.c_float), _threads(),
+        _ptr(wanted, ctypes.c_int64), wanted.size, _ptr(out, ctypes.c_float), thread_count(),
     )
     return out if status == 0 else None
 
@@ -184,6 +168,6 @@ def apply_lut(image_u16: np.ndarray, lut_u8: np.ndarray) -> np.ndarray | None:
     out = np.empty(image_u16.shape, dtype=np.uint8)
     status = lib.kestrel_apply_lut(
         _ptr(image_u16, ctypes.c_uint16), image_u16.size, _ptr(lut_u8, ctypes.c_uint8),
-        _ptr(out, ctypes.c_uint8), _threads(),
+        _ptr(out, ctypes.c_uint8), thread_count(),
     )
     return out if status == 0 else None
