@@ -126,6 +126,31 @@ def test_resilient_session_cpu_failure_propagates(graphs, monkeypatch):
     assert len(calls) == 1
 
 
+@pytest.mark.parametrize("provs_in, used", [(DML, "gpu"), (CPU, "cpu"), (COREML, "cpu")])
+def test_half_precision_copy_is_used_on_directml_only(graphs, monkeypatch, provs_in, used):
+    cpu, gpu = graphs
+    calls = []
+    monkeypatch.setattr(P, "build_session", _fake_build(calls))
+    ResilientOnnxSession("detector", cpu, _Coord(provs_in), gpu_model_path=gpu, gpu_graph_optional=True)
+    assert calls == [(str((gpu if used == "gpu" else cpu).resolve()), provs_in, {})]
+
+
+def test_rejected_or_missing_half_precision_copy_keeps_the_gpu(graphs, tmp_path, monkeypatch):
+    cpu, gpu = graphs
+    calls = []
+    monkeypatch.setattr(P, "build_session", _fake_build(calls, fail_on=gpu.name))
+    s = ResilientOnnxSession("detector", cpu, _Coord(DML), gpu_model_path=gpu, gpu_graph_optional=True)
+    assert calls == [(str(gpu.resolve()), DML, {}), (str(cpu.resolve()), DML, {})]
+    assert s.model_path_used == str(cpu.resolve())
+    calls.clear()
+    ResilientOnnxSession("detector", cpu, _Coord(DML), gpu_model_path=tmp_path / "absent.onnx", gpu_graph_optional=True)
+    assert calls == [(str(cpu.resolve()), DML, {})]
+
+
+def test_half_precision_path():
+    assert P.half_precision_path("models/quality/model.onnx").name == "model_fp16.onnx"
+
+
 def test_non_tower_session_unchanged(graphs, monkeypatch):
     cpu, _ = graphs
     calls = []
@@ -134,9 +159,7 @@ def test_non_tower_session_unchanged(graphs, monkeypatch):
     assert calls == [(str(cpu.resolve()), DML, {})]
 
 
-def test_siglip_tower_is_pinned_to_cpu_even_on_gpu(monkeypatch):
-    """The SigLIP crop embedding is the default quality score; its stars must not
-    depend on the machine, so it never gets a GPU EP (BioCLIP still does)."""
+def test_both_towers_follow_the_gpu(monkeypatch):
     from kestrel_analyzer.ml import provider_coordinator as pc
     from kestrel_analyzer.ml import providers as prov
     monkeypatch.setattr(prov, "tower_device_setting", lambda: "auto")
@@ -144,9 +167,20 @@ def test_siglip_tower_is_pinned_to_cpu_even_on_gpu(monkeypatch):
     coord._state = pc.ProviderState.GPU
     monkeypatch.setattr("kestrel_analyzer.ml.GPU_EP", "DmlExecutionProvider")
     monkeypatch.setattr(pc, "gpu_providers", lambda: ["DmlExecutionProvider", "CPUExecutionProvider"])
-    assert coord.providers_for("siglip_image") == ["CPUExecutionProvider"]
-    assert coord.providers_for("bird_species") == ["DmlExecutionProvider", "CPUExecutionProvider"]
-    assert "siglip_image" in prov.CPU_PINNED_KINDS and "bird_species" not in prov.CPU_PINNED_KINDS
+    for kind in ("bird_species", "siglip_image"):
+        assert coord.providers_for(kind) == ["DmlExecutionProvider", "CPUExecutionProvider"]
+
+
+def test_wdq_cpu_graph_has_its_weights_folded_at_load(graphs, tmp_path, monkeypatch):
+    _, gpu = graphs
+    cpu = tmp_path / "siglip_wdq.onnx"
+    cpu.write_bytes(b"x")
+    fold = {"session.disable_quant_qdq": "1"}
+    assert P.tower_graph(CPU, cpu, gpu) == (str(cpu), CPU, fold)
+    calls = []
+    monkeypatch.setattr(P, "build_session", _fake_build(calls, fail_on=gpu.name))
+    ResilientOnnxSession("siglip_image", cpu, _Coord(DML), gpu_model_path=gpu)
+    assert calls == [(str(gpu.resolve()), DML, fold), (str(cpu.resolve()), CPU, fold)]
 
 
 @pytest.mark.parametrize("gpu_ep, sam_on_gpu", [

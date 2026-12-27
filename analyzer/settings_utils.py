@@ -64,7 +64,6 @@ _ALLOWED_RATING_PROFILES = {
     'very_strict', 'strict', 'balanced', 'lenient', 'very_lenient', 'custom',
 }
 _ALLOWED_EXPOSURE_QUALITY = {'lenient', 'balanced', 'aggressive'}
-_ALLOWED_WILDLIFE_MODEL_MODES = {'fast', 'accurate'}
 # Where the int8 BioCLIP / SigLIP image towers run (kestrel_analyzer/ml/providers.py).
 # How much head visibility and occlusion move the effective quality score.
 # Keep in sync with kestrel_analyzer/quality_adjust.py (INFLUENCE_LEVELS, DEFAULT_INFLUENCE).
@@ -89,7 +88,7 @@ _ALLOWED_XMP_SPECIES_LANGUAGES = {'en', 'app'}
 _MAX_XMP_TOP_LEVEL_CHARS = 64
 _XMP_FIELD_KEYS = ('rating', 'label', 'species', 'family', 'quality', 'favorite')
 _QUALITY_FEEDBACK_INSTALL_ID_RE = re.compile(r'^qfi_[0-9a-f]{32}$')
-_ALLOWED_QUEUE_DETECTOR_NAMES = {'mdv5a', 'mdv1000-cedar'}
+_ALLOWED_QUEUE_DETECTOR_NAMES = {'mdv5a'}
 # Biogeographic region codes for the species combobox. Sourced from the
 # ``bird_catalog`` module so the data layer owns the vocabulary and we only
 # import the tuple here for validation.
@@ -109,9 +108,8 @@ _DEFAULT_BIRD_REGIONS: list[str] = ['NA']
 _LANGUAGE_CODE_RE = re.compile(r'[a-z]{2}(-[a-z]{2})?')
 _LANGUAGE_DEFAULTS = {'language': 'auto', 'bird_name_language': 'same'}
 # Legacy detector names → current names. Applied silently at load to migrate
-# stored settings from older builds. UI semantics ("Fast"/"Accurate") are
-# preserved, so users never see a change.
-_LEGACY_DETECTOR_NAME_MIGRATIONS = {'mdv6-e': 'mdv1000-cedar'}
+# stored settings from older builds.
+_LEGACY_DETECTOR_NAME_MIGRATIONS = {'mdv6-e': 'mdv5a', 'mdv1000-cedar': 'mdv5a'}
 
 
 def _migrate_legacy_detector_name(value):
@@ -630,12 +628,6 @@ def _sanitize_settings_payload(data: dict, emit_log: bool = False) -> dict:
     # Opt-in enhanced GPU mode (vendor execution providers via Windows ML; Windows only,
     # ml/enhanced_gpu.py). Off until the user runs the setup action in Settings.
     _set_bool('enhanced_gpu_enabled', default=False)
-    if 'wildlife_model_mode' in data:
-        out['wildlife_model_mode'] = _coerce_enum(
-            data.get('wildlife_model_mode'),
-            _ALLOWED_WILDLIFE_MODEL_MODES,
-            default='accurate',
-        )
     if 'detector_name' in data:
         out['detector_name'] = _coerce_enum(
             _migrate_legacy_detector_name(data.get('detector_name')),

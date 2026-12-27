@@ -103,8 +103,8 @@ def test_options_from_settings_matches_the_analysis_defaults_and_clamps():
         "detection_threshold": 0.15, "scene_time_threshold": 1.0, "scene_break_gap_seconds": 0.0,
         "mask_threshold": 0.5, "max_bird_crops": 10, "parallel_prefetch": 3, "detector_name": "mdv5a"}
     opts = analysis_options.options_from_settings(
-        {"detection_threshold": 5, "wildlife_model_mode": "fast", "max_bird_crops": "x", "parallel_prefetch": 9})
-    assert opts["detection_threshold"] == 0.99 and opts["detector_name"] == "mdv1000-cedar"
+        {"detection_threshold": 5, "detector_name": "mdv1000-cedar", "max_bird_crops": "x", "parallel_prefetch": 9})
+    assert opts["detection_threshold"] == 0.99 and opts["detector_name"] == "mdv5a"
     assert opts["max_bird_crops"] == 10 and opts["parallel_prefetch"] == 5
 
 
