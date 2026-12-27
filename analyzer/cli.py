@@ -15,14 +15,7 @@ from kestrel_analyzer.config import (
     DETECTOR_ONNX_PATHS,
     select_camera_images,
 )
-
-
-# Maps the GUI's "Wildlife Detection Model" select to the corresponding
-# DETECTOR_ONNX_PATHS key. Matches the JS mapping in visualizer.js.
-WILDLIFE_MODEL_MODE_TO_DETECTOR = {
-    "fast": "mdv1000-cedar",
-    "accurate": "mdv5a",
-}
+from settings_utils import _migrate_legacy_detector_name  # noqa: E402
 
 
 def parse_args(argv: Sequence[str] | None = None):
@@ -38,18 +31,10 @@ def parse_args(argv: Sequence[str] | None = None):
     parser.add_argument("--no-gpu", dest="use_gpu", action="store_false", help="Force CPU for ONNX")
     parser.add_argument(
         "--detector-name",
+        type=_migrate_legacy_detector_name,
         choices=detector_choices,
-        default=None,
-        help="Select detector model variant by ONNX key (advanced). Overrides --wildlife-model-mode.",
-    )
-    parser.add_argument(
-        "--wildlife-model-mode",
-        choices=("fast", "accurate"),
-        default=None,
-        help=(
-            "GUI-aligned detector selector: 'fast' uses mdv1000-cedar (smaller); "
-            "'accurate' uses mdv5a (larger, stronger recall). Default: 'accurate'."
-        ),
+        default=DEFAULT_DETECTOR_NAME,
+        help="Select detector model variant by ONNX key (advanced). Names of retired detectors are accepted.",
     )
     parser.add_argument(
         "--detection-threshold",
@@ -387,16 +372,6 @@ def _maybe_inject_test_gpu_loss(pipeline, state: dict, processed: int, attempt: 
         pass
 
 
-def _resolve_detector_name(args) -> str:
-    """--detector-name takes priority over --wildlife-model-mode. If neither
-    is set, fall back to DEFAULT_DETECTOR_NAME (mdv5a / "accurate")."""
-    if args.detector_name:
-        return args.detector_name
-    if args.wildlife_model_mode:
-        return WILDLIFE_MODEL_MODE_TO_DETECTOR[args.wildlife_model_mode]
-    return DEFAULT_DETECTOR_NAME
-
-
 def _find_first_image(folder: str) -> str | None:
     entries = [
         name
@@ -479,7 +454,7 @@ def main(argv: Sequence[str] | None = None):
         thumbnail_jpeg_compression = None
         if args.thumbnail_jpeg_compression is not None:
             thumbnail_jpeg_compression = max(0.5, min(1.0, float(args.thumbnail_jpeg_compression)))
-        detector_name = _resolve_detector_name(args)
+        detector_name = args.detector_name
         log_path = get_log_path(args.folder)
         if args.smoke:
             log_event(

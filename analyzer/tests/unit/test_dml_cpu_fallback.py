@@ -57,9 +57,9 @@ class _Sess:
         if self.device.lost and self._providers[0] == "DmlExecutionProvider":
             raise LOST
         if self.kind == "sam_dec":
-            mask = np.zeros((1, 1, H, W), dtype=np.float32)
-            mask[0, 0, 10:30, 10:40] = 1.0
-            return mask, np.array([[0.9]], dtype=np.float32), None
+            low_res = np.full((1, 1, 256, 256), -5.0, dtype=np.float32)
+            low_res[0, 0, 40:80, 60:120] = 5.0
+            return low_res, np.array([[0.9]], dtype=np.float32)
         return [self.kind]
 
 
@@ -99,8 +99,8 @@ def test_decoder_device_lost_retries_the_same_run_on_the_cpu(world):
     assert dec.get_providers()[0] == "DmlExecutionProvider"
     world.dev.lost = True
     feed = {"marker": 1}
-    mask, iou, _ = dec.run(None, feed)  # raises nothing: same run, answered by the CPU session
-    assert mask.shape == (1, 1, H, W) and float(iou[0, 0]) == pytest.approx(0.9)
+    mask, iou = dec.run(None, feed)  # raises nothing: same run, answered by the CPU session
+    assert mask.shape == (1, 1, 256, 256) and float(iou[0, 0]) == pytest.approx(0.9)
     assert dec.get_providers() == ["CPUExecutionProvider"]
     assert dec._session.calls == [feed]
     assert [f["kind"] for f in world.coord.cpu_fallbacks] == ["sam_dec"]
@@ -112,14 +112,12 @@ def test_only_directml_sessions_move_the_vendor_session_stays(world):
     det = _session(world, "detector", "mdv5a.onnx")
     enc = _session(world, "sam_enc")
     dec = _session(world, "sam_dec")
-    quality = _session(world, "siglip_image")  # CPU-pinned kind
     assert det.get_providers() == ["OpenVINOExecutionProvider"]
     det_session_before = det._session
     world.dev.lost = True
     dec.run(None, {})
     assert det.get_providers() == ["OpenVINOExecutionProvider"] and det._session is det_session_before
     assert enc.get_providers() == ["CPUExecutionProvider"]        # shared DirectML device: moved too
-    assert quality.get_providers() == ["CPUExecutionProvider"]
     assert sorted(f["kind"] for f in world.coord.cpu_fallbacks) == ["sam_dec", "sam_enc"]
 
 
@@ -214,11 +212,6 @@ def test_tower_that_moves_to_the_cpu_graph_is_flagged(world, tmp_path):
 def _predictor(dec_session):
     p = OnnxSamPredictor.__new__(OnnxSamPredictor)
     p._dec_session = dec_session
-    p._decoder_input_shapes = {}
-    p._decoder_requires_padded_im_size = False
-    p._batch_decode_runtime_failed = False
-    p._batch_unsupported_logged = False
-    p._supports_prompt_batching = p._detect_prompt_batch_support()
     return p
 
 
@@ -227,15 +220,12 @@ class _Dec:
         self.feeds = []
         self.fail_on_call = fail_on_call
 
-    def get_inputs(self):  # a decoder graph that accepts batched prompts
-        return [SimpleNamespace(name="point_coords", shape=["num_prompt_groups", 2, 2])]
-
     def run(self, names, feed, run_options=None):
         self.feeds.append(feed)
         if self.fail_on_call is not None and len(self.feeds) == self.fail_on_call:
             raise LOST
-        mask = np.ones((1, 1, H, W), dtype=np.float32)
-        return mask, np.array([[0.8]], dtype=np.float32), None
+        assert names == ["low_res_masks", "iou_predictions"]
+        return np.ones((1, 1, 256, 256), dtype=np.float32), np.array([[0.8]], dtype=np.float32)
 
 
 def test_sam_decodes_one_box_per_run_never_batched():
@@ -244,8 +234,8 @@ def test_sam_decodes_one_box_per_run_never_batched():
     boxes = [(1, 1, 10, 10), (20, 20, 30, 30), (40, 40, 50, 50)]
     out = p.decode_boxes(np.zeros((1, 4, 4, 4), np.float32), np.zeros((1, 1), np.float32), boxes, (32, 48), (H, W))
     assert len(out) == 3 and len(dec.feeds) == 3
-    assert all(f["point_coords"].shape[0] == 1 and f["mask_input"].shape[0] == 1 for f in dec.feeds)
-    assert p._supports_prompt_batching is False  # switched off even for a decoder that supports it
+    assert all(f["point_coords"].shape == (1, 2, 2) for f in dec.feeds)
+    assert all(mask.shape == (H, W) and mask.all() for mask, _ in out)
 
 
 def test_sam_decode_error_is_raised_not_swallowed():

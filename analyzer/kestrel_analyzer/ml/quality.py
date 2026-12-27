@@ -16,6 +16,7 @@ import numpy as np
 
 from ..logging_utils import debug
 from ..config import MODELS_DIR
+from .providers import half_precision_path
 from .resilient_session import ResilientOnnxSession
 
 IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
@@ -92,7 +93,8 @@ class QualityClassifier:
     def __init__(self, *, coord, model_path=MODEL_PATH, curve_path=CURVE_PATH, size: int = INPUT_SIZE):
         self.size = int(size)
         self.curve = load_percentile_curve(str(curve_path))
-        self.session = ResilientOnnxSession(SESSION_KIND, str(model_path), coord)
+        self.session = ResilientOnnxSession(SESSION_KIND, str(model_path), coord,
+                                            gpu_model_path=half_precision_path(model_path), gpu_graph_optional=True)
         self._input_name = self.session.get_inputs()[0].name
         debug(f"[Quality] {model_path}: providers {list(self.session.get_providers())}")
 

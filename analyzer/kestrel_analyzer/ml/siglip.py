@@ -7,10 +7,10 @@ the head-visibility and occlusion probes (``quality_adjust.py``).
 
 Assets (``models/siglip/``):
 
-* ``siglip2_b16_image_int8.onnx`` -- ``image`` float32 [1,3,224,224] (RGB,
+* ``siglip2_b16_image_wdq.onnx`` -- ``image`` float32 [1,3,224,224] (RGB,
   bicubic squash to 224x224, ``(x/255-0.5)/0.5``) -> ``emb`` [1,768]. CPU graph.
-  Dynamically quantised: run ONE image per call (one activation scale is
-  shared across a batch, so batching would couple the images).
+  Int8 weights, float32 maths, so it gives the same embedding as the GPU graph.
+  Batch size is fixed at 1.
 * ``siglip2_b16_image_wdq16.onnx`` -- the same tower for DirectML (fp16 compute,
   DequantizeLinear on the int8 weights, folded at load); same I/O.
 * ``siglip2_b16_image.data`` -- the int8 weights both image graphs reference
@@ -42,7 +42,7 @@ CONTEXT_LENGTH = 64
 SEARCH_PROMPT = "a photo of {}."
 MAX_QUERY_CHARS = 200
 
-IMAGE_MODEL_FILENAME = "siglip2_b16_image_int8.onnx"
+IMAGE_MODEL_FILENAME = "siglip2_b16_image_wdq.onnx"
 GPU_IMAGE_MODEL_FILENAME = "siglip2_b16_image_wdq16.onnx"
 IMAGE_DATA_FILENAME = "siglip2_b16_image.data"
 TEXT_MODEL_FILENAME = "siglip2_b16_text_fp16w.onnx"

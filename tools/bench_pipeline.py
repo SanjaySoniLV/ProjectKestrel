@@ -130,7 +130,7 @@ def _instrument(analyzer_dir: str) -> list:
         hooked.append("writes:csv_final")
     sn = mod("kestrel_analyzer.ml.speciesnet_sam_hq")
     if sn is not None:
-        for cls in ("OnnxMDv5Detector", "OnnxMDv1000CedarDetector"):
+        for cls in ("OnnxMDv5Detector",):
             c = getattr(sn, cls, None)
             if c is not None:
                 _wrap(c, "predict", "detector")
