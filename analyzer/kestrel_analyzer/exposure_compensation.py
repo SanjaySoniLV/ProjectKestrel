@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 
 from . import raw_develop
+from .mask_extent import mask_extent
 
 
 # ---------------------------------------------------------------------------
@@ -327,18 +328,11 @@ def compute_stops_numpy_solver(
     MAX_DARKEN       = float(cfg["MAX_DARKEN"])
 
     try:
-        # --- build mask bool ---
+        # --- bounding box of the mask ---
         mask_bool = np.asarray(mask, dtype=bool)
-        if not mask_bool.any():
+        area, c0, r0, c1, r1 = mask_extent(mask_bool)
+        if area == 0:
             return 0.0
-
-        # --- extract crop bounding box ---
-        rows = np.any(mask_bool, axis=1)
-        cols = np.any(mask_bool, axis=0)
-        r0, r1 = int(np.argmax(rows)), int(len(rows) - 1 - np.argmax(rows[::-1]))
-        c0, c1 = int(np.argmax(cols)), int(len(cols) - 1 - np.argmax(cols[::-1]))
-        r1 += 1
-        c1 += 1
 
         crop_linear = linear_u16_to_float(noauto_linear[r0:r1, c0:c1])
         crop_mask   = mask_bool[r0:r1, c0:c1]
@@ -454,7 +448,9 @@ def apply_exposure_crop_numpy(
     Returns uint8 sRGB crop.
     """
     r0, c0, r1, c1 = crop_bbox
-    crop = linear_u16_to_float(noauto_linear[r0:r1, c0:c1])
+    crop = noauto_linear[r0:r1, c0:c1]
+    if crop.dtype == np.uint16:
+        return scaled_linear_u16_to_srgb_u8(np.ascontiguousarray(crop), total_scale)
     corrected = np.clip(crop * float(total_scale), 0.0, 1.0)
     return linear_to_srgb_u8(corrected)
 

@@ -8,6 +8,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from kestrel_analyzer.ml.speciesnet_sam_hq import (
+    DetectorSAMHQWrapper,
     _box_iou,
     _box_intersection_over_min_area,
     filter_overlapping_detections,
@@ -219,3 +220,37 @@ class TestMDBboxConversion:
         # Should clip to img bounds
         assert x2 <= 100
         assert y2 <= 100
+
+
+def _reference_overlap(a, b):
+    """IoU and containment over the whole frame."""
+    inter = np.logical_and(a, b).sum()
+    return inter / np.logical_or(a, b).sum(), inter / min(a.sum(), b.sum())
+
+
+def test_overlap_filter_matches_whole_frame_arithmetic():
+    rng = np.random.default_rng(5)
+    for _ in range(60):
+        masks = np.zeros((2, 80, 120), bool)
+        boxes = []
+        for m in masks:
+            x, y = rng.integers(0, 70), rng.integers(0, 40)
+            w, h = rng.integers(5, 50), rng.integers(5, 40)
+            m[y:y + h, x:x + w] = rng.random(m[y:y + h, x:x + w].shape) > 0.2
+            boxes.append(((0, 0), (0, 0)))   # no box overlap, so only the masks decide
+        iou, containment = _reference_overlap(*masks)
+        kept = filter_overlapping_detections(
+            masks, boxes, ["animal"] * 2, [0.9, 0.8], heavy_overlap_iou=0.5, heavy_overlap_containment=0.7)
+        assert len(kept[2]) == (1 if iou >= 0.5 or containment >= 0.7 else 2)
+
+
+def test_crop_box_ignores_where_the_mask_sits_in_a_larger_frame():
+    small = np.zeros((400, 600), bool)
+    small[150:260, 200:330] = True
+    small[150:180, 200:220] = False
+    big = np.zeros((1400, 1600), bool)
+    big[500:900, 500:1100] = small
+    wrapper = DetectorSAMHQWrapper(use_gpu=False)
+    a, b = wrapper.get_square_crop_box(small), wrapper.get_square_crop_box(big)
+    assert (b["x_min"] - a["x_min"], b["y_min"] - a["y_min"]) == (500, 500)
+    assert (a["width"], a["height"]) == (b["width"], b["height"])
