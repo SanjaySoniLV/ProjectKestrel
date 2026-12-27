@@ -12,7 +12,10 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from kestrel_analyzer.image_utils import read_image, read_image_for_pipeline
-from kestrel_analyzer.exposure_compensation import build_metered_detection_image
+from kestrel_analyzer.exposure_compensation import (
+    build_metered_detection_image,
+    linear_u16_to_float,
+)
 
 
 pytestmark = pytest.mark.integration
@@ -168,7 +171,7 @@ class TestBuildMeteredDetectionImage:
             assert isinstance(meter_scale, float)
             assert isinstance(debug, dict)
             assert noauto_linear is not None
-            assert noauto_linear.dtype == np.float32
+            assert noauto_linear.dtype == np.uint16
         finally:
             raw_obj.close()
 
@@ -192,7 +195,7 @@ class TestBuildMeteredDetectionImage:
             raw_obj.close()
 
     def test_noauto_linear_in_zero_one_range(self, set_a_path):
-        """noauto_linear float32 array is in [0, 1] range."""
+        """noauto_linear converts to float32 in the [0, 1] range."""
         if not set_a_path.exists():
             pytest.skip(f"Fixture {set_a_path} not present")
 
@@ -206,7 +209,9 @@ class TestBuildMeteredDetectionImage:
 
         try:
             _, _, _, noauto_linear = build_metered_detection_image(raw_obj)
-            assert noauto_linear.min() >= 0.0
-            assert noauto_linear.max() <= 1.0
+            as_float = linear_u16_to_float(noauto_linear)
+            assert as_float.dtype == np.float32
+            assert as_float.min() >= 0.0
+            assert as_float.max() <= 1.0
         finally:
             raw_obj.close()
