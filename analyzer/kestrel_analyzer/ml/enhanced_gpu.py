@@ -652,11 +652,16 @@ def mark_run_finished() -> None:
 def _pid_alive(pid: int) -> bool:
     try:
         import ctypes
-        h = ctypes.windll.kernel32.OpenProcess(0x1000, False, int(pid))  # type: ignore[attr-defined]
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        h = kernel32.OpenProcess(0x1000, False, int(pid))
         if not h:
             return False
-        ctypes.windll.kernel32.CloseHandle(h)  # type: ignore[attr-defined]
-        return True
+        # An ended process can still be opened while another one, such as its parent, holds a handle to it.
+        code = ctypes.c_ulong()
+        known = kernel32.GetExitCodeProcess(h, ctypes.byref(code))
+        kernel32.CloseHandle(h)
+        still_active = 259
+        return not known or code.value == still_active
     except Exception:
         return False
 
