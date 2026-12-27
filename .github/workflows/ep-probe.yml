@@ -15,6 +15,9 @@ name: GPU EP probe (CoreML / DirectML)
 #
 # The optional `full_suite` job runs `pytest -m "not ui"` on macOS against the
 # same branch (needs every model, ~1.5 GB of LFS on a cold cache).
+#
+# With `compare_with` set, only the `compare` job runs: it checks whether Core ML gets a
+# GPU on the runner, then times and compares an analysis of test_imgs with that version.
 
 on:
   workflow_dispatch:
@@ -27,6 +30,10 @@ on:
         description: "Also run pytest -m 'not ui' on macOS (pulls all models)"
         type: boolean
         default: false
+      compare_with:
+        description: "Instead, compare a whole analysis with this branch, tag or commit"
+        type: string
+        default: ""
   push:
     branches: [ exp/pipeline-v3 ]
     paths:
@@ -44,6 +51,7 @@ env:
 
 jobs:
   probe:
+    if: ${{ !inputs.compare_with }}
     strategy:
       fail-fast: false
       matrix:
@@ -156,3 +164,52 @@ jobs:
         run: bash packaging/vendor_macos_native_deps.sh "$(which python)"
       - name: pytest -m "not ui"
         run: python -m pytest analyzer/tests -m "not ui" -q --tb=short
+
+  compare:
+    if: ${{ inputs.compare_with }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    name: compare with ${{ inputs.compare_with }} (macOS)
+    defaults:
+      run:
+        shell: bash   # sets pipefail, so a failure is not hidden by tee
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore LFS cache
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-compare-${{ hashFiles('analyzer/models/**') }}
+          restore-keys: lfs-compare-
+      - name: Check out both versions with their models
+        env:
+          BASE: ${{ inputs.compare_with }}
+        run: |
+          git lfs pull
+          git worktree add --detach "$RUNNER_TEMP/old" "$(git rev-parse --verify "origin/$BASE" 2>/dev/null || git rev-parse --verify "$BASE")"
+          git -C "$RUNNER_TEMP/old" lfs pull
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: |
+          pip install -r requirements-macos.txt
+          bash packaging/vendor_macos_native_deps.sh "$(which python)"
+          python tools/build_native.py --required
+      - name: Does Core ML get a GPU here?
+        run: |
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          system_profiler SPDisplaysDataType
+          python tools/coreml_gpu_check.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare on the GPU
+        run: python tools/compare_versions.py "$RUNNER_TEMP/old" . test_imgs --runs 2 --logs compare-logs | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare on the CPU
+        run: python tools/compare_versions.py "$RUNNER_TEMP/old" . test_imgs --runs 1 --no-gpu --logs compare-logs | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compare-logs
+          path: compare-logs

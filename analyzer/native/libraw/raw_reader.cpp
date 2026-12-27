@@ -14,6 +14,9 @@
 #endif
 
 // Mirrored field by field by _RawInfo in bundled_raw.py.
+// Raise this and _INFO_VERSION in bundled_raw.py together when RawInfo or a call changes.
+constexpr int RAW_INFO_VERSION = 2;
+
 struct RawInfo
 {
   const uint16_t *visible; // null when the file does not hold a plain mosaic
@@ -248,4 +251,5 @@ EXPORT int kestrel_raw_open(const void *data, int64_t size, int threads, void **
 }
 
 EXPORT const char *kestrel_raw_error(int status) { return LibRaw::strerror(status); }
+EXPORT int kestrel_raw_info_version() { return RAW_INFO_VERSION; }
 EXPORT const char *kestrel_raw_version() { return LibRaw::version(); }
