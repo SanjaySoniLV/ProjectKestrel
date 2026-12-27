@@ -16,7 +16,7 @@ import numpy as np
 from .native_library import NativeLibrary
 
 # Formats whose output was compared with LibRaw across many cameras. Everything else, and
-# any file in these that is not a plain 2x2 mosaic (Fujifilm X-Trans), takes LibRaw's path.
+# any file in these without a plain Bayer or X-Trans mosaic, takes LibRaw's path.
 SUPPORTED_EXTENSIONS = frozenset({".cr2", ".cr3", ".arw", ".nef", ".orf", ".rw2", ".raf", ".dng"})
 
 # Panasonic bodies write 0 for a sensor pixel known to be dead.
@@ -37,7 +37,8 @@ def _declare(lib: ctypes.CDLL) -> None:
     lib.kestrel_develop.argtypes = [u16, c_int, c_int, c_int, i32, f32, f32, f32, f32, u16, c_int, c_int]
     lib.kestrel_luminance_at_ranks.argtypes = [u16, c_int, c_int, i64, c_int, f32, c_int]
     lib.kestrel_apply_lut.argtypes = [u16, ctypes.c_int64, u8, u8, c_int]
-    for fn in (lib.kestrel_develop, lib.kestrel_luminance_at_ranks, lib.kestrel_apply_lut):
+    lib.kestrel_develop_xtrans.argtypes = lib.kestrel_develop.argtypes
+    for fn in (lib.kestrel_develop, lib.kestrel_develop_xtrans, lib.kestrel_luminance_at_ranks, lib.kestrel_apply_lut):
         fn.restype = c_int
 
 
@@ -88,11 +89,12 @@ def _camera_to_xyz(rgb_cam: np.ndarray) -> np.ndarray:
     return out
 
 
-def _white_level(raw, visible: np.ndarray, pattern: np.ndarray, black: np.ndarray) -> float:
+def _white_level(raw, visible: np.ndarray, black: np.ndarray) -> float:
     """Sensor range above black. LibRaw lowers it to the brightest sample when that is close."""
-    limit = float(raw.white_level) - float(black.min())
+    period = len(black)
+    limit = float(raw.white_level) - float(min(raw.black_level_per_channel))
     brightest = max(
-        float(visible[y::2, x::2].max()) - float(black[pattern[y, x]]) for y in range(2) for x in range(2)
+        float(visible[y::period, x::period].max()) - float(black[y, x]) for y in range(period) for x in range(period)
     )
     return brightest if limit * 0.75 < brightest < limit else limit
 
@@ -114,6 +116,17 @@ def _repair_dead_pixels(visible: np.ndarray) -> np.ndarray | None:
     return out
 
 
+def _is_known_mosaic(raw) -> bool:
+    pattern = raw.raw_pattern
+    if pattern is None or raw.num_colors != 3:
+        return False
+    if pattern.shape == (6, 6):
+        # rawpy leaves out part of an X-Trans file's black levels, so only BundledRaw will do.
+        return hasattr(raw, "black_level_offsets")
+    layouts = (b"RGGB", b"BGGR", b"GRBG", b"GBRG")
+    return pattern.shape == (2, 2) and bytes(raw.color_desc[i] for i in pattern.ravel()) in layouts
+
+
 def develop_linear(
     raw, image_path: str | os.PathLike | None, is_dng: bool | None = None
 ) -> np.ndarray | None:
@@ -129,16 +142,8 @@ def develop_linear(
     lib = _load()
     if lib is None:
         return None
-    pattern = raw.raw_pattern
     sizes = raw.sizes
-    if (
-        pattern is None
-        or pattern.shape != (2, 2)
-        or raw.num_colors != 3
-        or bytes(raw.color_desc[i] for i in pattern.ravel()) not in (b"RGGB", b"BGGR", b"GRBG", b"GBRG")
-        or sizes.pixel_aspect != 1.0
-        or sizes.flip not in ROTATIONS
-    ):
+    if not _is_known_mosaic(raw) or sizes.pixel_aspect != 1.0 or sizes.flip not in ROTATIONS:
         return None
     wb = np.array(raw.camera_whitebalance, dtype=np.float32)
     if wb[3] == 0:
@@ -154,18 +159,20 @@ def develop_linear(
         if visible is None:
             return None
 
-    black = np.array(raw.black_level_per_channel, dtype=np.float32)
-    limit = _white_level(raw, visible, pattern, black)
+    pattern = np.ascontiguousarray(raw.raw_pattern, dtype=np.int32)
+    black = np.array(raw.black_level_per_channel, dtype=np.float32)[pattern]
+    black += np.asarray(getattr(raw, "black_level_offsets", 0), dtype=np.float32)
+    limit = _white_level(raw, visible, black)
     if limit <= 0:
         return None
     scale = wb / wb.min() * np.float32(65535.0) / np.float32(limit)
-    pattern = np.ascontiguousarray(pattern, dtype=np.int32)
     height, width = visible.shape
     out = np.empty((height, width, 3), dtype=np.uint16)
-    status = lib.kestrel_develop(
+    develop = lib.kestrel_develop if pattern.shape == (2, 2) else lib.kestrel_develop_xtrans
+    status = develop(
         _ptr(visible, ctypes.c_uint16), height, width, visible.strides[0] // 2,
         _ptr(pattern, ctypes.c_int32),
-        _ptr(np.ascontiguousarray(black[pattern]), ctypes.c_float),
+        _ptr(black, ctypes.c_float),
         _ptr(np.ascontiguousarray(scale[pattern]), ctypes.c_float),
         _ptr(_camera_to_xyz(rgb_cam), ctypes.c_float),
         _ptr(np.ascontiguousarray(rgb_cam), ctypes.c_float),
