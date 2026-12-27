@@ -283,7 +283,8 @@ class AnalysisPipeline:
 
         Returns a dict with keys:
             file_name, image_path, img, noauto_linear, raw_meter_scale,
-            exposure_pipeline, meter_warning, orientation, capture_time, error
+            exposure_pipeline, meter_warning, orientation, capture_time, error,
+            file_size (absent if the photo never arrived)
         """
         result: dict = {
             "file_name": raw_file,
@@ -313,6 +314,7 @@ class AnalysisPipeline:
             else:
                 absent = False
             if size > 0:
+                result["file_size"] = size
                 break
             # On POSIX os.replace never leaves the destination absent, and pointers are reset to 0 bytes (not deleted) at batch boundaries, so a file that stays missing is genuinely missing.
             if absent and absent_for >= self._POINTER_ABSENT_GRACE_SEC and not os.path.exists(image_path + ".tmp"):
@@ -1530,14 +1532,9 @@ class AnalysisPipeline:
                     "exposure_meter_scale": 1.0,
                     "detection_scores": [],
                     "capture_time": "",
-                    # Half of the row's identity. Blank when the entry could not
-                    # be measured at listing time, which keeps it "unknown"
-                    # rather than asserting a size that was never observed.
-                    "file_size": (
-                        disk_sizes.get(raw_file, -1)
-                        if disk_sizes.get(raw_file, -1) >= 0
-                        else ""
-                    ),
+                    # Half of the row's identity. Measured at decode time, because the
+                    # listing may have seen a 0-byte pointer. Blank means "unknown".
+                    "file_size": decoded.get("file_size", ""),
                     "orientation": "unknown",
                 }
 
