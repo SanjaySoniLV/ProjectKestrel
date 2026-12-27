@@ -212,8 +212,8 @@ python analyzer/cli.py test_imgs --no-gpu --parallel-prefetch 1
 
 ## Native RAW libraries
 
-CR2, CR3, ARW, NEF, ORF, RW2, RAF and DNG files with an ordinary 2x2 (Bayer) sensor pattern go through
-two small C++ libraries, built with:
+CR2, CR3, ARW, NEF, ORF, RW2, RAF and DNG files with an ordinary 2x2 (Bayer) or Fujifilm X-Trans
+sensor pattern go through two small C++ libraries, built with:
 
 ```bash
 python tools/build_native.py
@@ -223,16 +223,16 @@ python tools/build_native.py
   `analyzer/native/libraw/`, and it replaces rawpy because it supports newer cameras and decodes on
   several threads. The build fetches the LibRaw source with git.
 - **`raw_develop`** (`analyzer/native/`) does white balance, demosaic and colour conversion. It
-  follows LibRaw's AHD algorithm (LGPL-2.1, see the file headers) but works in small tiles on
-  several threads.
+  follows LibRaw's AHD algorithm, or its three-pass Markesteijn algorithm for X-Trans (LGPL-2.1,
+  see the file headers), but works in tiles on several threads.
 
 Both land in `analyzer/kestrel_analyzer/native/`, which is ignored by git and bundled by every
 PyInstaller spec along with the rest of `kestrel_analyzer/`. Building needs git, plus clang-cl (LLVM)
 and the Visual Studio C++ build tools on Windows, or clang++ or g++ elsewhere. The packaging scripts
 run it; CI builds fail if a library cannot be compiled, local ones carry on.
 
-Both are optional. Without them, or for a file they do not handle (other formats, Fujifilm
-X-Trans sensors, linear DNGs, small-size RAW modes), rawpy does the work.
+Both are optional. Without them, or for a file they do not handle (other formats, linear
+DNGs, small-size RAW modes), rawpy does the work.
 
 ### When the bundled LibRaw is trusted
 

@@ -10,17 +10,10 @@
 // point. Keep it free of standard-library templates: the linker keeps one copy of
 // an inline function, and an AVX2 copy would crash older CPUs.
 #include "develop_kernel.h"
+#include "kernel_math.h"
 
-typedef int32_t i32;
-typedef uint32_t u32;
-
-static inline i32 imin(i32 a, i32 b) { return a < b ? a : b; }
-static inline i32 imax(i32 a, i32 b) { return a > b ? a : b; }
 static inline u32 umin(u32 a, u32 b) { return a < b ? a : b; }
 static inline u32 umax(u32 a, u32 b) { return a > b ? a : b; }
-static inline i32 clip16(i32 v) { return v < 0 ? 0 : v > 65535 ? 65535 : v; }
-static inline i32 iabs(i32 v) { return v < 0 ? -v : v; }
-static inline u32 sqr(i32 v) { return u32(v) * u32(v); }
 static inline i32 clamp_between(i32 v, i32 a, i32 b)
 {
   const i32 lo = imin(a, b), hi = imax(a, b);
@@ -103,16 +96,7 @@ static void convert_to_lab(const DevelopJob &job, const TileView &v, TileBuffers
     const i32 *r = t.red[dir][y], *g = t.green[dir][y], *b = t.blue[dir][y];
     i32 *L = t.labL[dir][y], *A = t.labA[dir][y], *B = t.labB[dir][y];
     for (int x = 3; x < v.cols - 3; x++)
-    {
-      const float fr = float(r[x]), fg = float(g[x]), fb = float(b[x]);
-      const float cx = lut[clip16(i32(0.5f + m[0][0] * fr + m[0][1] * fg + m[0][2] * fb))];
-      const float cy = lut[clip16(i32(0.5f + m[1][0] * fr + m[1][1] * fg + m[1][2] * fb))];
-      const float cz = lut[clip16(i32(0.5f + m[2][0] * fr + m[2][1] * fg + m[2][2] * fb))];
-      // LibRaw stores these as short, so very saturated colours wrap.
-      L[x] = int16_t(i32(64 * (116 * cy - 16)));
-      A[x] = int16_t(i32(64 * 500 * (cx - cy)));
-      B[x] = int16_t(i32(64 * 200 * (cy - cz)));
-    }
+      to_lab(lut, m, float(r[x]), float(g[x]), float(b[x]), &L[x], &A[x], &B[x]);
   }
 }
 
@@ -177,9 +161,9 @@ static void write_output(const DevelopJob &job, const TileView &v, const TileBuf
     {
       const i32 sh = sum[0][x - 1] + sum[0][x] + sum[0][x + 1], sv = sum[1][x - 1] + sum[1][x] + sum[1][x + 1];
       const float r = pick(sh, sv, rh[x], rv[x]), g = pick(sh, sv, gh[x], gv[x]), b = pick(sh, sv, bh[x], bv[x]);
-      rgb[0][x] = clip16(i32(m[0][0] * r + m[0][1] * g + m[0][2] * b));
-      rgb[1][x] = clip16(i32(m[1][0] * r + m[1][1] * g + m[1][2] * b));
-      rgb[2][x] = clip16(i32(m[2][0] * r + m[2][1] * g + m[2][2] * b));
+      rgb[0][x] = matrix_row(m[0], r, g, b);
+      rgb[1][x] = matrix_row(m[1], r, g, b);
+      rgb[2][x] = matrix_row(m[2], r, g, b);
     }
     uint16_t *dst = job.out + (int64_t(v.top + y) * job.width + v.left) * 3;
     for (int x = x_begin; x < x_end; x++)

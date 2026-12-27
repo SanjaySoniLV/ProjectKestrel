@@ -207,7 +207,7 @@
   "sha256": "663c0bfcb8819c3931444acd9d1491de4d0c0aa1fd745b99e1faa68cc8de033b",
   "camera": "Fujifilm XQ1",
   "mode": "12bit 12bit uncompressed (4:3)",
-  "expect": "rawpy"
+  "expect": "confirmed"
  },
  {
   "url": "https://raw.pixls.us/getfile.php/7702/nice/Panasonic%20-%20DC-S9%20-%203:2.RW2",

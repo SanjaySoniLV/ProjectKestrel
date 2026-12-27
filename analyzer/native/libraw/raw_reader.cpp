@@ -15,13 +15,15 @@
 
 // Mirrored field by field by _RawInfo in bundled_raw.py.
 // Raise this and _INFO_VERSION in bundled_raw.py together when RawInfo or a call changes.
-constexpr int RAW_INFO_VERSION = 2;
+constexpr int RAW_INFO_VERSION = 3;
 
 struct RawInfo
 {
-  const uint16_t *visible; // null when the file does not hold a plain 2x2 mosaic
-  int32_t height, width, stride, flip, is_dng, colors, pattern[4];
-  int32_t black[4], white;
+  const uint16_t *visible; // null when the file does not hold a plain mosaic
+  int32_t height, width, stride, flip, is_dng, colors;
+  int32_t period, pattern[36]; // 2 for Bayer, 6 for X-Trans; period * period entries are used
+  int32_t black[4], white;     // by colour
+  int32_t black_offset[36];    // added to it by position, laid out like `pattern`
   float white_balance[4], camera_matrix[9], xyz_matrix[9], pixel_aspect;
   char color_desc[8], make[64], model[64], decoder[64];
 };
@@ -140,24 +142,31 @@ void copy_text(char *dst, size_t size, const char *src)
   dst[size - 1] = 0;
 }
 
-// Known as soon as the file is open, so X-Trans and linear files are not unpacked for nothing.
-bool is_bayer(LibRaw &raw)
+// Known as soon as the file is open, so linear files are not unpacked for nothing.
+int mosaic_period(LibRaw &raw)
 {
   auto &d = raw.imgdata;
   // is_fuji_rotated: old Super CCD sensors, whose pixels sit diagonally.
-  if (d.idata.filters <= 1000 || d.idata.colors != 3 || raw.is_fuji_rotated())
-    return false;
+  if (d.idata.colors != 3 || raw.is_fuji_rotated())
+    return 0;
+  if (d.idata.filters == 9)
+    return 6;
+  if (d.idata.filters <= 1000)
+    return 0;
   for (int row = 0; row < 8; row++)
     for (int col = 0; col < 2; col++)
       if (raw.COLOR(row, col) != raw.COLOR(row & 1, col))
-        return false;
-  return true;
+        return 0;
+  return 2;
 }
 
 bool is_plain_mosaic(LibRaw &raw)
 {
   auto &d = raw.imgdata;
-  return d.rawdata.raw_image && !d.color.cblack[4] && !d.color.cblack[5] && is_bayer(raw);
+  const unsigned rows = d.color.cblack[4], cols = d.color.cblack[5];
+  const int period = mosaic_period(raw);
+  const bool black_repeats = period == 6 && rows && cols && 6 % rows == 0 && 6 % cols == 0;
+  return d.rawdata.raw_image && period && (black_repeats || (!rows && !cols));
 }
 
 void describe(ThreadedLibRaw &raw, RawInfo *info)
@@ -189,8 +198,15 @@ void describe(ThreadedLibRaw &raw, RawInfo *info)
   copy_text(info->decoder, sizeof(info->decoder), raw.decoder_name());
   if (is_plain_mosaic(raw))
   {
-    for (int i = 0; i < 4; i++)
-      info->pattern[i] = raw.COLOR(i / 2, i % 2);
+    const unsigned *repeat = d.color.cblack + 4;
+    info->period = mosaic_period(raw);
+    for (int i = 0; i < info->period * info->period; i++)
+    {
+      const int row = i / info->period, col = i % info->period;
+      info->pattern[i] = raw.COLOR(row, col);
+      if (repeat[0] && repeat[1])
+        info->black_offset[i] = int32_t(repeat[2 + row % repeat[0] * repeat[1] + col % repeat[1]]);
+    }
     info->stride = int32_t(sizes.raw_pitch / 2);
     info->visible = d.rawdata.raw_image + size_t(sizes.top_margin) * info->stride + sizes.left_margin;
   }
@@ -209,7 +225,7 @@ EXPORT int kestrel_raw_open(const void *data, int64_t size, int threads, void **
   {
     reader = new Reader(data, size_t(size), threads);
     status = reader->raw.open_datastream(&reader->stream);
-    if (status == LIBRAW_SUCCESS && !is_bayer(reader->raw))
+    if (status == LIBRAW_SUCCESS && !mosaic_period(reader->raw))
       status = LIBRAW_NOT_IMPLEMENTED;
     if (status == LIBRAW_SUCCESS)
       status = reader->raw.unpack();

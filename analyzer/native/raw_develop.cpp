@@ -1,6 +1,7 @@
 // C entry points used by kestrel_analyzer/raw_develop.py through ctypes.
 // Every function returns 0 on success; the caller falls back to LibRaw otherwise.
 #include "develop_kernel.h"
+#include "native_entry.h"
 #include "parallel.h"
 
 #include <algorithm>
@@ -10,12 +11,6 @@
 #include <new>
 #include <vector>
 
-#if defined(_WIN32)
-#define EXPORT extern "C" __declspec(dllexport)
-#else
-#define EXPORT extern "C" __attribute__((visibility("default")))
-#endif
-
 #if defined(KESTREL_HAVE_AVX2) && defined(_MSC_VER)
 #include <immintrin.h>
 #include <intrin.h>
@@ -23,8 +18,8 @@
 
 namespace
 {
-enum { OK = 0, BAD_ARGUMENT = 1, OUT_OF_MEMORY = 2 };
 const int VALUES = 65536;
+} // namespace
 
 bool cpu_has_avx2()
 {
@@ -45,15 +40,6 @@ bool cpu_has_avx2()
 #endif
 }
 
-DevelopTileFn pick_kernel()
-{
-#ifdef KESTREL_HAVE_AVX2
-  if (cpu_has_avx2())
-    return develop_tile_avx2;
-#endif
-  return develop_tile_base;
-}
-
 const float *cbrt_lut()
 {
   static const std::vector<float> lut = [] {
@@ -66,6 +52,17 @@ const float *cbrt_lut()
     return v;
   }();
   return lut.data();
+}
+
+namespace
+{
+DevelopTileFn pick_kernel()
+{
+#ifdef KESTREL_HAVE_AVX2
+  if (cpu_has_avx2())
+    return develop_tile_avx2;
+#endif
+  return develop_tile_base;
 }
 
 int bayer_at(const DevelopJob &job, int y, int x)
@@ -90,10 +87,7 @@ void develop_border_pixel(const DevelopJob &job, int y, int x)
     c[k] = k == colour(y, x) ? float(bayer_at(job, y, x)) : float(n[k] ? sum[k] / n[k] : 0);
   uint16_t *dst = job.out + (int64_t(y) * job.width + x) * 3;
   for (int k = 0; k < 3; k++)
-  {
-    const float value = job.rgb_cam[k][0] * c[0] + job.rgb_cam[k][1] * c[1] + job.rgb_cam[k][2] * c[2];
-    dst[k] = uint16_t(std::max(0, std::min(65535, int(value))));
-  }
+    dst[k] = uint16_t(matrix_row(job.rgb_cam[k], c[0], c[1], c[2]));
 }
 
 inline float luminance(const uint16_t *px)
