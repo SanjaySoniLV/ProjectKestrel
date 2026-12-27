@@ -37,13 +37,14 @@ from .exposure_compensation import (
     build_metered_detection_image,
     compose_total_stops as ec_compose_total_stops,
     compute_stops_numpy_solver,
-    linear_to_srgb_u8,
 )
 from .image_utils import decode_embedded_preview, read_image, read_image_for_pipeline
 
 _RAW_EXTENSION_SET = {ext.lower() for ext in RAW_EXTENSIONS}
 from .ratings import quality_to_rating, resolve_thresholds
-from .similarity import compute_capture_time_gap, compute_image_similarity_akaze
+from .frame_prep import FramePrep, render_thumbnail
+from .save_throttle import SaveThrottle
+from .similarity import compute_capture_time_gap, compute_image_similarity_akaze, prepare_akaze_features
 from .raw_exif import get_capture_time
 from .logging_utils import (
     get_log_path,
@@ -119,6 +120,7 @@ class AnalysisPipeline:
     # Class-level defaults so instances built with ``__new__`` (tests) work.
     siglip_img = None
     animal_gate = None
+    _frame_prep: Optional[FramePrep] = None  # set for the length of one folder run
 
     def __init__(self, use_gpu: bool, detector_name: str = DEFAULT_DETECTOR_NAME):
         self.use_gpu = use_gpu
@@ -335,6 +337,13 @@ class AnalysisPipeline:
 
         return result
 
+    def _decode_and_prepare(self, image_path: str, raw_file: str) -> dict:
+        decoded = self._decode_image(image_path, raw_file)
+        prep = self._frame_prep  # read once: the run may end while this worker is still decoding
+        if prep is not None:
+            prep.run(decoded)
+        return decoded
+
     @staticmethod
     def _fill_capture_time(result: dict, image_path: str) -> None:
         try:
@@ -379,7 +388,7 @@ class AnalysisPipeline:
         total = len(file_list)
         if max_workers <= 1 or total == 0:
             for raw_file in file_list:
-                yield self._decode_image(os.path.join(folder, raw_file), raw_file)
+                yield self._decode_and_prepare(os.path.join(folder, raw_file), raw_file)
             return
 
         metrics_lock = threading.Lock()
@@ -401,7 +410,7 @@ class AnalysisPipeline:
 
         def _decode_and_time(image_path: str, raw_file: str) -> dict:
             t0 = time.monotonic()
-            decoded = self._decode_image(image_path, raw_file)
+            decoded = self._decode_and_prepare(image_path, raw_file)
             decode_ms = (time.monotonic() - t0) * 1000.0
             decoded["_decode_ms"] = decode_ms
             with metrics_lock:
@@ -888,6 +897,7 @@ class AnalysisPipeline:
         self._current_file = ""
         self.error_stop: Optional[Dict[str, object]] = None
         errors = ConsecutiveErrorTracker(max_consecutive_errors)
+        db_saves: Optional[SaveThrottle] = None
         self.error_count = 0
 
         try:
@@ -1226,6 +1236,7 @@ class AnalysisPipeline:
                     progress_cb(total, total)
                 return
 
+            db_saves = SaveThrottle(lambda rows, stage: self._save_database_soft(rows, db_path, stage))
             _mark_stage("load_models")
             self.load_models(status_cb=status_cb, max_bird_crops=max_bird_crops)
             siglip_errors = [0]
@@ -1247,7 +1258,12 @@ class AnalysisPipeline:
                     },
                 )
 
+            self._frame_prep = FramePrep(
+                folder, new_files, thumbnail_max_width, jpeg_params, scene_time_threshold,
+                scene_break_gap_seconds, lambda img: self.sn_sam.prepare_detector_input(img),
+            )
             previous_image = None
+            previous_akaze = None
             previous_image_path = None
             previous_orientation = None
             if not database.empty:
@@ -1387,6 +1403,7 @@ class AnalysisPipeline:
 
                     stage_ctx["stage"] = "compute_similarity"
 
+                    current_akaze = decoded.get("akaze_features")
                     preserved_row = errored_rows_by_filename.get(raw_file)
 
                     def _coerce_float(v, default):
@@ -1439,10 +1456,12 @@ class AnalysisPipeline:
                                         pred_img = None
                                     if pred_img is not None:
                                         previous_image = pred_img
+                                        previous_akaze = None
                                         previous_image_path = pred_path
                                         previous_orientation = self._get_image_orientation(pred_img)
                             else:
                                 previous_image = None
+                                previous_akaze = None
                                 previous_image_path = None
                                 previous_orientation = None
 
@@ -1508,7 +1527,12 @@ class AnalysisPipeline:
                                 }
                             )
                         else:
-                            similarity = compute_image_similarity_akaze(previous_image, img)
+                            if previous_image is not None and previous_image.shape == img.shape:
+                                current_akaze = current_akaze or prepare_akaze_features(img)
+                                previous_akaze = previous_akaze or prepare_akaze_features(previous_image)
+                            similarity = compute_image_similarity_akaze(
+                                previous_image, img, features1=previous_akaze, features2=current_akaze
+                            )
                             if not similarity["similar"]:
                                 scene_count += 1
                             entry.update(
@@ -1523,53 +1547,23 @@ class AnalysisPipeline:
                             )
                     # Hold the previous image by reference, not by copy. The next
                     # iteration rebinds ``img`` to a fresh decoded array, so the
-                    # old array stays alive for AKAZE via this reference. The
-                    # per-detection patch-and-restore in ``process_subject_items``
-                    # keeps ``img`` pristine across the rest of this iteration.
+                    # old array stays alive for AKAZE via this reference.
                     # Skipping a 45 MP uint8 copy (~135 MB memcpy) here closes
                     # a significant slice of the gap between "bird crop shown"
                     # and "next image thumbnail shown".
                     previous_image = img
+                    previous_akaze = current_akaze
                     previous_image_path = image_path
                     previous_orientation = current_orientation
 
                     stage_ctx["stage"] = "export_image"
                     export_path = os.path.join(export_dir, f"{os.path.splitext(raw_file)[0]}_export.jpg")
-                    # Thumbnail must be free of baked-in exposure correction so the
-                    # browser's live correction (driven by entry.exposure_correction)
-                    # does not double-apply the meter_scale component. For RAW,
-                    # render directly from noauto_linear (no meter scale). For
-                    # non-RAW, img already has no correction applied.
-                    #
-                    # Downsize FIRST in linear space, THEN apply the sRGB
-                    # curve. This was the biggest single cost in the gap between
-                    # "bird thumbnails shown for image N" and "thumbnail shown
-                    # for image N+1" — the old code ran the full gamma LUT on
-                    # the entire 45 MP linear frame before shrinking to ~1 MP,
-                    # which is ~40x more work than necessary. Downsizing in
-                    # linear space with INTER_AREA is also more physically
-                    # correct for photographs (standard practice in any serious
-                    # image pipeline — avoids edge/highlight artifacts that
-                    # come from box-filtering gamma-compressed values).
-                    if noauto_linear is not None:
-                        src_h, src_w = noauto_linear.shape[:2]
-                        _tgt_w = min(thumbnail_max_width, int(src_w))
-                        _tgt_h = max(1, int(_tgt_w * src_h / src_w))
-                        linear_small = cv2.resize(
-                            noauto_linear, (_tgt_w, _tgt_h),
-                            interpolation=cv2.INTER_AREA,
-                        )
-                        img_small = linear_to_srgb_u8(linear_small)
+                    img_small = decoded.get("thumbnail")
+                    if img_small is not None:
+                        decoded["thumbnail_jpeg"].tofile(export_path)
                     else:
-                        src_h, src_w = img.shape[:2]
-                        _tgt_w = min(thumbnail_max_width, int(src_w))
-                        _tgt_h = max(1, int(_tgt_w * src_h / src_w))
-                        img_small = cv2.resize(img, (_tgt_w, _tgt_h), interpolation=cv2.INTER_AREA)
-                    _write_jpeg(
-                        export_path,
-                        cv2.cvtColor(img_small, cv2.COLOR_RGB2BGR),
-                        jpeg_params,
-                    )
+                        img_small = render_thumbnail(noauto_linear, img, thumbnail_max_width)
+                        _write_jpeg(export_path, cv2.cvtColor(img_small, cv2.COLOR_RGB2BGR), jpeg_params)
                     # Store relative path for cross-platform compatibility
                     export_path_rel = os.path.relpath(export_path, folder)
                     entry.update({"export_path": export_path_rel})
@@ -1608,6 +1602,7 @@ class AnalysisPipeline:
                         wildlife_enabled=wildlife_enabled,
                         threshold=detection_threshold,
                         mask_threshold=mask_threshold,
+                        detector_input=decoded.get("detector_input"),
                     )
                     self._timing_add("detector_sam", _t_stage)
 
@@ -1624,20 +1619,6 @@ class AnalysisPipeline:
                                 crop_bbox["y_max"], crop_bbox["x_max"],
                             )
                             corrected_crop = self._apply_crop_numpy(noauto_linear, bbox_tuple, total_scale)
-                            # Patch the exposure-corrected crop in place on ``img``,
-                            # take the square crop, then restore the original pixels
-                            # before the next detection runs (two crop-sized copies
-                            # instead of a full-frame ``img.copy()`` per detection).
-                            y0, y1 = crop_bbox["y_min"], crop_bbox["y_max"]
-                            x0, x1 = crop_bbox["x_min"], crop_bbox["x_max"]
-                            original_patch = img[y0:y1, x0:x1].copy()
-                            img[y0:y1, x0:x1] = corrected_crop
-                            try:
-                                quality_crop, quality_mask = self.sn_sam.get_square_crop(
-                                    masks[i], img, resize=True, bbox=crop_bbox
-                                )
-                            finally:
-                                img[y0:y1, x0:x1] = original_patch
                             total_stops = ec_compose_total_stops(stops, raw_meter_scale)
                             meter_scale = float(raw_meter_scale)
                             pipeline_mode = "numpy_linear_v2"
@@ -1647,9 +1628,10 @@ class AnalysisPipeline:
                             total_stops = 0.0
                             meter_scale = 1.0
                             pipeline_mode = "legacy_auto_bright_v1"
-                            quality_crop, quality_mask = self.sn_sam.get_square_crop(
-                                masks[i], img, resize=True, bbox=crop_bbox
-                            )
+                            corrected_crop = None
+                        quality_crop, quality_mask = self.sn_sam.get_square_crop(
+                            masks[i], img, bbox=crop_bbox, crop=corrected_crop
+                        )
                         return {
                             "index": i,
                             "confidence": float(pred_score[i]),
@@ -1774,7 +1756,7 @@ class AnalysisPipeline:
                             )
                         else:
                             database = pd.concat([database, entry_df], ignore_index=True)
-                        self._save_database_soft(database, db_path, "save_database")
+                        db_saves.save(database, "save_database")
                         if frame_store_effective is not None and frame_emb is not None:
                             frame_store.put(raw_file, {0: frame_emb})
                         self._timing_add("writes", _t_stage)
@@ -2104,7 +2086,7 @@ class AnalysisPipeline:
                         )
                     else:
                         database = pd.concat([database, entry_df], ignore_index=True)
-                    self._save_database_soft(database, db_path, "save_database")
+                    db_saves.save(database, "save_database")
                     # Never raises: embeddings are a best-effort sidecar.
                     emb_store.put(
                         raw_file,
@@ -2186,7 +2168,8 @@ class AnalysisPipeline:
                     # Must not raise: this is already the error path, and an
                     # escaping exception here has no handler left and would end
                     # the run while reporting the wrong cause.
-                    self._save_database_soft(database, db_path, "save_error_entry")
+                    if self._save_database_soft(database, db_path, "save_error_entry"):
+                        db_saves.discard()
                     stop_run = errors.record_error(decode_error=decoded["error"] is not None)
                     self.error_count = errors.total
                     if stop_run:
@@ -2249,6 +2232,7 @@ class AnalysisPipeline:
                     # later save can cover for this one, so a failure here must
                     # surface rather than leave the run looking complete.
                     save_database(database, db_path)
+                    db_saves.discard()
 
                     # Update kestrel_metadata.json with the analysis-run audit trail
                     # (render mode, settings snapshot). The frontend reads
@@ -2430,4 +2414,7 @@ class AnalysisPipeline:
             if error_cb:
                 error_cb("fatal", e)
         finally:
+            self._frame_prep = None
+            if db_saves is not None:
+                db_saves.flush()  # a cancelled or stopped run still keeps every finished photo
             warnings.showwarning = original_showwarning

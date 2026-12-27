@@ -26,6 +26,7 @@ from ..config import (
     SAM_ENC_ONNX_PATH,
 )
 from ..logging_utils import debug, warn
+from ..mask_extent import mask_extent
 from . import is_gpu_active
 from .provider_coordinator import (
     FailureAction,
@@ -120,21 +121,6 @@ def _box_intersection_over_min_area(box_a, box_b) -> float:
     return float(inter / min_area)
 
 
-def _mask_extent(mask) -> tuple[int, int, int, int, int]:
-    """Return (area, x0, y0, x1, y1): the true-pixel count and tight box of a mask.
-
-    x1/y1 are exclusive. Empty masks return area 0 and a zero-size box. This is the
-    one full-frame pass a mask needs; later work can stay inside its tight box.
-    """
-    arr = np.asarray(mask)
-    m8 = arr.view(np.uint8) if arr.dtype == np.bool_ else (arr != 0).astype(np.uint8)
-    area = int(cv2.countNonZero(m8))
-    if area == 0:
-        return 0, 0, 0, 0, 0
-    x, y, w, h = cv2.boundingRect(m8)
-    return area, x, y, x + w, y + h
-
-
 def filter_overlapping_detections(
     masks,
     pred_boxes,
@@ -172,7 +158,7 @@ def filter_overlapping_detections(
 
     def _extent(idx: int) -> tuple[int, int, int, int, int]:
         if idx not in extents:
-            extents[idx] = _mask_extent(masks[idx])
+            extents[idx] = mask_extent(masks[idx])
         return extents[idx]
 
     for i_idx, i in enumerate(sorted_indices):
@@ -1058,8 +1044,12 @@ class DetectorSAMHQWrapper:
         wildlife_enabled: bool = True,
         threshold: float = 0.75,
         mask_threshold: float = 0.5,
+        detector_input: Optional[tuple] = None,
     ):
         """Run MegaDetector + SAM-HQ with provider-resilience retry.
+
+        ``detector_input``: a result of ``prepare_detector_input(image_data)``,
+        when the caller already has one; otherwise it is computed here.
 
         On a known "session is now corpse" error (DML device-removed, CoreML
         cold-start path loss, etc.) the coordinator demotes GPU→CPU, the
@@ -1079,6 +1069,7 @@ class DetectorSAMHQWrapper:
                     wildlife_enabled=wildlife_enabled,
                     threshold=threshold,
                     mask_threshold=mask_threshold,
+                    detector_input=detector_input,
                 )
                 self._coord.on_run_success()
                 return result
@@ -1096,6 +1087,17 @@ class DetectorSAMHQWrapper:
         if last_exc is not None:
             raise last_exc
         return [], [], [], []
+
+    def prepare_detector_input(self, image_data: np.ndarray) -> Optional[tuple]:
+        """Resize a frame for the detector. Safe to call from a decode worker.
+
+        Returns None when the detector is not loaded yet, in which case
+        ``get_prediction`` does this work itself.
+        """
+        detector = self.detector
+        if detector is None:
+            return None
+        return detector.preprocess(Image.fromarray(image_data))
 
     def run_with_resilience(self, fn: Callable[[], Any]) -> Any:
         """Run ``fn`` (one pipeline-owned model call, e.g. BioCLIP/SigLIP on a
@@ -1126,6 +1128,7 @@ class DetectorSAMHQWrapper:
         wildlife_enabled: bool = True,
         threshold: float = 0.75,
         mask_threshold: float = 0.5,
+        detector_input: Optional[tuple] = None,
     ):
         """Body of ``get_prediction``. Single attempt, no retry."""
         _ = mask_threshold  # SAM-HQ ignores the old Mask R-CNN pixel threshold; UI keeps the knob.
@@ -1136,9 +1139,9 @@ class DetectorSAMHQWrapper:
 
         fp = str(Path(image_path).resolve())
         h, w = image_data.shape[:2]
-        img_pil = Image.fromarray(image_data)
 
-        detector_input = self.detector.preprocess(img_pil)
+        if detector_input is None:
+            detector_input = self.detector.preprocess(Image.fromarray(image_data))
         det_result = self.detector.predict(fp, detector_input)
         detections = det_result.get("detections", []) or []
 
@@ -1238,7 +1241,7 @@ class DetectorSAMHQWrapper:
         # All true pixels sit inside the tight box, so the sums below only visit that
         # region. The weighted sums stay well under 2**53, so they are exact floats
         # and the centre matches a full-frame computation.
-        mask_sum, tx0, ty0, tx1, ty1 = _mask_extent(mask)
+        mask_sum, tx0, ty0, tx1, ty1 = mask_extent(mask)
         if mask_sum == 0:
             h, w = mask.shape[:2]
             return 0, w, 0, h
@@ -1282,15 +1285,17 @@ class DetectorSAMHQWrapper:
         y_max = int(center[1] + s_new / 2)
         return x_min, x_max, y_min, y_max
 
-    def get_square_crop(self, mask, img, resize=True, bbox=None):
-        """``bbox``: a result of get_square_crop_box(mask), to avoid recomputing it."""
+    def get_square_crop(self, mask, img, resize=True, bbox=None, crop=None):
+        """``bbox``: a result of get_square_crop_box(mask), to avoid recomputing it.
+        ``crop``: pixels to use for that box instead of the ones in ``img``."""
         if bbox is None:
             bbox = self.get_square_crop_box(mask)
         x_min = bbox["x_min"]
         x_max = bbox["x_max"]
         y_min = bbox["y_min"]
         y_max = bbox["y_max"]
-        crop = img[y_min:y_max, x_min:x_max]
+        if crop is None:
+            crop = img[y_min:y_max, x_min:x_max]
         mask_crop = mask[y_min:y_max, x_min:x_max]
         if resize:
             crop = cv2.resize(crop, (1024, 1024))
