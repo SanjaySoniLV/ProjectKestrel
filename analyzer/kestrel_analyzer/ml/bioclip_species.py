@@ -238,6 +238,10 @@ class BioClipSpeciesClassifier:
 
     # ------------------------------------------------------------------ inference
 
+    def embed_prepared(self, x) -> np.ndarray:
+        emb = self.session.run(None, {self._input_name: x})[0].astype(np.float32)
+        return emb / np.maximum(np.linalg.norm(emb, axis=1, keepdims=True), 1e-12)
+
     def embed(self, images) -> np.ndarray:
         """L2-normalised float32 embeddings, one row per RGB uint8 image."""
         if self.session is None:
