@@ -44,6 +44,13 @@ jobs:
         shell: powershell
         run: Write-Host "::warning::Pre-build pytest failed on Windows dev build; continuing to PyInstaller."
 
+      # The spec bundles these when they exist; without them the build falls back to rawpy.
+      - name: Build the native RAW libraries
+        shell: powershell
+        run: |
+          .\.venv2\Scripts\Activate.ps1
+          python tools/build_native.py --required
+
       - name: Build ProjectKestrel with PyInstaller
         shell: powershell
         run: |
