@@ -33,6 +33,7 @@ class _Raw:
         self.linear = linear
         self.kind = kind
         self.closed = False
+        self.is_dng = False
         self.num_colors = 3
         self.color_desc = b"RGBG"
         self.raw_pattern = np.array([[0, 1], [3, 2]], dtype=np.uint8)
@@ -80,7 +81,7 @@ def decoders(monkeypatch):
     monkeypatch.setattr(bundled_raw, "available", lambda: True)
     monkeypatch.setattr(bundled_raw, "BundledRaw", lambda _path: give(state.ours))
     monkeypatch.setattr(bundled_raw.rawpy, "imread", rawpy_open)
-    monkeypatch.setattr(raw_develop, "develop_linear", lambda raw, _path: raw.linear)
+    monkeypatch.setattr(raw_develop, "develop_linear", lambda raw, _path, **_options: raw.linear)
     monkeypatch.setattr(bundled_raw, "_verdicts", {})
     monkeypatch.setattr(bundled_raw, "_kind_locks", {})
     state.open = lambda path="photo.nef": bundled_raw.open_raw(path, lambda _p: state.preview)
@@ -148,7 +149,7 @@ def test_file_the_library_cannot_read_goes_to_rawpy(decoders):
 
 def test_other_formats_never_reach_the_library(decoders):
     decoders.ours, decoders.theirs = AssertionError("opened"), _Raw(_scene())
-    assert decoders.open("photo.raf") is decoders.theirs
+    assert decoders.open("photo.pef") is decoders.theirs
 
 
 def test_missing_library_uses_rawpy(decoders, monkeypatch):

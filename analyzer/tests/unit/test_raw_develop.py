@@ -29,8 +29,9 @@ def fake_raw(samples, *, pattern=RGGB, flip=0, white_balance=(2.0, 1.0, 1.5, 1.0
         color_desc=b"RGBG",
         sizes=SimpleNamespace(height=height, width=width, pixel_aspect=1.0, flip=flip),
         camera_whitebalance=list(white_balance),
-        color_matrix=np.eye(3, 4),
-        rgb_xyz_matrix=np.zeros((4, 3)),
+        color_matrix=np.zeros((3, 4)),
+        # A camera whose colours are already sRGB.
+        rgb_xyz_matrix=np.vstack([np.linalg.inv(raw_develop._XYZ_RGB), np.zeros(3)]),
         black_level_per_channel=[512, 512, 512, 512],
         white_level=16383,
     )
@@ -85,7 +86,48 @@ def test_rotation_follows_the_flip_flag(samples, flip, turns):
 
 
 @needs_library
-@pytest.mark.parametrize("path", ["a.orf", "a.rw2", "a.jpg", None])
+def test_only_a_dng_uses_the_matrix_stored_in_the_file(samples):
+    plain = raw_develop.develop_linear(fake_raw(samples), "a.orf")
+    raw = fake_raw(samples)
+    raw.color_matrix = np.array([[1.6, -0.5, -0.1, 0], [-0.2, 1.5, -0.3, 0], [0, -0.6, 1.6, 0]])
+    np.testing.assert_array_equal(raw_develop.develop_linear(raw, "a.orf", is_dng=False), plain)
+    dng = raw_develop.develop_linear(raw, "a.dng")
+    assert not np.array_equal(dng, plain)
+    # The name says CR2, the content is a DNG, and a rawpy object cannot tell.
+    assert raw_develop.develop_linear(raw, "a.cr2") is None
+    raw.is_dng = True
+    np.testing.assert_array_equal(raw_develop.develop_linear(raw, "a.cr2"), dng)
+
+
+@needs_library
+def test_dead_panasonic_pixels_take_the_mean_of_their_neighbours(samples):
+    samples = np.maximum(samples, 1)
+    dead, repaired = samples.copy(), samples.copy()
+    dead[100, 200] = dead[100, 202] = dead[0, 0] = 0
+    around = [(r, c) for r in (98, 100, 102) for c in (198, 200, 202)]
+    near = [int(dead[at]) for at in around if dead[at]]
+    repaired[100, 200] = sum(near) // len(near)
+    near = [int(repaired[r, c + 2]) for r, c in around if (r, c + 2) != (100, 202)]
+    repaired[100, 202] = sum(near) // len(near)
+    repaired[0, 0] = sum(int(samples[at]) for at in ((0, 2), (2, 0), (2, 2))) // 3
+    given = dead.copy()
+    np.testing.assert_array_equal(
+        raw_develop.develop_linear(fake_raw(given), "a.rw2"), raw_develop.develop_linear(fake_raw(repaired), "a.rw2")
+    )
+    np.testing.assert_array_equal(given, dead)
+    # Other makers can record a real 0.
+    assert not np.array_equal(
+        raw_develop.develop_linear(fake_raw(dead), "a.nef"), raw_develop.develop_linear(fake_raw(repaired), "a.nef")
+    )
+
+
+@needs_library
+def test_frame_with_very_many_zeros_is_left_to_libraw(samples):
+    assert raw_develop.develop_linear(fake_raw(np.zeros_like(samples)), "a.rw2") is None
+
+
+@needs_library
+@pytest.mark.parametrize("path", ["a.pef", "a.jpg", None])
 def test_other_formats_are_left_to_libraw(samples, path):
     assert raw_develop.develop_linear(fake_raw(samples), path) is None
 

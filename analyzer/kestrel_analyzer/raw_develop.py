@@ -15,9 +15,13 @@ import numpy as np
 
 from .native_library import NativeLibrary
 
-# Formats whose output was compared with LibRaw across many cameras. LibRaw scales some
-# others (ORF, RW2, PEF) differently, so everything else takes its path.
-SUPPORTED_EXTENSIONS = frozenset({".cr2", ".cr3", ".arw", ".nef"})
+# Formats whose output was compared with LibRaw across many cameras. Everything else, and
+# any file in these that is not a plain 2x2 mosaic (Fujifilm X-Trans), takes LibRaw's path.
+SUPPORTED_EXTENSIONS = frozenset({".cr2", ".cr3", ".arw", ".nef", ".orf", ".rw2", ".raf", ".dng"})
+
+# Panasonic bodies write 0 for a sensor pixel known to be dead.
+_ZERO_MEANS_DEAD = frozenset({".rw2"})
+_MAX_DEAD_PIXELS = 100_000
 
 _XYZ_RGB = np.array(
     [[0.4124564, 0.3575761, 0.1804375], [0.2126729, 0.7151522, 0.0721750], [0.0193339, 0.1191920, 0.9503041]]
@@ -56,11 +60,14 @@ def _ptr(array: np.ndarray, ctype):
     return array.ctypes.data_as(ctypes.POINTER(ctype))
 
 
-def _camera_to_srgb(raw) -> np.ndarray | None:
-    """LibRaw's ``rgb_cam``: the file's own matrix, else derived from the camera's XYZ matrix."""
+def _camera_to_srgb(raw, is_dng: bool | None) -> np.ndarray | None:
+    """LibRaw's ``rgb_cam``: a DNG's own matrix, else derived from the camera's XYZ matrix.
+
+    Olympus files hold a matrix too, but LibRaw only applies it on request. ``None`` when it
+    matters whether this is a DNG and that is not known."""
     from_file = np.array(raw.color_matrix, dtype=np.float64)[:3, :3]
-    if from_file[0, 0] > 0.125:
-        return from_file.astype(np.float32)
+    if from_file[0, 0] > 0.125 and is_dng is not False:
+        return from_file.astype(np.float32) if is_dng else None
     cam_rgb = np.array(raw.rgb_xyz_matrix, dtype=np.float64)[:3] @ _XYZ_RGB
     totals = cam_rgb.sum(axis=1, keepdims=True)
     if not np.all(totals > 0.00001):
@@ -90,11 +97,35 @@ def _white_level(raw, visible: np.ndarray, pattern: np.ndarray, black: np.ndarra
     return brightest if limit * 0.75 < brightest < limit else limit
 
 
-def develop_linear(raw, image_path: str | os.PathLike | None) -> np.ndarray | None:
-    """Return what ``raw.postprocess(gamma=(1, 1), no_auto_bright=True, output_bps=16,
-    use_camera_wb=True)`` would, or ``None`` if this file needs LibRaw's own path."""
-    if image_path is None or Path(image_path).suffix.lower() not in SUPPORTED_EXTENSIONS:
+def _repair_dead_pixels(visible: np.ndarray) -> np.ndarray | None:
+    """Replace each 0 with the mean of its same-colour neighbours, as LibRaw does. In reading
+    order, so that a repaired pixel counts for the next one."""
+    rows, cols = np.nonzero(visible == 0)
+    if not rows.size:
+        return visible
+    if rows.size > _MAX_DEAD_PIXELS:
         return None
+    out = np.array(visible)
+    for row, col in zip(rows.tolist(), cols.tolist(), strict=True):
+        near = out[max(row - 2, row % 2):row + 3:2, max(col - 2, col % 2):col + 3:2]
+        count = np.count_nonzero(near)
+        if count:
+            out[row, col] = int(near.sum()) // count
+    return out
+
+
+def develop_linear(
+    raw, image_path: str | os.PathLike | None, is_dng: bool | None = None
+) -> np.ndarray | None:
+    """Return what ``raw.postprocess(gamma=(1, 1), no_auto_bright=True, output_bps=16,
+    use_camera_wb=True)`` would, or ``None`` if this file needs LibRaw's own path.
+
+    *is_dng* is for a rawpy object, which cannot tell: some cameras' DNGs are named .CR2."""
+    extension = Path(image_path).suffix.lower() if image_path is not None else ""
+    if extension not in SUPPORTED_EXTENSIONS:
+        return None
+    if is_dng is None:
+        is_dng = getattr(raw, "is_dng", True if extension == ".dng" else None)
     lib = _load()
     if lib is None:
         return None
@@ -112,12 +143,16 @@ def develop_linear(raw, image_path: str | os.PathLike | None) -> np.ndarray | No
     wb = np.array(raw.camera_whitebalance, dtype=np.float32)
     if wb[3] == 0:
         wb[3] = wb[1]
-    rgb_cam = _camera_to_srgb(raw)
+    rgb_cam = _camera_to_srgb(raw, is_dng)
     if rgb_cam is None or not np.all(wb > 0.00001):
         return None
     visible = raw.raw_image_visible
     if visible.shape != (sizes.height, sizes.width) or visible.strides[1] != 2:
         return None
+    if extension in _ZERO_MEANS_DEAD and not is_dng:
+        visible = _repair_dead_pixels(visible)
+        if visible is None:
+            return None
 
     black = np.array(raw.black_level_per_channel, dtype=np.float32)
     limit = _white_level(raw, visible, pattern, black)

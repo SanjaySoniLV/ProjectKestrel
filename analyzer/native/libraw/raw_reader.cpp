@@ -17,7 +17,7 @@
 struct RawInfo
 {
   const uint16_t *visible; // null when the file does not hold a plain 2x2 mosaic
-  int32_t height, width, stride, flip, colors, pattern[4];
+  int32_t height, width, stride, flip, is_dng, colors, pattern[4];
   int32_t black[4], white;
   float white_balance[4], camera_matrix[9], xyz_matrix[9], pixel_aspect;
   char color_desc[8], make[64], model[64], decoder[64];
@@ -84,6 +84,22 @@ protected:
         }))
       derror();
   }
+  void fuji_decode_loop(fuji_compressed_params *common, int count, INT64 *offsets, unsigned *sizes,
+                        uchar *q_bases) override
+  {
+    const int line_step = (libraw_internal_data.unpacker_data.fuji_total_lines + 0xF) & ~0xF;
+    if (run(count, [&](int i) {
+          fuji_decode_strip(common, i, offsets[i], sizes[i], q_bases ? q_bases + i * line_step : nullptr);
+          return 0;
+        }))
+      throw LIBRAW_EXCEPTION_IO_CORRUPT;
+  }
+  void pana8_decode_loop(void *data) override
+  {
+    const auto &tiles = libraw_internal_data.unpacker_data.pana8;
+    if (run(std::min(tiles.tile_c * tiles.tile_r, 12), [&](int i) { return pana8_decode_strip(data, i); }))
+      throw LIBRAW_EXCEPTION_IO_CORRUPT;
+  }
 #ifdef KESTREL_NIKON_HE
   int nikonhe_decode_loop1(int count, int tile_height, const void *tiles, void *decoder) override
   {
@@ -121,16 +137,24 @@ void copy_text(char *dst, size_t size, const char *src)
   dst[size - 1] = 0;
 }
 
-bool is_plain_mosaic(LibRaw &raw)
+// Known as soon as the file is open, so X-Trans and linear files are not unpacked for nothing.
+bool is_bayer(LibRaw &raw)
 {
   auto &d = raw.imgdata;
-  if (!d.rawdata.raw_image || d.idata.filters <= 1000 || d.idata.colors != 3 || d.color.cblack[4] || d.color.cblack[5])
+  // is_fuji_rotated: old Super CCD sensors, whose pixels sit diagonally.
+  if (d.idata.filters <= 1000 || d.idata.colors != 3 || raw.is_fuji_rotated())
     return false;
   for (int row = 0; row < 8; row++)
     for (int col = 0; col < 2; col++)
       if (raw.COLOR(row, col) != raw.COLOR(row & 1, col))
         return false;
   return true;
+}
+
+bool is_plain_mosaic(LibRaw &raw)
+{
+  auto &d = raw.imgdata;
+  return d.rawdata.raw_image && !d.color.cblack[4] && !d.color.cblack[5] && is_bayer(raw);
 }
 
 void describe(ThreadedLibRaw &raw, RawInfo *info)
@@ -142,6 +166,7 @@ void describe(ThreadedLibRaw &raw, RawInfo *info)
   info->height = sizes.height;
   info->width = sizes.width;
   info->flip = sizes.flip;
+  info->is_dng = d.idata.dng_version != 0;
   info->colors = d.idata.colors;
   info->pixel_aspect = float(sizes.pixel_aspect);
   info->white = int32_t(d.color.maximum);
@@ -181,6 +206,8 @@ EXPORT int kestrel_raw_open(const void *data, int64_t size, int threads, void **
   {
     reader = new Reader(data, size_t(size), threads);
     status = reader->raw.open_datastream(&reader->stream);
+    if (status == LIBRAW_SUCCESS && !is_bayer(reader->raw))
+      status = LIBRAW_NOT_IMPLEMENTED;
     if (status == LIBRAW_SUCCESS)
       status = reader->raw.unpack();
     // Damaged data is counted rather than reported. Refuse it, as rawpy does.

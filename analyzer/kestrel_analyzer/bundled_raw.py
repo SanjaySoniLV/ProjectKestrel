@@ -37,6 +37,7 @@ class _RawInfo(ctypes.Structure):
         ("width", ctypes.c_int32),
         ("stride", ctypes.c_int32),
         ("flip", ctypes.c_int32),
+        ("is_dng", ctypes.c_int32),
         ("colors", ctypes.c_int32),
         ("pattern", ctypes.c_int32 * 4),
         ("black", ctypes.c_int32 * 4),
@@ -97,6 +98,7 @@ class BundledRaw:
             self.close()
             raise ValueError("not a plain Bayer mosaic")
         self.kind = (info_.make, info_.model, info_.decoder, info_.height, info_.width)
+        self.is_dng = bool(info_.is_dng)
         self.num_colors = info_.colors
         self.color_desc = info_.color_desc
         self.raw_pattern = np.array(info_.pattern, dtype=np.uint8).reshape(2, 2)
@@ -232,7 +234,7 @@ def _closer_to_preview(
     del linear
     if mine[0] < _MIN_STRUCTURE or mine[1] > _MAX_COLOUR_DISTANCE:
         return False
-    other_linear = raw_develop.develop_linear(theirs, path) if theirs is not None else None
+    other_linear = raw_develop.develop_linear(theirs, path, is_dng=ours.is_dng) if theirs is not None else None
     other = compare_to_preview(other_linear, preview) if other_linear is not None else None
     return other is None or (mine[0] >= other[0] - 0.02 and mine[1] <= other[1] + 0.01)
 
