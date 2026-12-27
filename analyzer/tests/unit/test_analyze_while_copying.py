@@ -67,7 +67,7 @@ def _arrive(card, folder, name):
 
 
 def _watch(folder, **kw):
-    return FolderWatch(str(folder), quiet_seconds=1.0, scan_seconds=0.05, settle_seconds=0.05, **kw)
+    return FolderWatch(str(folder), quiet_seconds=2.0, scan_seconds=0.05, settle_seconds=0.05, **kw)
 
 
 def _database(folder):
@@ -116,7 +116,9 @@ def test_a_raw_that_arrives_after_its_jpeg_was_analyzed_replaces_it(card, tmp_pa
         if entry["filename"] == "IMG_0.JPG":
             (folder / "IMG_0.CR3").write_bytes(b"not a real raw file" * 100)
 
-    _pipeline().process_folder(str(folder), watch=_watch(folder), callbacks={"on_image": on_image})
+    watch = FolderWatch(str(folder), on_state=lambda s: s.handed == 3 and watch.finish(),
+                        quiet_seconds=60, scan_seconds=0.05, settle_seconds=0.05)
+    _pipeline().process_folder(str(folder), watch=watch, callbacks={"on_image": on_image})
     rows = _database(folder)
     assert sorted(rows["filename"]) == ["IMG_0.CR3", "IMG_1.JPG"]
 
