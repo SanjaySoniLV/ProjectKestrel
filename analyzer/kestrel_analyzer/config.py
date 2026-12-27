@@ -38,7 +38,7 @@ BIOCLIP_IMAGE_MODEL_PATH = BIOCLIP_MODELS_DIR / "bioclip2_image_int8.onnx"
 SPECIESNET_MODEL_DIR = MODELS_DIR / "speciesnet"
 SIGLIP_MODELS_DIR = MODELS_DIR / "siglip"
 
-# MegaDetector ONNX variants: mdv5a (YOLOv5x6 @ 1280), a `.onnx` + `.onnx.data` pair.
+# MegaDetector ONNX variants: mdv5a (YOLOv5x6 @ 1280), weights in `mdv5a_fp16.onnx.data`.
 DEFAULT_DETECTOR_NAME = "mdv5a"
 
 # Callers that opt in (the CLI and the desktop queue) stop a run after this many

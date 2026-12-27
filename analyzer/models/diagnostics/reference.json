@@ -14,7 +14,7 @@
    "species_confidence": 0.99557,
    "detections": [
     {
-     "score": 0.90733,
+     "score": 0.90728,
      "box": [
       0.57388,
       0.45536,
@@ -23,7 +23,7 @@
      ]
     }
    ],
-   "detection_scores": "[0.9073295593261719]",
+   "detection_scores": "[0.9072834849357605]",
    "animal_score": 0.9952,
    "bird_prob": 0.9999,
    "quality_base": 0.1082,
@@ -2351,7 +2351,7 @@
    "species_confidence": 0.99476,
    "detections": [
     {
-     "score": 0.90618,
+     "score": 0.90614,
      "box": [
       0.57443,
       0.45431,
@@ -2360,7 +2360,7 @@
      ]
     }
    ],
-   "detection_scores": "[0.9061779379844666]",
+   "detection_scores": "[0.9061394929885864]",
    "animal_score": 0.9942,
    "bird_prob": 0.9999,
    "quality_base": 0.32417,

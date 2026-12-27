@@ -1,6 +1,6 @@
-"""Build the graphs Kestrel runs on a Windows GPU, plus the SAM-HQ mask decoder used everywhere.
+"""Build the graphs Kestrel runs on a Windows GPU, plus the detector and SAM-HQ mask decoder used everywhere.
 
-    python tools/build_gpu_graphs.py --sam-decoder UPSTREAM_DECODER.onnx [--only detector,sam_enc]
+    python tools/build_gpu_graphs.py --sam-decoder UPSTREAM.onnx --mdv5a UPSTREAM.onnx [--only sam_enc]
 
 Reads the shipped float32 models and writes, beside them, a ``*_fp16.onnx`` copy: float16 inside,
 float32 inputs and outputs, input size fixed so nothing is worked out at run time. The weights are the
@@ -11,6 +11,10 @@ upstream export it starts from, which is the file of that name in release v7.7.0
 rewritten decoder takes only what Kestrel varies (the prompt is always one box, never with an earlier
 mask) and stops at the 256 x 256 mask. ``ml/sam_mask.py`` enlarges it, because doing that in the graph
 makes the output size depend on the photo, which GPU runtimes cannot compile ahead.
+
+``detector`` also rewrites ``mdv5a.onnx``: still float32 maths, but it reads the float16 weights of the
+GPU copy, so the largest file in the app is stored once. ``--mdv5a`` is the float32 export it starts
+from (with its ``.data`` beside it), which is the file of that name in release v7.7.0 and earlier.
 """
 from __future__ import annotations
 
@@ -209,12 +213,38 @@ def quality():
     return finish(simplify(onnx.load(MODELS / "quality" / "model.onnx")))
 
 
-def detector():
+def detector(source: Path):
     # Not simplified: DirectML refuses to load the onnxsim version of this graph (80070057).
-    m = onnx.load(MODELS / "speciesnet" / "mdv5a.onnx")
+    m = onnx.load(source)
     fix_input(m, "images", [1, 3, 1280, 1280])
     del m.graph.value_info[:]
     return m
+
+
+def share_weights(source: Path, half: Path, out: Path):
+    """Write ``source`` to ``out`` with its large weights read from the data file of ``half``, through a
+    Cast that ONNX Runtime folds when it loads the model."""
+    m = onnx.load(source)
+    stored = {i.name: i for i in onnx.load(half, load_external_data=False).graph.initializer
+              if i.data_location == TensorProto.EXTERNAL}
+    values = {i.name: i.raw_data for i in onnx.load(half).graph.initializer if i.name in stored}
+    casts = []
+    for i in m.graph.initializer:
+        if i.data_type != TensorProto.FLOAT or i.name not in stored:
+            continue
+        name = i.name
+        # The converter lifts tiny weights to 1e-7, hence the tolerance.
+        if not np.allclose(nh.to_array(i), np.frombuffer(values[name], np.float16).reshape(i.dims), rtol=1e-3, atol=2e-7):
+            raise RuntimeError(f"{name}: the float16 copy holds other values")
+        i.CopyFrom(stored[name])
+        i.name = name + "_f16"
+        casts.append(helper.make_node("Cast", [i.name], [name], name=name + "_cast", to=TensorProto.FLOAT))
+    nodes = casts + list(m.graph.node)
+    del m.graph.node[:]
+    m.graph.node.extend(nodes)
+    out.write_bytes(m.SerializeToString())
+    onnx.checker.check_model(str(out))
+    print(f"{out.name}: {len(casts)} weights shared, {out.stat().st_size / 1e6:.1f} MB", flush=True)
 
 
 OUTPUTS = {
@@ -239,6 +269,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", default=",".join(OUTPUTS))
     ap.add_argument("--sam-decoder", type=Path, help="the full upstream decoder export (needed for sam_dec)")
+    ap.add_argument("--mdv5a", type=Path, help="the float32 MegaDetector v5a export (needed for detector)")
     a = ap.parse_args()
     for name in a.only.split(","):
         if name == "sam_dec":
@@ -246,9 +277,15 @@ def main():
                 ap.error("sam_dec needs --sam-decoder")
             m = sam_dec(a.sam_decoder)
             save(m, MODELS / "speciesnet" / "sam_hq_vit_tiny_decoder.onnx")
+        elif name == "detector":
+            if a.mdv5a is None:
+                ap.error("detector needs --mdv5a")
+            m = detector(a.mdv5a)
         else:
-            m = {"detector": detector, "sam_enc": sam_enc, "quality": quality}[name]()
+            m = {"sam_enc": sam_enc, "quality": quality}[name]()
         save(convert_float_to_float16(m, keep_io_types=True, op_block_list=[]), OUTPUTS[name])
+        if name == "detector":
+            share_weights(a.mdv5a, OUTPUTS[name], MODELS / "speciesnet" / "mdv5a.onnx")
 
 
 if __name__ == "__main__":

@@ -78,7 +78,7 @@ def _resolve_detector_onnx_path(detector_name: str) -> Path:
     if not path.is_file():
         raise FileNotFoundError(
             f"Detector ONNX not found for '{name}': {path}\n"
-            f"Place the selected detector .onnx and .onnx.data files under: {path.parent}"
+            f"Place the selected detector .onnx and .data files under: {path.parent}"
         )
     return path
 
@@ -281,7 +281,7 @@ class OnnxMDv5Detector:
         if not onnx_path.is_file():
             raise FileNotFoundError(
                 f"MDv5a weights not found: {onnx_path}\n"
-                "Place mdv5a.onnx (and mdv5a.onnx.data) under models/speciesnet/."
+                "Place mdv5a.onnx (and mdv5a_fp16.onnx.data) under models/speciesnet/."
             )
         self._session = ResilientOnnxSession("detector", onnx_path, coord,
                                              gpu_model_path=half_precision_path(onnx_path), gpu_graph_optional=True)
