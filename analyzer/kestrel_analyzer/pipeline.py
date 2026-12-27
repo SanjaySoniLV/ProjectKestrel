@@ -1541,7 +1541,7 @@ class AnalysisPipeline:
                     # render directly from noauto_linear (no meter scale). For
                     # non-RAW, img already has no correction applied.
                     #
-                    # Downsize FIRST in linear float space, THEN apply the sRGB
+                    # Downsize FIRST in linear space, THEN apply the sRGB
                     # curve. This was the biggest single cost in the gap between
                     # "bird thumbnails shown for image N" and "thumbnail shown
                     # for image N+1" — the old code ran the full gamma LUT on
