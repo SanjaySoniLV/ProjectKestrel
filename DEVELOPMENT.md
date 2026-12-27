@@ -444,15 +444,16 @@ the Analyze dialog, or pass `--no-gpu` to `cli.py`, to force CPU.
 
 ### Transformer towers (BioCLIP 2, SigLIP 2) and node placement
 
-Both image towers are dynamically quantised int8 graphs
+BioCLIP's CPU graph is dynamically quantised int8
 (`DynamicQuantizeLinear` + `MatMulInteger`). CoreML has no kernels for those
 ops, so a CoreML session splits the graph into many CoreML/CPU partitions and
 copies activations between devices every layer; DirectML implements them.
 Default (`tower_device = auto`): towers on CPU with CoreML, on the GPU with
 DirectML. Override with the *Settings → BioCLIP device* select or
-`KESTREL_TOWER_DEVICE=cpu|gpu|auto`. The SigLIP image tower ignores this and always runs
-its int8 graph on CPU (`providers.CPU_PINNED_KINDS`): its embedding is the default quality
-score, and the GPU graph would move ~12% of crops by one star between machines.
+`KESTREL_TOWER_DEVICE=cpu|gpu|auto`. SigLIP's CPU graph
+keeps int8 weights but does its maths in float32: its embedding feeds the head and occlusion
+adjustment of the quality score, and rounding activations to 8 bits would make stars differ
+between the CPU and the GPU.
 
 Every ONNX session logs what it asked for and what it got, including how many
 graph nodes ORT placed on each execution provider (parsed from ORT's verbose

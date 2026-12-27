@@ -103,9 +103,7 @@ class ResilientOnnxSession:
         providers = ["CPUExecutionProvider"] if self._force_cpu else self._coord.providers_for(self._kind)
         if (providers == ["CPUExecutionProvider"] and not self._force_cpu
                 and getattr(self._coord, "dml_lost", False)):
-            from .providers import CPU_PINNED_KINDS
-            if self._kind not in CPU_PINNED_KINDS:
-                self._coord.note_cpu_component(self._kind, "the GPU device was lost earlier in this run")
+            self._coord.note_cpu_component(self._kind, "the GPU device was lost earlier in this run")
         # build_session records requested/actual providers + per-EP node
         # placement for the analysis log (see ml/providers.py).
         if self._gpu_path is None or self._gpu_graph_optional:
@@ -122,7 +120,7 @@ class ResilientOnnxSession:
                 self._session = self._build_cpu_after_gpu_failure(build_session, providers, e)
             self.model_path_used = str(self._path)
             return
-        from .providers import tower_graph
+        from .providers import cpu_graph_config, tower_graph
 
         path, provs, cfg = tower_graph(providers, self._path, self._gpu_path)
         try:
@@ -137,7 +135,8 @@ class ResilientOnnxSession:
                       f"({type(e).__name__}: {str(e)[:200]}); using {self._path.name} on CPU")
             except Exception:
                 pass
-            self._session = build_session(str(self._path), ["CPUExecutionProvider"], kind=self._kind)
+            self._session = build_session(str(self._path), ["CPUExecutionProvider"], kind=self._kind,
+                                          config=cpu_graph_config(self._path))
             self.model_path_used = str(self._path)
 
     def _build_half_precision(self, build_session, providers) -> bool:

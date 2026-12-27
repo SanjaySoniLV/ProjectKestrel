@@ -112,14 +112,12 @@ def test_only_directml_sessions_move_the_vendor_session_stays(world):
     det = _session(world, "detector", "mdv5a.onnx")
     enc = _session(world, "sam_enc")
     dec = _session(world, "sam_dec")
-    quality = _session(world, "siglip_image")  # CPU-pinned kind
     assert det.get_providers() == ["OpenVINOExecutionProvider"]
     det_session_before = det._session
     world.dev.lost = True
     dec.run(None, {})
     assert det.get_providers() == ["OpenVINOExecutionProvider"] and det._session is det_session_before
     assert enc.get_providers() == ["CPUExecutionProvider"]        # shared DirectML device: moved too
-    assert quality.get_providers() == ["CPUExecutionProvider"]
     assert sorted(f["kind"] for f in world.coord.cpu_fallbacks) == ["sam_dec", "sam_enc"]
 
 

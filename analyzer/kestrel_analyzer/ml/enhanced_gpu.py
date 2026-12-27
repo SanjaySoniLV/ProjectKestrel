@@ -11,8 +11,8 @@ and every failure leaves the pipeline on DirectML. The Cloud Compute service ven
 package, so nothing at import time may require Windows ML or Windows.
 
 Routing: ``vendor_spec_for(kind)`` is consulted by ``ResilientOnnxSession`` before the
-normal provider list. The detector, both SAM-HQ models, BioCLIP tower and quality model may go to
-the vendor EP, each only after it passed validation on this machine. SigLIP stays on CPU, and NPUs
+normal provider list. The detector, both SAM-HQ models, both image towers and the quality model may go to
+the vendor EP, each only after it passed validation on this machine. NPUs
 are never used (see the benchmark: crashes and slower than the GPU).
 """
 
@@ -36,7 +36,7 @@ from ..atomic_io import write_json_atomic
 # Models that may run on the vendor EP when they pass validation. Nothing reaches the vendor EP
 # without it: every vendor and GPU differs, and only the user's machine can check its own.
 # ``quality_v5`` must name the quality module's SESSION_KIND.
-ROUTABLE_KINDS = ("detector", "sam_enc", "sam_dec", "bird_species", "quality_v5")
+ROUTABLE_KINDS = ("detector", "sam_enc", "sam_dec", "bird_species", "siglip_image", "quality_v5")
 # Validation thresholds (ML time only, steady state after warm-up).
 MIN_COSINE = 0.9999
 MIN_SPEEDUP = 1.0  # any speed-up counts: the vendor EP is the better-supported path
@@ -925,7 +925,7 @@ def is_vendor_ep(name: str) -> bool:
 # --------------------------------------------------------------------------- live status
 
 _KIND_LABELS = {"detector": "detector", "sam_enc": "segmentation", "sam_dec": "mask outlines",
-                "bird_species": "species ID"}
+                "bird_species": "species ID", "siglip_image": "smart search"}
 _rt_status_lock = threading.Lock()
 _rt_on_vendor: Dict[str, str] = {}   # kind -> model file currently running on the vendor EP
 _rt_fallbacks: List[dict] = []       # {"kind", "to", "reason", "at"}: a vendor model that left the vendor EP

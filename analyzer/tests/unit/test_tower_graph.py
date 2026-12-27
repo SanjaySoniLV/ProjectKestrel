@@ -159,9 +159,7 @@ def test_non_tower_session_unchanged(graphs, monkeypatch):
     assert calls == [(str(cpu.resolve()), DML, {})]
 
 
-def test_siglip_tower_is_pinned_to_cpu_even_on_gpu(monkeypatch):
-    """The SigLIP crop embedding is the default quality score; its stars must not
-    depend on the machine, so it never gets a GPU EP (BioCLIP still does)."""
+def test_both_towers_follow_the_gpu(monkeypatch):
     from kestrel_analyzer.ml import provider_coordinator as pc
     from kestrel_analyzer.ml import providers as prov
     monkeypatch.setattr(prov, "tower_device_setting", lambda: "auto")
@@ -169,9 +167,20 @@ def test_siglip_tower_is_pinned_to_cpu_even_on_gpu(monkeypatch):
     coord._state = pc.ProviderState.GPU
     monkeypatch.setattr("kestrel_analyzer.ml.GPU_EP", "DmlExecutionProvider")
     monkeypatch.setattr(pc, "gpu_providers", lambda: ["DmlExecutionProvider", "CPUExecutionProvider"])
-    assert coord.providers_for("siglip_image") == ["CPUExecutionProvider"]
-    assert coord.providers_for("bird_species") == ["DmlExecutionProvider", "CPUExecutionProvider"]
-    assert "siglip_image" in prov.CPU_PINNED_KINDS and "bird_species" not in prov.CPU_PINNED_KINDS
+    for kind in ("bird_species", "siglip_image"):
+        assert coord.providers_for(kind) == ["DmlExecutionProvider", "CPUExecutionProvider"]
+
+
+def test_wdq_cpu_graph_has_its_weights_folded_at_load(graphs, tmp_path, monkeypatch):
+    _, gpu = graphs
+    cpu = tmp_path / "siglip_wdq.onnx"
+    cpu.write_bytes(b"x")
+    fold = {"session.disable_quant_qdq": "1"}
+    assert P.tower_graph(CPU, cpu, gpu) == (str(cpu), CPU, fold)
+    calls = []
+    monkeypatch.setattr(P, "build_session", _fake_build(calls, fail_on=gpu.name))
+    ResilientOnnxSession("siglip_image", cpu, _Coord(DML), gpu_model_path=gpu)
+    assert calls == [(str(gpu.resolve()), DML, fold), (str(cpu.resolve()), CPU, fold)]
 
 
 @pytest.mark.parametrize("gpu_ep, sam_on_gpu", [

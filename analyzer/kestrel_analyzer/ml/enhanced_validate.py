@@ -36,6 +36,8 @@ _MODELS: Dict[str, dict] = {
                 "sample": "export"},
     "bird_species": {"file": "bioclip/bioclip2_image_wdq16.onnx",
                      "config": {"session.disable_quant_qdq": "1"}, "norm": "imagenet", "sample": "crop"},
+    "siglip_image": {"file": "siglip/siglip2_b16_image_wdq16.onnx",
+                     "config": {"session.disable_quant_qdq": "1"}, "norm": "signed", "sample": "crop"},
     # Must be the float16 copy of quality.MODEL_PATH; its input is built by quality.preprocess (crop + mask).
     # Its output is one logit per crop, where cosine only compares signs, so it also gets an
     # absolute limit: 0.05 logit is far below one percentile step of the star curve.
@@ -119,6 +121,8 @@ def _feeds(sess, norm: str, source: str) -> List[dict]:
             arr = np.asarray(im.convert("RGB").resize((w, h)), dtype=np.float32) / 255.0
         if norm == "imagenet":
             arr = (arr - np.array(_IMAGENET_MEAN, dtype=np.float32)) / np.array(_IMAGENET_STD, dtype=np.float32)
+        elif norm == "signed":
+            arr = (arr - 0.5) / 0.5
         feeds.append({inp.name: np.ascontiguousarray(arr.transpose(2, 0, 1)[None], dtype=np.float32)})
     return feeds
 

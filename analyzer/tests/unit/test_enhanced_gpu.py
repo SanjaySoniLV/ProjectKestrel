@@ -111,8 +111,7 @@ def test_routes_only_validated_models_and_files():
     assert eg.vendor_spec_for("sam_enc", "sam_hq_vit_tiny_encoder.onnx") is not None
     assert eg.vendor_spec_for("bird_species", "bioclip2_image_wdq16.onnx") is None   # did not pass validation
     assert eg.vendor_spec_for("detector", "mdv1000-cedar.onnx") is None             # other detector: never validated
-    for kind in ("quality", "siglip_image"):                               # never vendor-routed
-        assert eg.vendor_spec_for(kind, "x.onnx") is None
+    assert eg.vendor_spec_for("quality", "x.onnx") is None                            # never vendor-routed
     assert eg.vendor_spec_for("quality_v5", "model.onnx") is None                     # not validated by this setup
 
 
@@ -332,7 +331,6 @@ def test_coordinator_offers_vendor_ep_unless_locked_out_lost_or_gpu_off():
     _good_state()
     gpu = ProviderCoordinator(user_gpu_enabled=True)
     assert gpu.vendor_for("detector", "mdv5a.onnx") is not None
-    assert gpu.vendor_for("siglip_image", "siglip.onnx") is None
     gpu._state = ProviderState.CPU  # a DirectML demotion no longer takes working vendor sessions with it
     assert gpu.vendor_for("detector", "mdv5a.onnx") is not None
     gpu._state = ProviderState.GPU_LOCKED_OUT
@@ -477,7 +475,7 @@ def test_compare_outputs_detects_mismatch_and_nan():
 
 def test_every_routable_model_is_validated():
     assert set(ev._MODELS) == set(eg.ROUTABLE_KINDS) == {
-        "detector", "sam_enc", "sam_dec", "bird_species", "quality_v5"}
+        "detector", "sam_enc", "sam_dec", "bird_species", "siglip_image", "quality_v5"}
     assert ev.model_file("bird_species") == "bioclip2_image_wdq16.onnx"
 
 
@@ -610,8 +608,8 @@ def test_child_crash_marks_that_model_and_continues_with_the_rest(monkeypatch):
     by = {r["kind"]: r for r in res["models"]}
     assert by["sam_enc"]["crashed"] and not by["sam_enc"]["enabled"]
     assert by["detector"]["enabled"] and by["bird_species"]["enabled"] and by["quality_v5"]["enabled"]
-    assert calls == [["detector", "sam_enc", "sam_dec", "bird_species", "quality_v5"],
-                     ["sam_dec", "bird_species", "quality_v5"]]
+    assert calls == [["detector", "sam_enc", "sam_dec", "bird_species", "siglip_image", "quality_v5"],
+                     ["sam_dec", "bird_species", "siglip_image", "quality_v5"]]
 
 
 def test_child_command_uses_the_frozen_exe_with_cli_flag(monkeypatch, tmp_path):
