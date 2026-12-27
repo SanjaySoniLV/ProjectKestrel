@@ -146,7 +146,13 @@ def build_raw_reader(compiler: str, nikon_he: bool = False) -> Path:
         sources = [p for p in sources if p.stem != "nikonhe"] + [SOURCE / "libraw" / "no_nikon_he.cpp"]
     units = [(SOURCE / "libraw" / "raw_reader.cpp", "raw_reader", common)]
     units += [(p, f"{p.parent.name}_{p.stem}", [*common, quiet]) for p in sorted(sources)]
-    return compile_and_link(compiler, "raw_reader", units, ["ws2_32.lib"] if WINDOWS else [])
+    built = compile_and_link(compiler, "raw_reader", units, ["ws2_32.lib"] if WINDOWS else [])
+    # The licences ask for their text to travel with the binary.
+    licences = OUTPUT / "licenses"
+    licences.mkdir(exist_ok=True)
+    for text in (SOURCE / "libraw" / "NOTICES.md", *(libraw / n for n in ("COPYRIGHT", "LICENSE.LGPL", "LICENSE.CDDL"))):
+        shutil.copyfile(text, licences / text.name)
+    return built
 
 
 def main() -> int:

@@ -306,3 +306,22 @@ def open_raw(path: str, load_preview: Callable[[str], np.ndarray | None]) -> Bun
         raise
     ours.close()
     return rawpy.imread(path)
+
+
+def check(path: str) -> str | None:
+    """Why this install cannot decode *path* with the bundled libraries, or ``None`` if it can.
+
+    ``open_raw`` falls back to rawpy without failing, so a build that lost the libraries looks healthy.
+    """
+    if not available():
+        return "the bundled RAW libraries are missing or could not be loaded"
+    try:
+        raw = BundledRaw(path)
+    except (OSError, ValueError) as exc:
+        return f"the bundled RAW reader could not open {os.path.basename(path)}: {exc}"
+    try:
+        if raw_develop.develop_linear(raw, path, is_dng=raw.is_dng) is None:
+            return f"the bundled RAW library could not develop {os.path.basename(path)}"
+    finally:
+        raw.close()
+    return None

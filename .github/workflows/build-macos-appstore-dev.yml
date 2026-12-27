@@ -271,6 +271,16 @@ jobs:
             echo "::warning::no in-container validate output produced"
           fi
 
+      - name: Bundled RAW libraries load inside the signed sandbox
+        if: ${{ steps.sign.outputs.signed == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          CDATA="$HOME/Library/Containers/org.projectkestrel.desktop/Data"
+          mkdir -p "$CDATA"
+          cp test_imgs/IMG_3361.CR3 "$CDATA/"
+          "$APP_BUNDLE/Contents/MacOS/ProjectKestrel" --cli --check-raw "$CDATA/IMG_3361.CR3"
+
       # ---------------------------------------------------------------------
       # Always-green gate: unsigned onedir --validate + UI probe (proves the
       # build + UI are sound regardless of the sandbox diagnostics above).

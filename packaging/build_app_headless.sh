@@ -69,6 +69,12 @@ if [[ ! -f "${DIST_DIR}/ProjectKestrel" ]]; then
 fi
 echo "[OK] PyInstaller onedir build complete: ${DIST_DIR}/"
 
+# The app falls back to rawpy silently, so ask the packaged app itself. Local checkouts may
+# hold Git LFS stubs instead of the test photos.
+if [[ -n "${CI:-}" ]]; then
+  "${DIST_DIR}/ProjectKestrel" --cli --check-raw test_imgs/IMG_3361.CR3
+fi
+
 echo
 printf "%s\n" "========================================"
 printf "%s\n" "Copying sample_sets (with hidden files)..."

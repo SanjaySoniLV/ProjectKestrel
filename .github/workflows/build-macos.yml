@@ -264,6 +264,9 @@ jobs:
           echo "Verifying signature..."
           codesign --verify --deep --strict --verbose=2 "$APP_PATH"
 
+          # The hardened runtime refuses libraries whose signature does not match the app's.
+          "$APP_PATH/Contents/MacOS/ProjectKestrel" --cli --check-raw test_imgs/IMG_3361.CR3
+
       - name: Notarize the .app
         shell: bash
         run: |
