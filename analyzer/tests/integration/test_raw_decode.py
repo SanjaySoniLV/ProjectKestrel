@@ -11,6 +11,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+from kestrel_analyzer import raw_develop
 from kestrel_analyzer.image_utils import read_image, read_image_for_pipeline
 from kestrel_analyzer.exposure_compensation import (
     build_metered_detection_image,
@@ -174,6 +175,25 @@ class TestBuildMeteredDetectionImage:
             assert noauto_linear.dtype == np.uint16
         finally:
             raw_obj.close()
+
+    def test_native_develop_matches_libraw(self, set_a_path):
+        """The native develop gives LibRaw's image, and is the one the pipeline uses."""
+        cr3_files = sorted(set_a_path.glob("*.CR3")) if set_a_path.exists() else []
+        if not cr3_files:
+            pytest.skip("No CR3 files in set_a_fresh")
+        if not raw_develop.available():
+            pytest.skip("native library not built (python tools/build_native.py)")
+
+        with rawpy.imread(str(cr3_files[0])) as raw_obj:
+            native = raw_develop.develop_linear(raw_obj, cr3_files[0])
+            _, scale, _, used = build_metered_detection_image(raw_obj, str(cr3_files[0]))
+            _, libraw_scale, _, libraw = build_metered_detection_image(raw_obj)
+        assert native is not None
+        np.testing.assert_array_equal(used, native)
+        assert native.shape == libraw.shape
+        # A few pixels differ where a floating-point tie in AHD breaks the other way.
+        assert np.count_nonzero((native != libraw).any(axis=2)) < native.shape[0] * native.shape[1] * 1e-4
+        assert scale == pytest.approx(libraw_scale, rel=1e-5)
 
     def test_meter_scale_in_valid_range(self, set_a_path):
         """meter_scale is clamped to [0.25, 8.0]."""

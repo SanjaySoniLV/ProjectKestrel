@@ -91,6 +91,11 @@ jobs:
           pip install -r requirements-windows.txt
           pip install pytest
 
+      # --required, so the tests that compare it with NumPy cannot skip themselves here.
+      - name: Build the native RAW library
+        shell: powershell
+        run: python tools/build_native.py --required
+
       - name: pytest -m unit
         shell: powershell
         run: python -m pytest analyzer/tests/ -m unit -q --tb=short
@@ -148,6 +153,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-windows.txt
           pip install pytest
+
+      - name: Build the native RAW library
+        shell: powershell
+        run: python tools/build_native.py --required
 
       - name: pytest -m "not ui"
         shell: powershell

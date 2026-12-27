@@ -7,6 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+from kestrel_analyzer import raw_develop
 from kestrel_analyzer.exposure_compensation import (
     linear_to_srgb_u8,
     compute_global_meter_scale,
@@ -111,6 +112,13 @@ class TestGlobalMeterScale:
 
 class TestUint16Linear:
     """The uint16 path must give the same pixels as float32 arithmetic on every pixel."""
+
+    @pytest.fixture(autouse=True, params=["native", "numpy"])
+    def implementation(self, request, monkeypatch):
+        if request.param == "numpy":
+            monkeypatch.setattr(raw_develop, "_load", lambda: None)
+        elif not raw_develop.available():
+            pytest.skip("native library not built (python tools/build_native.py)")
 
     @pytest.fixture
     def frame(self):
