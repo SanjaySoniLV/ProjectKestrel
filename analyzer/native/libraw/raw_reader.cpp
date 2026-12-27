@@ -17,7 +17,7 @@
 struct RawInfo
 {
   const uint16_t *visible; // null when the file does not hold a plain 2x2 mosaic
-  int32_t height, width, stride, flip, colors, pattern[4];
+  int32_t height, width, stride, flip, is_dng, colors, pattern[4];
   int32_t black[4], white;
   float white_balance[4], camera_matrix[9], xyz_matrix[9], pixel_aspect;
   char color_desc[8], make[64], model[64], decoder[64];
@@ -166,6 +166,7 @@ void describe(ThreadedLibRaw &raw, RawInfo *info)
   info->height = sizes.height;
   info->width = sizes.width;
   info->flip = sizes.flip;
+  info->is_dng = d.idata.dng_version != 0;
   info->colors = d.idata.colors;
   info->pixel_aspect = float(sizes.pixel_aspect);
   info->white = int32_t(d.color.maximum);

@@ -60,13 +60,14 @@ def _ptr(array: np.ndarray, ctype):
     return array.ctypes.data_as(ctypes.POINTER(ctype))
 
 
-def _camera_to_srgb(raw, is_dng: bool) -> np.ndarray | None:
+def _camera_to_srgb(raw, is_dng: bool | None) -> np.ndarray | None:
     """LibRaw's ``rgb_cam``: a DNG's own matrix, else derived from the camera's XYZ matrix.
 
-    Olympus files hold a matrix too, but LibRaw only applies it on request."""
+    Olympus files hold a matrix too, but LibRaw only applies it on request. ``None`` when it
+    matters whether this is a DNG and that is not known."""
     from_file = np.array(raw.color_matrix, dtype=np.float64)[:3, :3]
-    if is_dng and from_file[0, 0] > 0.125:
-        return from_file.astype(np.float32)
+    if from_file[0, 0] > 0.125 and is_dng is not False:
+        return from_file.astype(np.float32) if is_dng else None
     cam_rgb = np.array(raw.rgb_xyz_matrix, dtype=np.float64)[:3] @ _XYZ_RGB
     totals = cam_rgb.sum(axis=1, keepdims=True)
     if not np.all(totals > 0.00001):
@@ -113,12 +114,18 @@ def _repair_dead_pixels(visible: np.ndarray) -> np.ndarray | None:
     return out
 
 
-def develop_linear(raw, image_path: str | os.PathLike | None) -> np.ndarray | None:
+def develop_linear(
+    raw, image_path: str | os.PathLike | None, is_dng: bool | None = None
+) -> np.ndarray | None:
     """Return what ``raw.postprocess(gamma=(1, 1), no_auto_bright=True, output_bps=16,
-    use_camera_wb=True)`` would, or ``None`` if this file needs LibRaw's own path."""
+    use_camera_wb=True)`` would, or ``None`` if this file needs LibRaw's own path.
+
+    *is_dng* is for a rawpy object, which cannot tell: some cameras' DNGs are named .CR2."""
     extension = Path(image_path).suffix.lower() if image_path is not None else ""
     if extension not in SUPPORTED_EXTENSIONS:
         return None
+    if is_dng is None:
+        is_dng = getattr(raw, "is_dng", True if extension == ".dng" else None)
     lib = _load()
     if lib is None:
         return None
@@ -136,13 +143,13 @@ def develop_linear(raw, image_path: str | os.PathLike | None) -> np.ndarray | No
     wb = np.array(raw.camera_whitebalance, dtype=np.float32)
     if wb[3] == 0:
         wb[3] = wb[1]
-    rgb_cam = _camera_to_srgb(raw, extension == ".dng")
+    rgb_cam = _camera_to_srgb(raw, is_dng)
     if rgb_cam is None or not np.all(wb > 0.00001):
         return None
     visible = raw.raw_image_visible
     if visible.shape != (sizes.height, sizes.width) or visible.strides[1] != 2:
         return None
-    if extension in _ZERO_MEANS_DEAD:
+    if extension in _ZERO_MEANS_DEAD and not is_dng:
         visible = _repair_dead_pixels(visible)
         if visible is None:
             return None
