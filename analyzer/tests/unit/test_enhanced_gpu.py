@@ -376,6 +376,9 @@ class _FakeCoord:
     def _register_session(self, s):
         self.registered.append(s)
 
+    def note_gpu_failure(self, reason, *, lasting):
+        self.gpu_failure = (reason, lasting)
+
 
 def _patch_build(monkeypatch, vendor_session=None, vendor_build_error=None):
     import kestrel_analyzer.ml.providers as prov

@@ -355,6 +355,9 @@ caller. All ML model loading is lazy and triggered by
   their own thread, and a small pool cuts the crops and prepares the model inputs. Every ONNX `run` and
   session rebuild takes `DEVICE_LOCK` (`ml/resilient_session.py`): two threads using DirectML at once
   can lose the device or return wrong results without an error.
+- `overlap_guard.py` — after a GPU failure, analysis goes back to one photo at a time. The choice is kept
+  in `photo_overlap.json` in the user data folder: off for a day, then a week, then until the next app
+  version. A leftover `photo_overlap_running_<pid>` file means a run crashed, which counts as a failure.
 - `database.py` — `kestrel_database.csv` I/O. Includes a one-time migration that
   moves user-editable columns (`rating`, `scene_name`, etc.) out of the CSV
   and into `kestrel_scenedata.json`.

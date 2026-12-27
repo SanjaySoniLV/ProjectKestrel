@@ -97,6 +97,26 @@ def test_stopping_early_ends_the_threads_and_the_decoder():
     assert len(seen) <= 4  # the one handed over, one waiting, one in progress, and a margin
 
 
+def test_without_overlap_a_photo_is_only_detected_when_it_is_asked_for():
+    allowed, detected = [True], []
+
+    def detect(decoded):
+        detected.append(decoded["n"])
+        return _detect(decoded)
+
+    it = LookAhead(detect, _cut, lambda: allowed[0]).iterate(_frames(8))
+    first = next(it)
+    allowed[0] = False
+    seen = [first["n"]]
+    for decoded in it:
+        seen.append(decoded["n"])
+        assert [c.result() for c in decoded["subjects"].crops] == [(decoded["n"], i) for i in range(decoded["n"] % 3)]
+        if decoded["n"] >= 4:  # photos already under way when overlap went off are done by now
+            time.sleep(0.02)
+            assert max(detected) == decoded["n"]
+    assert seen == detected == list(range(8))
+
+
 class _Coord:
     """Dead sessions until ``recreate_all``; counts how often a failure was handled."""
 

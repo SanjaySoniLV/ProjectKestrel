@@ -37,8 +37,11 @@ class Subjects:
 class LookAhead:
     """``detect(decoded)`` returns (masks, boxes, classes, scores); ``cut(decoded, prediction, i)`` one crop."""
 
-    def __init__(self, detect: Callable[[dict], tuple], cut: Callable[[dict, tuple, int], dict]):
+    def __init__(self, detect: Callable[[dict], tuple], cut: Callable[[dict, tuple, int], dict],
+                 overlap: Callable[[], bool] = lambda: True):
         self._detect, self._cut = detect, cut
+        # Asked before each photo. When False, detection waits until the main loop asks for that photo.
+        self._overlap = overlap
         # One photo waits here, so at most two are held beyond the one being scored.
         self._ready: queue.Queue = queue.Queue(maxsize=1)
         self._stop = threading.Event()
@@ -54,6 +57,8 @@ class LookAhead:
             while (item := self._ready.get()) is not None:
                 if isinstance(item, BaseException):
                     raise item
+                if "subjects" not in item and self._readable(item):
+                    item["subjects"] = self._find(item, pool)
                 yield item
         finally:
             self._stop.set()
@@ -65,7 +70,7 @@ class LookAhead:
             for decoded in frames:
                 if self._stop.is_set():
                     break
-                if decoded.get("error") is None and decoded.get("img") is not None:
+                if self._overlap() and self._readable(decoded):
                     decoded["subjects"] = self._find(decoded, pool)
                 if not self._put(decoded):
                     break
@@ -74,6 +79,10 @@ class LookAhead:
         finally:
             frames.close()
             self._put(None)
+
+    @staticmethod
+    def _readable(decoded: dict) -> bool:
+        return decoded.get("error") is None and decoded.get("img") is not None
 
     def _find(self, decoded: dict, pool: ThreadPoolExecutor) -> Subjects:
         subjects = Subjects()

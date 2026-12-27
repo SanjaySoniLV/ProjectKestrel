@@ -38,6 +38,7 @@ from .image_utils import decode_embedded_preview, read_image, read_image_for_pip
 _RAW_EXTENSION_SET = {ext.lower() for ext in RAW_EXTENSIONS}
 from .ratings import quality_to_rating, resolve_thresholds
 from .frame_prep import FramePrep, render_thumbnail
+from .overlap_guard import OverlapGuard
 from .photo_overlap import LookAhead
 from .save_throttle import SaveThrottle
 from .similarity import compute_capture_time_gap, compute_image_similarity_akaze, prepare_akaze_features
@@ -879,6 +880,7 @@ class AnalysisPipeline:
         errors = ConsecutiveErrorTracker(max_consecutive_errors)
         db_saves: Optional[SaveThrottle] = None
         frames: Optional[Generator[dict, None, None]] = None
+        overlap: Optional[OverlapGuard] = None
         self.error_count = 0
 
         try:
@@ -1270,7 +1272,9 @@ class AnalysisPipeline:
                 item = cut_subject(decoded, prediction[0][i], prediction[3][i], i, exposure_quality, self.sn_sam)
                 return add_model_inputs(item, self.quality_clf, self.siglip_img is not None)
 
-            frames = LookAhead(detect, cut).iterate(
+            overlap = OverlapGuard(self._gpu_in_use(), getattr(self.sn_sam, "coord", None), lambda reason: log_event(
+                self._log_path, {"level": "warning", "event": "photo_overlap", "message": reason}))
+            frames = LookAhead(detect, cut, overlap.allowed).iterate(
                 self._iter_decoded(new_files, folder, max_workers=decode_workers))
             last_done_file = ""
             for idx, decoded in enumerate(frames, start=1):
@@ -2362,6 +2366,8 @@ class AnalysisPipeline:
         finally:
             if frames is not None:
                 frames.close()  # before anything else: its threads use the models and the decoder
+            if overlap is not None:
+                overlap.finish()
             self._frame_prep = None
             if db_saves is not None:
                 db_saves.flush()  # a cancelled or stopped run still keeps every finished photo

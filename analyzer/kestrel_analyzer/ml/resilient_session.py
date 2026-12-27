@@ -266,6 +266,7 @@ class ResilientOnnxSession:
         except Exception:
             pass
         self._skip_vendor = True
+        self._coord.note_gpu_failure(f"{self._kind}: {type(exc).__name__}: {str(exc)[:200]}", lasting=False)
         try:
             self._rebuild()
         except Exception:
