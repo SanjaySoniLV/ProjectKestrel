@@ -20,6 +20,10 @@ needs_library = pytest.mark.skipif(
 )
 
 
+_X_TRANS = ["GGRGGB", "GGBGGR", "BRGRBG", "GGBGGR", "GGRGGB", "RBGBRG"]
+XTRANS = np.array([["RGB".index(c) for c in row] for row in _X_TRANS], dtype=np.uint8)
+
+
 def fake_raw(samples, *, pattern=RGGB, flip=0, white_balance=(2.0, 1.0, 1.5, 1.0)):
     height, width = samples.shape
     return SimpleNamespace(
@@ -146,6 +150,46 @@ def test_other_formats_are_left_to_libraw(samples, path):
 )
 def test_unusual_sensors_are_left_to_libraw(samples, changes):
     assert raw_develop.develop_linear(fake_raw(samples, **changes), "a.cr3") is None
+
+
+def fake_xtrans(samples, *, pattern=XTRANS, offsets=0, **changes):
+    raw = fake_raw(samples, pattern=pattern, **changes)
+    raw.black_level_offsets = np.full(pattern.shape, offsets)
+    return raw
+
+
+@needs_library
+def test_xtrans_grey_develops_to_neutral_grey():
+    white_balance = np.array([2.0, 1.0, 1.5])
+    grey = np.tile(512 + (6000 / white_balance)[XTRANS], (100, 120)).astype(np.uint16)
+    out = raw_develop.develop_linear(fake_xtrans(grey), "a.raf")
+    assert out.shape == (600, 720, 3)
+    # A corner pixel may lack a colour among its neighbours, and LibRaw then leaves it at 0.
+    np.testing.assert_allclose(out[1:-1, 1:-1], 6000 / (16383 - 512) * 65535, atol=2)
+    # The same picture with part of the black level given by position.
+    shifted = fake_xtrans(grey, offsets=np.arange(36).reshape(6, 6))
+    shifted.raw_image_visible = grey + np.tile(np.arange(36, dtype=np.uint16).reshape(6, 6), (100, 120))
+    np.testing.assert_array_equal(raw_develop.develop_linear(shifted, "a.raf"), out)
+
+
+@needs_library
+def test_xtrans_result_does_not_depend_on_threads_or_instruction_set(samples, monkeypatch):
+    usual = raw_develop.develop_linear(fake_xtrans(samples), "a.raf")
+    monkeypatch.setattr(raw_develop, "thread_count", lambda: 1)
+    np.testing.assert_array_equal(raw_develop.develop_linear(fake_xtrans(samples), "a.raf"), usual)
+    monkeypatch.setattr(raw_develop, "_ALLOW_AVX2", 0)
+    np.testing.assert_array_equal(raw_develop.develop_linear(fake_xtrans(samples), "a.raf"), usual)
+
+
+@needs_library
+def test_unusual_xtrans_files_are_left_to_libraw(samples):
+    # rawpy does not report black levels that vary by position.
+    assert raw_develop.develop_linear(fake_raw(samples, pattern=XTRANS), "a.raf") is None
+    assert raw_develop.develop_linear(fake_xtrans(samples, pattern=XTRANS[::-1] * 0), "a.raf") is None
+    swapped = XTRANS.copy()
+    swapped[0, :3] = [2, 1, 1]
+    assert raw_develop.develop_linear(fake_xtrans(samples, pattern=swapped), "a.raf") is None
+    assert raw_develop.develop_linear(fake_xtrans(samples[:300]), "a.raf") is None
 
 
 def test_everything_reports_none_without_the_library(samples, monkeypatch):
