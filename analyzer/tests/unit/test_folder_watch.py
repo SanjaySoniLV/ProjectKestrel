@@ -159,6 +159,14 @@ def test_a_lone_jpeg_goes_ahead_once_a_later_photo_has_arrived(card):
     assert handed["a.JPG"] < 10
 
 
+def test_jpegs_that_turn_up_together_do_not_wait_for_each_other(card):
+    card.write("z.CR3")
+    for n in ("a.JPG", "b.JPG", "c.JPG"):
+        card.at(5, lambda n=n: card.write(n))
+    handed = dict((n, t) for t, n in card.run(card.watch()))
+    assert max(handed["a.JPG"], handed["b.JPG"]) < 15 < handed["c.JPG"]
+
+
 def test_a_long_video_keeps_the_copy_going(card):
     card.copy(0, "a.CR3")
     card.copy(2, "clip.MP4", seconds=100)

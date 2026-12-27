@@ -283,8 +283,9 @@ class FolderWatch:
         stem, ext = os.path.splitext(name)
         if ext.lower() in RAW_EXTENSIONS:
             return False
-        arrived = self._seen[name].arrived
-        return not any(s.arrived > arrived and os.path.splitext(n)[0].lower() != stem.lower()
+        # Files found by one listing share an arrival time; copies mostly go in name order.
+        mine = (self._seen[name].arrived, name)
+        return not any((s.arrived, n) > mine and os.path.splitext(n)[0].lower() != stem.lower()
                        for n, s in self._seen.items())
 
     def _hand_out(self, name: str) -> None:
