@@ -26,6 +26,7 @@ from ..config import (
     SAM_ENC_ONNX_PATH,
 )
 from ..logging_utils import debug, warn
+from ..mask_extent import mask_extent
 from . import is_gpu_active
 from .provider_coordinator import (
     FailureAction,
@@ -120,21 +121,6 @@ def _box_intersection_over_min_area(box_a, box_b) -> float:
     return float(inter / min_area)
 
 
-def _mask_extent(mask) -> tuple[int, int, int, int, int]:
-    """Return (area, x0, y0, x1, y1): the true-pixel count and tight box of a mask.
-
-    x1/y1 are exclusive. Empty masks return area 0 and a zero-size box. This is the
-    one full-frame pass a mask needs; later work can stay inside its tight box.
-    """
-    arr = np.asarray(mask)
-    m8 = arr.view(np.uint8) if arr.dtype == np.bool_ else (arr != 0).astype(np.uint8)
-    area = int(cv2.countNonZero(m8))
-    if area == 0:
-        return 0, 0, 0, 0, 0
-    x, y, w, h = cv2.boundingRect(m8)
-    return area, x, y, x + w, y + h
-
-
 def filter_overlapping_detections(
     masks,
     pred_boxes,
@@ -172,7 +158,7 @@ def filter_overlapping_detections(
 
     def _extent(idx: int) -> tuple[int, int, int, int, int]:
         if idx not in extents:
-            extents[idx] = _mask_extent(masks[idx])
+            extents[idx] = mask_extent(masks[idx])
         return extents[idx]
 
     for i_idx, i in enumerate(sorted_indices):
@@ -1255,7 +1241,7 @@ class DetectorSAMHQWrapper:
         # All true pixels sit inside the tight box, so the sums below only visit that
         # region. The weighted sums stay well under 2**53, so they are exact floats
         # and the centre matches a full-frame computation.
-        mask_sum, tx0, ty0, tx1, ty1 = _mask_extent(mask)
+        mask_sum, tx0, ty0, tx1, ty1 = mask_extent(mask)
         if mask_sum == 0:
             h, w = mask.shape[:2]
             return 0, w, 0, h
@@ -1299,15 +1285,17 @@ class DetectorSAMHQWrapper:
         y_max = int(center[1] + s_new / 2)
         return x_min, x_max, y_min, y_max
 
-    def get_square_crop(self, mask, img, resize=True, bbox=None):
-        """``bbox``: a result of get_square_crop_box(mask), to avoid recomputing it."""
+    def get_square_crop(self, mask, img, resize=True, bbox=None, crop=None):
+        """``bbox``: a result of get_square_crop_box(mask), to avoid recomputing it.
+        ``crop``: pixels to use for that box instead of the ones in ``img``."""
         if bbox is None:
             bbox = self.get_square_crop_box(mask)
         x_min = bbox["x_min"]
         x_max = bbox["x_max"]
         y_min = bbox["y_min"]
         y_max = bbox["y_max"]
-        crop = img[y_min:y_max, x_min:x_max]
+        if crop is None:
+            crop = img[y_min:y_max, x_min:x_max]
         mask_crop = mask[y_min:y_max, x_min:x_max]
         if resize:
             crop = cv2.resize(crop, (1024, 1024))

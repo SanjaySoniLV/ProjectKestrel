@@ -164,6 +164,15 @@ class TestUint16Linear:
         )
 
 
+class TestCropExposure:
+    @pytest.mark.parametrize("scale", [0.3, 1.0, 2.7, 9.5])
+    def test_uint16_crop_matches_float_arithmetic(self, scale):
+        rng = np.random.default_rng(0)
+        linear = rng.integers(0, 65536, (70, 90, 3), dtype=np.uint16)
+        expected = linear_to_srgb_u8(np.clip(linear[5:60, 10:80].astype(np.float32) / 65535.0 * scale, 0.0, 1.0))
+        assert np.array_equal(apply_exposure_crop_numpy(linear, (5, 10, 60, 80), scale), expected)
+
+
 class TestComposeStops:
     """Tests for compose_total_stops() - combines subject stops with meter scale."""
 

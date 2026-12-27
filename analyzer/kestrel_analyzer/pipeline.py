@@ -37,12 +37,13 @@ from .exposure_compensation import (
     build_metered_detection_image,
     compose_total_stops as ec_compose_total_stops,
     compute_stops_numpy_solver,
-    linear_to_srgb_u8,
 )
 from .image_utils import decode_embedded_preview, read_image, read_image_for_pipeline
 
 _RAW_EXTENSION_SET = {ext.lower() for ext in RAW_EXTENSIONS}
 from .ratings import quality_to_rating, resolve_thresholds
+from .frame_prep import FramePrep, render_thumbnail
+from .save_throttle import SaveThrottle
 from .similarity import compute_capture_time_gap, compute_image_similarity_akaze, prepare_akaze_features
 from .raw_exif import get_capture_time
 from .logging_utils import (
@@ -90,25 +91,6 @@ def _write_jpeg(path: str, bgr: np.ndarray, params) -> bool:
     return True
 
 
-def _render_thumbnail(noauto_linear, img, max_width: int) -> np.ndarray:
-    """Downscaled RGB uint8 frame. For RAW it renders from ``noauto_linear``, with no
-    baked-in meter scale, so the browser's live exposure correction doesn't double-apply.
-
-    Downsizing happens before the sRGB curve: running the gamma LUT over the entire
-    linear frame first is about 40x more work, and box-filtering linear values also
-    avoids the edge and highlight artifacts of filtering gamma-compressed ones.
-    """
-    if noauto_linear is not None:
-        src_h, src_w = noauto_linear.shape[:2]
-        tgt_w = min(max_width, int(src_w))
-        tgt_h = max(1, int(tgt_w * src_h / src_w))
-        return linear_to_srgb_u8(cv2.resize(noauto_linear, (tgt_w, tgt_h), interpolation=cv2.INTER_AREA))
-    src_h, src_w = img.shape[:2]
-    tgt_w = min(max_width, int(src_w))
-    tgt_h = max(1, int(tgt_w * src_h / src_w))
-    return cv2.resize(img, (tgt_w, tgt_h), interpolation=cv2.INTER_AREA)
-
-
 class ConsecutiveErrorTracker:
     """Counts frames that ended as Error rows to spot a run that is failing
     wholesale (broken session or device) as opposed to isolated bad photos.
@@ -138,6 +120,7 @@ class AnalysisPipeline:
     # Class-level defaults so instances built with ``__new__`` (tests) work.
     siglip_img = None
     animal_gate = None
+    _frame_prep: Optional[FramePrep] = None  # set for the length of one folder run
 
     def __init__(self, use_gpu: bool, detector_name: str = DEFAULT_DETECTOR_NAME):
         self.use_gpu = use_gpu
@@ -443,18 +426,6 @@ class AnalysisPipeline:
 
             result["img"] = img
             result["orientation"] = self._get_image_orientation(img)
-
-            # The resize for the detector takes longer than the detector itself on
-            # high-resolution frames. Doing it here keeps it off the main thread. A
-            # failure is not fatal: get_prediction then repeats the work and reports
-            # any real problem through the normal per-image path.
-            try:
-                result["detector_input"] = self.sn_sam.prepare_detector_input(img)
-            except Exception:
-                result["detector_input"] = None
-
-            self._prepare_frame_extras(result, image_path, raw_file, img)
-
             self._fill_capture_time(result, image_path)
 
         except Exception as exc:
@@ -462,32 +433,12 @@ class AnalysisPipeline:
 
         return result
 
-    def _prepare_frame_extras(self, result: dict, image_path: str, raw_file: str, img) -> None:
-        """Do thumbnail and AKAZE work in the decode worker instead of on the main thread.
-
-        Each step is an optimization only: on any failure, or outside a folder run,
-        the key stays absent and the main loop computes the value itself.
-        """
-        ctx = getattr(self, "_decode_ctx", None)
-        if not ctx:
-            return
-        try:
-            small = _render_thumbnail(result.get("noauto_linear"), img, ctx["thumbnail_max_width"])
-            ok, buf = cv2.imencode(".jpg", cv2.cvtColor(small, cv2.COLOR_RGB2BGR), ctx["jpeg_params"])
-            if ok:
-                result["thumbnail_small"] = small
-                result["thumbnail_jpeg"] = buf
-        except Exception:
-            pass
-        # Frames within the same-burst threshold skip AKAZE, so don't spend CPU on them.
-        previous = ctx["previous_file"].get(raw_file)
-        if previous is None:
-            return
-        gap = compute_capture_time_gap(os.path.join(os.path.dirname(image_path), previous), image_path)
-        if gap is None or gap > ctx["scene_time_threshold"]:
-            features = prepare_akaze_features(img)
-            if features is not None:
-                result["akaze_features"] = features
+    def _decode_and_prepare(self, image_path: str, raw_file: str) -> dict:
+        decoded = self._decode_image(image_path, raw_file)
+        prep = self._frame_prep  # read once: the run may end while this worker is still decoding
+        if prep is not None:
+            prep.run(decoded)
+        return decoded
 
     def _decoded_is_pointer_stall(self, decoded: dict) -> bool:
         """Handle a decoded result the worker tagged as a pointer stall.
@@ -512,21 +463,6 @@ class AnalysisPipeline:
             except Exception:
                 pass
         return True
-
-    def _iter_decoded_with_extras(self, file_list, folder, max_workers, thumbnail_max_width, jpeg_params,
-                                  scene_time_threshold):
-        """``_iter_decoded`` with the settings its workers need for thumbnails and AKAZE."""
-        self._decode_ctx = {
-            "thumbnail_max_width": thumbnail_max_width,
-            "jpeg_params": jpeg_params,
-            "scene_time_threshold": scene_time_threshold,
-            "previous_file": dict(zip(file_list[1:], file_list[:-1])),
-        }
-        try:
-            yield from self._iter_decoded(file_list, folder, max_workers=max_workers)
-        finally:
-            self._decode_ctx = None
-
 
     @staticmethod
     def _fill_capture_time(result: dict, image_path: str) -> None:
@@ -572,7 +508,7 @@ class AnalysisPipeline:
         total = len(file_list)
         if max_workers <= 1 or total == 0:
             for raw_file in file_list:
-                yield self._decode_image(os.path.join(folder, raw_file), raw_file)
+                yield self._decode_and_prepare(os.path.join(folder, raw_file), raw_file)
             return
 
         metrics_lock = threading.Lock()
@@ -594,7 +530,7 @@ class AnalysisPipeline:
 
         def _decode_and_time(image_path: str, raw_file: str) -> dict:
             t0 = time.monotonic()
-            decoded = self._decode_image(image_path, raw_file)
+            decoded = self._decode_and_prepare(image_path, raw_file)
             decode_ms = (time.monotonic() - t0) * 1000.0
             decoded["_decode_ms"] = decode_ms
             with metrics_lock:
@@ -1088,6 +1024,7 @@ class AnalysisPipeline:
         self._current_file = ""
         self.error_stop: Optional[Dict[str, object]] = None
         errors = ConsecutiveErrorTracker(max_consecutive_errors)
+        db_saves: Optional[SaveThrottle] = None
         self.error_count = 0
 
         try:
@@ -1426,6 +1363,11 @@ class AnalysisPipeline:
                     progress_cb(total, total)
                 return
 
+            # Each result segment is a snapshot of .kestrel/ taken while the run is going, so the
+            # CSV must already hold every photo reported as done. That rules out spacing out saves.
+            db_saves = SaveThrottle(
+                lambda rows, stage: self._save_database_soft(rows, db_path, stage), max_share=1.0
+            )
             _mark_stage("load_models")
             self.load_models(status_cb=status_cb, max_bird_crops=max_bird_crops)
             siglip_errors = [0]
@@ -1447,6 +1389,10 @@ class AnalysisPipeline:
                     },
                 )
 
+            self._frame_prep = FramePrep(
+                folder, new_files, thumbnail_max_width, jpeg_params, scene_time_threshold,
+                scene_break_gap_seconds, lambda img: self.sn_sam.prepare_detector_input(img),
+            )
             previous_image = None
             previous_akaze = None
             previous_image_path = None
@@ -1465,9 +1411,7 @@ class AnalysisPipeline:
 
             last_done_file = ""
             for idx, decoded in enumerate(
-                self._iter_decoded_with_extras(
-                    new_files, folder, decode_workers, thumbnail_max_width, jpeg_params, scene_time_threshold
-                ),
+                self._iter_decoded(new_files, folder, max_workers=decode_workers),
                 start=1,
             ):
                 raw_file = decoded["file_name"]
@@ -1598,7 +1542,6 @@ class AnalysisPipeline:
 
                     stage_ctx["stage"] = "compute_similarity"
                     current_akaze = decoded.get("akaze_features")
-
                     preserved_row = errored_rows_by_filename.get(raw_file)
 
                     def _coerce_float(v, default):
@@ -1723,10 +1666,8 @@ class AnalysisPipeline:
                             )
                         else:
                             if previous_image is not None and previous_image.shape == img.shape:
-                                if current_akaze is None:
-                                    current_akaze = prepare_akaze_features(img)
-                                if previous_akaze is None:
-                                    previous_akaze = prepare_akaze_features(previous_image)
+                                current_akaze = current_akaze or prepare_akaze_features(img)
+                                previous_akaze = previous_akaze or prepare_akaze_features(previous_image)
                             similarity = compute_image_similarity_akaze(
                                 previous_image, img, features1=previous_akaze, features2=current_akaze
                             )
@@ -1744,9 +1685,7 @@ class AnalysisPipeline:
                             )
                     # Hold the previous image by reference, not by copy. The next
                     # iteration rebinds ``img`` to a fresh decoded array, so the
-                    # old array stays alive for AKAZE via this reference. The
-                    # per-detection patch-and-restore in ``process_subject_items``
-                    # keeps ``img`` pristine across the rest of this iteration.
+                    # old array stays alive for AKAZE via this reference.
                     # Skipping a 45 MP uint8 copy (~135 MB memcpy) here closes
                     # a significant slice of the gap between "bird crop shown"
                     # and "next image thumbnail shown".
@@ -1757,32 +1696,12 @@ class AnalysisPipeline:
 
                     stage_ctx["stage"] = "export_image"
                     export_path = os.path.join(export_dir, f"{os.path.splitext(raw_file)[0]}_export.jpg")
-                    # Thumbnail must be free of baked-in exposure correction so the
-                    # browser's live correction (driven by entry.exposure_correction)
-                    # does not double-apply the meter_scale component. For RAW,
-                    # render directly from noauto_linear (no meter scale). For
-                    # non-RAW, img already has no correction applied.
-                    #
-                    # Downsize FIRST in linear space, THEN apply the sRGB
-                    # curve. This was the biggest single cost in the gap between
-                    # "bird thumbnails shown for image N" and "thumbnail shown
-                    # for image N+1" — the old code ran the full gamma LUT on
-                    # the entire 45 MP linear frame before shrinking to ~1 MP,
-                    # which is ~40x more work than necessary. Downsizing in
-                    # linear space with INTER_AREA is also more physically
-                    # correct for photographs (standard practice in any serious
-                    # image pipeline — avoids edge/highlight artifacts that
-                    # come from box-filtering gamma-compressed values).
-                    img_small = decoded.get("thumbnail_small")
+                    img_small = decoded.get("thumbnail")
                     if img_small is not None:
                         decoded["thumbnail_jpeg"].tofile(export_path)
                     else:
-                        img_small = _render_thumbnail(noauto_linear, img, thumbnail_max_width)
-                        _write_jpeg(
-                            export_path,
-                            cv2.cvtColor(img_small, cv2.COLOR_RGB2BGR),
-                            jpeg_params,
-                        )
+                        img_small = render_thumbnail(noauto_linear, img, thumbnail_max_width)
+                        _write_jpeg(export_path, cv2.cvtColor(img_small, cv2.COLOR_RGB2BGR), jpeg_params)
                     # Store relative path for cross-platform compatibility
                     export_path_rel = os.path.relpath(export_path, folder)
                     entry.update({"export_path": export_path_rel})
@@ -1838,20 +1757,6 @@ class AnalysisPipeline:
                                 crop_bbox["y_max"], crop_bbox["x_max"],
                             )
                             corrected_crop = self._apply_crop_numpy(noauto_linear, bbox_tuple, total_scale)
-                            # Patch the exposure-corrected crop in place on ``img``,
-                            # take the square crop, then restore the original pixels
-                            # before the next detection runs (two crop-sized copies
-                            # instead of a full-frame ``img.copy()`` per detection).
-                            y0, y1 = crop_bbox["y_min"], crop_bbox["y_max"]
-                            x0, x1 = crop_bbox["x_min"], crop_bbox["x_max"]
-                            original_patch = img[y0:y1, x0:x1].copy()
-                            img[y0:y1, x0:x1] = corrected_crop
-                            try:
-                                quality_crop, quality_mask = self.sn_sam.get_square_crop(
-                                    masks[i], img, resize=True, bbox=crop_bbox
-                                )
-                            finally:
-                                img[y0:y1, x0:x1] = original_patch
                             total_stops = ec_compose_total_stops(stops, raw_meter_scale)
                             meter_scale = float(raw_meter_scale)
                             pipeline_mode = "numpy_linear_v2"
@@ -1861,9 +1766,10 @@ class AnalysisPipeline:
                             total_stops = 0.0
                             meter_scale = 1.0
                             pipeline_mode = "legacy_auto_bright_v1"
-                            quality_crop, quality_mask = self.sn_sam.get_square_crop(
-                                masks[i], img, resize=True, bbox=crop_bbox
-                            )
+                            corrected_crop = None
+                        quality_crop, quality_mask = self.sn_sam.get_square_crop(
+                            masks[i], img, bbox=crop_bbox, crop=corrected_crop
+                        )
                         return {
                             "index": i,
                             "confidence": float(pred_score[i]),
@@ -1988,7 +1894,7 @@ class AnalysisPipeline:
                             )
                         else:
                             database = pd.concat([database, entry_df], ignore_index=True)
-                        self._save_database_soft(database, db_path, "save_database")
+                        db_saves.save(database, "save_database")
                         if frame_store_effective is not None and frame_emb is not None:
                             frame_store.put(raw_file, {0: frame_emb})
                         self._timing_add("writes", _t_stage)
@@ -2318,7 +2224,7 @@ class AnalysisPipeline:
                         )
                     else:
                         database = pd.concat([database, entry_df], ignore_index=True)
-                    self._save_database_soft(database, db_path, "save_database")
+                    db_saves.save(database, "save_database")
                     # Never raises: embeddings are a best-effort sidecar.
                     emb_store.put(
                         raw_file,
@@ -2400,7 +2306,8 @@ class AnalysisPipeline:
                     # Must not raise: this is already the error path, and an
                     # escaping exception here has no handler left and would end
                     # the run while reporting the wrong cause.
-                    self._save_database_soft(database, db_path, "save_error_entry")
+                    if self._save_database_soft(database, db_path, "save_error_entry"):
+                        db_saves.discard()
                     stop_run = errors.record_error(decode_error=decoded["error"] is not None)
                     self.error_count = errors.total
                     if stop_run:
@@ -2463,6 +2370,7 @@ class AnalysisPipeline:
                     # later save can cover for this one, so a failure here must
                     # surface rather than leave the run looking complete.
                     save_database(database, db_path)
+                    db_saves.discard()
 
                     # Update kestrel_metadata.json with the analysis-run audit trail
                     # (render mode, settings snapshot). The frontend reads
@@ -2644,4 +2552,7 @@ class AnalysisPipeline:
             if error_cb:
                 error_cb("fatal", e)
         finally:
+            self._frame_prep = None
+            if db_saves is not None:
+                db_saves.flush()  # a cancelled or stopped run still keeps every finished photo
             warnings.showwarning = original_showwarning
