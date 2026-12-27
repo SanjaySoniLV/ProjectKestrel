@@ -49,7 +49,7 @@ MAX_REPORT_TEXT_CHARS = 48_000
 
 # Settings that change what an analysis does or which hardware it uses.
 SETTING_KEYS = (
-    "wildlife_model_mode", "detector_name", "detection_threshold", "mask_threshold",
+    "detector_name", "detection_threshold", "mask_threshold",
     "max_bird_crops", "parallel_prefetch", "scene_time_threshold", "scene_break_gap_seconds",
     "raw_use_embedded_preview", "tower_device", "bird_regions", "smart_search_enabled",
     "species_detection_enabled", "wildlife_enabled", "exposure_quality", "thumbnail_max_width",

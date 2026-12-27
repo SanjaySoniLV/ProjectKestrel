@@ -8,7 +8,6 @@ The folder name is historical: it no longer holds any SpeciesNet files.
 | File | What it is |
 |---|---|
 | `mdv5a.onnx` + `mdv5a.onnx.data` | MegaDetector v5a (YOLOv5x6, 1280 px input), exported to ONNX with its weights in the `.data` sidecar. The accurate detector. |
-| `mdv1000-cedar.onnx` | MegaDetector MDv1000-cedar (YOLOv9 gelan-c, 640 px input), exported to ONNX as a single file. The fast detector. |
 | `sam_hq_vit_tiny_encoder.onnx` | SAM-HQ "Light HQ-SAM" ViT-Tiny image encoder, exported to ONNX. |
 | `sam_hq_vit_tiny_decoder.onnx` | The matching SAM-HQ mask decoder, exported to ONNX and rewritten by `tools/build_gpu_graphs.py`: fixed input sizes, and it stops at the 256 x 256 mask, which `ml/sam_mask.py` enlarges. |
 | `mdv5a_fp16.onnx` + `mdv5a_fp16.onnx.data`, `sam_hq_vit_tiny_encoder_fp16.onnx`, `sam_hq_vit_tiny_decoder_fp16.onnx` | Half-precision copies of the three models above for Windows GPUs, with fixed input sizes, built by the same script. |
@@ -16,16 +15,15 @@ The folder name is historical: it no longer holds any SpeciesNet files.
 These are ONNX conversions of the upstream checkpoints, not the upstream release files.
 Converted weights are still covered by the original licence.
 
-## MegaDetector (mdv5a, mdv1000-cedar)
+## MegaDetector (mdv5a)
 
-Source: https://github.com/agentmorris/MegaDetector (MDv5a release, and the v1000.0
-release for MDv1000-cedar). The repository is released under the MIT licence; its
+Source: https://github.com/agentmorris/MegaDetector (MDv5a release). The repository is released under the MIT licence; its
 README notes that code written on or before April 28, 2023 is copyright Microsoft.
 
 Weights licence: MIT, as released with the MegaDetector repository. The upstream
-documentation does not state a separate licence for the weight files. The detectors are
-built on the YOLOv5 (Ultralytics, AGPL-3.0) and YOLOv9 (GPL-3.0) architectures; both are
-compatible with redistribution inside this AGPLv3 app.
+documentation does not state a separate licence for the weight files. The detector is
+built on the YOLOv5 (Ultralytics, AGPL-3.0) architecture, which is compatible with
+redistribution inside this AGPLv3 app.
 
 ```
 MIT License

@@ -110,7 +110,7 @@ def test_routes_only_validated_models_and_files():
     assert spec is not None and spec.ep_name == "OpenVINOExecutionProvider"
     assert eg.vendor_spec_for("sam_enc", "sam_hq_vit_tiny_encoder.onnx") is not None
     assert eg.vendor_spec_for("bird_species", "bioclip2_image_wdq16.onnx") is None   # did not pass validation
-    assert eg.vendor_spec_for("detector", "mdv1000-cedar.onnx") is None             # other detector: never validated
+    assert eg.vendor_spec_for("detector", "other.onnx") is None                       # other detector: never validated
     assert eg.vendor_spec_for("quality", "x.onnx") is None                            # never vendor-routed
     assert eg.vendor_spec_for("quality_v5", "model.onnx") is None                     # not validated by this setup
 
