@@ -13,11 +13,17 @@ free.
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from .provider_coordinator import ProviderCoordinator
+
+# One model call or session rebuild at a time, across all sessions: they share one DirectML device,
+# which can be lost when two threads use it at once, and a rebuild swaps the session under a caller.
+# Reentrant because a failed run rebuilds sessions, its own included, before it retries.
+_DEVICE_LOCK = threading.RLock()
 
 
 def _cpu_only(providers) -> bool:
@@ -213,17 +219,22 @@ class ResilientOnnxSession:
         ``run()`` calls surface the original ONNX error rather than an
         uninformative ``AttributeError: 'NoneType' object has no attribute 'run'``.
         """
-        old = self._session
-        self._session = None  # Release so DML/CoreML can free device memory
-        try:
-            self._build()
-        except Exception:
-            self._session = old  # Restore: keeps run() errors meaningful
-            raise
+        with _DEVICE_LOCK:
+            old = self._session
+            self._session = None  # Release so DML/CoreML can free device memory
+            try:
+                self._build()
+            except Exception:
+                self._session = old  # Restore: keeps run() errors meaningful
+                raise
 
     # ---- pass-through API mirroring ort.InferenceSession ----
 
     def run(self, output_names, input_feed, run_options=None):
+        with _DEVICE_LOCK:
+            return self._run_locked(output_names, input_feed, run_options)
+
+    def _run_locked(self, output_names, input_feed, run_options):
         try:
             return self._session.run(output_names, input_feed, run_options)
         except Exception as e:
