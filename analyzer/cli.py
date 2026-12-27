@@ -326,6 +326,15 @@ def _strip_internal_flags(argv: Sequence[str]) -> list[str]:
     return out
 
 
+def _is_native_crash(rc) -> bool:
+    """True if a child's exit code means a native library crashed (not an error or a cancel)."""
+    if os.name == "nt":
+        ctrl_c = 0xC000013A
+        return rc is not None and (rc & 0xFFFFFFFF) >= 0xC0000000 and (rc & 0xFFFFFFFF) != ctrl_c
+    import signal
+    return rc in (-signal.SIGSEGV, -signal.SIGABRT, -signal.SIGBUS, -signal.SIGILL)
+
+
 def run_gpu_restart_loop(argv: Sequence[str], first_attempt: int, max_restarts: int, log_path=None,
                          runner=None) -> int:
     """Re-run the CLI in fresh processes until it stops reporting a GPU loss.
@@ -334,7 +343,9 @@ def run_gpu_restart_loop(argv: Sequence[str], first_attempt: int, max_restarts: 
     a new process gets the GPU back; ``process_folder`` resumes from the
     database. Attempts ``first_attempt`` .. ``max_restarts`` are started; the
     last one runs without stop-on-loss, so it carries on at CPU speed exactly
-    as a run without this feature would. Returns the last child's exit code.
+    as a run without this feature would. A child that crashes natively is replaced
+    too: the next one no longer overlaps photos (``overlap_guard.py``). Returns the
+    last child's exit code.
     """
     run = runner or (lambda cmd: subprocess.call(cmd))
     base = _strip_internal_flags(argv)
@@ -349,7 +360,10 @@ def run_gpu_restart_loop(argv: Sequence[str], first_attempt: int, max_restarts: 
             rc = run(_child_command([*base, "--gpu-child", "--gpu-restart-attempt", str(attempt)]))
         except KeyboardInterrupt:
             return 130
-        if rc != EXIT_GPU_LOST:
+        crashed = _is_native_crash(rc)
+        if crashed:
+            print(f"\nAnalysis crashed (exit code {rc}).", flush=True)
+        if rc != EXIT_GPU_LOST and not crashed:
             return rc
         attempt += 1
         if attempt > max_restarts:  # defensive: the last child never exits with EXIT_GPU_LOST

@@ -10,6 +10,8 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
+from .tight_mask import TightMask, enlarge
+
 FRAME_SIZE = 1024
 
 
@@ -21,9 +23,9 @@ def box_prompt(box_xyxy, resized_hw: tuple[int, int], original_hw: tuple[int, in
                       [x2 * res_w / orig_w, y2 * res_h / orig_h]]], dtype=np.float32)
 
 
-def enlarge_mask(low_res: np.ndarray, resized_hw: tuple[int, int], original_hw: tuple[int, int]) -> np.ndarray:
+def enlarge_mask(low_res: np.ndarray, resized_hw: tuple[int, int], original_hw: tuple[int, int]) -> TightMask:
     """The decoder's mask logits as a bool mask the size of the photo."""
     frame = cv2.resize(np.asarray(low_res, dtype=np.float32), (FRAME_SIZE, FRAME_SIZE),
                        interpolation=cv2.INTER_LINEAR)
     frame = frame[: resized_hw[0], : resized_hw[1]]
-    return cv2.resize(frame, (original_hw[1], original_hw[0]), interpolation=cv2.INTER_LINEAR) > 0.0
+    return enlarge(frame, original_hw)

@@ -258,6 +258,9 @@ class ProviderCoordinator:
         # in-process, so these components stay on the CPU until Kestrel is restarted.
         self._cpu_components: dict[str, dict] = {}
         self._dml_lost = False
+        self.rebuilds = 0  # completed recreate_all() calls
+        # Called with (reason, lasting) when the GPU, or one vendor model (lasting=False), fails in a run.
+        self.gpu_failure_cb: Optional[Callable[[str, bool], None]] = None
         self._fallback_listeners: list[Callable[[str, str], None]] = []
 
     # ---- public read-only ----
@@ -311,6 +314,10 @@ class ProviderCoordinator:
             except Exception:
                 pass
 
+    def note_gpu_failure(self, reason: str, *, lasting: bool) -> None:
+        if self.gpu_failure_cb is not None:
+            self.gpu_failure_cb(reason, lasting)
+
     def handle_device_lost(self, failing: "ResilientOnnxSession", exc: BaseException) -> None:
         """A run on ``failing`` raised a device-lost error. Move that session and every other session
         that runs on the shared DirectML device to the CPU. Sessions on a vendor EP keep running
@@ -318,6 +325,7 @@ class ProviderCoordinator:
         reason = f"{type(exc).__name__}: {str(exc)[:200]}"
         first = not self._dml_lost
         self._dml_lost = True
+        self.note_gpu_failure(reason, lasting=True)
         for sess in list(self._sessions):
             if sess is failing or sess.on_directml():
                 had_gpu_graph = getattr(sess, "_gpu_path", None) is not None
@@ -360,6 +368,7 @@ class ProviderCoordinator:
         """
         for sess in list(self._sessions):
             sess._rebuild()
+        self.rebuilds += 1
         gc.collect()
 
     def providers_for(self, kind: str) -> list[str]:
@@ -472,6 +481,7 @@ class ProviderCoordinator:
     # ---- internal ----
 
     def _demote(self, *, reason: str) -> None:
+        self.note_gpu_failure(reason, lasting=True)
         self._state = ProviderState.CPU
         self._cpu_success_streak = 0
         self._demotions += 1

@@ -98,11 +98,18 @@ class QualityClassifier:
         self._input_name = self.session.get_inputs()[0].name
         debug(f"[Quality] {model_path}: providers {list(self.session.get_providers())}")
 
-    def classify(self, cropped_image, cropped_mask) -> float:
+    def prepare(self, cropped_image, cropped_mask):
+        """The model's input array, or None when the crop or mask is malformed ("unrated")."""
         try:
-            x = preprocess(cropped_image, cropped_mask, self.size)
+            return preprocess(cropped_image, cropped_mask, self.size)
         except (TypeError, ValueError, AttributeError, IndexError, cv2.error):
-            # Malformed crop/mask is a per-image data problem: "unrated", keep going.
+            return None
+
+    def classify(self, cropped_image, cropped_mask) -> float:
+        return self.score_prepared(self.prepare(cropped_image, cropped_mask))
+
+    def score_prepared(self, x) -> float:
+        if x is None:
             return -1.0
         # Not wrapped: a dead GPU session must reach the caller's provider-resilience handling,
         # which rebuilds the sessions on the CPU and retries the image.

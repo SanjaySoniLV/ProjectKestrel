@@ -13,6 +13,8 @@ weights, no GPU):
 """
 
 import sys
+import threading
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -106,6 +108,26 @@ def test_decoder_device_lost_retries_the_same_run_on_the_cpu(world):
     assert [f["kind"] for f in world.coord.cpu_fallbacks] == ["sam_dec"]
     assert world.coord.state is ProviderState.GPU      # not a global demotion
     assert not world.coord.gpu_lost                    # so nothing stops the queue
+
+
+def test_two_threads_never_use_the_gpu_at_once(world, monkeypatch):
+    inside, peak = [], []
+
+    def slow_run(self, names, feed, run_options=None):
+        inside.append(1)
+        peak.append(len(inside))
+        time.sleep(0.002)
+        inside.pop()
+        return [self.kind]
+
+    monkeypatch.setattr(_Sess, "run", slow_run)
+    sessions = [_session(world, "sam_enc"), _session(world, "bird_species")]
+    threads = [threading.Thread(target=lambda s=s: [s.run(None, {}) for _ in range(20)]) for s in sessions]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(peak) == 40 and max(peak) == 1
 
 
 def test_only_directml_sessions_move_the_vendor_session_stays(world):
@@ -235,7 +257,7 @@ def test_sam_decodes_one_box_per_run_never_batched():
     out = p.decode_boxes(np.zeros((1, 4, 4, 4), np.float32), np.zeros((1, 1), np.float32), boxes, (32, 48), (H, W))
     assert len(out) == 3 and len(dec.feeds) == 3
     assert all(f["point_coords"].shape == (1, 2, 2) for f in dec.feeds)
-    assert all(mask.shape == (H, W) and mask.all() for mask, _ in out)
+    assert all(mask.shape == (H, W) and np.asarray(mask).all() for mask, _ in out)
 
 
 def test_sam_decode_error_is_raised_not_swallowed():
