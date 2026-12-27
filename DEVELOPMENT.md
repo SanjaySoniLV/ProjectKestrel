@@ -36,6 +36,7 @@ ProjectKestrel/
 │   ├── ProjectKestrel.spec          # PyInstaller spec (Windows)
 │   ├── ProjectKestrel-macos.spec    # PyInstaller spec (macOS, direct download)
 │   ├── ProjectKestrel-macos-appstore.spec  # PyInstaller spec (sandboxed Mac App Store)
+│   ├── native/                      # C++ source of the RAW develop library
 │   ├── sample_sets/                 # Sample bird-photo sets shown in onboarding
 │   ├── models/                      # Bundled AI model files
 │   │   ├── bioclip/                 # BioCLIP 2 species head: int8 image tower ONNX,
@@ -49,6 +50,7 @@ ProjectKestrel/
 │   │   ├── pipeline.py              # Main orchestration (`AnalysisPipeline`)
 │   │   ├── config.py                # Paths and constants
 │   │   ├── database.py              # kestrel_database.csv I/O + scenedata migration
+│   │   ├── raw_develop.py           # Fast RAW develop through the native library
 │   │   ├── atomic_io.py             # The one atomic file writer (temp file + os.replace)
 │   │   ├── image_utils.py, raw_exif.py, similarity.py, ratings.py, ...
 │   │   └── ml/                      # detector+SAM-HQ wrapper, BioCLIP head, gate, SigLIP, quality model
@@ -204,6 +206,26 @@ Pipeline smoke test on the bundled images:
 ```bash
 python analyzer/cli.py test_imgs --no-gpu --parallel-prefetch 1
 ```
+
+## Native RAW develop library
+
+`analyzer/native/` holds a small C++ library that does white balance, demosaic and colour
+conversion for CR2, CR3, ARW and NEF files. It follows LibRaw's AHD algorithm (LGPL-2.1, see the
+file headers) but works in small tiles on several threads, so it is several times faster.
+
+```bash
+python tools/build_native.py
+```
+
+This writes `analyzer/kestrel_analyzer/native/`, which is ignored by git and bundled by every
+PyInstaller spec along with the rest of `kestrel_analyzer/`. It needs clang-cl (LLVM) and the
+Visual Studio C++ build tools on Windows, or clang++ or g++ elsewhere. The packaging scripts run
+it; CI builds fail if it cannot be compiled, local ones carry on.
+
+It is optional. Without the library, or for a file it does not handle (other formats, X-Trans
+sensors, small-size RAW modes), `raw_develop.py` returns `None` and LibRaw does the whole decode.
+After changing the C++ code, rebuild and run `analyzer/tests/integration/test_raw_decode.py`,
+which compares it with LibRaw.
 
 ## Building Executables
 

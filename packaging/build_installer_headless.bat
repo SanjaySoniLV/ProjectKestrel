@@ -59,6 +59,12 @@ echo Running PyInstaller (onedir) ...
 echo ========================================
 echo.
 
+REM Optional locally, but a CI build must not ship without the fast RAW develop.
+set "NATIVE_ARGS="
+if defined CI set "NATIVE_ARGS=--required"
+python tools\build_native.py %NATIVE_ARGS%
+if errorlevel 1 exit /b 1
+
 pushd analyzer || exit /b 1
 python -m PyInstaller ProjectKestrel.spec
 popd

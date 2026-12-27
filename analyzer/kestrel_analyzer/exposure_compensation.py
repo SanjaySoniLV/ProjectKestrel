@@ -5,6 +5,8 @@ from typing import Any, Dict, Optional, Tuple
 import cv2
 import numpy as np
 
+from . import raw_develop
+
 
 # ---------------------------------------------------------------------------
 # sRGB gamma LUT  (65 536 entries → uint8)
@@ -36,6 +38,9 @@ def _take_u8(lut: np.ndarray, idx: np.ndarray) -> np.ndarray:
     NumPy widens the whole index array to int64 first, which for a full frame
     is several hundred MB of traffic; small row blocks keep it in cache.
     """
+    native = raw_develop.apply_lut(idx, lut)
+    if native is not None:
+        return native
     out = np.empty(idx.shape, dtype=np.uint8)
     for r in range(0, idx.shape[0], 64):
         np.take(lut, idx[r:r + 64], out=out[r:r + 64], mode="clip")
@@ -136,9 +141,25 @@ def _float_luminance(rgb: np.ndarray) -> np.ndarray:
 
 
 def _luminance_percentiles_u16(linear_u16: np.ndarray, percentiles) -> list[float]:
-    """``np.percentile`` of the float luminance, without sorting the whole frame.
+    """``np.percentile`` of the float luminance, without sorting the whole frame."""
+    last = linear_u16.shape[0] * linear_u16.shape[1] - 1
+    positions = [q / 100.0 * last for q in percentiles]
+    ranks = sorted({min(int(p) + step, last) for p in positions for step in (0, 1)})
+    values = raw_develop.luminance_at_ranks(linear_u16, ranks)
+    if values is None:
+        values = _luminance_at_ranks(linear_u16, ranks)
+    at = dict(zip(ranks, values, strict=True))
+    # The list form interpolates in float64, as the float path's np.percentile call does.
+    return [
+        float(np.quantile(np.array([at[int(p)], at[min(int(p) + 1, last)]]), [p - int(p)])[0])
+        for p in positions
+    ]
 
-    A histogram of rounded luminance finds which few levels hold each percentile;
+
+def _luminance_at_ranks(linear_u16: np.ndarray, ranks: list[int]) -> list[np.float32]:
+    """The float32 luminance values at these ranks of the sorted frame.
+
+    A histogram of rounded luminance finds which few levels hold each rank;
     only the pixels at those levels are then compared at full precision.
     """
     lum16 = cv2.transform(linear_u16, _LUMA_WEIGHTS)
@@ -146,19 +167,15 @@ def _luminance_percentiles_u16(linear_u16: np.ndarray, percentiles) -> list[floa
     cumulative = np.cumsum(hist, dtype=np.int64)
     pixels = linear_u16.reshape(-1, 3)
     out = []
-    for q in percentiles:
-        rank = q / 100.0 * (pixels.shape[0] - 1)
-        k = int(rank)
+    for k in ranks:
         # One level either side covers rounding differences at the bin edges.
         lo = max(int(np.searchsorted(cumulative, k, side="right")) - 1, 0)
-        hi = min(int(np.searchsorted(cumulative, k + 1, side="right")) + 1, 65535)
+        hi = min(int(np.searchsorted(cumulative, k, side="right")) + 1, 65535)
         near = np.flatnonzero(cv2.inRange(lum16, lo, hi) != 0)
         below = int(cumulative[lo - 1]) if lo else 0
         lum = _float_luminance(linear_u16_to_float(pixels[near]))
-        first, second = k - below, min(k - below + 1, lum.size - 1)
-        lum.partition((first, second))
-        # The list form interpolates in float64, as the float path's np.percentile call does.
-        out.append(float(np.quantile(lum[[first, second]], [rank - k])[0]))
+        lum.partition(k - below)
+        out.append(lum[k - below])
     return out
 
 
@@ -195,6 +212,7 @@ def compute_global_meter_scale(
 
 def build_metered_detection_image(
     raw_obj,
+    image_path: Optional[str] = None,
 ) -> Tuple[Optional[np.ndarray], float, Dict[str, Any], Optional[np.ndarray]]:
     """Decode RAW once, returning:
       (metered8, meter_scale, meter_debug, noauto_linear)
@@ -205,6 +223,9 @@ def build_metered_detection_image(
     - noauto_linear: uint16 truly-linear full-res array; reused for all per-bird
                      numpy corrections (see linear_u16_to_float) — no second
                      rawpy call needed
+
+    *image_path* names the file's format, which decides whether the faster native
+    develop may be used; without it LibRaw does the whole decode.
     """
     def _decode(use_camera_wb: bool) -> np.ndarray:
         kwargs: Dict[str, Any] = {
@@ -217,12 +238,14 @@ def build_metered_detection_image(
         return raw_obj.postprocess(**kwargs)
 
     try:
-        try:
-            noauto_linear = _decode(use_camera_wb=True)
-        except Exception:
-            # Some RAW files (manual WB, certain bodies) have no stored camera WB
-            # coefficients — fall back to rawpy's default daylight WB.
-            noauto_linear = _decode(use_camera_wb=False)
+        noauto_linear = raw_develop.develop_linear(raw_obj, image_path)
+        if noauto_linear is None:
+            try:
+                noauto_linear = _decode(use_camera_wb=True)
+            except Exception:
+                # Some RAW files (manual WB, certain bodies) have no stored camera WB
+                # coefficients — fall back to rawpy's default daylight WB.
+                noauto_linear = _decode(use_camera_wb=False)
         meter_scale, meter_debug = compute_global_meter_scale(noauto_linear)
         metered8 = scaled_linear_u16_to_srgb_u8(noauto_linear, meter_scale)
         return metered8, meter_scale, meter_debug, noauto_linear
