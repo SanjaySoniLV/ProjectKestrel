@@ -413,14 +413,30 @@ def merge_scenedata_ui_fields(target: dict, source: dict) -> dict:
     return target
 
 
-def finalize_scenedata_after_analysis(kestrel_dir: str, database: pd.DataFrame) -> None:
+def _forget_scene_members(scenedata: dict, moved: set) -> None:
+    """Take photos that changed scene out of their old one, and drop scenes this leaves empty."""
+    scenes = scenedata.get("scenes") or {}
+    for sid, scene in list(scenes.items()):
+        members = scene.get("image_filenames") or []
+        kept = [f for f in members if f not in moved]
+        if len(kept) == len(members):
+            continue
+        scene["image_filenames"] = kept
+        if not kept:
+            del scenes[sid]
+
+
+def finalize_scenedata_after_analysis(kestrel_dir: str, database: pd.DataFrame, moved=frozenset()) -> None:
     """Write scenedata after analysis without clobbering concurrent UI edits.
 
     Reloads from disk immediately before save and overlays ratings, scene
     names, approve status, and ``user_tags`` so a stale in-memory copy
     cannot wipe what the UI already persisted.
+
+    ``moved`` names photos whose scene changed since scenedata was last written.
     """
     existing = load_scenedata(kestrel_dir)
+    _forget_scene_members(existing, moved)
     if not existing.get("scenes"):
         out = build_scenedata_from_database(database)
     else:

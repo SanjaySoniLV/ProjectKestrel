@@ -81,4 +81,14 @@ if not exist "analyzer\dist\ProjectKestrel\ProjectKestrel.exe" (
 )
 echo [OK] PyInstaller onedir build complete: analyzer\dist\ProjectKestrel\
 
+REM The app falls back to rawpy silently, so ask the packaged app itself. Local checkouts may
+REM hold Git LFS stubs instead of the test photos.
+if defined CI (
+    start "" /b /wait "analyzer\dist\ProjectKestrel\ProjectKestrel.exe" --cli --check-raw test_imgs\IMG_3361.CR3
+    if errorlevel 1 (
+        echo [ERROR] The packaged app cannot use the bundled RAW libraries.
+        exit /b 1
+    )
+)
+
 

@@ -112,6 +112,12 @@ def parse_args(argv: Sequence[str] | None = None):
         ),
     )
     parser.add_argument(
+        "--check-raw",
+        dest="check_raw",
+        metavar="FILE",
+        help="Check that the bundled RAW libraries work on FILE and exit (1 if they do not).",
+    )
+    parser.add_argument(
         "--wildlife",
         dest="wildlife_enabled",
         action="store_true",
@@ -445,6 +451,11 @@ def main(argv: Sequence[str] | None = None):
             from kestrel_analyzer.ml.enhanced_gpu import ROUTABLE_KINDS
             kinds = [k for k in args.enhanced_gpu_kinds.split(",") if k] or list(ROUTABLE_KINDS)
             sys.exit(enhanced_validate.main(args.enhanced_gpu_ep, kinds, args.enhanced_gpu_output))
+        if args.check_raw:
+            from kestrel_analyzer.bundled_raw import check
+            problem = check(args.check_raw)
+            print(f"[check-raw] {problem or 'OK'}", flush=True)
+            sys.exit(1 if problem else 0)
         if args.validate:
             from kestrel_analyzer.validation import run_validation
             sys.exit(run_validation(

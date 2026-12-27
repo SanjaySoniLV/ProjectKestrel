@@ -3494,18 +3494,14 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
         classifier is skipped and species/family fields are recorded as
         ``Unknown``. Detection, quality scoring, and culling still run.
 
-        ``per_item_options`` (dict | str | None): Phase 3 per-path option map.
-        Keys are paths (raw or post-validation; we normalize on lookup).
-        Values are dicts with optional bool flags:
-          - ``delete_kestrel_on_start``: worker wipes the folder's .kestrel
-            JUST BEFORE that folder's analysis starts (NOT at queue-build
-            time). Used by the dialog when the user explicitly unlocks
-            re-analysis of fully-analyzed or outdated folders.
-          - ``skip_if_already_done``: worker re-inspects the folder when its
-            turn comes up and silently marks it ``done`` (no pipeline call,
-            no deletion) if it's still fully analyzed with no errors. Used
-            so a user's accidental check on an already-done folder is a
-            no-op rather than destructive.
+        ``per_item_options`` (dict | str | None): options per path (raw or
+        validated). Values are dicts with optional bool flags:
+          - ``delete_kestrel_on_start``: the worker wipes the folder's .kestrel
+            just before that folder's analysis starts, not when it is queued.
+            Set when the user unlocks re-analysis of a done or outdated folder.
+          - ``skip_if_already_done``: the worker marks the folder ``done``
+            untouched if it is still fully analyzed when its turn comes, so
+            checking a finished folder by accident changes nothing.
           - ``species_regions``: the bird-species geofence for that folder —
             a list of ``bird_catalog.ALLOWED_REGION_CODES``, or ``["global"]``
             for every IOC world species. Omitted/invalid = the user's
@@ -3605,6 +3601,10 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
     def pause_analysis_queue(self):
         """Pause the running analysis queue."""
         return _queue_manager.pause()
+
+    def finish_copy_wait(self):
+        """Finish the running folder without waiting for more photos to be copied into it."""
+        return _queue_manager.finish_waiting()
 
     def resume_analysis_queue(self):
         """Resume a paused analysis queue."""

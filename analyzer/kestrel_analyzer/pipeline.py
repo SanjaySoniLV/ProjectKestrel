@@ -28,12 +28,13 @@ from .database import (
     load_database,
     save_database,
     finalize_scenedata_after_analysis,
+    load_scenedata,
     parse_file_size,
     DATABASE_SCHEMA_VERSION,
 )
 from .pipeline_version import folder_pipeline_major, read_app_version, stamp_pipeline
 from .exposure_compensation import build_metered_detection_image
-from .image_utils import decode_embedded_preview, read_image, read_image_for_pipeline
+from .image_utils import decode_embedded_preview, read_image_for_pipeline
 
 _RAW_EXTENSION_SET = {ext.lower() for ext in RAW_EXTENSIONS}
 from .ratings import quality_to_rating, resolve_thresholds
@@ -41,7 +42,10 @@ from .frame_prep import FramePrep, render_thumbnail
 from .overlap_guard import OverlapGuard
 from .photo_overlap import LookAhead
 from .save_throttle import SaveThrottle
-from .similarity import compute_capture_time_gap, compute_image_similarity_akaze, prepare_akaze_features
+from .folder_watch import FolderWatch
+from .scene_grouping import (
+    UNSETTLED_KEY, Frame, SceneRules, SceneTracker, drop_replaced_rows, read_unsettled, settle_scenes,
+)
 from .subject_crops import add_model_inputs, cut_subject
 from .raw_exif import get_capture_time
 from .logging_utils import (
@@ -461,11 +465,13 @@ class AnalysisPipeline:
 
     def _iter_decoded(
         self,
-        file_list: list,
+        file_list,
         folder: str,
         max_workers: int = 3,
     ) -> Generator[dict, None, None]:
         """Yield decoded image dicts in file_list order.
+
+        ``file_list`` is a list, or an iterator that may block until its next file is there.
 
         Up to *max_workers* files are decoded concurrently by background threads.
         A semaphore limits total submitted-but-not-yet-consumed results to
@@ -488,7 +494,7 @@ class AnalysisPipeline:
             check ``parallel_prefetch`` setting or whether the file list
             fell into the degenerate inline path.
         """
-        total = len(file_list)
+        total = len(file_list) if isinstance(file_list, list) else None
         if max_workers <= 1 or total == 0:
             for raw_file in file_list:
                 yield self._decode_and_prepare(os.path.join(folder, raw_file), raw_file)
@@ -524,27 +530,32 @@ class AnalysisPipeline:
 
         def _submit_all() -> None:
             nonlocal submitted, peak_inflight
-            with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
-                for raw_file in file_list:
-                    if stop_event.is_set():
-                        break
-                    semaphore.acquire()
-                    if stop_event.is_set():
-                        # Consumer abandoned the generator (cancel / fatal error)
-                        # while we waited for a free buffer slot; stop submitting
-                        # so the pool can drain and shut down.
-                        break
-                    future = executor.submit(
-                        _decode_and_time,
-                        os.path.join(folder, raw_file),
-                        raw_file,
-                    )
-                    with metrics_lock:
-                        submitted += 1
-                        inflight = submitted - completed
-                        if inflight > peak_inflight:
-                            peak_inflight = inflight
-                    futures_q.put(future)
+            try:
+                with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+                    for raw_file in file_list:
+                        if stop_event.is_set():
+                            break
+                        semaphore.acquire()
+                        if stop_event.is_set():
+                            # Consumer abandoned the generator (cancel / fatal error)
+                            # while we waited for a free buffer slot; stop submitting
+                            # so the pool can drain and shut down.
+                            break
+                        future = executor.submit(
+                            _decode_and_time,
+                            os.path.join(folder, raw_file),
+                            raw_file,
+                        )
+                        with metrics_lock:
+                            submitted += 1
+                            inflight = submitted - completed
+                            if inflight > peak_inflight:
+                                peak_inflight = inflight
+                        futures_q.put(future)
+            except Exception as exc:  # thread boundary: raised again in the main loop
+                failed: concurrent.futures.Future = concurrent.futures.Future()
+                failed.set_exception(exc)
+                futures_q.put(failed)
             futures_q.put(None)
 
         submit_thread = threading.Thread(target=_submit_all, daemon=True)
@@ -600,8 +611,8 @@ class AnalysisPipeline:
 
         # Final summary — this is the number you actually want to watch
         # when deciding whether to raise parallel_prefetch.
-        avg_decode = total_decode_ms / max(1, total)
-        avg_wait = total_wait_ms / max(1, total)
+        avg_decode = total_decode_ms / max(1, idx)
+        avg_wait = total_wait_ms / max(1, idx)
         try:
             log_event(
                 self._log_path,
@@ -609,7 +620,7 @@ class AnalysisPipeline:
                     "level": "info",
                     "event": "decode_queue_summary",
                     "max_workers": int(max_workers),
-                    "file_count": int(total),
+                    "file_count": int(idx),
                     "peak_inflight": int(peak_inflight),
                     "sum_decode_ms": round(total_decode_ms, 1),
                     "sum_wait_ms": round(total_wait_ms, 1),
@@ -620,7 +631,7 @@ class AnalysisPipeline:
         except Exception:
             pass
         _debug(
-            f"[decode-queue] done: files={total} peak_inflight={peak_inflight} "
+            f"[decode-queue] done: files={idx} peak_inflight={peak_inflight} "
             f"avg_decode_ms={avg_decode:.0f} avg_wait_ms={avg_wait:.0f}"
         )
 
@@ -939,8 +950,12 @@ class AnalysisPipeline:
         stop_on_gpu_loss: bool = False,
         max_consecutive_errors: int = 0,
         restart_on_cpu_fallback: bool = False,
+        watch: Optional[FolderWatch] = None,
     ) -> None:
         """Analyse ``folder``.
+
+        ``watch`` also analyses photos that arrive during the run, and keeps the run going while
+        files are still being copied into the folder (see ``folder_watch``).
 
         ``stop_on_gpu_loss`` makes the run end cleanly at an image boundary
         when the GPU device is lost (Windows GPU reset), instead of carrying on
@@ -1231,8 +1246,8 @@ class AnalysisPipeline:
             # computed values BEFORE dropping it. Many errors hit during detection
             # or later, after similarity / capture_time / orientation are already
             # filled in — the retry can reuse those instead of recomputing AKAZE
-            # against the wrong neighbor (the rolling ``previous_image`` would be
-            # the last surviving DB row, not the alphabetical predecessor).
+            # against the wrong neighbor (the photo before it in this run may
+            # not be the one before it in name order).
             errored_rows_by_filename: Dict[str, dict] = {}
             if retry_errored and not database.empty and "species" in database.columns:
                 errored_mask = database["species"].astype(str) == "Error"
@@ -1331,17 +1346,16 @@ class AnalysisPipeline:
                 if _backfilled:
                     database["file_size"] = _sizes_out
                     self._save_database_soft(database, db_path, "file_size_backfill")
-            # Index of every file in the sorted ``files`` list, so retry
-            # iterations can look up each errored image's alphabetical
-            # predecessor in O(1) for the previous_image reset path.
-            files_idx: Dict[str, int] = {f: i for i, f in enumerate(files)}
             processed_count = len(files) - len(new_files)
             total = len(files)
             if progress_cb:
                 progress_cb(processed_count, total)
             if processed_count > 0 and status_cb:
                 status_cb("Picking up where Kestrel left off...")
-            if not new_files:
+            if watch is not None:
+                watch.begin(f for f in files if f in stored_sizes)
+                disk_sizes = watch.sizes  # kept up to date as files arrive
+            if not new_files and not (watch is not None and watch.copying()):
                 if status_cb:
                     status_cb("No new files to process.")
                 if progress_cb:
@@ -1374,26 +1388,21 @@ class AnalysisPipeline:
                     },
                 )
 
+            to_analyse = new_files if watch is None else watch.names()
+            was_unsettled = read_unsettled(kestrel_dir)
             self._frame_prep = FramePrep(
                 folder, new_files, thumbnail_max_width, jpeg_params, scene_time_threshold,
                 scene_break_gap_seconds, lambda img: self.sn_sam.prepare_detector_input(img),
+                neighbours=None if watch is None else watch.neighbours,
             )
-            previous_image = None
-            previous_akaze = None
-            previous_image_path = None
-            previous_orientation = None
-            if not database.empty:
-                last_row = database.iloc[-1]
-                last_filename = last_row["filename"]
-                last_image_path = os.path.join(folder, last_filename)
-                if os.path.exists(last_image_path):
-                    img = read_image(last_image_path)
-                    if img is not None:
-                        previous_image = img
-                        previous_image_path = last_image_path
-                        previous_orientation = self._get_image_orientation(img)
-            scene_count = database["scene_count"].max() if not database.empty else 0
 
+            def load_frame(name):
+                decoded = self._decode_image(os.path.join(folder, name), name)
+                return Frame(name, decoded["image_path"], decoded["img"], decoded["orientation"])
+
+            scenes = SceneTracker.resume(
+                SceneRules(scene_time_threshold, scene_break_gap_seconds), kestrel_dir, database, disk_sizes,
+                min(new_files, default=None), load_frame)
             def detect(decoded):
                 return self.sn_sam.get_prediction(
                     decoded["img"], decoded["image_path"], wildlife_enabled=wildlife_enabled,
@@ -1408,7 +1417,11 @@ class AnalysisPipeline:
             overlap = OverlapGuard(self._gpu_in_use(), getattr(self.sn_sam, "coord", None), lambda reason: log_event(
                 self._log_path, {"level": "warning", "event": "photo_overlap", "message": reason}))
             frames = LookAhead(detect, cut, overlap.allowed).iterate(
-                self._iter_decoded(new_files, folder, max_workers=decode_workers))
+                self._iter_decoded(to_analyse, folder, max_workers=decode_workers))
+
+            def photo_total():
+                return total if watch is None else watch.total
+
             last_done_file = ""
             for idx, decoded in enumerate(frames, start=1):
                 raw_file = decoded["file_name"]
@@ -1455,7 +1468,7 @@ class AnalysisPipeline:
                     "crop_path": "N/A",
                     "crops_json": "[]",
                     "primary_crop_index": 0,
-                    "scene_count": scene_count,
+                    "scene_count": scenes.scene,
                     "feature_similarity": -1.0,
                     "feature_confidence": -1.0,
                     "color_similarity": -1.0,
@@ -1533,158 +1546,11 @@ class AnalysisPipeline:
                     entry["capture_time"] = ct.isoformat() if ct is not None else ""
 
                     stage_ctx["stage"] = "compute_similarity"
-                    current_akaze = decoded.get("akaze_features")
-                    preserved_row = errored_rows_by_filename.get(raw_file)
 
-                    def _coerce_float(v, default):
-                        try:
-                            f = float(v)
-                            return f if f == f else default  # NaN check
-                        except (TypeError, ValueError):
-                            return default
-
-                    preserved_feat_sim = _coerce_float(preserved_row.get("feature_similarity"), -1.0) if preserved_row else -1.0
-                    preserved_was_similar = bool(preserved_row.get("similar", False)) if preserved_row else False
-                    preserved_sim_valid = bool(
-                        preserved_row is not None
-                        and (preserved_feat_sim >= 0.0 or preserved_was_similar)
-                    )
-
-                    if preserved_sim_valid:
-                        # Reuse similarity from the prior (errored) attempt. The
-                        # previous_image AKAZE was originally computed against is
-                        # gone, but the saved values are still authoritative —
-                        # the source images haven't changed.
-                        preserved_scene = int(_coerce_float(preserved_row.get("scene_count"), scene_count))
-                        entry.update(
-                            {
-                                "feature_similarity": preserved_feat_sim,
-                                "feature_confidence": _coerce_float(preserved_row.get("feature_confidence"), -1.0),
-                                "color_similarity": _coerce_float(preserved_row.get("color_similarity"), -1.0),
-                                "color_confidence": _coerce_float(preserved_row.get("color_confidence"), -1.0),
-                                "scene_count": preserved_scene,
-                                "similar": preserved_was_similar,
-                            }
-                        )
-                        # Keep the running scene counter monotonic so subsequent
-                        # genuinely-new scenes get unique IDs.
-                        scene_count = max(scene_count, preserved_scene)
-                    else:
-                        # No usable preserved values. If this is a retry image,
-                        # reset previous_image to its alphabetical predecessor
-                        # so AKAZE compares against the right neighbor instead
-                        # of whatever rolled in from the last DB row.
-                        if preserved_row is not None:
-                            prev_idx = files_idx.get(raw_file, -1) - 1
-                            if prev_idx >= 0:
-                                pred_filename = files[prev_idx]
-                                pred_path = os.path.join(folder, pred_filename)
-                                if os.path.exists(pred_path):
-                                    try:
-                                        pred_img = read_image(pred_path)
-                                    except Exception:
-                                        pred_img = None
-                                    if pred_img is not None:
-                                        previous_image = pred_img
-                                        previous_akaze = None
-                                        previous_image_path = pred_path
-                                        previous_orientation = self._get_image_orientation(pred_img)
-                            else:
-                                previous_image = None
-                                previous_akaze = None
-                                previous_image_path = None
-                                previous_orientation = None
-
-                        capture_gap_seconds = None
-                        try:
-                            capture_gap_seconds = compute_capture_time_gap(
-                                previous_image_path, image_path
-                            ) if previous_image_path else None
-                        except Exception as e:
-                            log_warning(
-                                self._log_path,
-                                f"Timestamp similarity check failed: {e}",
-                                stage=stage_ctx["stage"],
-                                context={"file": raw_file, "folder": folder},
-                            )
-
-                        timestamp_similar = (
-                            None if capture_gap_seconds is None
-                            else capture_gap_seconds <= scene_time_threshold
-                        )
-                        # A long pause between frames is a scene break on its
-                        # own, regardless of how alike the two frames look.
-                        # Without it, AKAZE chains visually-similar frames
-                        # indefinitely: an hour at one pond against one
-                        # background collapses into a single scene of hundreds
-                        # of images. Disabled (0) by default so existing
-                        # folders re-analyze to the same scenes as before.
-                        time_gap_break = (
-                            scene_break_gap_seconds > 0
-                            and capture_gap_seconds is not None
-                            and capture_gap_seconds > scene_break_gap_seconds
-                        )
-
-                        orientation_changed = (
-                            previous_orientation is not None
-                            and current_orientation != "unknown"
-                            and previous_orientation != "unknown"
-                            and current_orientation != previous_orientation
-                        )
-
-                        if orientation_changed or time_gap_break:
-                            scene_count += 1
-                            entry.update(
-                                {
-                                    "feature_similarity": -1.0,
-                                    "feature_confidence": -1.0,
-                                    "color_similarity": -1.0,
-                                    "color_confidence": -1.0,
-                                    "scene_count": scene_count,
-                                    "similar": False,
-                                }
-                            )
-                        elif timestamp_similar is True:
-                            # Images captured within the same second — treat as similar, skip AKAZE
-                            entry.update(
-                                {
-                                    "feature_similarity": -1.0,
-                                    "feature_confidence": -1.0,
-                                    "color_similarity": -1.0,
-                                    "color_confidence": -1.0,
-                                    "scene_count": scene_count,
-                                    "similar": True,
-                                }
-                            )
-                        else:
-                            if previous_image is not None and previous_image.shape == img.shape:
-                                current_akaze = current_akaze or prepare_akaze_features(img)
-                                previous_akaze = previous_akaze or prepare_akaze_features(previous_image)
-                            similarity = compute_image_similarity_akaze(
-                                previous_image, img, features1=previous_akaze, features2=current_akaze
-                            )
-                            if not similarity["similar"]:
-                                scene_count += 1
-                            entry.update(
-                                {
-                                    "feature_similarity": similarity["feature_similarity"],
-                                    "feature_confidence": similarity["feature_confidence"],
-                                    "color_similarity": similarity["color_similarity"],
-                                    "color_confidence": similarity["color_confidence"],
-                                    "scene_count": scene_count,
-                                    "similar": similarity["similar"],
-                                }
-                            )
-                    # Hold the previous image by reference, not by copy. The next
-                    # iteration rebinds ``img`` to a fresh decoded array, so the
-                    # old array stays alive for AKAZE via this reference.
-                    # Skipping a 45 MP uint8 copy (~135 MB memcpy) here closes
-                    # a significant slice of the gap between "bird crop shown"
-                    # and "next image thumbnail shown".
-                    previous_image = img
-                    previous_akaze = current_akaze
-                    previous_image_path = image_path
-                    previous_orientation = current_orientation
+                    entry.update(scenes.place(
+                        Frame(raw_file, image_path, img, current_orientation, decoded.get("akaze_features")),
+                        errored_rows_by_filename.get(raw_file),
+                    ))
 
                     stage_ctx["stage"] = "export_image"
                     export_path = os.path.join(export_dir, f"{os.path.splitext(raw_file)[0]}_export.jpg")
@@ -1832,6 +1698,7 @@ class AnalysisPipeline:
                             }
                         )
                         stage_ctx["stage"] = "save_database"
+                        database = drop_replaced_rows(database, raw_file, scenes, _all_stores)
                         entry_df = pd.DataFrame([entry])
                         if database.empty:
                             # pandas deprecates concat with an all-empty frame; keep the
@@ -1849,7 +1716,7 @@ class AnalysisPipeline:
                             image_cb(entry)
                         errors.record_success()
                         if progress_cb:
-                            progress_cb(idx + processed_count, total)
+                            progress_cb(idx + processed_count, photo_total())
                         continue
 
                     # Detector confidences of the kept subjects (top 5).
@@ -2162,6 +2029,7 @@ class AnalysisPipeline:
                     )
 
                     stage_ctx["stage"] = "save_database"
+                    database = drop_replaced_rows(database, raw_file, scenes, _all_stores)
                     entry_df = pd.DataFrame([entry])
                     if database.empty:
                         # pandas deprecates concat with an all-empty frame; keep the
@@ -2202,7 +2070,7 @@ class AnalysisPipeline:
                         _suffix = " [⚠ preview fallback]" if used_preview_fallback else ""
                         status_cb(
                             f"Processed {raw_file}: {entry['species']} Q={_display_q}"
-                            f" ({idx + processed_count}/{total}){_suffix}"
+                            f" ({idx + processed_count}/{photo_total()}){_suffix}"
                         )
                 except Exception as e:
                     # A device-lost error that reached here is not this
@@ -2238,9 +2106,10 @@ class AnalysisPipeline:
                         error_cb(raw_file, e)
                     if status_cb:
                         status_cb(f"Error {raw_file}: {e}")
-                    entry["scene_count"] = scene_count
+                    entry["scene_count"] = scenes.scene
                     entry["species"] = "Error"
                     entry["similar"] = False
+                    database = drop_replaced_rows(database, raw_file, scenes, _all_stores)
                     entry_df = pd.DataFrame([entry])
                     if database.empty:
                         # pandas deprecates concat with an all-empty frame; keep the
@@ -2284,7 +2153,7 @@ class AnalysisPipeline:
                     errors.record_success()
 
                 if progress_cb:
-                    progress_cb(idx + processed_count, total)
+                    progress_cb(idx + processed_count, photo_total())
 
                 # Explicitly clear large temporary variables after each image
                 # so that pausing between images doesn't retain large buffers.
@@ -2308,6 +2177,29 @@ class AnalysisPipeline:
                     except Exception: pass
                 except Exception:
                     pass
+
+            # Cancelled while waiting for more photos: with every photo analysed, finish the folder.
+            if watch is not None and watch.stopped and not watch.everything_handed:
+                if status_cb:
+                    status_cb('Cancelled')
+                return
+
+            stage_ctx["stage"] = "settle_scenes"
+            moved: set = set()
+            settled = False
+            try:
+                def load_frames(names):
+                    self._frame_prep = None  # its thumbnails and model inputs are not needed here
+                    if status_cb:
+                        status_cb("Checking scene boundaries...")
+                    for d in self._iter_decoded(names, folder, max_workers=decode_workers):
+                        yield Frame(d["file_name"], d["image_path"], d["img"], d["orientation"])
+
+                database, moved = settle_scenes(
+                    database, scenes, disk_sizes, load_scenedata(kestrel_dir), load_frames, was_unsettled)
+                settled = True
+            except Exception as _settle_e:  # the photos themselves are done; keep the scenes as they are
+                log_exception(self._log_path, _settle_e, stage="settle_scenes", context={"folder": folder})
 
             # === Post-analysis: persist database + audit-trail metadata + scene grouping ===
             stage_ctx["stage"] = "post_analysis_normalization"
@@ -2350,6 +2242,8 @@ class AnalysisPipeline:
                         else:
                             render_mode_meta = "legacy_auto_bright_v1"
 
+                        if settled:
+                            _meta.pop(UNSETTLED_KEY, None)
                         _meta["exposure_pipeline_version"] = 3
                         _meta["exposure_render_mode"] = render_mode_meta
                         _meta["exposure_quality"] = exposure_quality
@@ -2405,7 +2299,7 @@ class AnalysisPipeline:
                         # topped up now) keeps pipeline_major < 3 until it is
                         # upgraded, so the upgrade offer stays visible.
                         _prior_major = folder_pipeline_major(_meta)
-                        if _prior_major >= PIPELINE_MAJOR or len(new_files) >= len(database):
+                        if _prior_major >= PIPELINE_MAJOR or len(scenes.analysed) >= len(database):
                             stamp_pipeline(_meta)
                         _meta["models"] = {
                             "detector": str(getattr(self, "detector_name", "") or ""),
@@ -2446,7 +2340,7 @@ class AnalysisPipeline:
                     # UI fields immediately before save so ratings/names/tags
                     # written during the run are not overwritten (S1-08).
                     try:
-                        finalize_scenedata_after_analysis(kestrel_dir, database)
+                        finalize_scenedata_after_analysis(kestrel_dir, database, moved)
                     except Exception as _sd_e:
                         log_warning(
                             self._log_path,
@@ -2499,6 +2393,8 @@ class AnalysisPipeline:
             if error_cb:
                 error_cb("fatal", e)
         finally:
+            if watch is not None:
+                watch.stop()  # frees the decoder thread, which may be waiting for the next photo
             if frames is not None:
                 frames.close()  # before anything else: its threads use the models and the decoder
             if overlap is not None:

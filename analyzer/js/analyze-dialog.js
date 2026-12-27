@@ -919,6 +919,7 @@ ${node.path}` : node.path);
       document.getElementById('analyzeDlgReanalyzeUnlockRow')?.classList.toggle('hidden', t.unlockable === 0);
 
       const cloud = _isCloudDestination();
+      document.getElementById('adlgCopyHint')?.classList.toggle('hidden', cloud);   // the cloud gets a fixed list
       const eta = cloud
         ? (cloudEta && { secs: cloudEta.secs, cloud: true, bestCase: cloudEta.bestCase })
         : (localSecs != null ? { secs: localSecs, cloud: false, bestCase: false } : null);
