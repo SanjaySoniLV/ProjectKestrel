@@ -229,7 +229,10 @@ python tools/build_native.py
 Both land in `analyzer/kestrel_analyzer/native/`, which is ignored by git and bundled by every
 PyInstaller spec along with the rest of `kestrel_analyzer/`. Building needs git, plus clang-cl (LLVM)
 and the Visual Studio C++ build tools on Windows, or clang++ or g++ elsewhere. The packaging scripts
-run it; CI builds fail if a library cannot be compiled, local ones carry on.
+run it; CI builds fail if a library cannot be compiled, or if the packaged app cannot decode a
+photo with them (`--cli --check-raw FILE`). Local builds carry on. LibRaw's licence texts and
+`analyzer/native/libraw/NOTICES.md` are copied next to the libraries and ship with the app; update
+the notice when the patches change.
 
 Both are optional. Without them, or for a file they do not handle (other formats, linear
 DNGs, small-size RAW modes), rawpy does the work.

@@ -187,3 +187,15 @@ def test_a_library_from_an_older_build_is_not_used():
     old = SimpleNamespace(kestrel_raw_info_version=lambda: bundled_raw._INFO_VERSION - 1)
     with pytest.raises(OSError, match="build_native"):
         bundled_raw._declare(old)
+
+
+def test_check_reports_a_build_without_the_libraries(monkeypatch):
+    monkeypatch.setattr(bundled_raw, "available", lambda: False)
+    assert "missing" in bundled_raw.check("photo.cr3")
+
+
+@pytest.mark.skipif(not bundled_raw.available(), reason="native libraries not built")
+def test_check_reports_a_file_it_cannot_open(tmp_path):
+    broken = tmp_path / "broken.cr3"
+    broken.write_bytes(b"not a photo")
+    assert "broken.cr3" in bundled_raw.check(str(broken))
