@@ -6,22 +6,7 @@ photo with exactly the options the user's own analyses get.
 """
 from __future__ import annotations
 
-from settings_utils import _migrate_legacy_detector_name
-
-DETECTORS = ('mdv5a', 'mdv1000-cedar')
-
-
-def detector_from_settings(sett: dict) -> str:
-    """The detector the Analyze dialog's wildlife model mode selects."""
-    mode_raw = str(sett.get('wildlife_model_mode', '') or '').strip().lower()
-    if mode_raw == 'accurate':
-        return 'mdv5a'
-    if mode_raw == 'fast':
-        return 'mdv1000-cedar'
-    # settings_utils already remaps 'mdv6-e' on load; a raw stored value that
-    # still gets here is accepted and migrated again.
-    legacy = _migrate_legacy_detector_name(str(sett.get('detector_name', '') or '').strip().lower())
-    return legacy if legacy in DETECTORS else 'mdv5a'
+DETECTORS = ('mdv5a',)
 
 
 def _float(sett: dict, key: str, default: float, lo: float, hi: float) -> float:
@@ -49,5 +34,5 @@ def options_from_settings(sett: dict) -> dict:
         'mask_threshold': _float(sett, 'mask_threshold', 0.5, 0.5, 0.95),
         'max_bird_crops': _int(sett, 'max_bird_crops', 10, 1, 20),
         'parallel_prefetch': _int(sett, 'parallel_prefetch', 3, 1, 5),
-        'detector_name': detector_from_settings(sett),
+        'detector_name': DETECTORS[0],
     }

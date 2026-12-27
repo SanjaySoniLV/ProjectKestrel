@@ -32,7 +32,7 @@ from enum import Enum
 from typing import TYPE_CHECKING, Callable, Optional
 
 from . import gpu_providers, gpu_providers_for
-from .providers import COREML_CPU_PINNED_KINDS, CPU_PINNED_KINDS, TOWER_KINDS, tower_use_gpu
+from .providers import COREML_CPU_PINNED_KINDS, TOWER_KINDS, tower_use_gpu
 
 if TYPE_CHECKING:
     from .resilient_session import ResilientOnnxSession
@@ -266,6 +266,9 @@ class ProviderCoordinator:
         # in-process, so these components stay on the CPU until Kestrel is restarted.
         self._cpu_components: dict[str, dict] = {}
         self._dml_lost = False
+        self.rebuilds = 0  # completed recreate_all() calls
+        # Called with (reason, lasting) when the GPU, or one vendor model (lasting=False), fails in a run.
+        self.gpu_failure_cb: Optional[Callable[[str, bool], None]] = None
         self._fallback_listeners: list[Callable[[str, str], None]] = []
 
     # ---- public read-only ----
@@ -319,6 +322,10 @@ class ProviderCoordinator:
             except Exception:
                 pass
 
+    def note_gpu_failure(self, reason: str, *, lasting: bool) -> None:
+        if self.gpu_failure_cb is not None:
+            self.gpu_failure_cb(reason, lasting)
+
     def handle_device_lost(self, failing: "ResilientOnnxSession", exc: BaseException) -> None:
         """A run on ``failing`` raised a device-lost error. Move that session and every other session
         that runs on the shared DirectML device to the CPU. Sessions on a vendor EP keep running
@@ -326,11 +333,12 @@ class ProviderCoordinator:
         reason = f"{type(exc).__name__}: {str(exc)[:200]}"
         first = not self._dml_lost
         self._dml_lost = True
+        self.note_gpu_failure(reason, lasting=True)
         for sess in list(self._sessions):
             if sess is failing or sess.on_directml():
                 had_gpu_graph = getattr(sess, "_gpu_path", None) is not None
                 sess.fall_back_to_cpu()
-                # The transformer towers have a separate GPU graph; the CPU graph can score slightly differently.
+                # A session with its own GPU graph moves to the original one, which can score slightly differently.
                 self.note_cpu_component(
                     sess.kind, reason + (" [now on the CPU graph; scores may differ slightly]" if had_gpu_graph else ""))
         if first:
@@ -368,6 +376,7 @@ class ProviderCoordinator:
         """
         for sess in list(self._sessions):
             sess._rebuild()
+        self.rebuilds += 1
         gc.collect()
 
     def providers_for(self, kind: str, model_path: object = None) -> list:
@@ -376,16 +385,11 @@ class ProviderCoordinator:
         ``kind`` is a free-form string ("detector"/"sam_enc"/"sam_dec"/"quality"/
         "bird_species"/"siglip_image"). Every kind follows the coordinator's
         GPU/CPU state, except the transformer towers (``TOWER_KINDS``), which
-        also honour the tower device policy, ``CPU_PINNED_KINDS`` (the SigLIP
-        quality tower), which always run on CPU, and ``COREML_CPU_PINNED_KINDS``
+        also honour the tower device policy, and ``COREML_CPU_PINNED_KINDS``
         (SAM-HQ), which run on CPU when the GPU EP is CoreML.
         """
-        if self._dml_lost and kind not in CPU_PINNED_KINDS:
+        if self._dml_lost:
             return ["CPUExecutionProvider"]  # the device is gone; a new session must not touch it
-        if kind in CPU_PINNED_KINDS:
-            # Consistency over speed (see providers.CPU_PINNED_KINDS): the SigLIP
-            # quality score must not depend on the machine's GPU.
-            return ["CPUExecutionProvider"]
         if self._state is ProviderState.GPU:
             if kind in COREML_CPU_PINNED_KINDS and any(
                     (p[0] if isinstance(p, (tuple, list)) else p) == "CoreMLExecutionProvider"
@@ -393,7 +397,7 @@ class ProviderCoordinator:
                 # SAM-HQ splits into many CoreML/CPU partitions and runs ~12x
                 # slower than on the CPU (see providers.COREML_CPU_PINNED_KINDS).
                 return ["CPUExecutionProvider"]
-            # The int8 transformer towers (BioCLIP / SigLIP) follow their own
+            # The transformer towers (BioCLIP / SigLIP) follow their own
             # device policy: on CoreML they would split into many CPU/ANE
             # partitions, so ``auto`` keeps them on CPU there (ml/providers.py).
             if kind in TOWER_KINDS:
@@ -411,7 +415,7 @@ class ProviderCoordinator:
         DirectML components fall back to the CPU. Off when the user turned the GPU off, after a
         lock-out or lost GPU, or when the model's device policy keeps it off the GPU."""
         if (not self._user_gpu_enabled or self._state is ProviderState.GPU_LOCKED_OUT
-                or kind in CPU_PINNED_KINDS or self._gpu_lost_reason):
+                or self._gpu_lost_reason):
             return None
         if kind in TOWER_KINDS:
             from . import GPU_EP
@@ -487,6 +491,7 @@ class ProviderCoordinator:
     # ---- internal ----
 
     def _demote(self, *, reason: str) -> None:
+        self.note_gpu_failure(reason, lasting=True)
         self._state = ProviderState.CPU
         self._cpu_success_streak = 0
         self._demotions += 1

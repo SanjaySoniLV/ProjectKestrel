@@ -15,9 +15,13 @@ import numpy as np
 
 from .native_library import NativeLibrary
 
-# Formats whose output was compared with LibRaw across many cameras. LibRaw scales some
-# others (ORF, RW2, PEF) differently, so everything else takes its path.
-SUPPORTED_EXTENSIONS = frozenset({".cr2", ".cr3", ".arw", ".nef"})
+# Formats whose output was compared with LibRaw across many cameras. Everything else, and
+# any file in these without a plain Bayer or X-Trans mosaic, takes LibRaw's path.
+SUPPORTED_EXTENSIONS = frozenset({".cr2", ".cr3", ".arw", ".nef", ".orf", ".rw2", ".raf", ".dng"})
+
+# Panasonic bodies write 0 for a sensor pixel known to be dead.
+_ZERO_MEANS_DEAD = frozenset({".rw2"})
+_MAX_DEAD_PIXELS = 100_000
 
 _XYZ_RGB = np.array(
     [[0.4124564, 0.3575761, 0.1804375], [0.2126729, 0.7151522, 0.0721750], [0.0193339, 0.1191920, 0.9503041]]
@@ -33,7 +37,8 @@ def _declare(lib: ctypes.CDLL) -> None:
     lib.kestrel_develop.argtypes = [u16, c_int, c_int, c_int, i32, f32, f32, f32, f32, u16, c_int, c_int]
     lib.kestrel_luminance_at_ranks.argtypes = [u16, c_int, c_int, i64, c_int, f32, c_int]
     lib.kestrel_apply_lut.argtypes = [u16, ctypes.c_int64, u8, u8, c_int]
-    for fn in (lib.kestrel_develop, lib.kestrel_luminance_at_ranks, lib.kestrel_apply_lut):
+    lib.kestrel_develop_xtrans.argtypes = lib.kestrel_develop.argtypes
+    for fn in (lib.kestrel_develop, lib.kestrel_develop_xtrans, lib.kestrel_luminance_at_ranks, lib.kestrel_apply_lut):
         fn.restype = c_int
 
 
@@ -56,11 +61,14 @@ def _ptr(array: np.ndarray, ctype):
     return array.ctypes.data_as(ctypes.POINTER(ctype))
 
 
-def _camera_to_srgb(raw) -> np.ndarray | None:
-    """LibRaw's ``rgb_cam``: the file's own matrix, else derived from the camera's XYZ matrix."""
+def _camera_to_srgb(raw, is_dng: bool | None) -> np.ndarray | None:
+    """LibRaw's ``rgb_cam``: a DNG's own matrix, else derived from the camera's XYZ matrix.
+
+    Olympus files hold a matrix too, but LibRaw only applies it on request. ``None`` when it
+    matters whether this is a DNG and that is not known."""
     from_file = np.array(raw.color_matrix, dtype=np.float64)[:3, :3]
-    if from_file[0, 0] > 0.125:
-        return from_file.astype(np.float32)
+    if from_file[0, 0] > 0.125 and is_dng is not False:
+        return from_file.astype(np.float32) if is_dng else None
     cam_rgb = np.array(raw.rgb_xyz_matrix, dtype=np.float64)[:3] @ _XYZ_RGB
     totals = cam_rgb.sum(axis=1, keepdims=True)
     if not np.all(totals > 0.00001):
@@ -81,56 +89,90 @@ def _camera_to_xyz(rgb_cam: np.ndarray) -> np.ndarray:
     return out
 
 
-def _white_level(raw, visible: np.ndarray, pattern: np.ndarray, black: np.ndarray) -> float:
+def _white_level(raw, visible: np.ndarray, black: np.ndarray) -> float:
     """Sensor range above black. LibRaw lowers it to the brightest sample when that is close."""
-    limit = float(raw.white_level) - float(black.min())
+    period = len(black)
+    limit = float(raw.white_level) - float(min(raw.black_level_per_channel))
     brightest = max(
-        float(visible[y::2, x::2].max()) - float(black[pattern[y, x]]) for y in range(2) for x in range(2)
+        float(visible[y::period, x::period].max()) - float(black[y, x]) for y in range(period) for x in range(period)
     )
     return brightest if limit * 0.75 < brightest < limit else limit
 
 
-def develop_linear(raw, image_path: str | os.PathLike | None) -> np.ndarray | None:
-    """Return what ``raw.postprocess(gamma=(1, 1), no_auto_bright=True, output_bps=16,
-    use_camera_wb=True)`` would, or ``None`` if this file needs LibRaw's own path."""
-    if image_path is None or Path(image_path).suffix.lower() not in SUPPORTED_EXTENSIONS:
+def _repair_dead_pixels(visible: np.ndarray) -> np.ndarray | None:
+    """Replace each 0 with the mean of its same-colour neighbours, as LibRaw does. In reading
+    order, so that a repaired pixel counts for the next one."""
+    rows, cols = np.nonzero(visible == 0)
+    if not rows.size:
+        return visible
+    if rows.size > _MAX_DEAD_PIXELS:
         return None
+    out = np.array(visible)
+    for row, col in zip(rows.tolist(), cols.tolist(), strict=True):
+        near = out[max(row - 2, row % 2):row + 3:2, max(col - 2, col % 2):col + 3:2]
+        count = np.count_nonzero(near)
+        if count:
+            out[row, col] = int(near.sum()) // count
+    return out
+
+
+def _is_known_mosaic(raw) -> bool:
+    pattern = raw.raw_pattern
+    if pattern is None or raw.num_colors != 3:
+        return False
+    if pattern.shape == (6, 6):
+        # rawpy leaves out part of an X-Trans file's black levels, so only BundledRaw will do.
+        return hasattr(raw, "black_level_offsets")
+    layouts = (b"RGGB", b"BGGR", b"GRBG", b"GBRG")
+    return pattern.shape == (2, 2) and bytes(raw.color_desc[i] for i in pattern.ravel()) in layouts
+
+
+def develop_linear(
+    raw, image_path: str | os.PathLike | None, is_dng: bool | None = None
+) -> np.ndarray | None:
+    """Return what ``raw.postprocess(gamma=(1, 1), no_auto_bright=True, output_bps=16,
+    use_camera_wb=True)`` would, or ``None`` if this file needs LibRaw's own path.
+
+    *is_dng* is for a rawpy object, which cannot tell: some cameras' DNGs are named .CR2."""
+    extension = Path(image_path).suffix.lower() if image_path is not None else ""
+    if extension not in SUPPORTED_EXTENSIONS:
+        return None
+    if is_dng is None:
+        is_dng = getattr(raw, "is_dng", True if extension == ".dng" else None)
     lib = _load()
     if lib is None:
         return None
-    pattern = raw.raw_pattern
     sizes = raw.sizes
-    if (
-        pattern is None
-        or pattern.shape != (2, 2)
-        or raw.num_colors != 3
-        or bytes(raw.color_desc[i] for i in pattern.ravel()) not in (b"RGGB", b"BGGR", b"GRBG", b"GBRG")
-        or sizes.pixel_aspect != 1.0
-        or sizes.flip not in ROTATIONS
-    ):
+    if not _is_known_mosaic(raw) or sizes.pixel_aspect != 1.0 or sizes.flip not in ROTATIONS:
         return None
     wb = np.array(raw.camera_whitebalance, dtype=np.float32)
     if wb[3] == 0:
         wb[3] = wb[1]
-    rgb_cam = _camera_to_srgb(raw)
+    rgb_cam = _camera_to_srgb(raw, is_dng)
     if rgb_cam is None or not np.all(wb > 0.00001):
         return None
     visible = raw.raw_image_visible
     if visible.shape != (sizes.height, sizes.width) or visible.strides[1] != 2:
         return None
+    if extension in _ZERO_MEANS_DEAD and not is_dng:
+        visible = _repair_dead_pixels(visible)
+        if visible is None:
+            return None
 
-    black = np.array(raw.black_level_per_channel, dtype=np.float32)
-    limit = _white_level(raw, visible, pattern, black)
+    pattern = np.ascontiguousarray(raw.raw_pattern, dtype=np.int32)
+    black = np.array(raw.black_level_per_channel, dtype=np.float32)[pattern]
+    black += np.asarray(getattr(raw, "black_level_offsets", 0), dtype=np.float32)
+    limit = _white_level(raw, visible, black)
     if limit <= 0:
         return None
     scale = wb / wb.min() * np.float32(65535.0) / np.float32(limit)
-    pattern = np.ascontiguousarray(pattern, dtype=np.int32)
     height, width = visible.shape
     out = np.empty((height, width, 3), dtype=np.uint16)
-    status = lib.kestrel_develop(
+    develop = lib.kestrel_develop if pattern.shape == (2, 2) else lib.kestrel_develop_xtrans
+    status = develop(
         _ptr(visible, ctypes.c_uint16), height, width, visible.strides[0] // 2,
         _ptr(pattern, ctypes.c_int32),
-        _ptr(np.ascontiguousarray(black[pattern]), ctypes.c_float),
+        _ptr(black, ctypes.c_float),
         _ptr(np.ascontiguousarray(scale[pattern]), ctypes.c_float),
         _ptr(_camera_to_xyz(rgb_cam), ctypes.c_float),
         _ptr(np.ascontiguousarray(rgb_cam), ctypes.c_float),

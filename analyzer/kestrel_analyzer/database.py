@@ -489,11 +489,13 @@ def parse_file_size(value) -> "int | None":
     two can never disagree about what counts as a known size. Returns ``None``
     for every "we don't know" spelling this column takes in the wild: absent
     (legacy rows predating the column), blank, ``NaN`` from ``pd.read_csv``,
-    the string ``'nan'`` after a CSV round-trip, or a negative sentinel.
+    the string ``'nan'`` after a CSV round-trip, a negative sentinel, or ``0``.
+    An empty file can't have been analysed: Cloud Compute stores 0 when it lists
+    a photo before its upload arrives.
 
     ``None`` means *unknown*, and callers must fall back to filename-only
-    matching for that row. It must never be conflated with ``0``, which is a
-    real size that would make every legacy row mismatch its file on disk.
+    matching for that row. A made-up number would make the row mismatch its own
+    file on disk, and the photo would be analysed again.
     """
     if value is None:
         return None
@@ -509,7 +511,7 @@ def parse_file_size(value) -> "int | None":
         size = int(float(text))
     except (TypeError, ValueError):
         return None
-    return size if size >= 0 else None
+    return size if size > 0 else None
 
 
 def ensure_columns(database: pd.DataFrame) -> pd.DataFrame:

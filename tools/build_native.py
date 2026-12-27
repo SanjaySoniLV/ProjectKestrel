@@ -99,15 +99,15 @@ def build_raw_develop(compiler: str) -> Path:
     # LibRaw's arm64 builds fuse multiply-adds, its x86 builds do not. The kernel follows it on
     # each; the rest of the library never fuses, because it has to match NumPy.
     kernel_flags = [*flags, *([] if X86 else [f"{contract}on"])]
-    kernel = SOURCE / "develop_kernel.cpp"
     have_avx2 = [f"{DEFINE}KESTREL_HAVE_AVX2"] if X86 else []
-    units = [
-        (SOURCE / "raw_develop.cpp", "raw_develop", [*flags, *have_avx2]),
-        (kernel, "kernel_base", [*kernel_flags, f"{DEFINE}DEVELOP_TILE=develop_tile_base"]),
-    ]
+    variants = [("base", kernel_flags)]
     if X86:
-        avx2 = "/arch:AVX2" if WINDOWS else "-mavx2"
-        units.append((kernel, "kernel_avx2", [*kernel_flags, *have_avx2, f"{DEFINE}DEVELOP_TILE=develop_tile_avx2", avx2]))
+        variants.append(("avx2", [*kernel_flags, *have_avx2, "/arch:AVX2" if WINDOWS else "-mavx2"]))
+    units = [(SOURCE / f"{name}.cpp", name, [*flags, *have_avx2]) for name in ("raw_develop", "xtrans_develop")]
+    for kernel, entry in (("develop_kernel", "develop_tile"), ("xtrans_kernel", "xtrans_tile")):
+        for variant, extra in variants:
+            define = f"{DEFINE}{entry.upper()}={entry}_{variant}"
+            units.append((SOURCE / f"{kernel}.cpp", f"{kernel}_{variant}", [*extra, define]))
     return compile_and_link(compiler, "raw_develop", units, [])
 
 

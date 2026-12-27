@@ -180,6 +180,26 @@ def test_restart_loop_is_capped():
     assert rc == cli_module.EXIT_GPU_LOST
 
 
+@pytest.mark.parametrize("crash, error", [(0xC0000005, 1), (-11, -15)])
+def test_restart_loop_continues_after_a_native_crash_but_not_after_an_error(monkeypatch, crash, error):
+    monkeypatch.setattr(cli_module, "_is_native_crash", lambda rc: rc == crash)
+    codes = iter([crash, 0])
+    assert cli_module.run_gpu_restart_loop(["/p"], 1, 3, runner=lambda cmd: next(codes)) == 0
+    assert cli_module.run_gpu_restart_loop(["/p"], 1, 3, runner=lambda cmd: error) == error
+    calls = []
+    assert cli_module.run_gpu_restart_loop(["/p"], 1, 2, runner=lambda cmd: calls.append(cmd) or crash) == crash
+    assert len(calls) == 2
+
+
+def test_only_a_native_crash_counts_as_one():
+    if cli_module.os.name == "nt":
+        assert cli_module._is_native_crash(0xC0000005) and cli_module._is_native_crash(-1073741819)
+        assert not cli_module._is_native_crash(0xC000013A)  # Ctrl+C
+    else:
+        assert cli_module._is_native_crash(-11) and not cli_module._is_native_crash(-15)
+    assert not any(cli_module._is_native_crash(rc) for rc in (0, 1, cli_module.EXIT_GPU_LOST, None))
+
+
 def test_main_restarts_in_fresh_process_when_pipeline_reports_gpu_loss(tmp_path):
     folder = tmp_path / "photos"
     folder.mkdir()

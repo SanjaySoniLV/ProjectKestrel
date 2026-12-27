@@ -107,6 +107,8 @@ All under `analyzer/models/`:
 - `birds/birds_global.csv`
 - `quality/` (quality model and its percentile curve)
 - `speciesnet/` (MegaDetector ONNX variants, SAM-HQ ViT-Tiny encoder/decoder ONNX)
+- `*_fp16.onnx` in those two folders: half-precision copies used on Windows GPUs. Rebuild them with
+  `tools/build_gpu_graphs.py` whenever the model beside them changes.
 
 All weights are bundled in the repo via Git LFS. No first-run downloads are needed.
 Pipeline 3.0 removed the SpeciesNet classifier (224 MB) and the OpenAI CLIP prototype
@@ -210,7 +212,8 @@ python analyzer/cli.py test_imgs --no-gpu --parallel-prefetch 1
 
 ## Native RAW libraries
 
-CR2, CR3, ARW and NEF files go through two small C++ libraries, built with:
+CR2, CR3, ARW, NEF, ORF, RW2, RAF and DNG files with an ordinary 2x2 (Bayer) or Fujifilm X-Trans
+sensor pattern go through two small C++ libraries, built with:
 
 ```bash
 python tools/build_native.py
@@ -220,16 +223,16 @@ python tools/build_native.py
   `analyzer/native/libraw/`, and it replaces rawpy because it supports newer cameras and decodes on
   several threads. The build fetches the LibRaw source with git.
 - **`raw_develop`** (`analyzer/native/`) does white balance, demosaic and colour conversion. It
-  follows LibRaw's AHD algorithm (LGPL-2.1, see the file headers) but works in small tiles on
-  several threads.
+  follows LibRaw's AHD algorithm, or its three-pass Markesteijn algorithm for X-Trans (LGPL-2.1,
+  see the file headers), but works in tiles on several threads.
 
 Both land in `analyzer/kestrel_analyzer/native/`, which is ignored by git and bundled by every
 PyInstaller spec along with the rest of `kestrel_analyzer/`. Building needs git, plus clang-cl (LLVM)
 and the Visual Studio C++ build tools on Windows, or clang++ or g++ elsewhere. The packaging scripts
 run it; CI builds fail if a library cannot be compiled, local ones carry on.
 
-Both are optional. Without them, or for a file they do not handle (other formats, X-Trans sensors,
-small-size RAW modes), rawpy does the work.
+Both are optional. Without them, or for a file they do not handle (other formats, linear
+DNGs, small-size RAW modes), rawpy does the work.
 
 ### When the bundled LibRaw is trusted
 
@@ -349,6 +352,13 @@ caller. All ML model loading is lazy and triggered by
   species) → SigLIP 2 crop embedding (search, head/occlusion probes) + the quality model
   on the crop and its mask → SigLIP 2 whole-frame embedding → scene grouping →
   CSV write (pipeline 4.0).
+- `photo_overlap.py`, `subject_crops.py` — detection and masks run one photo ahead of the main loop on
+  their own thread, and a small pool cuts the crops and prepares the model inputs. Every ONNX `run` and
+  session rebuild takes `DEVICE_LOCK` (`ml/resilient_session.py`): two threads using DirectML at once
+  can lose the device or return wrong results without an error.
+- `overlap_guard.py` — after a GPU failure, analysis goes back to one photo at a time. The choice is kept
+  in `photo_overlap.json` in the user data folder: off for a day, then a week, then until the next app
+  version. A leftover `photo_overlap_running_<pid>` file means a run crashed, which counts as a failure.
 - `database.py` — `kestrel_database.csv` I/O. Includes a one-time migration that
   moves user-editable columns (`rating`, `scene_name`, etc.) out of the CSV
   and into `kestrel_scenedata.json`.
@@ -489,15 +499,16 @@ the Analyze dialog, or pass `--no-gpu` to `cli.py`, to force CPU.
 
 ### Transformer towers (BioCLIP 2, SigLIP 2) and node placement
 
-Both image towers are dynamically quantised int8 graphs
+BioCLIP's CPU graph is dynamically quantised int8
 (`DynamicQuantizeLinear` + `MatMulInteger`). CoreML has no kernels for those
 ops, so a CoreML session splits the graph into many CoreML/CPU partitions and
 copies activations between devices every layer; DirectML implements them.
 Default (`tower_device = auto`): towers on CPU with CoreML, on the GPU with
 DirectML. Override with the *Settings → BioCLIP device* select or
-`KESTREL_TOWER_DEVICE=cpu|gpu|auto`. The SigLIP image tower ignores this and always runs
-its int8 graph on CPU (`providers.CPU_PINNED_KINDS`): its embedding is the default quality
-score, and the GPU graph would move ~12% of crops by one star between machines.
+`KESTREL_TOWER_DEVICE=cpu|gpu|auto`. SigLIP's CPU graph
+keeps int8 weights but does its maths in float32: its embedding feeds the head and occlusion
+adjustment of the quality score, and rounding activations to 8 bits would make stars differ
+between the CPU and the GPU.
 
 Every ONNX session logs what it asked for and what it got, including how many
 graph nodes ORT placed on each execution provider (parsed from ORT's verbose

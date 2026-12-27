@@ -329,13 +329,13 @@ def compute_stops_numpy_solver(
 
     try:
         # --- bounding box of the mask ---
-        mask_bool = np.asarray(mask, dtype=bool)
+        mask_bool = mask if hasattr(mask, "extent") else np.asarray(mask, dtype=bool)
         area, c0, r0, c1, r1 = mask_extent(mask_bool)
         if area == 0:
             return 0.0
 
         crop_linear = linear_u16_to_float(noauto_linear[r0:r1, c0:c1])
-        crop_mask   = mask_bool[r0:r1, c0:c1]
+        crop_mask   = mask.data if hasattr(mask, "extent") else mask_bool[r0:r1, c0:c1]
 
         # --- downsample for solver iterations ---
         ch, cw = crop_linear.shape[:2]

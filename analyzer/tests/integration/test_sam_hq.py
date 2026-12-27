@@ -107,6 +107,7 @@ class TestSamDecoder:
             emb, interm, (200, 100, 400, 300), resized_hw, orig_hw
         )
 
+        mask = np.asarray(mask)
         total = int(mask.sum())
         if total == 0:
             pytest.skip("SAM returned empty mask for this synthetic prompt")

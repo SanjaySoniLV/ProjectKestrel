@@ -28,6 +28,11 @@ from .logging_utils import info, warn
 from .native_library import NativeLibrary
 
 
+# Raise this and RAW_INFO_VERSION in raw_reader.cpp together when RawInfo or a call changes.
+# A library left over from an older build would otherwise fill the fields with wrong values.
+_INFO_VERSION = 3
+
+
 class _RawInfo(ctypes.Structure):
     """Mirrors RawInfo in analyzer/native/libraw/raw_reader.cpp."""
 
@@ -37,10 +42,13 @@ class _RawInfo(ctypes.Structure):
         ("width", ctypes.c_int32),
         ("stride", ctypes.c_int32),
         ("flip", ctypes.c_int32),
+        ("is_dng", ctypes.c_int32),
         ("colors", ctypes.c_int32),
-        ("pattern", ctypes.c_int32 * 4),
+        ("period", ctypes.c_int32),
+        ("pattern", ctypes.c_int32 * 36),
         ("black", ctypes.c_int32 * 4),
         ("white", ctypes.c_int32),
+        ("black_offset", ctypes.c_int32 * 36),
         ("white_balance", ctypes.c_float * 4),
         ("camera_matrix", ctypes.c_float * 9),
         ("xyz_matrix", ctypes.c_float * 9),
@@ -53,6 +61,9 @@ class _RawInfo(ctypes.Structure):
 
 
 def _declare(lib: ctypes.CDLL) -> None:
+    version = lib.kestrel_raw_info_version()
+    if version != _INFO_VERSION:
+        raise OSError(f"built for version {version}, need {_INFO_VERSION}: run python tools/build_native.py")
     handle = ctypes.c_void_p
     lib.kestrel_raw_open.argtypes = [
         ctypes.c_char_p, ctypes.c_int64, ctypes.c_int, ctypes.POINTER(handle), ctypes.POINTER(_RawInfo),
@@ -77,7 +88,7 @@ class BundledRaw:
     """The parts of ``rawpy.RawPy`` that ``raw_develop.develop_linear`` reads."""
 
     def __init__(self, path: str):
-        """Raises ``ValueError`` when the library cannot read the file as a plain Bayer mosaic."""
+        """Raises ``ValueError`` when the library cannot read the file as a plain mosaic."""
         lib = _library.get()
         if lib is None:
             raise ValueError("the bundled RAW library is not available")
@@ -95,11 +106,13 @@ class BundledRaw:
             raise ValueError(lib.kestrel_raw_error(status).decode("ascii", "replace"))
         if not info_.visible:
             self.close()
-            raise ValueError("not a plain Bayer mosaic")
+            raise ValueError("not a plain mosaic")
         self.kind = (info_.make, info_.model, info_.decoder, info_.height, info_.width)
+        self.is_dng = bool(info_.is_dng)
         self.num_colors = info_.colors
         self.color_desc = info_.color_desc
-        self.raw_pattern = np.array(info_.pattern, dtype=np.uint8).reshape(2, 2)
+        period = info_.period
+        self.raw_pattern = np.array(info_.pattern[:period**2], dtype=np.uint8).reshape(period, period)
         self.sizes = SimpleNamespace(
             height=info_.height, width=info_.width, flip=info_.flip, pixel_aspect=info_.pixel_aspect
         )
@@ -107,6 +120,8 @@ class BundledRaw:
         self.color_matrix = np.array(info_.camera_matrix, dtype=np.float32).reshape(3, 3)
         self.rgb_xyz_matrix = np.array(info_.xyz_matrix, dtype=np.float32).reshape(3, 3)
         self.black_level_per_channel = list(info_.black)
+        # What rawpy does not report: black levels that also vary by position.
+        self.black_level_offsets = np.array(info_.black_offset[:period**2]).reshape(period, period)
         self.white_level = info_.white
         # The last row may end before a full stride, so view only what is there.
         length = (info_.height - 1) * info_.stride + info_.width
@@ -161,7 +176,9 @@ _registry_lock = threading.Lock()
 def same_decode(ours: BundledRaw, theirs: rawpy.RawPy) -> bool:
     """True when both would develop to the same picture."""
     pattern = theirs.raw_pattern
-    if pattern is None or pattern.shape != (2, 2) or theirs.num_colors != ours.num_colors:
+    if pattern is None or pattern.shape != ours.raw_pattern.shape or theirs.num_colors != ours.num_colors:
+        return False
+    if pattern.max() >= len(theirs.color_desc):  # rawpy misreads the layout of some newer X-Trans files
         return False
     if [ours.color_desc[i] for i in ours.raw_pattern.ravel()] != [theirs.color_desc[i] for i in pattern.ravel()]:
         return False
@@ -232,7 +249,7 @@ def _closer_to_preview(
     del linear
     if mine[0] < _MIN_STRUCTURE or mine[1] > _MAX_COLOUR_DISTANCE:
         return False
-    other_linear = raw_develop.develop_linear(theirs, path) if theirs is not None else None
+    other_linear = raw_develop.develop_linear(theirs, path, is_dng=ours.is_dng) if theirs is not None else None
     other = compare_to_preview(other_linear, preview) if other_linear is not None else None
     return other is None or (mine[0] >= other[0] - 0.02 and mine[1] <= other[1] + 0.01)
 

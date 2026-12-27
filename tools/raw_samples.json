@@ -138,5 +138,82 @@
   "camera": "Canon EOS R6 Mark III",
   "mode": "RAW (3:2)",
   "expect": "confirmed"
+ },
+ {
+  "url": "https://raw.pixls.us/getfile.php/1803/nice/Olympus%20-%20E-3%20-%2016bit%20%284:3%29.ORF",
+  "sha256": "ba4605bbd9fe9b77971da444bcdb1698904c0ad4ebdf9dd42dd45ab255f3f6d4",
+  "camera": "Olympus E-3",
+  "mode": "16bit (4:3)",
+  "expect": "confirmed"
+ },
+ {
+  "url": "https://raw.pixls.us/getfile.php/8549/nice/OM%20System%20-%20OM-5%20Mark%20II%20-%2016bit%20%284:3%29.ORF",
+  "sha256": "c6fe861982ddc18464cf6858d2700f6813cc3a17956bcb12d1179212c999c76a",
+  "camera": "OM System OM-5 Mark II",
+  "mode": "16bit (4:3)",
+  "expect": "confirmed"
+ },
+ {
+  "url": "https://raw.pixls.us/getfile.php/1395/nice/Panasonic%20-%20DMC-LX3%20-%201:1.RW2",
+  "sha256": "6663d5b6539de15640ded2b0f422c8affb8cf1bec93e27b3548e970226c063a5",
+  "camera": "Panasonic DMC-LX3",
+  "mode": "1:1",
+  "expect": "confirmed"
+ },
+ {
+  "url": "https://raw.pixls.us/getfile.php/1391/nice/Panasonic%20-%20DC-FZ82%20-%204:3.RW2",
+  "sha256": "affa754f5d56f471f1c53c698798b99d1cf171bacca259d1adb6e41d81dbe9d4",
+  "camera": "Panasonic DC-FZ82",
+  "mode": "4:3",
+  "expect": "confirmed"
+ },
+ {
+  "url": "https://raw.pixls.us/getfile.php/5004/nice/Fujifilm%20-%20GFX50S%20II%20-%2014bit%2014bit%20compressed%20%284:3%29.RAF",
+  "sha256": "59699d3063a9900eb5f226da664473c6081ed2cfe4d4529b7cd45afa2f1cac62",
+  "camera": "Fujifilm GFX50S II",
+  "mode": "14bit 14bit compressed (4:3)",
+  "expect": "confirmed"
+ },
+ {
+  "url": "https://raw.pixls.us/getfile.php/8094/nice/Fujifilm%20-%20GFX100RF%20-%2014bit%20compressed%20%284:3%29.RAF",
+  "sha256": "00eca3fd065af93935a1e6bb94baeb8fecde2372ec3d2aaea4f633112853fa79",
+  "camera": "Fujifilm GFX100RF",
+  "mode": "14bit compressed (4:3)",
+  "expect": "confirmed"
+ },
+ {
+  "url": "https://raw.pixls.us/getfile.php/7280/nice/Sigma%20-%20fp%20-%208bit%20%2816:9%29.DNG",
+  "sha256": "80ae0b8fdce3f58286fc194513c6ec0080ab07caca753408b00ca72c90e5ad0c",
+  "camera": "Sigma fp",
+  "mode": "8bit (16:9)",
+  "expect": "confirmed"
+ },
+ {
+  "url": "https://raw.pixls.us/getfile.php/1287/nice/PARROT%20-%20Bebop%202%20-%2016bit%20%284:3%29.dng",
+  "sha256": "b46caab341ea90cd4ae157c3741eb3cd82e8f7f8c9bec2b00607f458b21e9e6e",
+  "camera": "PARROT Bebop 2",
+  "mode": "16bit (4:3)",
+  "expect": "confirmed"
+ },
+ {
+  "url": "https://raw.pixls.us/getfile.php/6758/nice/Samsung%20-%20Galaxy%20S23%20Ultra%20-%204:3.dng",
+  "sha256": "4f9d1b085b328b6c7ae21437c4106889cb38d52fab604a786091bf5fe5ef3da4",
+  "camera": "Samsung Galaxy S23 Ultra",
+  "mode": "4:3",
+  "expect": "rawpy"
+ },
+ {
+  "url": "https://raw.pixls.us/getfile.php/1741/nice/Fujifilm%20-%20XQ1%20-%2012bit%2012bit%20uncompressed%20%284:3%29.RAF",
+  "sha256": "663c0bfcb8819c3931444acd9d1491de4d0c0aa1fd745b99e1faa68cc8de033b",
+  "camera": "Fujifilm XQ1",
+  "mode": "12bit 12bit uncompressed (4:3)",
+  "expect": "confirmed"
+ },
+ {
+  "url": "https://raw.pixls.us/getfile.php/7702/nice/Panasonic%20-%20DC-S9%20-%203:2.RW2",
+  "sha256": "290ad5b4e396cb241a59459b2613d2b0659a03ff654e5d5368b3376d35812e50",
+  "camera": "Panasonic DC-S9",
+  "mode": "3:2",
+  "expect": "confirmed"
  }
 ]

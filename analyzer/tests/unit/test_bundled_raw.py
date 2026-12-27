@@ -33,6 +33,7 @@ class _Raw:
         self.linear = linear
         self.kind = kind
         self.closed = False
+        self.is_dng = False
         self.num_colors = 3
         self.color_desc = b"RGBG"
         self.raw_pattern = np.array([[0, 1], [3, 2]], dtype=np.uint8)
@@ -80,7 +81,7 @@ def decoders(monkeypatch):
     monkeypatch.setattr(bundled_raw, "available", lambda: True)
     monkeypatch.setattr(bundled_raw, "BundledRaw", lambda _path: give(state.ours))
     monkeypatch.setattr(bundled_raw.rawpy, "imread", rawpy_open)
-    monkeypatch.setattr(raw_develop, "develop_linear", lambda raw, _path: raw.linear)
+    monkeypatch.setattr(raw_develop, "develop_linear", lambda raw, _path, **_options: raw.linear)
     monkeypatch.setattr(bundled_raw, "_verdicts", {})
     monkeypatch.setattr(bundled_raw, "_kind_locks", {})
     state.open = lambda path="photo.nef": bundled_raw.open_raw(path, lambda _p: state.preview)
@@ -119,6 +120,14 @@ def test_preview_overrules_rawpy_with_wrong_colours(decoders):
     assert decoders.open() is decoders.ours
 
 
+def test_layout_that_rawpy_misreads_is_settled_by_the_preview(decoders):
+    scene = _scene()
+    decoders.ours = _ours(scene, raw_pattern=np.ones((6, 6), dtype=np.uint8))
+    decoders.theirs = _Raw(scene, raw_pattern=np.full((6, 6), 18, dtype=np.uint8))
+    decoders.preview = _camera_jpeg(scene)
+    assert decoders.open() is decoders.ours
+
+
 @pytest.mark.parametrize("wrong", [_scene(seed=9), (_scene() * np.array([1.0, 0.45, 0.9])).astype(np.uint16)])
 def test_wrong_decode_is_rejected_for_the_kind(decoders, wrong):
     decoders.ours, decoders.theirs = _ours(wrong), _Raw(_scene())
@@ -148,7 +157,7 @@ def test_file_the_library_cannot_read_goes_to_rawpy(decoders):
 
 def test_other_formats_never_reach_the_library(decoders):
     decoders.ours, decoders.theirs = AssertionError("opened"), _Raw(_scene())
-    assert decoders.open("photo.raf") is decoders.theirs
+    assert decoders.open("photo.pef") is decoders.theirs
 
 
 def test_missing_library_uses_rawpy(decoders, monkeypatch):
@@ -172,3 +181,9 @@ def test_preview_cropped_by_the_camera_still_matches():
     structure, colour = bundled_raw.compare_to_preview(scene, wide)
     assert structure > 0.95
     assert colour < 0.03
+
+
+def test_a_library_from_an_older_build_is_not_used():
+    old = SimpleNamespace(kestrel_raw_info_version=lambda: bundled_raw._INFO_VERSION - 1)
+    with pytest.raises(OSError, match="build_native"):
+        bundled_raw._declare(old)

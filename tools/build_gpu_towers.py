@@ -5,12 +5,16 @@
 Needs ``onnx`` and ``onnxruntime`` (the dev venv). Input is the current tower in
 ``analyzer/models/<tower>/`` -- either the original single-file int8 graph or a
 layout this script wrote earlier (external data is loaded either way), so the
-script is idempotent. For each tower it writes, into ``--out-dir`` (default: the
-tower's own folder):
+script is idempotent. The SigLIP int8 graph is no longer shipped: take it and its
+.data from release 7.7.0 or earlier and pass its folder as ``--siglip-source``.
+For each tower it writes, into ``--out-dir`` (default: the tower's own folder):
 
   <stem>_int8.onnx    CPU graph: the shipped dynamic-int8 structure (DynamicQuantizeLinear
                       + MatMulInteger), unchanged node for node; its int8 weights,
                       int8 zero points and fp32 weight scales live in <stem>.data.
+  <stem>_wdq.onnx     SigLIP's CPU graph, in place of the int8 one: the same int8 weights behind
+                      DequantizeLinear with float32 maths. The int8 graph also rounds activations
+                      to 8 bits, which moves scores away from the GPU graph; this one matches it.
   <stem>_wdq16.onnx   GPU graph ("swdq16"): every MatMulInteger pattern becomes
                       DequantizeLinear(int8 W, fp16 scale, int8 zp) -> MatMul/Gemm in fp16;
                       the rest of the graph is fp16 with float32 I/O (LayerNorm / Softmax /
@@ -50,6 +54,7 @@ TOWERS = {
     "bioclip": ("analyzer/models/bioclip", "bioclip2_image"),
     "siglip": ("analyzer/models/siglip", "siglip2_b16_image"),
 }
+FLOAT_CPU_TOWERS = {"siglip"}   # their CPU graph is <stem>_wdq.onnx instead of <stem>_int8.onnx
 GPU_OPSET = 19
 DATA_ALIGN = 64          # every tensor
 DATA_ALIGN_BIG = 4096    # tensors >= 1 MiB: page-aligned (ORT mmaps external data; it rounds offsets down itself)
@@ -161,15 +166,29 @@ def build_wdq16(src: str, tmp_dir: str):
     return m, info
 
 
-def build_tower(name: str, out_dir: str | None, tmp_dir: str) -> dict:
+def build_wdq(src: str, tmp_dir: str):
+    """Float32 ModelProto over the int8 weights (all inline) from a static batch-1 dynamic-int8 tower."""
+    import onnx
+    import ep_probe as E
+    wdq = os.path.join(tmp_dir, "wdq_cpu.onnx")
+    E._rewrite(src, wdq, "wdq")
+    m = onnx.load(wdq)
+    os.remove(wdq)
+    E._fold_constants(m)
+    E._dce(m)
+    return m
+
+
+def build_tower(name: str, out_dir: str | None, tmp_dir: str, source_dir: str | None = None) -> dict:
     import onnx
     folder, stem = TOWERS[name]
     src_dir = ROOT / folder
-    src = str(src_dir / f"{stem}_int8.onnx")
+    src = str(Path(source_dir or src_dir) / f"{stem}_int8.onnx")
     out = Path(out_dir) if out_dir else src_dir
     out.mkdir(parents=True, exist_ok=True)
     data_name = f"{stem}.data"
-    cpu_path, gpu_path, data_path = str(out / f"{stem}_int8.onnx"), str(out / f"{stem}_wdq16.onnx"), str(out / data_name)
+    cpu_suffix = "_wdq" if name in FLOAT_CPU_TOWERS else "_int8"
+    cpu_path, gpu_path, data_path = str(out / f"{stem}{cpu_suffix}.onnx"), str(out / f"{stem}_wdq16.onnx"), str(out / data_name)
 
     # The input may itself use <stem>.data; read everything before writing anything.
     single = os.path.join(tmp_dir, f"{stem}_src.onnx")
@@ -180,6 +199,8 @@ def build_tower(name: str, out_dir: str | None, tmp_dir: str) -> dict:
     names = _quant_tensor_names(m_cpu)
     tmp_data = data_path + ".tmp"
     table = _write_shared_data(m_cpu, names, tmp_data)
+    if name in FLOAT_CPU_TOWERS:
+        m_cpu = build_wdq(single, tmp_dir)
     info["shared_tensors"] = len(table)
     info["cpu_external"] = _externalize(m_cpu, table, data_name)
     info["gpu_external"] = _externalize(m_gpu, table, data_name)
@@ -211,8 +232,8 @@ def verify(info: dict, tmp_dir: str) -> dict:
     res = {}
     x = np.random.default_rng(0).standard_normal((1, 3, 224, 224)).astype(np.float32)
     ref = _session(info["src_single_file"], False).run(None, {"image": x})[0]
-    cpu = _session(info["paths"]["cpu"], False).run(None, {"image": x})[0]
-    res["cpu_identical_to_source"] = bool(np.array_equal(ref, cpu))
+    cpu = _session(info["paths"]["cpu"], "_wdq" in info["paths"]["cpu"]).run(None, {"image": x})[0]
+    res["cpu_identical_to_source"] = bool(np.array_equal(ref, cpu))   # False for a float32 CPU graph
 
     def cos(a, b):
         a, b = a.ravel().astype(np.float64), b.ravel().astype(np.float64)
@@ -235,13 +256,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out-dir", default="", help="write here instead of over analyzer/models/<tower>/")
     ap.add_argument("--only", default="bioclip,siglip")
+    ap.add_argument("--siglip-source", default="", help="folder with the SigLIP int8 graph and its .data")
     ap.add_argument("--verify", action="store_true")
     a = ap.parse_args()
     for name in [s for s in a.only.split(",") if s]:
         tmp = tempfile.mkdtemp(prefix=f"gputower_{name}_")
         try:
             od = os.path.join(a.out_dir, name) if a.out_dir else None
-            info = build_tower(name, od, tmp)
+            info = build_tower(name, od, tmp, a.siglip_source if name == "siglip" else None)
             if a.verify:
                 info["verify"] = verify(info, tmp)
             info.pop("src_single_file", None)

@@ -20,17 +20,15 @@ GPU_EP = (
 )
 
 # --- Per-model TensorRT EP routing (Linux/CUDA) --------------------------------
-# On Linux+CUDA, route the two validated detectors through
-# TensorrtExecutionProvider with a pre-built engine cache, one cache dir per
-# model so different graph hashes don't collide.
+# On Linux+CUDA, route the detector through TensorrtExecutionProvider with a
+# pre-built engine cache.
 #
-# Both YOLO detectors use kind="detector" in the calling code, so routing must
-# be by model basename, not kind alone. A basename must be unique across
-# analyzer/models: the quality model is models/quality/model.onnx and stays on
-# plain CUDA (TRT fp16 regressed it).
+# Routing is by model file name. A name must be unique across analyzer/models:
+# the quality model is models/quality/model.onnx and stays on plain CUDA (TRT
+# fp16 regressed it). CUDA uses the float32 graphs, not the DirectML float16
+# copies (providers.wants_half_precision), so mdv5a_fp16.onnx is not listed.
 _TRT_ENGINE_CACHE_BY_BASENAME = {
     "mdv5a.onnx": "detector_mdv5a",
-    "mdv1000-cedar.onnx": "detector_mdv1000_cedar",
 }
 _TRT_ENGINE_CACHE_ROOT = "/kestrel_source/analyzer/models/trt_engines"
 

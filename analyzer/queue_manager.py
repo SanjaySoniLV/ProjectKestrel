@@ -36,7 +36,7 @@ except ImportError:
 _pipeline_import_error = ''
 _AnalysisPipeline = None   # populated lazily on first use
 _DEFAULT_DETECTOR_NAME = 'mdv5a'
-_ALLOWED_DETECTOR_NAMES = {'mdv5a', 'mdv1000-cedar'}
+_ALLOWED_DETECTOR_NAMES = {'mdv5a'}
 
 
 def _coerce_detector_name(value) -> str:

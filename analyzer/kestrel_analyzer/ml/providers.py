@@ -1,6 +1,6 @@
 """ONNX Runtime execution-provider diagnostics and per-model device policy.
 
-Two jobs:
+Three jobs:
 
 1. **Placement diagnostics.** For every ``ResilientOnnxSession`` built, record
    the providers that were *requested*, the providers ORT *actually* enabled,
@@ -29,10 +29,14 @@ Two jobs:
    ship as two graphs over ONE shared external-data file of int8 weights
    (``tools/build_gpu_towers.py``):
 
-   * ``*_int8.onnx`` -- dynamically quantised int8 (DynamicQuantizeLinear +
+   * ``*_int8.onnx`` (BioCLIP, CPU) -- dynamically quantised int8 (DynamicQuantizeLinear +
      MatMulInteger). Fast on CPU (BioCLIP ~125 ms), terrible on DirectML
      (13 s per crop: DML's integer kernels) and split into many CPU/CoreML
      partitions on CoreML (no kernels for those ops).
+   * ``*_wdq.onnx`` (SigLIP, CPU) -- the int8 weights behind DequantizeLinear with float32
+     maths. About three times slower on the CPU than an int8 graph, but it gives the same
+     embedding as the GPU graph. SigLIP feeds the head and occlusion adjustment of the
+     quality score, so stars must not depend on whether the machine has a GPU.
    * ``*_wdq16.onnx`` -- the same int8 weights behind DequantizeLinear with
      fp16 scales, the rest of the graph fp16 (fp32 I/O). Loaded with
      ``session.disable_quant_qdq=1`` ORT folds the DequantizeLinear nodes into
@@ -41,8 +45,8 @@ Two jobs:
      graph (macOS CI probe), so it is a DirectML-only graph.
 
    ``tower_graph`` picks the GPU graph when the session's providers include an
-   EP in ``GPU_GRAPH_EPS`` (DirectML), else the int8 graph; ResilientOnnxSession
-   falls back to the int8 graph on CPU if the GPU session cannot be built.
+   EP in ``GPU_GRAPH_EPS`` (DirectML), else the CPU graph; ResilientOnnxSession
+   falls back to the CPU graph on CPU if the GPU session cannot be built.
    Default ``auto`` therefore runs the towers on the GPU on Windows/DirectML and
    pins them to CPU on macOS/CoreML (the detector and SAM-HQ are unaffected and
    always follow the GPU setting). Override with the ``KESTREL_TOWER_DEVICE``
@@ -50,6 +54,10 @@ Two jobs:
    ``gpu``. ``gpu`` on CoreML still means the int8 graph on CoreML (split);
    a CoreML-friendly tower (fp32-folded wdq graph + ModelCacheDirectory) is a
    follow-up that needs real Apple hardware.
+
+3. **Float16 copies.** The detector, SAM-HQ and quality models have a ``*_fp16.onnx`` copy for
+   Windows GPUs (``tools/build_gpu_graphs.py``). Unlike the towers, their float32 graph also runs
+   well on a GPU, so a missing or rejected copy falls back to it before the CPU.
 """
 
 from __future__ import annotations
@@ -63,13 +71,6 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 TOWER_KINDS = frozenset({"bird_species", "siglip_image"})
-# Towers pinned to the CPU int8 graph on every machine. SigLIP's crop embedding IS the
-# default quality score: its GPU (wdq16) graph is closer to fp32, but it moves ~12% of
-# crops by one star against the CPU int8 graph (per-crop quantisation noise, not a shift
-# a calibration refit could remove). Pinning it keeps stars identical across machines
-# and between analysis and upgrade; SigLIP is ~44 ms/crop on CPU, small next to the
-# detector. BioCLIP keeps its GPU graph (13 s -> 52 ms on DirectML; top-1 agrees 39/40).
-CPU_PINNED_KINDS = frozenset({"siglip_image"})
 # Kinds kept on the CPU when the GPU EP is CoreML (macOS). CoreML cannot run most of the
 # SAM-HQ graph, so ORT splits the encoder into ~80 CoreML nodes interleaved with ~195 CPU
 # nodes and copies tensors at every boundary: on an Apple Silicon runner the encoder took
@@ -85,7 +86,7 @@ TOWER_DEVICES = ("auto", "cpu", "gpu")
 # CUDA. It is also closer to fp32 than int8 (BioCLIP cos 0.9988 vs 0.992 on
 # real crops). A failed GPU session falls back to int8 on CPU (resilient_session).
 GPU_GRAPH_EPS = frozenset({"DmlExecutionProvider", "CUDAExecutionProvider"})
-# Lets ORT constant-fold the wdq16 graph's DequantizeLinear nodes at load
+# Lets ORT constant-fold the DequantizeLinear nodes of the wdq and wdq16 graphs at load
 # (without it they run on every call: BioCLIP 242 ms instead of 52 ms on DML).
 GPU_GRAPH_SESSION_CONFIG = {"session.disable_quant_qdq": "1"}
 _MIN_GRAPH_BYTES = 100_000  # LFS pointer stubs are ~130 bytes
@@ -129,6 +130,11 @@ def tower_use_gpu(gpu_ep: str, device: Optional[str] = None) -> bool:
     return gpu_ep != "CoreMLExecutionProvider"
 
 
+def cpu_graph_config(path) -> Dict[str, str]:
+    """Session config for a CPU graph: the ``*_wdq.onnx`` one needs its weights folded at load."""
+    return dict(GPU_GRAPH_SESSION_CONFIG) if Path(path).stem.endswith("_wdq") else {}
+
+
 def _ep_name(p) -> str:
     return str(p[0]) if isinstance(p, (tuple, list)) else str(p)
 
@@ -145,14 +151,26 @@ def tower_graph(providers: list, cpu_path, gpu_path) -> Tuple[str, list, Dict[st
 
     A provider list containing a ``GPU_GRAPH_EPS`` EP gets the GPU graph plus
     ``GPU_GRAPH_SESSION_CONFIG``; if that graph is missing (e.g. an LFS stub)
-    the tower runs the int8 graph on CPU rather than the int8 graph on DirectML
-    (13 s per crop). Every other list (CPU, CoreML) gets the int8 graph unchanged.
+    the tower runs the CPU graph on the CPU rather than on DirectML (13 s per
+    crop for an int8 graph). Every other list (CPU, CoreML) gets the CPU graph.
     """
     if any(_ep_name(p) in GPU_GRAPH_EPS for p in providers):
         if _usable(gpu_path):
             return str(gpu_path), list(providers), dict(GPU_GRAPH_SESSION_CONFIG)
-        return str(cpu_path), ["CPUExecutionProvider"], {}
-    return str(cpu_path), list(providers), {}
+        return str(cpu_path), ["CPUExecutionProvider"], cpu_graph_config(cpu_path)
+    return str(cpu_path), list(providers), cpu_graph_config(cpu_path)
+
+
+def half_precision_path(path) -> Path:
+    """The float16 copy of a float32 model (``tools/build_gpu_graphs.py``): ``x.onnx`` -> ``x_fp16.onnx``."""
+    p = Path(path)
+    return p.with_name(f"{p.stem}_fp16{p.suffix}")
+
+
+def wants_half_precision(providers: list, gpu_path) -> bool:
+    """Whether a session on ``providers`` should load ``gpu_path``. Only DirectML: the CPU has no fast
+    float16 kernels, Core ML places few float16 nodes, and vendor runtimes are chosen elsewhere."""
+    return _usable(gpu_path) and any(_ep_name(p) == "DmlExecutionProvider" for p in providers)
 
 
 def parse_placement(log_text: str) -> Dict[str, int]:

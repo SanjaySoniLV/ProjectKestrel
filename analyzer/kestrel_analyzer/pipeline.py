@@ -32,19 +32,17 @@ from .database import (
     DATABASE_SCHEMA_VERSION,
 )
 from .pipeline_version import folder_pipeline_major, read_app_version, stamp_pipeline
-from .exposure_compensation import (
-    apply_exposure_crop_numpy,
-    build_metered_detection_image,
-    compose_total_stops as ec_compose_total_stops,
-    compute_stops_numpy_solver,
-)
+from .exposure_compensation import build_metered_detection_image
 from .image_utils import decode_embedded_preview, read_image, read_image_for_pipeline
 
 _RAW_EXTENSION_SET = {ext.lower() for ext in RAW_EXTENSIONS}
 from .ratings import quality_to_rating, resolve_thresholds
 from .frame_prep import FramePrep, render_thumbnail
+from .overlap_guard import OverlapGuard
+from .photo_overlap import LookAhead
 from .save_throttle import SaveThrottle
 from .similarity import compute_capture_time_gap, compute_image_similarity_akaze, prepare_akaze_features
+from .subject_crops import add_model_inputs, cut_subject
 from .raw_exif import get_capture_time
 from .logging_utils import (
     get_log_path,
@@ -198,23 +196,6 @@ class AnalysisPipeline:
                 overlay[mask_bool] * (1.0 - alpha) + np.array(color, dtype=np.uint8) * alpha
             ).astype(np.uint8)
         return overlay
-
-    @staticmethod
-    def _compute_stops_numpy(
-        noauto_linear: np.ndarray,
-        mask: np.ndarray,
-        meter_scale: float,
-        quality: str = "balanced",
-    ) -> float:
-        return compute_stops_numpy_solver(noauto_linear, mask, meter_scale, quality)
-
-    @staticmethod
-    def _apply_crop_numpy(
-        noauto_linear: np.ndarray,
-        crop_bbox,
-        total_scale: float,
-    ) -> np.ndarray:
-        return apply_exposure_crop_numpy(noauto_linear, crop_bbox, total_scale)
 
     @staticmethod
     def _get_image_orientation(img: np.ndarray) -> str:
@@ -1025,6 +1006,8 @@ class AnalysisPipeline:
         self.error_stop: Optional[Dict[str, object]] = None
         errors = ConsecutiveErrorTracker(max_consecutive_errors)
         db_saves: Optional[SaveThrottle] = None
+        frames: Optional[Generator[dict, None, None]] = None
+        overlap: Optional[OverlapGuard] = None
         self.error_count = 0
 
         try:
@@ -1409,11 +1392,23 @@ class AnalysisPipeline:
                         previous_orientation = self._get_image_orientation(img)
             scene_count = database["scene_count"].max() if not database.empty else 0
 
+            def detect(decoded):
+                return self.sn_sam.get_prediction(
+                    decoded["img"], decoded["image_path"], wildlife_enabled=wildlife_enabled,
+                    threshold=detection_threshold, mask_threshold=mask_threshold,
+                    detector_input=decoded.get("detector_input"),
+                )
+
+            def cut(decoded, prediction, i):
+                item = cut_subject(decoded, prediction[0][i], prediction[3][i], i, exposure_quality, self.sn_sam)
+                return add_model_inputs(item, self.quality_clf, self.siglip_img is not None)
+
+            overlap = OverlapGuard(self._gpu_in_use(), getattr(self.sn_sam, "coord", None), lambda reason: log_event(
+                self._log_path, {"level": "warning", "event": "photo_overlap", "message": reason}))
+            frames = LookAhead(detect, cut, overlap.allowed).iterate(
+                self._iter_decoded(new_files, folder, max_workers=decode_workers))
             last_done_file = ""
-            for idx, decoded in enumerate(
-                self._iter_decoded(new_files, folder, max_workers=decode_workers),
-                start=1,
-            ):
+            for idx, decoded in enumerate(frames, start=1):
                 raw_file = decoded["file_name"]
                 self._current_file = raw_file
 
@@ -1733,55 +1728,10 @@ class AnalysisPipeline:
                     # proposal at/above the detection threshold; the BioCLIP
                     # gate + routing below decide what it is (pipeline 3.0.0).
                     # mask_threshold is accepted for API compatibility; SAM-HQ ignores it (see settings tooltip).
-                    _t_stage = time.perf_counter()
-                    masks, pred_boxes, pred_class, pred_score = self.sn_sam.get_prediction(
-                        img,
-                        image_path,
-                        wildlife_enabled=wildlife_enabled,
-                        threshold=detection_threshold,
-                        mask_threshold=mask_threshold,
-                        detector_input=decoded.get("detector_input"),
-                    )
-                    self._timing_add("detector_sam", _t_stage)
-
-                    def extract_crop(i):
-                        crop_bbox = self.sn_sam.get_square_crop_box(masks[i])
-                        if noauto_linear is not None:
-                            # RAW numpy path — no additional rawpy calls.
-                            stops = self._compute_stops_numpy(
-                                noauto_linear, masks[i], raw_meter_scale, exposure_quality
-                            )
-                            total_scale = float(raw_meter_scale) * (2.0 ** float(stops))
-                            bbox_tuple = (
-                                crop_bbox["y_min"], crop_bbox["x_min"],
-                                crop_bbox["y_max"], crop_bbox["x_max"],
-                            )
-                            corrected_crop = self._apply_crop_numpy(noauto_linear, bbox_tuple, total_scale)
-                            total_stops = ec_compose_total_stops(stops, raw_meter_scale)
-                            meter_scale = float(raw_meter_scale)
-                            pipeline_mode = "numpy_linear_v2"
-                        else:
-                            # Non-RAW / JPEG path — no exposure correction.
-                            stops = 0.0
-                            total_stops = 0.0
-                            meter_scale = 1.0
-                            pipeline_mode = "legacy_auto_bright_v1"
-                            corrected_crop = None
-                        quality_crop, quality_mask = self.sn_sam.get_square_crop(
-                            masks[i], img, bbox=crop_bbox, crop=corrected_crop
-                        )
-                        return {
-                            "index": i,
-                            "confidence": float(pred_score[i]),
-                            "quality_crop": quality_crop,
-                            "quality_mask": quality_mask,
-                            "stops": stops,
-                            "total_stops": total_stops,
-                            "exposure_pipeline": pipeline_mode,
-                            "exposure_subject_stops": round(float(stops), 4),
-                            "exposure_meter_scale": round(meter_scale, 6),
-                            "crop_bbox": crop_bbox,
-                        }
+                    # It ran ahead of this loop, so its stage time overlaps the other stages.
+                    subjects = decoded["subjects"]
+                    masks, pred_boxes, pred_class, pred_score = subjects.result()
+                    self._timing_add("detector_sam", time.perf_counter() - subjects.seconds)
 
                     def gate_and_route(indices):
                         """Crop + BioCLIP-embed every proposal once, then (from that one
@@ -1789,13 +1739,13 @@ class AnalysisPipeline:
                         Applies the per-class ``max_bird_crops`` cap in detector-
                         confidence order. Birds first, then wildlife (as before)."""
                         stage_ctx["stage"] = "process_subjects"
-                        items = [extract_crop(i) for i in indices]
+                        items = [subjects.crops[i].result() for i in indices]
                         birds, wild = [], []
                         for it in items:
                             stage_ctx["stage"] = "bioclip_embed"
                             _t = time.perf_counter()
                             it["embedding"] = self.sn_sam.run_with_resilience(
-                                lambda _c=it["quality_crop"]: self.species_clf.embed(_c)[0]
+                                lambda _c=it["species_input"]: self.species_clf.embed_prepared(_c)[0]
                             )
                             self._timing_add("bioclip", _t)
                             stage_ctx["stage"] = "gate_route"
@@ -1966,7 +1916,7 @@ class AnalysisPipeline:
                                 _t = time.perf_counter()
                                 try:
                                     sig = self.sn_sam.run_with_resilience(
-                                        lambda _c=item["quality_crop"]: self.siglip_img.embed(_c)[0]
+                                        lambda _c=item["siglip_input"]: self.siglip_img.embed_prepared(_c)[0]
                                     )
                                     item["siglip_embedding"] = sig
                                 except Exception as _sig_e:
@@ -1981,7 +1931,7 @@ class AnalysisPipeline:
                                 self._timing_add("siglip_crop", _t)
                             stage_ctx["stage"] = "quality_score"
                             _t = time.perf_counter()
-                            q_v5 = float(self.quality_clf.classify(item["quality_crop"], item["quality_mask"]))
+                            q_v5 = float(self.quality_clf.score_prepared(item["quality_input"]))
                             self._timing_add("quality", _t)
                             item[quality.COLUMN] = round(q_v5, 6) if q_v5 >= 0 else -1.0
                             quality_score = quality_adjust.apply_to_item(item, item[quality.COLUMN], adjust_levels)
@@ -2552,6 +2502,10 @@ class AnalysisPipeline:
             if error_cb:
                 error_cb("fatal", e)
         finally:
+            if frames is not None:
+                frames.close()  # before anything else: its threads use the models and the decoder
+            if overlap is not None:
+                overlap.finish()
             self._frame_prep = None
             if db_saves is not None:
                 db_saves.flush()  # a cancelled or stopped run still keeps every finished photo

@@ -3,6 +3,7 @@
 | File | What it is |
 |---|---|
 | `model.onnx` | The default quality scorer. A pretrained ConvNeXt-Atto backbone (`convnext_atto`) takes a bird crop and its SAM-HQ mask (4 channels, 1024 x 1024); a Kestrel-trained head returns a sharpness logit. Used by `kestrel_analyzer/ml/quality.py`. |
+| `model_fp16.onnx` | A half-precision copy of `model.onnx` with a fixed input size, for Windows GPUs, built by `tools/build_gpu_graphs.py`. |
 | `quality_normalization_data.csv` | Percentile table that maps the model's logit onto Kestrel's 0-1 quality scale. |
 
 The head and the percentile curve were trained for Project Kestrel on Project Kestrel's own
