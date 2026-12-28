@@ -100,7 +100,7 @@ pytest analyzer/tests/unit/test_database.py -v
 # Validate a build (source tree or frozen binary)
 python analyzer/cli.py --validate --validate-images test_imgs --validate-output validate.json
 
-# Build the Windows installer (PyInstaller → Inno Setup)
+# Build the Windows app bundle (PyInstaller); CI packs it into the Microsoft Store MSIX
 packaging\build_installer_headless.bat
 
 # Lint (CI runs both on every PR; both block a merge)

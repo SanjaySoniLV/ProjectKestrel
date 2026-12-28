@@ -58,13 +58,11 @@ ProjectKestrel/
 │   │   ├── image_utils.py, raw_exif.py, similarity.py, ratings.py, ...
 │   │   └── ml/                      # detector+SAM-HQ wrapper, BioCLIP head, gate, SigLIP, quality model
 │   └── tests/                       # pytest + unittest
-├── packaging/                       # MSIX manifest + installer build scripts
+├── packaging/                       # MSIX manifest + build scripts
 │   ├── ProjectKestrel.appxmanifest
 │   ├── build_installer_headless.bat       # Windows: PyInstaller build
-│   ├── build_installer_headless_part2.bat # Windows: Inno Setup installer
 │   ├── build_app_headless.sh              # macOS PyInstaller build
-│   ├── vendor_macos_native_deps.sh        # macOS: bundle native libraries
-│   └── kestrel_installer.iss              # Inno Setup script
+│   └── vendor_macos_native_deps.sh        # macOS: bundle native libraries
 ├── tools/                           # Build-time tooling (not shipped): bird catalog, icons,
 │   │                                #   GPU towers, benchmarks, the quality ratchet
 │   └── model_sources/               # Inputs only read when assets are rebuilt (catalog label
@@ -266,16 +264,14 @@ those files. `--nikon-he` includes it for local testing only.
 
 ```cmd
 packaging\build_installer_headless.bat
-packaging\build_installer_headless_part2.bat
 ```
 
-- `build_installer_headless.bat` runs PyInstaller against
-  `analyzer/ProjectKestrel.spec` and produces `analyzer/dist/ProjectKestrel/`.
-- `build_installer_headless_part2.bat` packages with Inno Setup into
-  `dist/installer/*.exe`.
+This runs PyInstaller against `analyzer/ProjectKestrel.spec` and produces
+`analyzer/dist/ProjectKestrel/`.
 
-CI (`.github/workflows/main.yml`) also builds an MSIX/MSIXBUNDLE via `makeappx`
-using `packaging/ProjectKestrel.appxmanifest`.
+Windows ships through the Microsoft Store only. CI (`.github/workflows/main.yml`)
+packs that bundle into an MSIX/MSIXBUNDLE via `makeappx`, using
+`packaging/ProjectKestrel.appxmanifest`.
 
 ### macOS
 
