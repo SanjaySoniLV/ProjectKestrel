@@ -77,9 +77,20 @@ def test_a_collapsed_card_starts_closed():
 
 
 @pytest.mark.skipif(NODE is None, reason="node not installed")
-def test_suggestions_are_grouped_and_the_feedback_form_is_offered():
-    html = _run("direct")
+def test_suggestions_are_grouped_under_their_own_heading():
+    html = _run("direct", {"cards": [{"name": "Card", "bullets": ["From me"], "suggested": ["From a user"]}]})
     group = html.split('class="wln-suggested"', 1)[1].split("</ul>", 1)[0]
-    assert "Suggested by you" in group and "Reject undecided" in group
-    assert "Much faster large libraries" not in group
+    assert "Suggested by you" in group and "From a user" in group
+    assert "From me" not in group
+
+
+@pytest.mark.skipif(NODE is None, reason="node not installed")
+def test_a_card_can_have_an_intro_above_its_bullets():
+    html = _run("direct", {"cards": [{"name": "Card", "body": "The intro", "bullets": ["A bullet"]}]})
+    assert html.index("The intro") < html.index("A bullet")
+
+
+@pytest.mark.skipif(NODE is None, reason="node not installed")
+def test_the_shipped_note_offers_the_feedback_form():
+    html = _run("direct")
     assert 'data-wln-feedback="suggestion"' in html and 'data-wln-feedback="story"' in html
