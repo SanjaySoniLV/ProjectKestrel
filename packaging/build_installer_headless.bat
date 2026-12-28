@@ -1,7 +1,7 @@
 @echo off
 REM ========================================
 REM Project Kestrel - Headless Build Script (Windows)
-REM Builds unified ProjectKestrel onedir bundle + Inno Setup installer
+REM Builds the ProjectKestrel onedir bundle that CI packs into the Microsoft Store MSIX
 REM Called by CI (GitHub Actions) or run locally without prompts
 REM ========================================
 
@@ -14,16 +14,13 @@ echo ========================================
 echo.
 
 set PROJECT_ROOT=%~dp0..
-set INNO_COMPILER="C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
 
 REM Allow caller to inject version strings; otherwise auto-generate
 if not defined RELEASE_TS (
     for /f %%I in ('powershell -NoProfile -Command "Get-Date -Format \"yyyy.MM.dd.HH.mm\""') do set "RELEASE_TS=%%I"
 )
-if not defined RELEASE_NAME set "RELEASE_NAME=Project Kestrel a%RELEASE_TS%"
 if not defined APP_VERSION   set "APP_VERSION=alpha-%RELEASE_TS%"
 
-echo Using release name: %RELEASE_NAME%
 echo Using app version:  %APP_VERSION%
 echo.
 
