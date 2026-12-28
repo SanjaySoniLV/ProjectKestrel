@@ -59,6 +59,12 @@ echo Running PyInstaller (onedir) ...
 echo ========================================
 echo.
 
+REM Optional locally, but a CI build must not ship without the fast RAW develop.
+set "NATIVE_ARGS="
+if defined CI set "NATIVE_ARGS=--required"
+python tools\build_native.py %NATIVE_ARGS%
+if errorlevel 1 exit /b 1
+
 pushd analyzer || exit /b 1
 python -m PyInstaller ProjectKestrel.spec
 popd
@@ -74,5 +80,15 @@ if not exist "analyzer\dist\ProjectKestrel\ProjectKestrel.exe" (
     exit /b 1
 )
 echo [OK] PyInstaller onedir build complete: analyzer\dist\ProjectKestrel\
+
+REM The app falls back to rawpy silently, so ask the packaged app itself. Local checkouts may
+REM hold Git LFS stubs instead of the test photos.
+if defined CI (
+    start "" /b /wait "analyzer\dist\ProjectKestrel\ProjectKestrel.exe" --cli --check-raw test_imgs\IMG_3361.CR3
+    if errorlevel 1 (
+        echo [ERROR] The packaged app cannot use the bundled RAW libraries.
+        exit /b 1
+    )
+)
 
 

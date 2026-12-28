@@ -127,8 +127,8 @@ class TestLegacyDatabaseMigration:
         """Every pre-``file_size`` fixture gains the column as UNKNOWN, not zero.
 
         ``file_size`` is half of a row's identity. A legacy row has no recorded
-        size, and the distinction between "unknown" and "0 bytes" is the whole
-        ballgame: if a legacy row loaded as size 0 it would mismatch its own file
+        size, and that is the whole
+        ballgame: if a legacy row loaded with a made-up size it would mismatch its own file
         on disk, and the pipeline would re-analyse an entire historical library
         while the repair UI reported every photo as changed.
         """

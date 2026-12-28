@@ -6,7 +6,13 @@ the same method names as before. The catalog itself is
 """
 from __future__ import annotations
 
+import threading
+
 from settings_utils import error
+
+# Guards creating the per-bridge classifier lock: the picker's first open sends
+# search_wildlife and get_species_guesses on separate pywebview threads.
+_GUESS_CLF_INIT = threading.Lock()
 
 
 class BirdCatalogBridgeMixin:
@@ -244,3 +250,62 @@ class BirdCatalogBridgeMixin:
         except Exception as e:
             error(f'[API] get_bird_name_translations error: {e}')
             return {'success': False, 'error': str(e), 'map': {}}
+
+    def _species_guess_classifier(self):
+        """Text-only BioCLIP head shared by species-picker requests, with its lock."""
+        with _GUESS_CLF_INIT:
+            if getattr(self, '_guess_clf_lock', None) is None:
+                self._guess_clf_lock = threading.Lock()
+                self._guess_clf = None
+        with self._guess_clf_lock:
+            if self._guess_clf is None:
+                from kestrel_analyzer.config import BIOCLIP_MODELS_DIR
+                from kestrel_analyzer.ml.bioclip_species import BioClipSpeciesClassifier
+                self._guess_clf = BioClipSpeciesClassifier(
+                    str(BIOCLIP_MODELS_DIR), None, catalog=self._get_bird_catalog(), load_image_tower=False)
+        return self._guess_clf, self._guess_clf_lock
+
+    def search_wildlife(self, query='', limit=8):
+        """Non-bird wildlife labels (the ones analysis routes to) matching ``query``, for the species picker."""
+        try:
+            from kestrel_analyzer.species_guesses import search_wildlife
+            try:
+                n = max(1, min(50, int(limit)))
+            except (TypeError, ValueError):
+                n = 8
+            clf, _lock = self._species_guess_classifier()
+            # Reads only the wildlife labels, which set_regions never changes.
+            return {'success': True, 'results': search_wildlife(clf, '' if query is None else str(query), n)}
+        except Exception as e:
+            error(f'[API] search_wildlife error: {e}')
+            return {'success': False, 'error': str(e), 'results': []}
+
+    def get_species_guesses(self, folder_path, crops=None):
+        """Kestrel's top species for some of a folder's bird crops, for the species picker.
+
+        ``crops`` is a list of ``{filename, crop_index}``. Reads the stored crop
+        embeddings only. Returns ``{success, guesses, outside, regions, found}``
+        (see ``kestrel_analyzer.species_guesses``).
+        """
+        try:
+            _, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
+                folder_path, context='get_species_guesses', require_root_exists=True,
+            )
+            if err:
+                return {'success': False, 'error': err}
+            wanted = []
+            for c in (crops if isinstance(crops, (list, tuple)) else [])[:200]:
+                if not isinstance(c, dict) or not isinstance(c.get('filename'), str):
+                    continue
+                try:
+                    wanted.append((c['filename'], int(c.get('crop_index', 0))))
+                except (TypeError, ValueError):
+                    continue
+            from kestrel_analyzer.species_guesses import guesses_for_crops
+            clf, lock = self._species_guess_classifier()
+            with lock:
+                res = guesses_for_crops(kestrel_dir, wanted, clf, catalog=self._get_bird_catalog())
+            return {'success': True, **res}
+        except Exception as e:
+            error(f'[API] get_species_guesses({folder_path!r}) error: {e}')
+            return {'success': False, 'error': str(e), 'guesses': [], 'outside': []}

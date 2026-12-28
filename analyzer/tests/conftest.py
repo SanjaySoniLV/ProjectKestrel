@@ -19,6 +19,20 @@ from kestrel_analyzer.database import BASE_COLUMNS
 _NODE_PRELUDE = (Path(__file__).parent / "node_i18n_prelude.js").as_posix()
 os.environ["NODE_OPTIONS"] = (os.environ.get("NODE_OPTIONS", "") + f' --require "{_NODE_PRELUDE}"').strip()
 
+# Test runs must never send telemetry to the production analytics worker: each
+# CI job starts with an empty settings file, so every run would add a new
+# machine to the daily active user count. Tests that exercise the HTTP path
+# clear this with monkeypatch.delenv and stub urlopen.
+os.environ["KESTREL_TELEMETRY_DISABLED"] = "1"
+
+
+@pytest.fixture(autouse=True)
+def _overlap_state_in_tmp(tmp_path_factory, monkeypatch):
+    """A simulated GPU failure must not switch photo overlap off for the person running the tests."""
+    from kestrel_analyzer import overlap_guard
+    path = tmp_path_factory.mktemp("overlap") / "photo_overlap.json"
+    monkeypatch.setattr(overlap_guard, "_state_path", lambda: path)
+
 
 # ============================================================================
 # Fixtures for real image test sets

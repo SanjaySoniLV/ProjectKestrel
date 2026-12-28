@@ -102,6 +102,21 @@ def test_apply_moves_scores_by_head_visibility(tmp_path):
     assert meta[qa.METADATA_KEY]["head"] == "moderate"
 
 
+def test_changing_the_influence_keeps_favorites(tmp_path):
+    """Re-scoring rewrites the CSV through pandas; a favorite ("1") must come
+    back as "1", not the float "1.0" the UI does not read as a favorite."""
+    kdir = _folder(tmp_path)
+    csv = kdir / "kestrel_database.csv"
+    df = pd.read_csv(csv, dtype=str, keep_default_na=False)
+    df["favorite"] = ["1", ""]
+    df.to_csv(csv, index=False)
+    qm.apply_influence(str(kdir), levels=("slight", "slight"))
+    assert qm.apply_influence(str(kdir), levels=("strong", "moderate"))
+    raw = pd.read_csv(csv, dtype=str, keep_default_na=False).set_index("filename")
+    assert raw.at["A.JPG", "favorite"] == "1"
+    assert raw.at["B.JPG", "favorite"] == ""
+
+
 def test_needs_apply_tracks_settings_and_unapplied_rows(tmp_path):
     kdir = _folder(tmp_path)
     qm.apply_influence(str(kdir), levels=("slight", "slight"))
@@ -305,3 +320,36 @@ def test_scene_quality_chips_share_one_slot_and_keep_the_tooltip():
         assert chip["title"] == chip["aria"]
         assert "qf" not in chip["cls"]
     assert out["opened"] == ["ratings"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node is not installed")
+def test_influence_reload_shows_the_open_photo_again_from_the_new_rows():
+    """Saving a new influence reloads every row; the open scene viewer must show
+    the same photo again from the reloaded rows, not keep the old score."""
+    script = (
+        "global.window = {}; global.T = s => s;"
+        "global.document = { getElementById: () => null };"
+        "global.getSetting = (k, d) => d;"
+        f"eval(require('fs').readFileSync({json.dumps(str(_INFLUENCE_JS))}, 'utf8'));"
+        "const QI = window.KestrelQualityInfluence;"
+        "async function run(open, split) {"
+        "  const calls = [];"
+        "  global.sceneDlg = { open };"
+        "  global._splitMode = split;"
+        "  global._currentScene = { id: '0:3', images: [{ filename: 'a' }, { filename: 'b', quality: 0.5 }] };"
+        "  global.currentImageIndex = 1;"
+        "  global._resortAndFocusSceneImage = async (row, overlay) => { calls.push(['focus', row.filename, overlay]); };"
+        "  await QI.reloadKeepingSceneViewer(async () => {"
+        "    calls.push(['reload']);"
+        "    global._currentScene = { id: '0:3', images: [{ filename: 'b', quality: 0.7 }, { filename: 'a' }] };"
+        "  });"
+        "  return calls;"
+        "}"
+        "(async () => console.log(JSON.stringify({"
+        "  open: await run(true, false), closed: await run(false, false), split: await run(true, true),"
+        "})))();"
+    )
+    out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert out["open"] == [["reload"], ["focus", "b", False]]
+    assert out["closed"] == [["reload"]]
+    assert out["split"] == [["reload"]]

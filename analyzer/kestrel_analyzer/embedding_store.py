@@ -126,6 +126,33 @@ def load_embeddings(kestrel_dir: str, slot: Optional[str] = None, model: Optiona
     return keys, data[np.array(idx, dtype=np.int64)] if idx else np.zeros((0, dim), np.float16), header
 
 
+def load_rows(kestrel_dir: str, wanted: Iterable[Tuple[str, int]], slot: Optional[str] = None,
+              model: Optional[str] = None) -> Dict[Tuple[str, int], "np.ndarray"]:
+    """Only the rows for ``wanted`` ``(filename, crop_index)`` keys, as float32.
+
+    Memory-maps the data file, so asking for one scene's crops in a library of
+    tens of thousands does not read every row. Missing keys are left out.
+    Unlike ``load_embeddings`` this raises on a corrupt store (the caller is an
+    interactive request that reports the error).
+    """
+    out: Dict[Tuple[str, int], np.ndarray] = {}
+    d = _dir(kestrel_dir, slot)
+    index_path = os.path.join(d, INDEX_FILENAME)
+    if not os.path.isfile(index_path):
+        return out
+    header, live = _read_index(index_path)
+    if header is None or (model is not None and header.get("model") != model):
+        return out
+    dim = int(header.get("dim", DEFAULT_DIM))
+    data = np.memmap(os.path.join(d, str(header["data"])), dtype="<f2", mode="r")
+    n_rows = data.size // dim
+    for fn, crop in wanted:
+        row = live.get(str(fn), {}).get(int(crop))
+        if row is not None and 0 <= row < n_rows:
+            out[(str(fn), int(crop))] = np.asarray(data[row * dim:(row + 1) * dim], dtype=np.float32)
+    return out
+
+
 def live_filenames(kestrel_dir: str, slot: Optional[str] = None, model: Optional[str] = None) -> set:
     """Filenames with at least one live row in a slot (cheap: reads only the index)."""
     try:

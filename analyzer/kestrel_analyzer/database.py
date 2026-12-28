@@ -18,6 +18,7 @@ from .atomic_io import (  # noqa: F401  (re-exported: the shared atomic-write he
     write_json_atomic,
     write_text_atomic,
 )
+from .family_names import update_database_text, update_scenedata
 from .logging_utils import log_warning, utc_now_naive
 
 # Leveled console logging — kestrel_analyzer is sometimes imported standalone
@@ -412,14 +413,30 @@ def merge_scenedata_ui_fields(target: dict, source: dict) -> dict:
     return target
 
 
-def finalize_scenedata_after_analysis(kestrel_dir: str, database: pd.DataFrame) -> None:
+def _forget_scene_members(scenedata: dict, moved: set) -> None:
+    """Take photos that changed scene out of their old one, and drop scenes this leaves empty."""
+    scenes = scenedata.get("scenes") or {}
+    for sid, scene in list(scenes.items()):
+        members = scene.get("image_filenames") or []
+        kept = [f for f in members if f not in moved]
+        if len(kept) == len(members):
+            continue
+        scene["image_filenames"] = kept
+        if not kept:
+            del scenes[sid]
+
+
+def finalize_scenedata_after_analysis(kestrel_dir: str, database: pd.DataFrame, moved=frozenset()) -> None:
     """Write scenedata after analysis without clobbering concurrent UI edits.
 
     Reloads from disk immediately before save and overlays ratings, scene
     names, approve status, and ``user_tags`` so a stale in-memory copy
     cannot wipe what the UI already persisted.
+
+    ``moved`` names photos whose scene changed since scenedata was last written.
     """
     existing = load_scenedata(kestrel_dir)
+    _forget_scene_members(existing, moved)
     if not existing.get("scenes"):
         out = build_scenedata_from_database(database)
     else:
@@ -459,10 +476,15 @@ def load_scenedata(kestrel_dir: str) -> dict:
             f"(got {type(data).__name__})"
         )
 
+    return complete_scenedata(data)
+
+
+def complete_scenedata(data: dict) -> dict:
+    """Fill in missing top-level keys and bring stored family names up to date."""
     data.setdefault("version", SCENEDATA_VERSION)
     data.setdefault("image_ratings", {})
     data.setdefault("scenes", {})
-    return data
+    return update_scenedata(data)
 
 
 def save_scenedata(scenedata: dict, kestrel_dir: str) -> None:
@@ -483,11 +505,13 @@ def parse_file_size(value) -> "int | None":
     two can never disagree about what counts as a known size. Returns ``None``
     for every "we don't know" spelling this column takes in the wild: absent
     (legacy rows predating the column), blank, ``NaN`` from ``pd.read_csv``,
-    the string ``'nan'`` after a CSV round-trip, or a negative sentinel.
+    the string ``'nan'`` after a CSV round-trip, a negative sentinel, or ``0``.
+    An empty file can't have been analysed: Cloud Compute stores 0 when it lists
+    a photo before its upload arrives.
 
     ``None`` means *unknown*, and callers must fall back to filename-only
-    matching for that row. It must never be conflated with ``0``, which is a
-    real size that would make every legacy row mismatch its file on disk.
+    matching for that row. A made-up number would make the row mismatch its own
+    file on disk, and the photo would be analysed again.
     """
     if value is None:
         return None
@@ -503,7 +527,7 @@ def parse_file_size(value) -> "int | None":
         size = int(float(text))
     except (TypeError, ValueError):
         return None
-    return size if size >= 0 else None
+    return size if size > 0 else None
 
 
 def ensure_columns(database: pd.DataFrame) -> pd.DataFrame:
@@ -544,7 +568,30 @@ def ensure_columns(database: pd.DataFrame) -> pd.DataFrame:
 
 # Columns the UI writes to the CSV that the pipeline should preserve.
 # These are NOT in BASE_COLUMNS but may be added by the UI's saveCsv().
-_UI_PRESERVE_COLUMNS = ["culled", "culled_origin", "favorite"]
+# ``best`` marks a favorite as one of the final picks (Shift+F). It is its own
+# column rather than a second value of ``favorite`` because builds that predate
+# it read any ``favorite`` other than "1" as not a favorite.
+_UI_PRESERVE_COLUMNS = ["culled", "culled_origin", "favorite", "best"]
+
+# Yes / no columns written as "1" or "" (see ``_favorite_text``).
+_FLAG_COLUMNS = ("favorite", "best")
+
+
+def _favorite_text(value) -> str:
+    """``"1"`` for a favorite (or a best photo), ``""`` otherwise.
+
+    pandas reads a ``favorite`` or ``best`` column holding only ``1`` and blanks as float,
+    so a backend round trip (influence re-score, region re-score, upgrade)
+    would write ``1.0``, which the UI and the metadata writer do not read as a
+    favorite. Every save writes the canonical form instead.
+    """
+    if isinstance(value, str):
+        return "1" if value.strip().lower() in ("1", "1.0", "true", "yes") else ""
+    try:
+        return "1" if float(value) == 1.0 else ""
+    except (TypeError, ValueError):
+        return ""
+
 
 # Retry ceiling for the preserve-read inside ``save_database``.
 #
@@ -590,14 +637,15 @@ def read_database_csv(
 def read_database_text(db_path: str) -> str:
     """Read the CSV as raw text, tolerating a concurrent atomic save.
 
-    The bridge hands the file to the frontend verbatim rather than parsing it,
-    so it needs the text form of ``read_database_csv``.
+    The bridge hands the file to the frontend as text rather than parsing it,
+    so it needs the text form of ``read_database_csv``. Renamed families get
+    their current name; everything else is verbatim.
     """
     def _read() -> str:
         with open(db_path, 'r', encoding='utf-8') as f:
             return f.read()
 
-    return retry_on_file_lock(_read)
+    return update_database_text(retry_on_file_lock(_read))
 
 
 def _to_csv_atomic(database: pd.DataFrame, db_path: str) -> None:
@@ -624,7 +672,7 @@ def save_database(database: pd.DataFrame, db_path: str) -> None:
     """Save database to CSV, preserving UI-written columns from disk.
 
     The analysis pipeline only writes BASE_COLUMNS. The UI may have saved
-    user-editable columns (culled, culled_origin, favorite) to the same CSV between
+    user-editable columns (culled, culled_origin, favorite, best) to the same CSV between
     pipeline saves. This function reads those columns from the existing CSV
     and merges them back into the pipeline's DataFrame before writing, so
     user decisions made during analysis are not lost.
@@ -678,5 +726,9 @@ def save_database(database: pd.DataFrame, db_path: str) -> None:
                 f"before save; leaving existing CSV unchanged: {e}"
             )
             raise
+
+    for col in _FLAG_COLUMNS:
+        if col in database.columns:
+            database[col] = database[col].map(_favorite_text)
 
     _to_csv_atomic(database, db_path)

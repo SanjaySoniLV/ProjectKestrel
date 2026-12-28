@@ -1,0 +1,18 @@
+/* Settings > "Bird crops you shared" (js/shared-crops.js) */
+.qf-link { color: var(--brand); text-decoration: none; }
+.qf-link:hover { text-decoration: underline; }
+.qf-title { margin: 0 0 4px; font-size: var(--fs-lg); line-height: 1.35; font-weight: 600; }
+.qf-subtitle { font-size: var(--fs-md); margin-bottom: 14px; }
+
+.qf-log-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.qf-log-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  font-size: var(--fs-md);
+}
+.qf-log-time { font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }

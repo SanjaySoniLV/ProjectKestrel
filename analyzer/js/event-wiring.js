@@ -41,6 +41,8 @@
       await _inspectAndRenderAnalyzeDlg();
     });
 
+    document.getElementById('analyzeDlgSelectAll')?.addEventListener('click', adlgToggleSelectAll);
+
     // Clear: drop ALL dialog state (roots, checks, expansions). analyze_recents
     // is preserved so the user can re-click chips to rebuild.
     document.getElementById('analyzeDlgClear')?.addEventListener('click', () => {
@@ -141,9 +143,6 @@
       const mbcVal = Math.max(1, Math.min(20, Number.isFinite(mbcRaw) ? mbcRaw : 10));
       const eqRaw = String(document.getElementById('adlgExposureQuality')?.value || 'balanced').toLowerCase();
       const eqVal = ['lenient', 'balanced', 'aggressive'].includes(eqRaw) ? eqRaw : 'balanced';
-      const modelRaw = String(document.getElementById('adlgWildlifeModelMode')?.value || 'accurate').toLowerCase();
-      const modelVal = modelRaw === 'accurate' ? 'accurate' : 'fast';
-      const detectorName = modelVal === 'accurate' ? 'mdv5a' : 'mdv1000-cedar';
       const stVal = Math.max(0, parseFloat(document.getElementById('adlgSceneTime')?.value) || 1.0);
       const sbgRaw = parseFloat(document.getElementById('adlgSceneBreakGap')?.value);
       const sbgVal = Math.max(0, Math.min(86400, Number.isFinite(sbgRaw) ? sbgRaw : 0));
@@ -161,8 +160,6 @@
       adlgSettings.detection_threshold = dtVal;
       adlgSettings.max_bird_crops = mbcVal;
       adlgSettings.exposure_quality = eqVal;
-      adlgSettings.wildlife_model_mode = modelVal;
-      adlgSettings.detector_name = detectorName;
       adlgSettings.scene_time_threshold = stVal;
       adlgSettings.scene_break_gap_seconds = sbgVal;
       adlgSettings.parallel_prefetch = ppVal;
@@ -173,6 +170,7 @@
       // cloud-compute submit time.
       adlgSettings.wildlife_enabled = wildlifeEnabled;
       adlgSettings.species_detection_enabled = speciesDetectionEnabled;
+      adlgSettings.analysis_use_gpu = useGpu;
       saveSettings(adlgSettings);
       if (hasPywebviewApi && window.pywebview?.api?.save_settings_data) {
         try { await window.pywebview.api.save_settings_data(adlgSettings); } catch (_) { }

@@ -13,11 +13,22 @@ free.
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from .provider_coordinator import ProviderCoordinator
+
+# One model call or session rebuild at a time, across all sessions: they share one DirectML device,
+# which can be lost or return wrong results when two threads use it at once, and a rebuild swaps the session under a caller.
+# Reentrant because a failed run rebuilds sessions, its own included, before it retries.
+DEVICE_LOCK = threading.RLock()
+
+
+def _cpu_only(providers) -> bool:
+    """True when ``providers`` names no EP but the CPU (entries may be ``(name, options)``)."""
+    return all((p[0] if isinstance(p, (tuple, list)) else p) == "CPUExecutionProvider" for p in providers)
 
 
 class ResilientOnnxSession:
@@ -34,6 +45,7 @@ class ResilientOnnxSession:
         model_path: Path | str,
         coord: "ProviderCoordinator",
         gpu_model_path: Path | str | None = None,
+        gpu_graph_optional: bool = False,
     ) -> None:
         # Normalize to an absolute path before handing it to ONNX Runtime. This
         # is the macOS Bug A mitigation — CoreML's graph-optimization path can
@@ -45,6 +57,9 @@ class ResilientOnnxSession:
         # providers.tower_graph). ``model_path`` is then the CPU graph, which is
         # also what a failed GPU build falls back to.
         self._gpu_path = Path(gpu_model_path).resolve() if gpu_model_path else None
+        # True when ``model_path`` runs well on the GPU too (the float16 copies): then a missing or
+        # rejected GPU graph means ``model_path`` on the same GPU, not on the CPU.
+        self._gpu_graph_optional = bool(gpu_graph_optional)
         self.model_path_used = str(self._path)
         self._coord = coord
         self._session: Any = None
@@ -54,7 +69,8 @@ class ResilientOnnxSession:
         self._skip_vendor = False
         # Set when the DirectML device was lost: this session stays on the CPU for the process.
         self._force_cpu = False
-        self._build()
+        with DEVICE_LOCK:
+            self._build()
         # Register with the coordinator so a single recreate_all() call walks
         # every ONNX session in the run — wrapper sessions AND classifier
         # sessions owned by pipeline.py.
@@ -97,16 +113,24 @@ class ResilientOnnxSession:
                      else self._coord.providers_for(self._kind, self._path))
         if (providers == ["CPUExecutionProvider"] and not self._force_cpu
                 and getattr(self._coord, "dml_lost", False)):
-            from .providers import CPU_PINNED_KINDS
-            if self._kind not in CPU_PINNED_KINDS:
-                self._coord.note_cpu_component(self._kind, "the GPU device was lost earlier in this run")
+            self._coord.note_cpu_component(self._kind, "the GPU device was lost earlier in this run")
         # build_session records requested/actual providers + per-EP node
         # placement for the analysis log (see ml/providers.py).
-        if self._gpu_path is None:
-            self._session = build_session(str(self._path), providers, kind=self._kind)
+        if self._gpu_path is None or self._gpu_graph_optional:
+            if self._gpu_graph_optional and self._build_half_precision(build_session, providers):
+                return
+            try:
+                self._session = build_session(str(self._path), providers, kind=self._kind)
+            except Exception as e:
+                if _cpu_only(providers):
+                    raise
+                # Some GPU drivers reject a graph when the session is created (DirectML
+                # DmlGraphFusionHelper 80004005), before any run can trip the run-time
+                # fallback. Without this the whole folder fails at load_models.
+                self._session = self._build_cpu_after_gpu_failure(build_session, providers, e)
             self.model_path_used = str(self._path)
             return
-        from .providers import tower_graph
+        from .providers import cpu_graph_config, tower_graph
 
         path, provs, cfg = tower_graph(providers, self._path, self._gpu_path)
         try:
@@ -121,8 +145,36 @@ class ResilientOnnxSession:
                       f"({type(e).__name__}: {str(e)[:200]}); using {self._path.name} on CPU")
             except Exception:
                 pass
-            self._session = build_session(str(self._path), ["CPUExecutionProvider"], kind=self._kind)
+            self._session = build_session(str(self._path), ["CPUExecutionProvider"], kind=self._kind,
+                                          config=cpu_graph_config(self._path))
             self.model_path_used = str(self._path)
+
+    def _build_half_precision(self, build_session, providers) -> bool:
+        """Build the float16 copy when this GPU should use it; False means use ``model_path``."""
+        from .providers import wants_half_precision
+
+        if not wants_half_precision(providers, self._gpu_path):
+            return False
+        try:
+            self._session = build_session(str(self._gpu_path), providers, kind=self._kind)
+        except Exception as e:  # any driver error: the float32 graph is still to be tried
+            from ..logging_utils import debug
+            debug(f"[providers] {self._kind}: {self._gpu_path.name} on {providers} failed to load "
+                  f"({type(e).__name__}: {str(e)[:200]}); using {self._path.name}")
+            return False
+        self.model_path_used = str(self._gpu_path)
+        return True
+
+    def _build_cpu_after_gpu_failure(self, build_session, providers, exc: BaseException):
+        from ..logging_utils import debug
+
+        reason = f"{type(exc).__name__}: {str(exc)[:200]}"
+        debug(f"[providers] {self._kind}: {self._path.name} on {providers} failed to load ({reason}); using the CPU")
+        session = build_session(str(self._path), ["CPUExecutionProvider"], kind=self._kind)
+        note = getattr(self._coord, "note_cpu_component", None)
+        if note is not None:
+            note(self._kind, f"the GPU could not load this model ({reason})")
+        return session
 
     def _build_vendor(self) -> bool:
         """Try the enhanced-GPU vendor EP for this model; False means use the normal providers."""
@@ -135,7 +187,8 @@ class ResilientOnnxSession:
                 from .providers import GPU_GRAPH_SESSION_CONFIG, _usable
                 if not _usable(self._gpu_path):
                     return False
-                path, cfg = self._gpu_path, dict(GPU_GRAPH_SESSION_CONFIG)
+                path = self._gpu_path
+                cfg = None if self._gpu_graph_optional else dict(GPU_GRAPH_SESSION_CONFIG)
             else:
                 path, cfg = self._path, None
             spec = self._coord.vendor_for(self._kind, path.name)
@@ -170,17 +223,22 @@ class ResilientOnnxSession:
         ``run()`` calls surface the original ONNX error rather than an
         uninformative ``AttributeError: 'NoneType' object has no attribute 'run'``.
         """
-        old = self._session
-        self._session = None  # Release so DML/CoreML can free device memory
-        try:
-            self._build()
-        except Exception:
-            self._session = old  # Restore: keeps run() errors meaningful
-            raise
+        with DEVICE_LOCK:
+            old = self._session
+            self._session = None  # Release so DML/CoreML can free device memory
+            try:
+                self._build()
+            except Exception:
+                self._session = old  # Restore: keeps run() errors meaningful
+                raise
 
     # ---- pass-through API mirroring ort.InferenceSession ----
 
     def run(self, output_names, input_feed, run_options=None):
+        with DEVICE_LOCK:
+            return self._run_locked(output_names, input_feed, run_options)
+
+    def _run_locked(self, output_names, input_feed, run_options):
         try:
             return self._session.run(output_names, input_feed, run_options)
         except Exception as e:
@@ -211,6 +269,7 @@ class ResilientOnnxSession:
         except Exception:
             pass
         self._skip_vendor = True
+        self._coord.note_gpu_failure(f"{self._kind}: {type(exc).__name__}: {str(exc)[:200]}", lasting=False)
         try:
             self._rebuild()
         except Exception:

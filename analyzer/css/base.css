@@ -474,3 +474,15 @@ input[type="checkbox"].k-switch:disabled {
   font-size: var(--fs-sm);
   white-space: nowrap;
 }
+
+/* Key hints (js/key-hints.js): tap Alt in the scene viewer or Cull mode. */
+.key-hints { position: fixed; inset: 0; pointer-events: none; z-index: 2000; }
+.key-hint {
+  position: fixed; display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-sm);
+  background: var(--primary-bg); box-shadow: 0 1px 4px rgba(0, 0, 0, .6); transform: translate(0, 0);
+}
+.key-hint kbd { background: var(--white); color: var(--primary-bg); border-color: transparent; font-weight: 700; }
+.key-hint--corner { transform: translate(-25%, -45%); }
+.key-hint--end { transform: translate(-100%, -50%); }
+.key-hint--mid { transform: translate(0, -50%); }
+.key-hint--below { transform: translate(-50%, 0); }

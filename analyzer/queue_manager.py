@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import csv
+import math
 import os
 import shutil
 import sys
@@ -17,6 +18,7 @@ from datetime import datetime, timezone
 
 from settings_utils import load_persisted_settings, save_persisted_settings, debug, info, warn, error
 from kestrel_analyzer.atomic_io import write_bytes_atomic
+from live_preview import LivePreview
 
 # Telemetry — failsafe import (never blocks startup)
 try:
@@ -36,7 +38,7 @@ except ImportError:
 _pipeline_import_error = ''
 _AnalysisPipeline = None   # populated lazily on first use
 _DEFAULT_DETECTOR_NAME = 'mdv5a'
-_ALLOWED_DETECTOR_NAMES = {'mdv5a', 'mdv1000-cedar'}
+_ALLOWED_DETECTOR_NAMES = {'mdv5a'}
 
 
 def _coerce_detector_name(value) -> str:
@@ -185,14 +187,6 @@ _GPU_LOST_MESSAGE = (
     'Restart Kestrel, then analyze this folder again to continue on the GPU.'
 )
 
-# Live-preview JPEG limits. The Live Analysis dialog shows these in panes a few
-# hundred pixels wide, so full-size frames only cost encode time on the analysis
-# thread and IPC/base64 time on the UI side.
-_LIVE_OVERLAY_MAX_DIM = 720
-_LIVE_OVERLAY_QUALITY = 80
-_LIVE_CROP_MAX_DIM = 224
-_LIVE_CROP_QUALITY = 85
-
 
 def _write_live_jpeg(path: str, rgb, max_dim: int, quality: int) -> bool:
     """Best-effort write of a small live-preview JPEG from an RGB array.
@@ -222,7 +216,8 @@ def _write_live_jpeg(path: str, rgb, max_dim: int, quality: int) -> bool:
 
 
 class _QueueItem:
-    __slots__ = ('path', 'name', 'status', 'processed', 'total', 'error',
+    __slots__ = ('copying', 'copy_waiting', 'copy_seconds_left', 'idle_duration', 'idle_start_time',
+                 'path', 'name', 'status', 'processed', 'total', 'error',
                  'start_time', 'end_time', 'paused_duration', 'pause_start_time',
                  'current_filename', 'current_export_path', 'current_status_msg',
                  'current_overlay_rel', 'current_crops_rel', 'current_detections',
@@ -231,6 +226,7 @@ class _QueueItem:
                  # Live-preview change counters: bumped each time the matching
                  # preview image is rewritten, so the UI refetches only on change.
                  'live_frame_ver', 'live_overlay_ver', 'live_crops_ver',
+                 'live',  # LivePreview of the current run; fills the current_* fields above
                  # Per-item options (set at enqueue time by the analyze
                  # dialog; honored by the worker just-before processing).
                  'delete_kestrel_on_start', 'skip_if_already_done',
@@ -249,6 +245,13 @@ class _QueueItem:
         self.end_time: float | None = None
         self.paused_duration: float = 0.0
         self.pause_start_time: float | None = None
+        # Files are still arriving in the folder; every photo so far is analyzed; the seconds until
+        # Kestrel stops waiting for more (None: unknown). Idle time is not analysis time.
+        self.copying: bool = False
+        self.copy_waiting: bool = False
+        self.copy_seconds_left: float | None = None
+        self.idle_duration: float = 0.0
+        self.idle_start_time: float | None = None
         self.current_filename: str = ''
         self.current_export_path: str = ''
         self.current_status_msg: str = ''
@@ -260,6 +263,7 @@ class _QueueItem:
         self.live_frame_ver: int = 0
         self.live_overlay_ver: int = 0
         self.live_crops_ver: int = 0
+        self.live: LivePreview | None = None
         self.initial_processed: int = 0  # files already done before this session
         # Persistent, user-facing problem with this folder's run (e.g. results
         # can't be saved). Unlike current_status_msg it is not overwritten per
@@ -274,12 +278,35 @@ class _QueueItem:
         self.skip_if_already_done: bool = False
         self.species_regions: list | None = None
 
+    def set_idle(self, idle: bool) -> None:
+        now = _time_mod.time()
+        if idle and self.idle_start_time is None:
+            self.idle_start_time = now
+        elif not idle and self.idle_start_time is not None:
+            self.idle_duration += now - self.idle_start_time
+            self.idle_start_time = None
+
+    def set_watch_state(self, state) -> None:
+        """Take over what the pipeline's FolderWatch reports."""
+        self.total = state.total
+        self.copying = state.copying
+        self.copy_waiting = state.waiting and self.processed >= state.handed
+        self.copy_seconds_left = state.seconds_left if self.copy_waiting else None
+        self.set_idle(self.copy_waiting)
+
+    def end_watch(self) -> None:
+        self.set_idle(False)
+        self.copying = self.copy_waiting = False
+        self.copy_seconds_left = None
+
     def to_dict(self) -> dict:
         elapsed = 0.0
         if self.start_time is not None:
             end = self.end_time if self.end_time is not None else _time_mod.time()
             raw = end - self.start_time
-            paused = self.paused_duration
+            paused = self.paused_duration + self.idle_duration
+            if self.idle_start_time is not None:
+                paused += _time_mod.time() - self.idle_start_time
             if self.pause_start_time is not None:
                 paused += _time_mod.time() - self.pause_start_time
             elapsed = max(0.0, raw - paused)
@@ -292,6 +319,9 @@ class _QueueItem:
             'error': self.error,
             'elapsed_seconds': round(elapsed, 1),
             'is_paused': self.pause_start_time is not None,
+            'copying': self.copying,
+            'copy_waiting': self.copy_waiting,
+            'copy_seconds_left': None if self.copy_seconds_left is None else math.ceil(self.copy_seconds_left),
             'current_filename': self.current_filename,
             'current_export_path': self.current_export_path,
             'current_status_msg': self.current_status_msg,
@@ -344,6 +374,7 @@ class QueueManager:
         # A lost device cannot be recovered inside this process, so it stays
         # set until the app is restarted; the UI shows a banner.
         self._gpu_lost: dict | None = None
+        self._watch = None   # FolderWatch of the running item
 
     # ---- public read-only properties ----
 
@@ -422,6 +453,9 @@ class QueueManager:
 
     def get_status(self) -> dict:
         with self._lock:
+            for it in self._items:
+                if it.live is not None:
+                    it.live.refresh(final=it.status != 'running')
             return {
                 'available': _PIPELINE_AVAILABLE,
                 'unavailable_reason': _pipeline_import_error if not _PIPELINE_AVAILABLE else '',
@@ -492,6 +526,8 @@ class QueueManager:
                         existing_item.end_time = None
                         existing_item.paused_duration = 0.0
                         existing_item.pause_start_time = None
+                        existing_item.idle_duration = 0.0
+                        existing_item.idle_start_time = None
                         existing_item.current_filename = ''
                         existing_item.current_export_path = ''
                         existing_item.current_status_msg = ''
@@ -503,6 +539,7 @@ class QueueManager:
                         existing_item.live_frame_ver = 0
                         existing_item.live_overlay_ver = 0
                         existing_item.live_crops_ver = 0
+                        existing_item.live = None
                         existing_item.initial_processed = 0
                         existing_item.delete_kestrel_on_start = bool(opts.get('delete_kestrel_on_start'))
                         existing_item.skip_if_already_done = bool(opts.get('skip_if_already_done'))
@@ -584,6 +621,14 @@ class QueueManager:
                 running.pause_start_time = None
         self._pause_event.set()
         return {'success': True, 'paused': False}
+
+    def finish_waiting(self) -> dict:
+        """Stop waiting for more photos to be copied into the running folder and finish it."""
+        watch = self._watch
+        if watch is None:
+            return {'success': False, 'error': 'No folder is being analyzed'}
+        watch.finish()
+        return {'success': True}
 
     def cancel(self) -> dict:
         self._cancel_event.set()
@@ -793,51 +838,20 @@ class QueueManager:
                         _it.current_status_msg = msg
                     debug(f'[queue:{_it.name}]', msg)
 
-                def _on_thumbnail(data, _it=item):
-                    with self._lock:
-                        _it.current_filename = data.get('filename', '')
-                        export_rel = data.get('export_path', '')
-                        _it.current_export_path = export_rel.replace('\\', '/')
-                        _it.current_overlay_rel = ''
-                        _it.current_crops_rel = []
-                        _it.current_detections = []
-                        _it.current_quality_results = []
-                        _it.current_species_results = []
-                        _it.live_frame_ver += 1
+                live = LivePreview(item, self._lock, _write_live_jpeg)
+                with self._lock:
+                    item.live = live
 
-                def _on_detection(data, _it=item):
-                    overlay_np = data.get('overlay')
-                    rel = ''
-                    if overlay_np is not None:
-                        overlay_path = os.path.join(_it.path, '.kestrel', 'export',
-                                                     '__live_overlay.jpg')
-                        if _write_live_jpeg(overlay_path, overlay_np,
-                                            _LIVE_OVERLAY_MAX_DIM, _LIVE_OVERLAY_QUALITY):
-                            rel = os.path.relpath(overlay_path, _it.path).replace('\\', '/')
-                    with self._lock:
-                        _it.current_overlay_rel = rel
-                        if rel:
-                            _it.live_overlay_ver += 1
+                def _on_thumbnail(data, _live=live):
+                    _live.on_thumbnail(data.get('filename', ''), data.get('export_path', ''))
 
-                def _on_crops(data, _it=item):
-                    crops = data.get('crops') or []
-                    confidences = data.get('confidences') or []
-                    saved_rels = []
-                    export_dir = os.path.join(_it.path, '.kestrel', 'export')
-                    for idx, crop in enumerate(crops):
-                        if crop is None:
-                            continue
-                        cp = os.path.join(export_dir, f'__live_crop_{idx}.jpg')
-                        if _write_live_jpeg(cp, crop, _LIVE_CROP_MAX_DIM, _LIVE_CROP_QUALITY):
-                            saved_rels.append(
-                                os.path.relpath(cp, _it.path).replace('\\', '/'))
-                    with self._lock:
-                        _it.current_crops_rel = saved_rels
-                        _it.current_detections = [
-                            {'confidence': float(c)} for c in confidences]
-                        _it.live_crops_ver += 1
+                def _on_detection(data, _live=live):
+                    _live.on_detection(data.get('overlay'))
 
-                def _on_quality(data, _it=item):
+                def _on_crops(data, _live=live):
+                    _live.on_crops(data.get('crops') or [], data.get('confidences') or [])
+
+                def _on_quality(data, _live=live):
                     incoming = list(data.get('results') or [])
                     normalized = []
                     for entry in incoming:
@@ -855,15 +869,20 @@ class QueueManager:
                             # Keep legacy field for compatibility with existing UI readers.
                             'rating': raw_rating,
                         })
-                    with self._lock:
-                        _it.current_quality_results = normalized
+                    _live.on_quality(normalized)
 
-                def _on_species(data, _it=item):
-                    with self._lock:
-                        _it.current_species_results = list(data.get('results') or [])
+                def _on_species(data, _live=live):
+                    _live.on_species(list(data.get('results') or []))
 
+                def _on_watch_state(state, _it=item):
+                    with self._lock:
+                        _it.set_watch_state(state)
+
+                from kestrel_analyzer.folder_watch import FolderWatch
+                self._watch = FolderWatch(item.path, self._cancel_event, _on_watch_state)
                 self._pipeline.process_folder(
                     item.path,
+                    watch=self._watch,
                     pause_event=self._pause_event,
                     cancel_event=self._cancel_event,
                     callbacks={
@@ -891,6 +910,9 @@ class QueueManager:
                     stop_on_gpu_loss=bool(self._use_gpu),
                     max_consecutive_errors=_DEFAULT_MAX_CONSECUTIVE_ERRORS,
                 )
+                self._watch = None
+                with self._lock:
+                    item.end_watch()
                 lost = getattr(self._pipeline, 'gpu_lost', None)
                 if isinstance(lost, dict) and lost and self._use_gpu:
                     # Device lost: process_folder stopped at an image boundary
@@ -955,7 +977,9 @@ class QueueManager:
                 self._send_folder_analytics(item)
             except Exception as exc:
                 error(f'[queue] Error processing {item.path!r}:', exc)
+                self._watch = None
                 with self._lock:
+                    item.end_watch()
                     item.status = 'error'
                     item.end_time = _time_mod.time()
                     item.error = str(exc) or type(exc).__name__
@@ -977,9 +1001,10 @@ class QueueManager:
             elapsed = 0.0
             if item.start_time is not None:
                 end = item.end_time if item.end_time is not None else _time_mod.time()
-                elapsed = max(0.0, (end - item.start_time) - item.paused_duration)
+                elapsed = max(0.0, (end - item.start_time) - item.paused_duration - item.idle_duration)
 
             avg_time_per_file_s = elapsed / files_this_session if files_this_session > 0 else 0.0
+            completed_at = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
             _telemetry.send_analysis_completion_telemetry(
                 files_analyzed=files_this_session,
                 machine_id=machine_id,
@@ -1028,7 +1053,8 @@ class QueueManager:
                 'file_formats': stats.get('file_formats', {}),
                 'was_cancelled': was_cancelled,
                 'machine_id': machine_id,
-                'version': version
+                'version': version,
+                'completed_at': completed_at,
             }
 
             if not settings.get('analytics_consent_shown', False):

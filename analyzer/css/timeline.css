@@ -344,6 +344,8 @@
   width: auto;
   min-width: 48px;
 }
+/* Best photos lead the strip with a pink ring (js/favorites.js stripOrder). */
+.fav-strip-card.is-best { outline: 2px solid var(--favorite); outline-offset: -2px; }
 .fav-strip-card:hover { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 /* ── Videos (js/videos.js): video cards on the timeline and the full-screen viewer ── */

@@ -11,9 +11,9 @@ and every failure leaves the pipeline on DirectML. The Cloud Compute service ven
 package, so nothing at import time may require Windows ML or Windows.
 
 Routing: ``vendor_spec_for(kind)`` is consulted by ``ResilientOnnxSession`` before the
-normal provider list. The detector, SAM-HQ encoder and BioCLIP tower may go to the vendor
-EP; the SAM-HQ decoder and the legacy quality model stay on DirectML, SigLIP stays on CPU,
-and NPUs are never used (see the benchmark: crashes and slower than the GPU).
+normal provider list. The detector, both SAM-HQ models, both image towers and the quality model may go to
+the vendor EP, each only after it passed validation on this machine. NPUs
+are never used (see the benchmark: crashes and slower than the GPU).
 """
 
 from __future__ import annotations
@@ -33,13 +33,10 @@ from typing import Any, Callable, Dict, List, Optional
 
 from ..atomic_io import write_json_atomic
 
-# Models that may run on the vendor EP when they pass validation.
-ROUTABLE_KINDS = ("detector", "sam_enc", "bird_species")
-# Models routed to the vendor EP whenever the mode is active, without the setup validation: the
-# quality model, whose OpenVINO output was checked against the CPU by hand (logit
-# difference under 0.01, rank order identical). A runtime failure still falls back to DirectML.
-# Must name the quality module's SESSION_KIND.
-HAND_VALIDATED_KINDS = ("quality_v5",)
+# Models that may run on the vendor EP when they pass validation. Nothing reaches the vendor EP
+# without it: every vendor and GPU differs, and only the user's machine can check its own.
+# ``quality_v5`` must name the quality module's SESSION_KIND.
+ROUTABLE_KINDS = ("detector", "sam_enc", "sam_dec", "bird_species", "siglip_image", "quality_v5")
 # Validation thresholds (ML time only, steady state after warm-up).
 MIN_COSINE = 0.9999
 MIN_SPEEDUP = 1.0  # any speed-up counts: the vendor EP is the better-supported path
@@ -380,31 +377,8 @@ def reset_cache() -> None:
 # no larger than both slices is hashed whole, and the result is cached by path,
 # size and mtime.
 _FINGERPRINT_EDGE_BYTES = 4 * 1024 * 1024
-# A saved state with no fingerprint and one of these pipeline majors stays current.
-# Those majors share the routable model files. The hand-validated quality model is
-# not compared for them: setup did not validate a quality file. The fingerprint
-# stored afterwards includes that file, so a later change to it makes the setup stale.
-_LEGACY_PIPELINE_MAJORS = (3, 4)
 _fp_cache: Dict[tuple, str] = {}
 _ONNX_DATA_REF = re.compile(rb"[A-Za-z0-9_./\\-]{1,120}\.data")
-
-
-def _quality_model_path() -> Optional[Path]:
-    """``MODEL_PATH`` from the quality module (``quality`` or ``quality_v5``)."""
-    import importlib
-    for name in ("quality", "quality_v5"):
-        try:
-            mod = importlib.import_module(f".{name}", __package__)
-        except ImportError:
-            continue
-        except Exception as e:
-            _log("warn", f"could not import {name}: {type(e).__name__}: {e}")
-            continue
-        path = getattr(mod, "MODEL_PATH", None)
-        if path:
-            return Path(path)
-    _log("warn", "quality model path is unavailable; the fingerprint omits it")
-    return None
 
 
 def _external_data_paths(onnx_path: Path) -> List[Path]:
@@ -443,16 +417,13 @@ def _dedupe_key(path: Path) -> str:
 def _fingerprinted_model_paths() -> List[Path]:
     """Files a saved setup depends on.
 
-    Routable kinds are the files ``enhanced_validate`` loads. The quality model
-    is that module's ``MODEL_PATH``. External-data sidecars named by those graphs
-    are included because ORT reads the weights from them.
+    Routable kinds are the files ``enhanced_validate`` loads. External-data
+    sidecars named by those graphs are included because ORT reads the weights
+    from them.
     """
     from ..config import MODELS_DIR
     from .enhanced_validate import _MODELS
     paths: List[Path] = [Path(MODELS_DIR) / _MODELS[kind]["file"] for kind in ROUTABLE_KINDS]
-    quality = _quality_model_path()
-    if quality is not None:
-        paths.append(quality)
     out: List[Path] = []
     seen = set()
     for path in paths:
@@ -526,32 +497,12 @@ def _model_fingerprint() -> Optional[str]:
     return digest.hexdigest()
 
 
-def _pipeline_major(version: object) -> Optional[int]:
-    head = str(version or "").split(".", 1)[0]
-    return int(head) if head.isdigit() else None
-
-
-def _store_model_fingerprint(state: dict, fp: str) -> None:
-    """Write ``fp`` into a state that has none, without clobbering a newer save."""
-    if not fp or state.get("model_fingerprint"):
-        return
-    fresh = load_state()
-    if not fresh or fresh.get("model_fingerprint"):
-        if fresh and fresh.get("model_fingerprint"):
-            state["model_fingerprint"] = fresh["model_fingerprint"]
-        return
-    fresh["model_fingerprint"] = fp
-    save_state(fresh)
-    state["model_fingerprint"] = fp
-
-
 def _state_is_current(state: dict) -> bool:
     """True when this saved setup still matches the files and runtime it was checked on.
 
     Pipeline version is not part of that: it tracks the data a folder holds. A state
-    with no fingerprint and pipeline major 3 or 4 is current when the other checks
-    pass, including when the quality model file changed, and the fingerprint is
-    written into it. The recorded vendor EP version is compared in ``_load_spec``.
+    with no fingerprint validated files this build no longer routes, so it is stale.
+    The recorded vendor EP version is compared in ``_load_spec``.
     """
     if state.get("ort_version") != _ort_version():
         return False
@@ -559,16 +510,10 @@ def _state_is_current(state: dict) -> bool:
         return False
     current = _model_fingerprint()
     saved = state.get("model_fingerprint")
-    if isinstance(saved, str) and saved:
-        # A file that cannot be read is not treated as a different file.
-        if current is None:
-            return True
-        return saved == current
-    if _pipeline_major(state.get("pipeline_version")) in _LEGACY_PIPELINE_MAJORS:
-        if current:
-            _store_model_fingerprint(state, current)
-        return True
-    return False
+    if not (isinstance(saved, str) and saved):
+        return False
+    # A file that cannot be read is not treated as a different file.
+    return current is None or saved == current
 
 
 def _load_spec() -> Optional[VendorSpec]:
@@ -622,10 +567,8 @@ def current_spec() -> Optional[VendorSpec]:
 
 def vendor_spec_for(kind: str, model_name: str = "") -> Optional[VendorSpec]:
     """The vendor spec when ``kind`` should currently run on the vendor EP, else None.
-    ``model_name`` (file name) must be the one that was validated (e.g. only ``mdv5a.onnx``,
+    ``model_name`` (file name) must be the one that was validated (e.g. only ``mdv5a_fp16.onnx``,
     not the other detector)."""
-    if kind in HAND_VALIDATED_KINDS and kind not in _disabled_kinds:
-        return current_spec()
     if kind not in ROUTABLE_KINDS or kind in _disabled_kinds:
         return None
     spec = current_spec()
@@ -709,11 +652,16 @@ def mark_run_finished() -> None:
 def _pid_alive(pid: int) -> bool:
     try:
         import ctypes
-        h = ctypes.windll.kernel32.OpenProcess(0x1000, False, int(pid))  # type: ignore[attr-defined]
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        h = kernel32.OpenProcess(0x1000, False, int(pid))
         if not h:
             return False
-        ctypes.windll.kernel32.CloseHandle(h)  # type: ignore[attr-defined]
-        return True
+        # An ended process can still be opened while another one, such as its parent, holds a handle to it.
+        code = ctypes.c_ulong()
+        known = kernel32.GetExitCodeProcess(h, ctypes.byref(code))
+        kernel32.CloseHandle(h)
+        still_active = 259
+        return not known or code.value == still_active
     except Exception:
         return False
 
@@ -981,7 +929,8 @@ def is_vendor_ep(name: str) -> bool:
 
 # --------------------------------------------------------------------------- live status
 
-_KIND_LABELS = {"detector": "detector", "sam_enc": "segmentation", "bird_species": "species ID"}
+_KIND_LABELS = {"detector": "detector", "sam_enc": "segmentation", "sam_dec": "mask outlines",
+                "bird_species": "species ID", "siglip_image": "smart search"}
 _rt_status_lock = threading.Lock()
 _rt_on_vendor: Dict[str, str] = {}   # kind -> model file currently running on the vendor EP
 _rt_fallbacks: List[dict] = []       # {"kind", "to", "reason", "at"}: a vendor model that left the vendor EP

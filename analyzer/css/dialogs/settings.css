@@ -140,6 +140,14 @@ dialog.kdlg.settings-dlg[open] {
 }
 .settings-eg-status:empty { display: none; }
 .settings-eg-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+/* Advanced diagnostics results (js/diagnostics.js) */
+.diag-results { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.diag-result { font-size: var(--fs-sm); line-height: 1.4; }
+.diag-pill { margin-right: var(--space-2); }
+.diag-result--ok .diag-pill { color: var(--ok); }
+.diag-result--differs .diag-pill { color: var(--warn); }
+.diag-result--failed .diag-pill { color: var(--danger-text); }
+.diag-detail { color: var(--muted); overflow-wrap: anywhere; }
 .settings-eg-report {
   margin-top: var(--space-3);
   font-size: var(--fs-sm);
@@ -557,24 +565,3 @@ dialog.kdlg.rewind-dlg {
 .stats-since { display: flex; flex-direction: column; gap: var(--space-2); margin: 0 0 var(--space-3); }
 .stats-since p { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
 .stats-since-count { color: var(--text-2); }
-/* Same corner as #toastContainer (bottom/right 18px). JS lifts it above that stack.
-   Under dialogs (11000) and toasts (20000), so a modal covers the notice. */
-.rewind-notice {
-  position: fixed;
-  z-index: 9000;
-  right: 18px;
-  bottom: 18px;
-  width: min(360px, calc(100vw - 36px));
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  background: var(--panel);
-  color: var(--text);
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius-lg);
-}
-.rewind-notice-top { display: flex; align-items: flex-start; gap: var(--space-2); }
-.rewind-notice-top strong { flex: 1; font-size: var(--fs-base); line-height: 1.35; }
-.rewind-notice p { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
-.rewind-notice > .primary { align-self: flex-start; }

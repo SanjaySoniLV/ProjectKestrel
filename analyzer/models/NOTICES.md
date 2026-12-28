@@ -1,7 +1,8 @@
 # Bundled files directly in `models/`
 
 The PyInstaller specs bundle `models/` wholesale, so everything here ships to every user.
-Each subfolder has its own `NOTICES.md` (`bioclip/`, `birds/`, `quality/`, `siglip/`, `speciesnet/`).
+Each subfolder has its own `NOTICES.md` (`bioclip/`, `birds/`, `diagnostics/`, `quality/`, `siglip/`,
+`speciesnet/`).
 Build inputs, backups and experiments don't belong here; inputs that are only read when an
 asset is rebuilt live in `tools/model_sources/`.
 

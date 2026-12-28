@@ -91,12 +91,14 @@
         return this;
       }
       clear() {
+        if (this === blobUrlCache) _pendingBlobReads.clear();
         for (const url of super.values()) _revokeBlobUrl(url);
         super.clear();
       }
     }
 
     const blobUrlCache = new BlobUrlCache();
+    const _pendingBlobReads = new Map();
 
     /** Convert a base64 string to a Blob Object URL.  Unlike data: URIs, blob:
      *  URLs are decoded asynchronously by the browser's image-decode thread,
@@ -122,28 +124,29 @@
 
       // PRIORITY 1: Python API (desktop app - all platforms)
       if (hasPywebviewApi && window.pywebview?.api?.read_image_file && effectiveRoot) {
-        try {
-          const result = await window.pywebview.api.read_image_file(rel, effectiveRoot);
-          if (result && result.success && result.data) {
-            // De-duplicate concurrent loads: another request for the same image
-            // may have populated the cache while we awaited the IPC read. If so,
-            // reuse the existing URL rather than creating (and later having to
-            // revoke) a second one — that avoids revoking a URL a caller might
-            // already be using. The has()->createObjectURL()->set() sequence
-            // below runs without an await in between, so it is atomic on the JS
-            // event loop and cannot create a duplicate entry.
-            if (blobUrlCache.has(cacheKey)) return blobUrlCache.get(cacheKey);
-            // Use a blob: URL instead of a data: URL so the browser can decode
-            // the image asynchronously on its decode thread rather than blocking
-            // the main thread with synchronous base64 + JPEG/PNG parsing.
-            const blobUrl = _base64ToBlobUrl(result.data, result.mime);
-            blobUrlCache.set(cacheKey, blobUrl);
-            return blobUrl;
-          }
-        } catch (e) {
-          console.error('Python API image read failed:', e);
+        // Share the IPC read itself across the strip, stage and scene cards.
+        if (_pendingBlobReads.has(cacheKey)) return _pendingBlobReads.get(cacheKey);
+        let timer;
+        const pending = Promise.resolve().then(async () => {
+          const result = await Promise.race([
+            window.pywebview.api.read_image_file(rel, effectiveRoot),
+            new Promise(resolve => { timer = setTimeout(() => resolve(null), 12000); }),
+          ]);
+          // Clearing a folder invalidates outstanding reads as well as cached URLs.
+          if (_pendingBlobReads.get(cacheKey) !== pending || !result?.success || !result.data) return null;
+          if (blobUrlCache.has(cacheKey)) return blobUrlCache.get(cacheKey);
+          const url = _base64ToBlobUrl(result.data, result.mime);
+          blobUrlCache.set(cacheKey, url);
+          return url;
+        }).catch(error => {
+          console.error('Python API image read failed:', error);
           return null;
-        }
+        }).finally(() => {
+          clearTimeout(timer);
+          if (_pendingBlobReads.get(cacheKey) === pending) _pendingBlobReads.delete(cacheKey);
+        });
+        _pendingBlobReads.set(cacheKey, pending);
+        return pending;
       }
 
       return null;
@@ -154,14 +157,25 @@
       return Number.isFinite(n) ? n : -1;
     }
 
+    // Every render parses every photo's capture time, often twice (the EXIF
+    // "YYYY:MM:DD" form fails the first Date parse), so results are memoized
+    // by string. The cap only bounds memory; any miss is recomputed the same way.
+    const _captureMsCache = new Map();
+    const _CAPTURE_MS_CACHE_MAX = 500000;
+
     function parseCaptureTimeMs(v) {
       if (v == null) return Number.NaN;
       const raw = String(v).trim();
       if (!raw) return Number.NaN;
+      const hit = _captureMsCache.get(raw);
+      if (hit !== undefined) return hit;
       let d = new Date(raw);
       if (isNaN(d)) d = new Date(raw.replace(' ', 'T'));
-      const ms = d.getTime();
-      return Number.isFinite(ms) ? ms : Number.NaN;
+      const t = d.getTime();
+      const ms = Number.isFinite(t) ? t : Number.NaN;
+      if (_captureMsCache.size >= _CAPTURE_MS_CACHE_MAX) _captureMsCache.clear();
+      _captureMsCache.set(raw, ms);
+      return ms;
     }
 
     // Parse secondary species columns.

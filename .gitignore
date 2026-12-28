@@ -15,6 +15,8 @@ dist/
 release/
 .venv-macos/
 analyzer/build/
+# Compiled by tools/build_native.py.
+analyzer/kestrel_analyzer/native/
 analyzer/dist/
 # Build artifact written by the PyInstaller specs (baked distribution channel).
 analyzer/dist_channel.txt
@@ -64,3 +66,6 @@ analyzer/models/trt_engines/
 # JS lint tooling (development only)
 node_modules/
 
+# tools/build_native.py and tools/check_raw_samples.py downloads
+.native-build/
+.raw-samples/

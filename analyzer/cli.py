@@ -17,14 +17,7 @@ from kestrel_analyzer.config import (
     DETECTOR_ONNX_PATHS,
     select_camera_images,
 )
-
-
-# Maps the GUI's "Wildlife Detection Model" select to the corresponding
-# DETECTOR_ONNX_PATHS key. Matches the JS mapping in visualizer.js.
-WILDLIFE_MODEL_MODE_TO_DETECTOR = {
-    "fast": "mdv1000-cedar",
-    "accurate": "mdv5a",
-}
+from settings_utils import _migrate_legacy_detector_name  # noqa: E402
 
 
 def parse_args(argv: Sequence[str] | None = None):
@@ -40,18 +33,10 @@ def parse_args(argv: Sequence[str] | None = None):
     parser.add_argument("--no-gpu", dest="use_gpu", action="store_false", help="Force CPU for ONNX")
     parser.add_argument(
         "--detector-name",
+        type=_migrate_legacy_detector_name,
         choices=detector_choices,
-        default=None,
-        help="Select detector model variant by ONNX key (advanced). Overrides --wildlife-model-mode.",
-    )
-    parser.add_argument(
-        "--wildlife-model-mode",
-        choices=("fast", "accurate"),
-        default=None,
-        help=(
-            "GUI-aligned detector selector: 'fast' uses mdv1000-cedar (smaller); "
-            "'accurate' uses mdv5a (larger, stronger recall). Default: 'accurate'."
-        ),
+        default=DEFAULT_DETECTOR_NAME,
+        help="Select detector model variant by ONNX key (advanced). Names of retired detectors are accepted.",
     )
     parser.add_argument(
         "--detection-threshold",
@@ -125,6 +110,12 @@ def parse_args(argv: Sequence[str] | None = None):
             "Thumbnail JPEG quality factor (0.50-1.00). 0.75 means 75%% quality. "
             "Default: read settings.json or 0.75."
         ),
+    )
+    parser.add_argument(
+        "--check-raw",
+        dest="check_raw",
+        metavar="FILE",
+        help="Check that the bundled RAW libraries work on FILE and exit (1 if they do not).",
     )
     parser.add_argument(
         "--wildlife",
@@ -354,6 +345,15 @@ def _strip_internal_flags(argv: Sequence[str]) -> list[str]:
     return out
 
 
+def _is_native_crash(rc) -> bool:
+    """True if a child's exit code means a native library crashed (not an error or a cancel)."""
+    if os.name == "nt":
+        ctrl_c = 0xC000013A
+        return rc is not None and (rc & 0xFFFFFFFF) >= 0xC0000000 and (rc & 0xFFFFFFFF) != ctrl_c
+    import signal
+    return rc in (-signal.SIGSEGV, -signal.SIGABRT, -signal.SIGBUS, -signal.SIGILL)
+
+
 def run_gpu_restart_loop(argv: Sequence[str], first_attempt: int, max_restarts: int, log_path=None,
                          runner=None) -> int:
     """Re-run the CLI in fresh processes until it stops reporting a GPU loss.
@@ -362,7 +362,9 @@ def run_gpu_restart_loop(argv: Sequence[str], first_attempt: int, max_restarts: 
     a new process gets the GPU back; ``process_folder`` resumes from the
     database. Attempts ``first_attempt`` .. ``max_restarts`` are started; the
     last one runs without stop-on-loss, so it carries on at CPU speed exactly
-    as a run without this feature would. Returns the last child's exit code.
+    as a run without this feature would. A child that crashes natively is replaced
+    too: the next one no longer overlaps photos (``overlap_guard.py``). Returns the
+    last child's exit code.
     """
     run = runner or (lambda cmd: subprocess.call(cmd))
     base = _strip_internal_flags(argv)
@@ -377,7 +379,10 @@ def run_gpu_restart_loop(argv: Sequence[str], first_attempt: int, max_restarts: 
             rc = run(_child_command([*base, "--gpu-child", "--gpu-restart-attempt", str(attempt)]))
         except KeyboardInterrupt:
             return 130
-        if rc != EXIT_GPU_LOST:
+        crashed = _is_native_crash(rc)
+        if crashed:
+            print(f"\nAnalysis crashed (exit code {rc}).", flush=True)
+        if rc != EXIT_GPU_LOST and not crashed:
             return rc
         attempt += 1
         if attempt > max_restarts:  # defensive: the last child never exits with EXIT_GPU_LOST
@@ -398,16 +403,6 @@ def _maybe_inject_test_gpu_loss(pipeline, state: dict, processed: int, attempt: 
                 RuntimeError("887A0005 The GPU device instance has been suspended (injected test fault)"))
     except Exception:
         pass
-
-
-def _resolve_detector_name(args) -> str:
-    """--detector-name takes priority over --wildlife-model-mode. If neither
-    is set, fall back to DEFAULT_DETECTOR_NAME (mdv5a / "accurate")."""
-    if args.detector_name:
-        return args.detector_name
-    if args.wildlife_model_mode:
-        return WILDLIFE_MODEL_MODE_TO_DETECTOR[args.wildlife_model_mode]
-    return DEFAULT_DETECTOR_NAME
 
 
 def _find_first_image(folder: str) -> str | None:
@@ -456,6 +451,11 @@ def main(argv: Sequence[str] | None = None):
             from kestrel_analyzer.ml.enhanced_gpu import ROUTABLE_KINDS
             kinds = [k for k in args.enhanced_gpu_kinds.split(",") if k] or list(ROUTABLE_KINDS)
             sys.exit(enhanced_validate.main(args.enhanced_gpu_ep, kinds, args.enhanced_gpu_output))
+        if args.check_raw:
+            from kestrel_analyzer.bundled_raw import check
+            problem = check(args.check_raw)
+            print(f"[check-raw] {problem or 'OK'}", flush=True)
+            sys.exit(1 if problem else 0)
         if args.validate:
             from kestrel_analyzer.validation import run_validation
             sys.exit(run_validation(
@@ -492,7 +492,7 @@ def main(argv: Sequence[str] | None = None):
         thumbnail_jpeg_compression = None
         if args.thumbnail_jpeg_compression is not None:
             thumbnail_jpeg_compression = max(0.5, min(1.0, float(args.thumbnail_jpeg_compression)))
-        detector_name = _resolve_detector_name(args)
+        detector_name = args.detector_name
         log_path = get_log_path(args.folder)
         if args.smoke:
             log_event(

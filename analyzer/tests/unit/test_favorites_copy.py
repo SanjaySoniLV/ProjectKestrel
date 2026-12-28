@@ -229,7 +229,7 @@ const ctx = { T: (s) => s,
     copy_favorites_to_folder: (...a) => { calls.push(a); return Promise.resolve({}); },
   } } },
   rows: JSON.parse(rowsJson),
-  KestrelFavorites: { isFavorite: (r) => r.favorite === '1' },
+  KestrelFavorites: { isFavorite: (r) => r.favorite === '1', isBest: (r) => r.favorite === '1' && r.best === '1' },
   showToast: (m) => toasts.push(m),
   console,
 };
@@ -238,6 +238,7 @@ vm.runInContext(fs.readFileSync(jsPath, 'utf8'), ctx);
 const X = ctx.window.KestrelFavoritesExport;
 const out = {
   summaries: JSON.parse(casesJson).map(([res, total]) => X.summary(res, total)),
+  picked: X.favoriteFilenames('/photos/shoot'),
 };
 X.open('/photos/empty').then(() => { out.emptyToasts = toasts.slice(); out.calls = calls.length;
   console.log(JSON.stringify(out)); });
@@ -283,3 +284,11 @@ class TestFavoritesExportJs:
         out = _run_node(rows, [])
         assert out["calls"] == 0
         assert out["emptyToasts"] and "No favorites" in out["emptyToasts"][0]
+
+    def test_best_only_choice_lists_the_best_favorites(self):
+        rows = [{"__rootPath": "/photos/shoot", "filename": "a.CR3", "favorite": "1", "best": "1"},
+                {"__rootPath": "/photos/shoot", "filename": "b.CR3", "favorite": "1", "best": ""},
+                {"__rootPath": "/photos/shoot", "filename": "c.CR3", "favorite": "", "best": "1"},
+                {"__rootPath": "/photos/other", "filename": "d.CR3", "favorite": "1", "best": "1"}]
+        out = _run_node(rows, [])
+        assert out["picked"] == {"names": ["a.CR3", "b.CR3"], "best": ["a.CR3"]}

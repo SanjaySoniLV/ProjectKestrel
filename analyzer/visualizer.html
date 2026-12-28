@@ -1,6 +1,5 @@
 <!doctype html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -41,13 +40,16 @@
   <link rel="stylesheet" href="css/dialogs/live-analysis.css" />
   <link rel="stylesheet" href="css/dialogs/cloud-compute.css" />
   <link rel="stylesheet" href="css/dialogs/feedback-consent.css" />
-  <link rel="stylesheet" href="css/dialogs/quality-feedback.css" />
+  <link rel="stylesheet" href="css/dialogs/shared-crops.css" />
   <link rel="stylesheet" href="css/dialogs/donate.css" />
+  <link rel="stylesheet" href="css/dialogs/corner-notice.css" />
+  <link rel="stylesheet" href="css/dialogs/perch-nudge.css" />
   <link rel="stylesheet" href="css/dialogs/tutorial-chooser.css" />
   <link rel="stylesheet" href="css/tutorial.css" />
   <link rel="stylesheet" href="css/perch.css" />
   <link rel="stylesheet" href="css/notifications.css" />
   <link rel="stylesheet" href="css/cull-mode.css" />
+  <link rel="stylesheet" href="css/species-row.css" />
   <script src="csv_parser.js"></script>
   <script src="js/i18n.js"></script>
 </head>
@@ -167,7 +169,7 @@
         <button data-i18n data-i18n-attr="title aria-label" id="openSettings" class="k-btn--quiet k-btn--sm" title="Open Kestrel settings" aria-label="Settings"><i class="k-icon k-icon--gear" aria-hidden="true"></i> Settings</button>
         <button data-i18n data-i18n-attr="title" id="openFeedback" class="k-btn--quiet k-btn--sm" title="Send feedback, report a bug, or share a suggestion"><i class="k-icon k-icon--message" aria-hidden="true"></i> Feedback</button>
         <button data-i18n data-i18n-attr="title" id="helpBtnMain" class="k-btn--quiet k-btn--sm" title="Start guided tutorial"><i class="k-icon k-icon--help" aria-hidden="true"></i> Tutorial</button>
-        <button data-i18n data-i18n-attr="title" id="donateBtnMain" class="k-btn--quiet k-btn--sm donate-item" title="Support Project Kestrel"><i class="k-icon k-icon--heart" aria-hidden="true"></i> Support</button>
+        <button data-i18n-attr="title" id="donateBtnMain" class="k-btn--quiet k-btn--sm donate-item" title="Support Project Kestrel"><i class="k-icon k-icon--heart" aria-hidden="true"></i> <span data-i18n id="donateBtnLabel">Support</span></button>
       </div>
     </div>
   </header>
@@ -389,8 +391,6 @@
           <!-- Species/Family chips + inline (+) add rendered by JS -->
         </div>
         <div class="scene-topbar-right">
-          <!-- "Confirm species" / "Species confirmed" is rendered here by renderTopbarTags() -->
-          <span class="scene-review-slot" id="sceneReviewSlot"></span>
           <button data-i18n-attr="title aria-label" class="scene-topbar-icon-btn" id="sceneShortcutBtn" title="Show keyboard shortcuts" aria-label="Show keyboard shortcuts"><i class="k-icon k-icon--keyboard" aria-hidden="true"></i></button>
           <button data-i18n-attr="title aria-label" class="scene-topbar-icon-btn" id="closeDlg" title="Close (Escape)" aria-label="Close">✕</button>
         </div>
@@ -467,8 +467,6 @@
           <button data-i18n data-i18n-attr="title" type="button" data-order="quality" title="Order photos by quality score, best first">Best quality first</button>
           <button data-i18n data-i18n-attr="title" type="button" data-order="time" title="Order photos by capture time (filename if no time)">Capture order</button>
         </div>
-        <!-- Quality feedback prompt (js/quality-feedback.js) -->
-        <div data-i18n-attr="aria-label" class="scene-qf hidden" id="sceneQf" role="group" aria-label="Quality feedback"></div>
         <div class="scene-filmstrip-bar-spacer"></div>
         <button data-i18n data-i18n-attr="title" class="scene-filmstrip-bar-btn" id="sceneRejectUndecidedBtn" title="Reject every photo in this scene that has no decision yet (accepted and rejected photos are kept), then accept the keepers with Z">⊘ Reject Undecided</button>
         <button data-i18n data-i18n-attr="title" class="scene-filmstrip-bar-btn" id="splitSceneBtn" title="Split this scene into multiple scenes"><i class="k-icon k-icon--scissors" aria-hidden="true"></i> Split Scene…</button>
@@ -578,13 +576,12 @@
         </div>
 
         <div class="perch-linked-warn hidden" id="perchLinkedWarn"></div>
-        <!-- H7 tag-sync: appears only when local species/family tags differ from
-             the live perch. Clicking Sync opens a per-scene preview dialog. -->
+        <!-- Shown when species names or favorites changed since publishing (js/perch-sync.js). -->
         <div class="perch-tag-sync hidden" id="perchTagSyncBanner">
           <div class="perch-tag-sync-icon"><i class="k-icon k-icon--pencil" aria-hidden="true"></i></div>
           <div class="perch-tag-sync-body">
-            <div data-i18n class="perch-tag-sync-title" id="perchTagSyncTitle">Tag changes since you published</div>
-            <div data-i18n class="perch-tag-sync-sub" id="perchTagSyncSub">Push your corrected species &amp; family names to the live perch.</div>
+            <div data-i18n class="perch-tag-sync-title" id="perchTagSyncTitle">Changes since you published</div>
+            <div data-i18n class="perch-tag-sync-sub" id="perchTagSyncSub">Update the species names and favorites on Perch.</div>
           </div>
           <button data-i18n type="button" id="perchTagSyncBtn" class="perch-cta">Sync to Perch</button>
         </div>
@@ -678,7 +675,7 @@
           <div class="perch-check-panel" id="perchCheckReview">
             <div class="perch-check-body">
               <div data-i18n class="perch-check-title">Confirm species tags</div>
-              <div data-i18n-rich class="perch-check-text">Confirm each scene's species and family so viewers can search your perch by what you saw. Scenes with confirmed species appear with a gold border in the timeline. <strong id="perchReviewCount">Species confirmed on — of — scenes.</strong></div>
+              <div data-i18n-rich class="perch-check-text">Species you haven't confirmed appear on Perch as suggestions, in a lighter tag. Scenes with confirmed species have a gold border here. <strong id="perchReviewCount">Species confirmed on — of — scenes.</strong></div>
             </div>
           </div>
 
@@ -761,13 +758,12 @@
        "Sync to Perch" banner. -->
   <dialog id="perchTagSyncDlg" class="perch-tag-sync-dlg">
     <div class="perch-tag-sync-dlg-head">
-      <h3 data-i18n class="perch-tag-sync-heading">Sync tag changes to Perch</h3>
+      <h3 data-i18n class="perch-tag-sync-heading">Sync changes to Perch</h3>
       <button data-i18n-attr="title" type="button" class="perch-upload-dlg-close" id="perchTagSyncDlgClose" title="Close">✕</button>
     </div>
     <p data-i18n class="perch-tag-sync-dlg-intro">
-      These scenes have local species/family changes that aren't on Perch yet.
-      Photos aren't re-uploaded — only the tags update, and the perch keeps its
-      link, social, and groups.
+      These changes aren't on Perch yet. Your photos aren't uploaded again, and
+      the perch keeps its link, comments and groups.
     </p>
     <div class="perch-tag-sync-list" id="perchTagSyncList"></div>
     <div class="perch-tag-sync-dlg-actions">
@@ -975,16 +971,11 @@
             <span data-i18n class="k-row-hint">Sends a report if Kestrel crashes, so the problem can be found and fixed.</span></label>
           <input type="checkbox" class="k-switch" id="settingsCrashReports" />
         </div>
-        <div class="k-row">
-          <label data-i18n class="k-row-label" for="settingsQualityFeedbackMode">Quality feedback
-            <span data-i18n-rich class="k-row-hint">Now and then the scene viewer asks you to sort a few bird crops by sharpness. Anonymous.
+        <div class="k-row hidden" id="settingsQfRow">
+          <div data-i18n class="k-row-label">Bird crops you shared
+            <span data-i18n-rich class="k-row-hint">An earlier version let you send bird crops ranked by sharpness.
               <a href="#" class="qf-link" id="settingsQfViewLog">View what I've shared</a> &middot;
-              <a href="#" class="qf-link" id="settingsQfForget">Forget my shared feedback</a></span></label>
-          <select id="settingsQualityFeedbackMode">
-            <option data-i18n value="ask">Always ask</option>
-            <option data-i18n value="always">Always share</option>
-            <option data-i18n value="never">Never</option>
-          </select>
+              <a href="#" class="qf-link" id="settingsQfForget">Delete it</a></span></div>
         </div>
       </section>
     </div>
@@ -1143,7 +1134,7 @@
           <h4 data-i18n class="adlg-h">Which folders should Kestrel analyze?</h4>
           <button data-i18n-attr="aria-label" id="adlgLegendBtn" type="button" class="k-btn--icon k-btn--sm" aria-label="What the dots mean" aria-expanded="false" aria-controls="adlgLegend"><i class="k-icon k-icon--info" aria-hidden="true"></i></button>
           <span class="adlg-spacer"></span>
-          <span id="analyzeDlgFooter" class="hidden"><button data-i18n id="analyzeDlgClear" type="button" class="k-btn--sm k-btn--quiet">Clear list</button></span>
+          <span id="analyzeDlgFooter" class="hidden"><button data-i18n id="analyzeDlgSelectAll" type="button" class="k-btn--sm k-btn--quiet">Select all</button> <button data-i18n id="analyzeDlgClear" type="button" class="k-btn--sm k-btn--quiet">Clear list</button></span>
           <button data-i18n id="analyzeDlgLoadFolders" type="button" class="k-btn--sm"><i class="k-icon k-icon--plus" aria-hidden="true"></i> Add folders…</button>
         </div>
         <div data-i18n-attr="aria-label" id="adlgLegend" class="adlg-legend hidden" role="note" aria-label="What the dots mean">
@@ -1239,12 +1230,6 @@
               <input id="adlgRetryErrored" type="checkbox" class="k-switch" data-rec="on" checked /></div>
 
             <h5 data-i18n class="k-section-title">Finding subjects</h5>
-            <div class="k-row"><label data-i18n class="k-row-label" for="adlgWildlifeModelMode">Detection model
-              <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about the detection model" data-tip="Accurate is right for almost every shoot. Fast uses a smaller model that finishes sooner but misses distant and partly hidden birds.">?</button></label>
-              <select id="adlgWildlifeModelMode" data-rec="accurate">
-                <option data-i18n value="accurate" selected>Accurate (recommended)</option>
-                <option data-i18n value="fast">Fast</option>
-              </select></div>
             <div class="k-row"><label data-i18n class="k-row-label" for="adlgDetectionThreshold">Detection confidence
               <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about detection confidence" data-tip="How sure Kestrel must be that it found an animal before analyzing it (0.10 to 0.99). Lower values find more subjects.">?</button></label>
               <input id="adlgDetectionThreshold" type="number" min="0.1" max="0.99" step="0.05" value="0.15" class="adlg-num" data-rec="0.15" /></div>
@@ -1312,6 +1297,7 @@
         <div class="adlg-run-col">
           <h4 data-i18n class="adlg-h">What will happen</h4>
           <div id="analyzeDlgQueuedList" class="adlg-job"></div>
+          <p data-i18n id="adlgCopyHint" class="adlg-muted adlg-copy-hint">Still copying photos into a folder? You can start now. Kestrel analyzes new photos as they arrive and finishes when the copy ends.</p>
           <label id="analyzeDlgReanalyzeUnlockRow" class="adlg-unlock hidden">
             <input id="analyzeDlgReanalyzeUnlock" type="checkbox" class="k-switch" />
             <span data-i18n>Also analyze folders that are already done<span data-i18n class="k-row-hint">This erases their ratings, decisions and scene names.</span></span>
@@ -1507,16 +1493,7 @@
   </dialog>
 
   <!-- Feedback / Bug Report dialog -->
-  <!-- Quality feedback: sort a burst's crops by sharpness (js/quality-feedback.js) -->
-  <dialog id="qfDlg" class="kdlg kdlg--flex qf-dlg" aria-labelledby="qfTitle">
-    <div class="kdlg-body">
-      <h3 data-i18n class="qf-title" id="qfTitle">Help Kestrel learn</h3>
-      <div class="qf-subtitle muted" id="qfSubtitle"></div>
-      <div class="qf-body" id="qfBody"></div>
-    </div>
-    <div class="kdlg-footer qf-footer" id="qfFooter"></div>
-  </dialog>
-
+  <!-- Bird crops shared with an earlier version (js/shared-crops.js) -->
   <dialog id="qfLogDlg" class="kdlg kdlg--md kdlg--flex" aria-labelledby="qfLogTitle">
     <div class="kdlg-body">
       <h3 data-i18n class="qf-title" id="qfLogTitle">Feedback you've shared</h3>
@@ -1539,12 +1516,27 @@
           <button data-i18n type="button" role="radio" data-feedback-type="liked"><i class="k-icon k-icon--heart" aria-hidden="true"></i>Something I like</button>
           <button data-i18n type="button" role="radio" data-feedback-type="general"><i class="k-icon k-icon--message" aria-hidden="true"></i>Something else</button>
           <button data-i18n type="button" role="radio" data-feedback-type="translation"><i class="k-icon k-icon--globe" aria-hidden="true"></i>A translation problem</button>
+          <button data-i18n type="button" role="radio" data-feedback-type="story"><i class="k-icon k-icon--book" aria-hidden="true"></i>My story</button>
         </div>
         <input type="hidden" id="feedbackType" value="general" />
       </div>
       <div>
         <label data-i18n class="f-label" for="feedbackDesc">Tell us more</label>
         <textarea data-i18n-attr="placeholder" id="feedbackDesc" placeholder="What happened, or what you'd like to see…"></textarea>
+        <p data-i18n class="feedback-note" id="feedbackShipsNote">Suggestions often ship in the app within a month.</p>
+        <label class="feedback-share hidden" id="feedbackStoryShareRow"><input type="checkbox" id="feedbackStoryShare" />
+          <span data-i18n>I give permission to share my first name and story on projectkestrel.org</span></label>
+      </div>
+      <div class="feedback-pair">
+        <div>
+          <label data-i18n class="f-label" for="feedbackContact">Your email (optional)</label>
+          <input data-i18n-attr="placeholder" type="email" id="feedbackContact" placeholder="you@example.com" />
+        </div>
+        <div>
+          <label data-i18n class="f-label" for="feedbackCaseRef">Case reference, if any</label>
+          <input type="text" id="feedbackCaseRef" placeholder="K-1042" maxlength="20" autocomplete="off" spellcheck="false" />
+        </div>
+        <p class="feedback-note" id="feedbackContactNote"></p>
       </div>
       <div class="feedback-group">
         <div class="k-row">
@@ -1563,16 +1555,6 @@
           <label class="k-row-label" for="feedbackSendAsUser"><span data-i18n id="feedbackSendAsUserLabel">Send as my account</span>
             <span class="k-row-hint feedback-signin-hint" id="feedbackSignInHint"></span></label>
           <input type="checkbox" class="k-switch" id="feedbackSendAsUser" />
-        </div>
-      </div>
-      <div class="feedback-pair">
-        <div>
-          <label data-i18n class="f-label" for="feedbackContact">Email for a reply (optional)</label>
-          <input data-i18n-attr="placeholder" type="email" id="feedbackContact" placeholder="you@example.com" />
-        </div>
-        <div>
-          <label data-i18n class="f-label" for="feedbackCaseRef">Case reference, if any</label>
-          <input type="text" id="feedbackCaseRef" placeholder="K-1042" maxlength="20" autocomplete="off" spellcheck="false" />
         </div>
       </div>
     </div>
@@ -1647,20 +1629,19 @@
       </div>
     </div>
   </dialog>
-
   <!-- Donation / Support dialog -->
   <dialog id="donateDlg" class="kdlg kdlg--md kdlg--flex">
     <div class="donate-dlg">
       <button data-i18n-attr="title aria-label" id="donateDlgClose" type="button" class="k-btn--icon donate-dlg-x" title="Close" aria-label="Close"><i class="k-icon k-icon--x" aria-hidden="true"></i></button>
       <div class="donate-dlg-icon"><img data-i18n-attr="alt" src="logo.png" alt="Kestrel Logo" /></div>
       <!-- Heading, subline and the stats block are filled in by showDonatePrompt() (js/feedback-donate.js). -->
-      <h3 data-i18n id="donateDlgHeading">You’ve organized over 1,000 photos with Kestrel!</h3>
+      <h3 id="donateDlgHeading"></h3>
       <p id="donateDlgSubline" class="donate-dlg-subline" hidden></p>
       <div id="donateDlgStats" class="donate-dlg-stats" hidden></div>
-      <p data-i18n>I’m a student and a bird photographer. Kestrel is my passion project!</p>
+      <p id="donateDlgLine"></p>
       <div class="donate-dlg-btns">
         <button data-i18n class="primary" id="donateDlgShareBtn" hidden><i class="k-icon k-icon--chart" aria-hidden="true"></i> Share your stats</button>
-        <button data-i18n class="donate-main-btn" id="donateDlgGoBtn"><i class="k-icon k-icon--heart" aria-hidden="true"></i> Support Project Kestrel</button>
+        <button data-i18n class="donate-main-btn" id="donateDlgGoBtn" hidden><i class="k-icon k-icon--heart" aria-hidden="true"></i> Donate</button>
         <button data-i18n class="donate-feedback-btn" id="donateDlgFeedbackBtn"><i class="k-icon k-icon--message" aria-hidden="true"></i> Feedback</button>
       </div>
     </div>
@@ -1678,7 +1659,6 @@
     <div id="versionUpdateWindowsNote"></div>
     <button data-i18n id="versionUpdateDownloadBtn">Download Update</button>
   </div>
-
   <!-- Order matters: util/state, leaf modules, features, then init. Classic scripts share one scope. -->
   <script src="js/util.js"></script>
   <script src="js/reviewed-tags.js"></script>
@@ -1693,6 +1673,7 @@
   <script src="js/species.js"></script>
   <script src="js/crop-data.js"></script>
   <script src="js/scenes.js"></script>
+  <script src="js/grid-lazy.js"></script>
   <script src="js/scene-grid-parts.js"></script>
   <script src="js/scene-grid.js"></script>
   <script src="js/scene-zoom.js"></script>
@@ -1700,19 +1681,23 @@
   <script src="js/folder-settings.js"></script>
   <!-- settings.js before scene-dialog.js: its setupScenePreviewDivider calls getSetting() at parse time. -->
   <script src="js/keybindings.js"></script>
+  <script src="js/key-hints.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/settings-language.js"></script>
   <script src="js/settings-keyboard.js"></script>
   <script src="js/settings-metadata.js"></script>
   <script src="js/settings-about.js"></script>
   <script src="js/enhanced-gpu.js"></script>
+  <script src="js/filmstrip-card.js"></script>
   <script src="js/scene-dialog.js"></script>
+  <script src="js/species-row.js"></script>
   <script src="js/custom-scene.js"></script>
   <script src="js/primary-subject.js"></script>
   <script src="js/folder-notes.js"></script>
   <script src="js/favorites.js"></script>
   <script src="js/videos.js"></script>
   <script src="js/photo-stats.js"></script>
+  <script src="js/corner-notice.js"></script>
   <script src="js/favorites-export.js"></script>
   <script src="js/rewind.js"></script>
   <script src="js/cull-logic.js"></script>
@@ -1721,12 +1706,15 @@
   <script src="js/cull-mode.js"></script>
   <script src="js/cull-tour.js"></script>
   <script src="js/feedback-donate.js"></script>
-  <script src="js/quality-feedback.js"></script>
+  <script src="js/perch-nudge.js"></script>
+  <script src="js/asks.js"></script>
+  <script src="js/shared-crops.js"></script>
   <script src="js/folder-access.js"></script>
   <script src="js/folder-tree.js"></script>
   <script src="js/analyze-estimate.js"></script>
   <script src="js/analyze-steps.js"></script>
   <script src="js/analyze-dialog.js"></script>
+  <script src="js/copy-status.js"></script>
   <script src="js/queue.js"></script>
   <script src="js/raw-warn.js"></script>
   <script src="js/repair.js"></script>
@@ -1735,15 +1723,15 @@
   <script src="js/csv-init.js"></script>
   <script src="js/grid-density.js"></script>
   <script src="js/event-wiring.js"></script>
-  <script src="js/perch.js"></script>
+  <script src="js/perch-tags.js"></script><script src="js/perch-sync.js"></script><script src="js/save-wait.js"></script><script src="js/perch.js"></script>
   <script src="js/cloud-compute.js"></script>
   <script src="js/culling.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/welcome.js"></script>
   <script src="js/quality-influence.js"></script>
+  <script src="js/diagnostics.js"></script>
   <script src="js/module-check.js"></script>
   <!-- Scroll position indicator: shows current folder/time section while scrolling -->
   <div id="scrollPositionIndicator" aria-hidden="true"></div>
-
 </body>
 </html>

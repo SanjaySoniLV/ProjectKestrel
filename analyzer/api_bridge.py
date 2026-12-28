@@ -38,7 +38,11 @@ from editor_bridge import EditorBridgeMixin
 from video_bridge import VideoBridgeMixin
 from stats_bridge import StatsBridgeMixin
 from folder_inspector import root_access_problem
+import perch_sync
 from favorites_bridge import FavoritesBridgeMixin
+import diagnostics_bridge
+from diagnostics_bridge import DiagnosticsBridgeMixin
+from analysis_options import options_from_settings
 
 try:
     from kestrel_analyzer.exposure_compensation import preserve_highlights_for_stops as _preserve_highlights_for_stops
@@ -123,10 +127,10 @@ from kestrel_analyzer.config import (
     JPEG_EXTENSIONS as _JPEG_EXTENSIONS,
     RAW_EXTENSIONS as _RAW_EXTENSIONS,
 )
-from kestrel_analyzer.database import copy_file_atomic
-from kestrel_analyzer.atomic_io import move_no_overwrite as _move_no_overwrite
+from kestrel_analyzer.database import complete_scenedata, copy_file_atomic
+from kestrel_analyzer.atomic_io import move_unless_conflict as _move_unless_conflict
 import cull_session
-from kestrel_analyzer.pipeline_version import folder_pipeline_major, read_app_version, scan_summary
+from kestrel_analyzer.pipeline_version import read_app_version, scan_summary
 from kestrel_analyzer.path_jail import UNJAILED_REASON, regular_file_in_root
 
 # Telemetry — failsafe import (never blocks startup)
@@ -337,12 +341,6 @@ except ImportError:
 
 HOST = '127.0.0.1'
 
-# Quality feedback (see the "Quality feedback" section of Api).
-_QF_MODE_KEY = 'quality_feedback_mode'
-_QF_MODES = ('ask', 'always', 'never')
-_QF_MAX_SESSIONS = 8
-_QF_PREVIEW_MAX_SIDE = 1024
-
 _ALLOWED_ROOT = os.environ.get('KESTREL_ALLOWED_ROOT')
 if _ALLOWED_ROOT:
     _ALLOWED_ROOT = os.path.abspath(os.path.expanduser(_ALLOWED_ROOT))
@@ -499,7 +497,7 @@ _FOLDER_PICKER_PROMPTS = {
 }
 
 
-class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, EditorBridgeMixin, VideoBridgeMixin, StatsBridgeMixin, FavoritesBridgeMixin):
+class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, EditorBridgeMixin, VideoBridgeMixin, StatsBridgeMixin, FavoritesBridgeMixin, DiagnosticsBridgeMixin):
     """JavaScript API exposed to webview for native file/folder operations."""
 
     # Extension → MIME type map used by read_image_file (avoids mimetypes.guess_type overhead)
@@ -1579,34 +1577,6 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
         except Exception:
             return {'success': True, 'sent': False}
 
-    def record_quality_thumbs_up(self, data):
-        """Count a scene-viewer sharpness thumbs-up. Called from JS.
-
-        Same consent gate as ``record_donate_event``: sent only when
-        ``analytics_opted_in`` is True; otherwise nothing leaves the machine.
-        JS passes aggregate counts only (``scene_images``, ``scene_crops``,
-        ``has_v5``); the scorer is ``v5`` when the scene has v5 scores, else
-        unknown (a folder not yet upgraded to pipeline 4).
-        Fire-and-forget: returns ``{'success': True, 'sent': bool}`` and
-        never raises.
-        """
-        try:
-            if _telemetry is None or not isinstance(data, dict):
-                return {'success': True, 'sent': False}
-            settings = load_persisted_settings() or {}
-            if settings.get('analytics_opted_in', False) is not True:
-                return {'success': True, 'sent': False}
-            scorer = 'v5' if data.get('has_v5') is True else ''
-            sent = _telemetry.send_quality_thumbs_up(
-                scene_images=data.get('scene_images') or 0,
-                scene_crops=data.get('scene_crops') or 0,
-                scorer=scorer,
-                machine_id=_telemetry.get_machine_id(settings),
-            )
-            return {'success': True, 'sent': bool(sent)}
-        except Exception:
-            return {'success': True, 'sent': False}
-
     def inspect_folder(self, folder_path: str):
         """Return lightweight folder summary (total images, processed count)."""
         try:
@@ -2238,12 +2208,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                 return {'success': True, 'data': {'version': '2.0', 'image_ratings': {}, 'scenes': {}}, 'error': ''}
 
             with open(scenedata_path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-            # Ensure expected keys
-            data.setdefault('version', '2.0')
-            data.setdefault('image_ratings', {})
-            data.setdefault('scenes', {})
-            
+                data = complete_scenedata(json.load(f))
             return {'success': True, 'data': data, 'error': ''}
         except Exception as e:
             error(f'[API] read_kestrel_scenedata({folder_path!r}) error: {e}')
@@ -3111,6 +3076,12 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                 active_folder = str(settings.get('active_analysis_path', '') or '').strip()
                 log_tail = _telemetry.get_recent_log_tail(folder=active_folder or None, runtime_log_files=3)
 
+            include_diagnostics = bool(data.get('include_diagnostics', False))
+            diagnostics = diagnostics_bridge.latest_report_text() if include_diagnostics else ''
+            if diagnostics:
+                # Last, because a log tail over the size cap keeps its end.
+                log_tail = f'{log_tail}\n{diagnostics}' if log_tail else diagnostics
+
             raw_type = data.get('type', 'general')
             description = data.get('description', '')
             contact = str(data.get('contact', '') or '').strip()
@@ -3135,6 +3106,11 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                         sc = self._support_import()
                         shot, shot_drop = sc.prepare_screenshot(screenshot_b64)
                         extra = {'logs_requested': include_logs}
+                        if include_diagnostics:
+                            summary = diagnostics_bridge.latest_report_summary()
+                            extra['diagnostics'] = {'verdict': summary.get('verdict') if diagnostics else 'missing',
+                                                    'failed': [c.get('step') for c in summary.get('checks', [])
+                                                               if c.get('status') == 'failed'][:20]}
                         if shot_drop:
                             extra['screenshot_dropped'] = shot_drop
                         resp = client.post_report(
@@ -3183,321 +3159,48 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
             return {'success': False, 'error': str(e)}
 
     # ------------------------------------------------------------------ #
-    #  Quality feedback                                                    #
+    #  Shared bird crops                                                   #
     # ------------------------------------------------------------------ #
-    # The scene viewer asks whether Kestrel sorted a burst's sharpness well
-    # and lets the user sort 2-5 of its bird crops from sharpest to blurriest.
-    # With consent, the crops + ranking + both scorers' scores are shared
-    # (quality_feedback_client.py). Frame selection and the payload live in
-    # kestrel_analyzer/quality_feedback.py. Nothing is uploaded unless the
-    # user agreed (mode "ask" + consent, or mode "always" which only the
-    # user can set); mode "never" refuses outright. No account identity is
-    # sent: the only identifier is a random, resettable install id.
+    # Releases up to 7.6 let people share bird crops ranked by sharpness.
+    # Anyone who did can still see the list and have the server delete them.
 
     @staticmethod
-    def _qf_modules():
-        try:
-            from kestrel_analyzer import quality_feedback as qf
-        except ImportError:  # package-style import path
-            from analyzer.kestrel_analyzer import quality_feedback as qf  # type: ignore[no-redef]
+    def _qf_client():
         try:
             import quality_feedback_client as qfc
         except ImportError:
             from analyzer import quality_feedback_client as qfc  # type: ignore[no-redef]
-        return qf, qfc
-
-    @staticmethod
-    def _qf_mode(settings: dict | None = None) -> str:
-        s = settings if isinstance(settings, dict) else (load_persisted_settings() or {})
-        mode = str(s.get(_QF_MODE_KEY) or 'ask').strip().lower()
-        return mode if mode in _QF_MODES else 'ask'
-
-    def _qf_sessions_store(self) -> dict:
-        store = getattr(self, '_qf_sessions', None)
-        if store is None:
-            import threading as _t
-            store = self._qf_sessions = {}
-            self._qf_lock = _t.Lock()
-        return store
-
-    def _qf_get_or_create_install_id(self) -> str:
-        qf, qfc = self._qf_modules()
-        settings = load_persisted_settings() or {}
-        iid = str(settings.get(_QF_INSTALL_ID_KEY) or '')
-        if qf.INSTALL_ID_RE.match(iid):
-            return iid
-        iid = qfc.new_install_id()
-        settings[_QF_INSTALL_ID_KEY] = iid
-        save_persisted_settings(settings)
-        return iid
-
-    @staticmethod
-    def _qf_platform() -> str:
-        if sys.platform.startswith('win'):
-            return 'windows'
-        if sys.platform == 'darwin':
-            return 'macos'
-        return 'linux'
-
-    def set_quality_feedback_mode(self, mode):
-        """Persist the quality-feedback sharing mode (Settings / "Remember my choice")."""
-        try:
-            m = str(mode or '').strip().lower()
-            if m not in _QF_MODES:
-                return {'success': False, 'error': 'invalid_mode'}
-            settings = load_persisted_settings() or {}
-            settings[_QF_MODE_KEY] = m
-            save_persisted_settings(settings)
-            return {'success': True, 'mode': m}
-        except Exception as e:
-            error(f'[API] set_quality_feedback_mode error: {e}')
-            return {'success': False, 'error': str(e)}
-
-    def get_quality_feedback_candidates(self, folder_path, scene_id, filenames=None):
-        """Pick 2-5 bird crops of one scene for the sort dialog.
-
-        ``folder_path`` is the analysed folder (root-jailed like every other
-        folder method); the scene's rows are ``filenames`` when given (the
-        frontend's current view of the scene) else the CSV rows whose
-        ``scene_count`` equals ``scene_id``. Returns, in the order the dialog
-        must show them, ``frames: [{index, data_url}]`` plus a ``token`` that
-        :meth:`submit_quality_feedback` takes. Scores and paths stay in Python
-        (the dialog must not show Kestrel's order, and paths are never sent).
-        """
-        try:
-            qf, _ = self._qf_modules()
-            settings = load_persisted_settings() or {}
-            mode = self._qf_mode(settings)
-            if mode == 'never':
-                return {'success': False, 'error': 'feedback_disabled', 'mode': mode}
-            root_real, kestrel_dir, _, err = self._resolve_folder_root_and_kestrel(
-                folder_path, context='get_quality_feedback_candidates', require_root_exists=True,
-            )
-            if err:
-                return {'success': False, 'error': err}
-            csv_path = os.path.join(kestrel_dir, 'kestrel_database.csv')
-            if not os.path.isfile(csv_path):
-                return {'success': False, 'error': 'not_analyzed'}
-            try:
-                from kestrel_analyzer.database import read_database_csv, load_scenedata
-            except ImportError:
-                from analyzer.kestrel_analyzer.database import read_database_csv, load_scenedata  # type: ignore[no-redef]
-            df = read_database_csv(csv_path, dtype=str, keep_default_na=False)
-            rows = df.to_dict('records')
-            local_scene = str(scene_id if scene_id is not None else '').split(':')[-1].strip()
-            if isinstance(filenames, (list, tuple)) and filenames:
-                wanted = {str(f) for f in filenames}
-                rows = [r for r in rows if str(r.get('filename')) in wanted]
-            else:
-                rows = [r for r in rows if str(r.get('scene_count', '')).strip() == local_scene]
-            # Only crops that really exist inside this folder.
-            usable = []
-            abs_paths = {}
-            for r in rows:
-                cp = str(r.get('crop_path') or '').strip()
-                if not cp:
-                    continue
-                _, target, perr = self._resolve_path_in_root(
-                    root_real, cp, context='get_quality_feedback_candidates', allow_absolute=True,
-                )
-                if perr or not os.path.isfile(target):
-                    continue
-                abs_paths[str(r.get('filename'))] = target
-                usable.append(r)
-            # Only v5 scores are worth a label: a folder not yet upgraded to pipeline 4
-            # was ranked by an older scorer this build does not ship.
-            usable = [r for r in usable if qf.has_v5_score(r)]
-            active = qf.SCORERS[0]
-            try:
-                with open(os.path.join(kestrel_dir, 'kestrel_metadata.json'), 'r', encoding='utf-8') as _mf:
-                    folder_major = folder_pipeline_major(json.load(_mf) or {})
-            except Exception:
-                folder_major = 2
-            sel = qf.select_feedback_frames(usable, k=qf.MAX_FRAMES)
-            frames = sel['frames']
-            if len(frames) < qf.MIN_FRAMES:
-                return {'success': False, 'error': 'not_enough_frames'}
-
-            # Tags: the user's scene tags when they edited them, else the
-            # pipeline's species/family for the chosen frames.
-            species, family = [], []
-            try:
-                scene = (load_scenedata(kestrel_dir).get('scenes') or {}).get(local_scene) or {}
-                ut = scene.get('user_tags') or {}
-                species = list(ut.get('species') or [])
-                family = list(ut.get('families') or [])
-            except Exception:
-                pass
-            if not species and not family:
-                by_name = {str(r.get('filename')): r for r in usable}
-                for f in frames:
-                    r = by_name.get(f['filename']) or {}
-                    species.append(r.get('species'))
-                    family.append(r.get('family'))
-            species, family = qf.clean_tags(species), qf.clean_tags(family)
-
-            shown = []
-            for idx in sel['shown_order']:
-                f = frames[idx]
-                data = qf.reencode_crop(abs_paths[f['filename']], max_side=_QF_PREVIEW_MAX_SIDE, quality=85)
-                shown.append({
-                    'index': idx,
-                    'data_url': 'data:image/jpeg;base64,' + base64.b64encode(data).decode('ascii'),
-                })
-
-            import secrets as _secrets
-            token = _secrets.token_hex(12)
-            store = self._qf_sessions_store()
-            with self._qf_lock:
-                while len(store) >= _QF_MAX_SESSIONS:
-                    store.pop(next(iter(store)))
-                store[token] = {
-                    'frames': [dict(f, abs_path=abs_paths[f['filename']]) for f in frames],
-                    'shown_order': list(sel['shown_order']),
-                    'species': species,
-                    'family': family,
-                    'active_scorer': active,
-                    'pipeline_major': folder_major,
-                    'created': time.time(),
-                }
-            return {
-                'success': True,
-                'token': token,
-                'mode': mode,
-                'n': len(frames),
-                'frames': shown,
-                'shown_order': list(sel['shown_order']),
-            }
-        except Exception as e:
-            error(f'[API] get_quality_feedback_candidates error: {e}')
-            return {'success': False, 'error': str(e)}
-
-    def discard_quality_feedback(self, token):
-        """Forget a candidate set (the user skipped / closed the dialog)."""
-        try:
-            store = self._qf_sessions_store()
-            with self._qf_lock:
-                store.pop(str(token or ''), None)
-            return {'success': True}
-        except Exception as e:
-            return {'success': False, 'error': str(e)}
-
-    def submit_quality_feedback(self, payload):
-        """Share one sort result. Returns at once; the upload runs on a thread.
-
-        ``payload``: ``{token, ranking: [[idx…]…], thumbs: 'up'|'down',
-        duration_ms, consent: bool}``. ``consent`` must be true unless the
-        mode is ``always``; mode ``never`` refuses. The result is reported to
-        ``window.onQualityFeedbackResult({ok, submission_id?, error?})``.
-        """
-        try:
-            qf, qfc = self._qf_modules()
-            if not isinstance(payload, dict):
-                return {'success': False, 'error': 'invalid_payload'}
-            mode = self._qf_mode()
-            if mode == 'never':
-                return {'success': False, 'error': 'feedback_disabled'}
-            if mode == 'ask' and payload.get('consent') is not True:
-                return {'success': False, 'error': 'consent_required'}
-            store = self._qf_sessions_store()
-            with self._qf_lock:
-                sess = store.pop(str(payload.get('token') or ''), None)
-            if not sess:
-                return {'success': False, 'error': 'unknown_token'}
-            thumbs = payload.get('thumbs')
-            if thumbs not in qf.THUMBS:
-                return {'success': False, 'error': 'invalid_thumbs'}
-            frames = sess['frames']
-            try:
-                ranking = qf.normalize_ranking(payload.get('ranking'), len(frames))
-            except ValueError:
-                return {'success': False, 'error': 'invalid_ranking'}
-            install_id = self._qf_get_or_create_install_id()
-            try:
-                app_version = _telemetry._read_version() if _telemetry is not None else 'unknown'
-            except Exception:
-                app_version = 'unknown'
-            try:
-                from kestrel_analyzer.config import PIPELINE_MAJOR as _pipeline_major
-            except ImportError:
-                from analyzer.kestrel_analyzer.config import PIPELINE_MAJOR as _pipeline_major  # type: ignore[no-redef]
-            duration_ms = payload.get('duration_ms')
-            platform = self._qf_platform()
-
-            def _work():
-                crops = [qf.reencode_crop(f['abs_path']) for f in frames]
-                body = qf.build_submission_payload(
-                    frames=frames,
-                    shown_order=sess['shown_order'],
-                    ranking=ranking,
-                    thumbs=thumbs,
-                    duration_ms=duration_ms,
-                    install_id=install_id,
-                    crop_sizes=[len(c) for c in crops],
-                    active_scorer=sess['active_scorer'],
-                    species=sess['species'],
-                    family=sess['family'],
-                    app_version=app_version,
-                    pipeline_version=sess.get('pipeline_major', _pipeline_major),
-                    platform=platform,
-                )
-                res = qfc.submit(body, crops)
-                qfc.append_log(qfc.log_entry(res['submission_id'], body))
-                return res
-
-            def _done(res, err):
-                if err is None:
-                    out = {'ok': True, 'submission_id': res.get('submission_id')}
-                else:
-                    code = getattr(err, 'code', '') or type(err).__name__
-                    warn(f'[API] quality feedback upload failed: {code}: {err}')
-                    out = {'ok': False, 'error': str(code)}
-                self._qf_last_result = out
-                self._qf_notify(out)
-
-            self._qf_last_result = None
-            self._qf_last_thread = qfc.run_in_background(_work, _done)
-            return {'success': True, 'started': True}
-        except Exception as e:
-            error(f'[API] submit_quality_feedback error: {e}')
-            return {'success': False, 'error': str(e)}
-
-    def _qf_notify(self, result: dict) -> None:
-        if self._main_window is None:
-            return
-        try:
-            self._main_window.evaluate_js(
-                'window.onQualityFeedbackResult && window.onQualityFeedbackResult('
-                + json.dumps(result) + ')'
-            )
-        except Exception as e:
-            warn(f'[API] _qf_notify error: {e}')
+        return qfc
 
     def get_quality_feedback_log(self):
-        """The local record of what this install has shared, newest first."""
+        """What this install has shared, newest first. ``shared`` is also true when
+        only the id is left: an upload that failed halfway was never logged."""
         try:
-            _, qfc = self._qf_modules()
-            return {'success': True, 'entries': qfc.read_log()}
+            entries = self._qf_client().read_log()
+            iid = str((load_persisted_settings() or {}).get(_QF_INSTALL_ID_KEY) or '')
+            return {'success': True, 'entries': entries, 'shared': bool(entries or self._qf_client().INSTALL_ID_RE.match(iid))}
         except Exception as e:
             error(f'[API] get_quality_feedback_log error: {e}')
             return {'success': False, 'entries': [], 'error': str(e)}
 
     def forget_quality_feedback(self):
         """Ask the server to delete everything shared under this install id,
-        then start a fresh id and clear the local log. If the delete fails the
-        id is kept (a new id would orphan the old submissions for good)."""
+        then drop the id and the local log. If the delete fails the id is
+        kept (without it the submissions could never be deleted)."""
         try:
-            qf, qfc = self._qf_modules()
+            qfc = self._qf_client()
             settings = load_persisted_settings() or {}
             iid = str(settings.get(_QF_INSTALL_ID_KEY) or '')
             deleted = 0
-            if qf.INSTALL_ID_RE.match(iid):
+            if qfc.INSTALL_ID_RE.match(iid):
                 try:
                     deleted = qfc.forget(iid)
                 except qfc.QualityFeedbackError as e:
                     return {'success': False, 'error': e.code}
+            elif qfc.read_log():  # nothing to delete by: keep the submission ids
+                return {'success': False, 'error': 'no_install_id'}
             settings = load_persisted_settings() or {}
-            settings[_QF_INSTALL_ID_KEY] = qfc.new_install_id()
+            settings[_QF_INSTALL_ID_KEY] = ''
             save_persisted_settings(settings)
             qfc.clear_log()
             return {'success': True, 'deleted': deleted}
@@ -3791,18 +3494,14 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
         classifier is skipped and species/family fields are recorded as
         ``Unknown``. Detection, quality scoring, and culling still run.
 
-        ``per_item_options`` (dict | str | None): Phase 3 per-path option map.
-        Keys are paths (raw or post-validation; we normalize on lookup).
-        Values are dicts with optional bool flags:
-          - ``delete_kestrel_on_start``: worker wipes the folder's .kestrel
-            JUST BEFORE that folder's analysis starts (NOT at queue-build
-            time). Used by the dialog when the user explicitly unlocks
-            re-analysis of fully-analyzed or outdated folders.
-          - ``skip_if_already_done``: worker re-inspects the folder when its
-            turn comes up and silently marks it ``done`` (no pipeline call,
-            no deletion) if it's still fully analyzed with no errors. Used
-            so a user's accidental check on an already-done folder is a
-            no-op rather than destructive.
+        ``per_item_options`` (dict | str | None): options per path (raw or
+        validated). Values are dicts with optional bool flags:
+          - ``delete_kestrel_on_start``: the worker wipes the folder's .kestrel
+            just before that folder's analysis starts, not when it is queued.
+            Set when the user unlocks re-analysis of a done or outdated folder.
+          - ``skip_if_already_done``: the worker marks the folder ``done``
+            untouched if it is still fully analyzed when its turn comes, so
+            checking a finished folder by accident changes nothing.
           - ``species_regions``: the bird-species geofence for that folder —
             a list of ``bird_catalog.ALLOWED_REGION_CODES``, or ``["global"]``
             for every IOC world species. Omitted/invalid = the user's
@@ -3883,56 +3582,15 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                             'species_regions': self._sanitize_species_regions(opts.get('species_regions')),
                         }
 
-            sett = load_persisted_settings()
-            detection_threshold = float(sett.get('detection_threshold', 0.15))
-            detection_threshold = max(0.1, min(0.99, detection_threshold))
-            scene_time_threshold = float(sett.get('scene_time_threshold', 1.0))
-            scene_time_threshold = max(0.0, scene_time_threshold)
-            try:
-                scene_break_gap_seconds = float(sett.get('scene_break_gap_seconds', 0.0))
-            except (TypeError, ValueError):
-                scene_break_gap_seconds = 0.0
-            scene_break_gap_seconds = max(0.0, min(86400.0, scene_break_gap_seconds))
-            detector_name = 'mdv5a'
-            mode_raw = str(sett.get('wildlife_model_mode', '') or '').strip().lower()
-            if mode_raw == 'accurate':
-                detector_name = 'mdv5a'
-            elif mode_raw == 'fast':
-                detector_name = 'mdv1000-cedar'
-            else:
-                # Belt-and-braces: settings_utils._migrate_legacy_detector_name
-                # has already remapped 'mdv6-e' on load, but if a raw stored value
-                # still gets here we accept it and migrate again.
-                from settings_utils import _migrate_legacy_detector_name
-                legacy_detector = _migrate_legacy_detector_name(
-                    str(sett.get('detector_name', '') or '').strip().lower()
-                )
-                if legacy_detector in {'mdv5a', 'mdv1000-cedar'}:
-                    detector_name = legacy_detector
-            mask_threshold = float(sett.get('mask_threshold', 0.5))
-            mask_threshold = max(0.5, min(0.95, mask_threshold))
-            try:
-                max_bird_crops = int(float(sett.get('max_bird_crops', 10)))
-            except (TypeError, ValueError):
-                max_bird_crops = 10
-            max_bird_crops = max(1, min(20, max_bird_crops))
-            try:
-                parallel_prefetch = int(float(sett.get('parallel_prefetch', 3)))
-            except (TypeError, ValueError):
-                parallel_prefetch = 3
-            parallel_prefetch = max(1, min(5, parallel_prefetch))
+            if diagnostics_bridge.is_running():
+                return {'success': False, 'error': 'Advanced diagnostics are running. Try again when they finish.'}
+            options = options_from_settings(load_persisted_settings())
             result = _queue_manager.enqueue(validated_paths, use_gpu=bool(use_gpu),
                                             wildlife_enabled=bool(wildlife_enabled),
                                             species_detection_enabled=bool(species_detection_enabled),
-                                            detection_threshold=detection_threshold,
-                                            scene_time_threshold=scene_time_threshold,
-                                            scene_break_gap_seconds=scene_break_gap_seconds,
-                                            mask_threshold=mask_threshold,
-                                            max_bird_crops=max_bird_crops,
-                                            parallel_prefetch=parallel_prefetch,
-                                            detector_name=detector_name,
                                             retry_errored=bool(retry_errored),
-                                            per_item_options=validated_per_item_options)
+                                            per_item_options=validated_per_item_options,
+                                            **options)
             if isinstance(result, dict) and skipped_paths:
                 result = dict(result, skipped_paths=skipped_paths)
             return result
@@ -3943,6 +3601,10 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
     def pause_analysis_queue(self):
         """Pause the running analysis queue."""
         return _queue_manager.pause()
+
+    def finish_copy_wait(self):
+        """Finish the running folder without waiting for more photos to be copied into it."""
+        return _queue_manager.finish_waiting()
 
     def resume_analysis_queue(self):
         """Resume a paused analysis queue."""
@@ -6434,21 +6096,20 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
         excluded_scene_ids=None,
         skip_rejected: bool = True,
         idempotency_key: str | None = None,
+        suggested_tags: dict | None = None,
     ) -> dict:
         """Kick off an async upload. Returns immediately with `{job_id}`.
 
-        JS polls `get_share_progress(job_id)` for live state. The browser is NOT
-        opened automatically — the user clicks an "Open in browser" button on
-        the success card so the auto-redirect-during-work pattern is gone.
+        JS polls `get_share_progress(job_id)` for live state.
 
         ``skip_rejected``: when True (default), CSV rows marked culled are
         omitted from the upload. The dialog defaults this to True; the user
         can uncheck "Skip rejected photos" in the dialog to override.
 
         ``idempotency_key``: optional — if a previous call crashed between
-        receiving the perch id and the success response, the JS layer can
-        replay with the same key to dedupe. Server matches on
-        ``(owner_id, idempotency_key)`` and returns the same perch row.
+        receiving the perch id and the success response, replaying the key
+        returns the same perch row.
+        ``suggested_tags``: names for unconfirmed scenes (js/perch-tags.js).
         """
         try:
             from perch_uploader import (
@@ -6517,6 +6178,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                     cancel_event=cancel_event,
                     skip_rejected=bool(skip_rejected),
                     idempotency_key=(str(idempotency_key) if idempotency_key else None),
+                    suggested_tags=suggested_tags,
                 )
                 # Persist `.kestrel/perch_link.json` only on a fully-successful
                 # upload. On cancel, the partial perch lives on the server and
@@ -6632,32 +6294,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
 
     @staticmethod
     def _perch_link_path(folder_path: str) -> Path:
-        return Path(folder_path) / ".kestrel" / "perch_link.json"
-
-    @staticmethod
-    def _hash_kestrel_state(folder_path: str) -> str | None:
-        """SHA-256 over kestrel_database.csv + kestrel_scenedata.json contents.
-
-        Returned as ``"sha256:<hex>"`` or None if neither file is present. Used
-        as a "did anything change since upload?" gate by Phase 3 sync — covers
-        both row-level edits and scene-renames.
-        """
-        import hashlib
-        from pathlib import Path as _P
-        kestrel_dir = _P(folder_path) / ".kestrel"
-        h = hashlib.sha256()
-        any_read = False
-        for name in ("kestrel_database.csv", "kestrel_scenedata.json"):
-            fp = kestrel_dir / name
-            if fp.is_file():
-                try:
-                    with open(fp, "rb") as f:
-                        for chunk in iter(lambda: f.read(65536), b""):
-                            h.update(chunk)
-                    any_read = True
-                except OSError:
-                    pass
-        return ("sha256:" + h.hexdigest()) if any_read else None
+        return perch_sync.link_path(folder_path)
 
     def _write_perch_link(
         self,
@@ -6682,7 +6319,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
             "asset_count": int(getattr(preflight, "file_count", 0) or 0),
             "image_count": int(getattr(preflight, "image_count", 0) or 0),
             "skip_rejected_used": bool(skip_rejected),
-            "state_hash_at_upload": self._hash_kestrel_state(folder_path),
+            perch_sync.SYNCED_KEY: list(run_result.get("favorites") or []),
         }
         write_json_atomic(link_path, payload, indent=2, newline=None)
 
@@ -6751,10 +6388,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
             "asset_count": int(st.get("assetCount") or 0),
             "image_count": int(st.get("imageCount") or 0),
             "skip_rejected_used": False,
-            "state_hash_at_upload": self._hash_kestrel_state(str(root_real)),
-            # Marker so a later reader can tell this link was reconstructed
-            # rather than written by a fresh upload (e.g. to soften a tag-sync
-            # state-hash mismatch warning, which is expected after a re-link).
+            # Marks a link that was reconstructed rather than written by an upload.
             "relinked": True,
         }
         link_path = self._perch_link_path(str(root_real))
@@ -6961,302 +6595,52 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
             },
         }
 
-    # ─── Tag sync (H7): push species/family corrections to a linked perch ──
-    #
-    # When the user fixes species/family names on a *linked* folder, push just
-    # those scene-level corrections to the existing perch via the batch route
-    # PATCH /v1/perches/{id}/scenes — no file re-upload (tags are manifest
-    # metadata). Scenes are matched by `kestrelSceneId` (the desktop scene id,
-    # which is the CSV `scene_count` string, persisted into the manifest at
-    # upload time). V1 is metadata-only: no added/deleted scenes or files.
+    # ─── Sync to a linked perch (perch_sync.py) ──
 
-    @staticmethod
-    def _read_link_dict(folder_path: str) -> "dict | None":
-        """Read .kestrel/perch_link.json as a dict, or None if absent/unreadable."""
-        from pathlib import Path as _P
-        link_path = _P(folder_path) / ".kestrel" / "perch_link.json"
-        if not link_path.is_file():
-            return None
-        try:
-            import json as _json
-            with open(link_path, "r", encoding="utf-8") as f:
-                data = _json.load(f)
-            return data if isinstance(data, dict) else None
-        except Exception:
-            return None
-
-    @staticmethod
-    def _read_scenedata_dict(folder_path: str) -> dict:
-        """Read .kestrel/kestrel_scenedata.json as a dict (empty dict on absence/error)."""
-        from pathlib import Path as _P
-        sp = _P(folder_path) / ".kestrel" / "kestrel_scenedata.json"
-        if not sp.is_file():
-            return {}
-        try:
-            import json as _json
-            with open(sp, "r", encoding="utf-8") as f:
-                data = _json.load(f)
-            return data if isinstance(data, dict) else {}
-        except Exception:
-            return {}
-
-    @staticmethod
-    def _norm_tag_list(v) -> list:
-        """Normalize a tag list the same way the uploader/worker do: stringify,
-        strip, drop empties, preserve order. Makes a freshly-synced scene
-        re-diff to 'no change' against the manifest."""
-        if not isinstance(v, list):
-            return []
-        return [str(x).strip() for x in v if str(x).strip()]
-
-    def _perch_tag_changeset(self, folder_path: str, perch_id: str):
-        """Diff local user_tags against the live perch manifest, matched by
-        kestrelSceneId. Returns (changes, None) on success or (None, error_code).
-
-        Each change: {kestrelSceneId, title, species, family, remoteSpecies,
-        remoteFamily} where species/family are the *local* (desired) lists.
-        Only scenes present in BOTH the local scenedata and the remote manifest
-        are considered (V1 is metadata-only — no add/delete of scenes).
-        """
+    def _perch_sync(self, folder_path: str, context: str):
+        """Compare a linked folder with its perch. Raises PerchSyncError."""
+        root_real, err = self._validate_root_dir(folder_path, context=context, require_exists=True)
+        if err:
+            raise perch_sync.PerchSyncError(err)
+        link = perch_sync.read_link(str(root_real))
+        if not link:
+            raise perch_sync.PerchSyncError("not_linked")
         token, dev_user, terr = self._check_auth_token()
         if terr:
-            return None, "no_auth"
-        try:
-            import requests as _req
-        except Exception as e:
-            return None, f"requests_unavailable: {e}"
-
+            raise perch_sync.PerchSyncError("no_auth")
         headers: dict = {}
         if token:
             headers["Authorization"] = f"Bearer {token}"
         if dev_user:
             headers["x-dev-user-id"] = str(dev_user)
-        try:
-            r = _req.get(
-                f"{self.get_perch_api_base()}/v1/perches/{perch_id}",
-                headers=headers,
-                timeout=15,
-            )
-        except Exception:
-            return None, "unreachable"
-        if r.status_code == 404:
-            return None, "not_found"
-        if r.status_code == 401:
-            return None, "unauthorized"
-        if r.status_code == 403:
-            return None, "forbidden"
-        if r.status_code != 200:
-            return None, f"http_{r.status_code}"
-        try:
-            detail = r.json()
-        except Exception:
-            return None, "bad_json"
-        remote_scenes = detail.get("scenes") if isinstance(detail, dict) else None
-        if not isinstance(remote_scenes, list):
-            return None, "bad_shape"
+        return perch_sync.PerchSync(self.get_perch_api_base(), headers, str(root_real), link).compare()
 
-        scenedata = self._read_scenedata_dict(folder_path)
-        local_scenes = scenedata.get("scenes") if isinstance(scenedata, dict) else {}
-        local_scenes = local_scenes if isinstance(local_scenes, dict) else {}
-        return self._diff_perch_tags(remote_scenes, local_scenes), None
+    def compute_perch_diff(self, folder_path: str) -> dict:
+        """What changed in a linked folder since it was published.
 
-    @classmethod
-    def _diff_perch_tags(cls, remote_scenes, local_scenes) -> list:
-        """Pure changeset: remote manifest scenes vs local scenedata, matched by
-        kestrelSceneId. Returns scenes whose local species/family differ from
-        remote. Only scenes present in BOTH sides are considered (V1 is
-        metadata-only — no add/delete). Extracted from the network path so it's
-        unit-testable.
+        ``{"ok": True, "changes": [scene...], "favorites": {"added", "removed"}}`` or
+        ``{"ok": False, "error": "not_linked"|"no_auth"|"unreachable"|...}``.
         """
-        local_scenes = local_scenes if isinstance(local_scenes, dict) else {}
-        changes: list = []
-        for rs in remote_scenes if isinstance(remote_scenes, list) else []:
-            if not isinstance(rs, dict):
-                continue
-            ksid_raw = rs.get("kestrelSceneId")
-            if ksid_raw is None:
-                continue
-            ksid = str(ksid_raw)
-            local = local_scenes.get(ksid)
-            if not isinstance(local, dict):
-                continue  # scene not in local scenedata — skip (no add/delete in V1)
-            ut = local.get("user_tags")
-            ut = ut if isinstance(ut, dict) else {}
-            local_species = cls._norm_tag_list(ut.get("species"))
-            local_family = cls._norm_tag_list(ut.get("families"))
-            remote_species = cls._norm_tag_list(rs.get("speciesList"))
-            remote_family = cls._norm_tag_list(rs.get("familyList"))
-            if local_species == remote_species and local_family == remote_family:
-                continue
-            title = ""
-            nm = local.get("name")
-            if isinstance(nm, str) and nm.strip():
-                title = nm.strip()
-            if not title:
-                title = f"Scene {ksid}"
-            changes.append({
-                "kestrelSceneId": ksid,
-                "title": title,
-                "species": local_species,
-                "family": local_family,
-                "remoteSpecies": remote_species,
-                "remoteFamily": remote_family,
-            })
-        return changes
+        try:
+            sync = self._perch_sync(folder_path, "compute_perch_diff")
+        except perch_sync.PerchSyncError as e:
+            return {"ok": False, "error": e.code}
+        return {"ok": True, "changes": sync.tags, "favorites": sync.favorites.counts()}
 
-    def _update_link_state_hash(self, folder_path: str) -> None:
-        """Re-stamp perch_link.json's state_hash_at_upload to the current state,
-        so the cheap 'anything changed?' gate reports in-sync after a sync."""
-        import json as _json
-        link_path = self._perch_link_path(folder_path)
-        if not link_path.is_file():
-            return
-        with open(link_path, "r", encoding="utf-8") as f:
-            data = _json.load(f)
-        if not isinstance(data, dict):
-            return
-        data["state_hash_at_upload"] = self._hash_kestrel_state(folder_path)
-        write_json_atomic(link_path, data, indent=2, newline=None)
+    def sync_perch(self, folder_path: str) -> dict:
+        """Send species names and favorites changed since publishing to the perch.
 
-    def compute_perch_tag_diff(self, folder_path: str) -> dict:
-        """Compute the species/family changeset for a linked folder vs its perch.
-
-        Returns:
-          {"ok": True, "perch_id", "count", "changes": [...], "unchanged"?: bool}
-          {"ok": False, "error": "not_linked"|"no_auth"|"unauthorized"|
-                                  "forbidden"|"not_found"|"unreachable"|...}
-
-        Uses the coarse perch_link.json `state_hash_at_upload` as a cheap gate:
-        if nothing on disk changed since upload, there can be no tag diff, so it
-        returns count 0 without a network round-trip. Otherwise it does the
-        precise per-scene manifest comparison.
+        Compares again rather than trusting a list from the UI. Returns
+        ``{"ok": True, "updated", "skipped", "favorites": {"added", "removed", "failed"}}``
+        or ``{"ok": False, "error"}``.
         """
-        root_real, err = self._validate_root_dir(
-            folder_path, context="compute_perch_tag_diff", require_exists=True
-        )
-        if err:
-            return {"ok": False, "error": err}
-        link = self._read_link_dict(str(root_real))
-        if not link:
-            return {"ok": False, "error": "not_linked"}
-        perch_id = str(link.get("perch_id") or "").strip()
-        if not perch_id:
-            return {"ok": False, "error": "not_linked"}
-
-        prev_hash = str(link.get("state_hash_at_upload") or "")
-        cur_hash = self._hash_kestrel_state(str(root_real)) or ""
-        if prev_hash and cur_hash and prev_hash == cur_hash:
-            return {"ok": True, "perch_id": perch_id, "count": 0, "changes": [], "unchanged": True}
-
-        changes, derr = self._perch_tag_changeset(str(root_real), perch_id)
-        if derr is not None:
-            return {"ok": False, "error": derr, "perch_id": perch_id}
-        return {"ok": True, "perch_id": perch_id, "count": len(changes), "changes": changes}
-
-    def sync_perch_tags(self, folder_path: str) -> dict:
-        """Push the linked folder's species/family corrections to its perch.
-
-        Recomputes the changeset internally (never trusts a client-supplied one,
-        avoiding a TOCTOU on stale data), PATCHes the batch route, and on success
-        re-stamps perch_link.json's state hash.
-
-        Returns:
-          {"ok": True, "perch_id", "updated": int, "skipped": [...], "count": int,
-           "nothing_to_sync"?: bool}
-          {"ok": False, "error": ...}
-        """
-        root_real, err = self._validate_root_dir(
-            folder_path, context="sync_perch_tags", require_exists=True
-        )
-        if err:
-            return {"ok": False, "error": err}
-        link = self._read_link_dict(str(root_real))
-        if not link:
-            return {"ok": False, "error": "not_linked"}
-        perch_id = str(link.get("perch_id") or "").strip()
-        if not perch_id:
-            return {"ok": False, "error": "not_linked"}
-
-        changes, derr = self._perch_tag_changeset(str(root_real), perch_id)
-        if derr is not None:
-            return {"ok": False, "error": derr, "perch_id": perch_id}
-        if not changes:
-            # Already in sync — still re-stamp the hash so the next probe is cheap.
-            try:
-                self._update_link_state_hash(str(root_real))
-            except Exception:
-                pass
-            return {
-                "ok": True, "perch_id": perch_id, "updated": 0,
-                "skipped": [], "count": 0, "nothing_to_sync": True,
-            }
-
-        token, dev_user, terr = self._check_auth_token()
-        if terr:
-            return {"ok": False, "error": "no_auth", "perch_id": perch_id}
         try:
-            import requests as _req
-        except Exception as e:
-            return {"ok": False, "error": f"requests_unavailable: {e}"}
-
-        headers: dict = {"Content-Type": "application/json"}
-        if token:
-            headers["Authorization"] = f"Bearer {token}"
-        if dev_user:
-            headers["x-dev-user-id"] = str(dev_user)
-        payload = {
-            "scenes": [
-                {
-                    "kestrelSceneId": c["kestrelSceneId"],
-                    "species": c["species"],
-                    "family": c["family"],
-                }
-                for c in changes
-            ]
-        }
-        try:
-            r = _req.patch(
-                f"{self.get_perch_api_base()}/v1/perches/{perch_id}/scenes",
-                json=payload,
-                headers=headers,
-                timeout=30,
-            )
-        except Exception as e:
-            return {"ok": False, "error": "unreachable", "detail": str(e), "perch_id": perch_id}
-        if r.status_code == 404:
-            return {"ok": False, "error": "not_found", "perch_id": perch_id}
-        if r.status_code == 401:
-            return {"ok": False, "error": "unauthorized", "perch_id": perch_id}
-        if r.status_code == 403:
-            return {"ok": False, "error": "forbidden", "perch_id": perch_id}
-        if r.status_code != 200:
-            msg = ""
-            try:
-                body = r.json()
-                if isinstance(body, dict):
-                    msg = str(body.get("error") or "")
-            except Exception:
-                pass
-            return {"ok": False, "error": msg or f"http_{r.status_code}", "perch_id": perch_id}
-        try:
-            body = r.json()
-        except Exception:
-            body = {}
-        body = body if isinstance(body, dict) else {}
-        updated = int(body.get("updated") or 0)
-        skipped = body.get("skipped") if isinstance(body.get("skipped"), list) else []
-
-        # Re-stamp the state hash so a subsequent compute_perch_tag_diff short-
-        # circuits to "in sync" via the cheap gate.
-        try:
-            self._update_link_state_hash(str(root_real))
-        except Exception as e:
-            log(f"sync_perch_tags: state hash update failed: {e}")
-
-        return {
-            "ok": True, "perch_id": perch_id, "updated": updated,
-            "skipped": skipped, "count": len(changes),
-        }
+            return {"ok": True, **self._perch_sync(folder_path, "sync_perch").push()}
+        except perch_sync.PerchSyncError as e:
+            return {"ok": False, "error": e.code}
+        except OSError as e:
+            log(f"sync_perch: {e}")
+            return {"ok": False, "error": "link_not_saved"}
 
     # ── OAuth 2.0 + PKCE sign-in / refresh / sign-out ────────────────────
 
@@ -7715,19 +7099,12 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
             if not regular_file_in_root(src, root_path):
                 warn(f'[reject] skipped symlink or out-of-folder file: {real_name}')
                 return False, moved_files, [{'filename': filename, 'reason': UNJAILED_REASON}]
-            if os.path.exists(dst):
-                # Never overwrite a file already in the reject folder.
-                # shutil.move() falls through to os.rename(), which on POSIX
-                # (Linux/macOS) silently replaces the destination -- so a stale
-                # reject with a recurring camera filename (common after an
-                # SD-card reformat, e.g. a second IMG_0001.CR3) would be
-                # destroyed with no warning. Refuse rather than lose data.
-                warn(f'[reject] destination already exists, not overwriting: {dst}')
-                return False, moved_files, [{'filename': filename, 'reason': _REJECT_DEST_EXISTS_REASON}]
-            _move_no_overwrite(src, dst)
+            # Never overwrite a file already in the reject folder: camera
+            # filenames recur (a second IMG_0001.CR3 after an SD-card reformat).
+            # An identical copy already there only completes the move.
+            _move_unless_conflict(src, dst)
             moved_files.append(real_name)
         except FileExistsError:
-            # Dest appeared between the exists() check and the exclusive create.
             warn(f'[reject] destination already exists, not overwriting: {dst}')
             return False, moved_files, [{'filename': filename, 'reason': _REJECT_DEST_EXISTS_REASON}]
         except Exception as e:
@@ -7748,11 +7125,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                         warn(f'[reject] skipped symlink or out-of-folder companion: {companion}')
                         skipped.append({'filename': companion, 'reason': UNJAILED_REASON})
                         continue
-                    if os.path.exists(companion_dst):
-                        warn(f'[reject] companion destination already exists, not overwriting: {companion_dst}')
-                        skipped.append({'filename': companion, 'reason': _REJECT_DEST_EXISTS_REASON})
-                        continue
-                    _move_no_overwrite(companion_src, companion_dst)
+                    _move_unless_conflict(companion_src, companion_dst)
                     moved_files.append(companion)
                 except FileExistsError:
                     warn(f'[reject] companion destination already exists, not overwriting: {companion_dst}')
@@ -7924,6 +7297,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
         embed_jpeg: bool = False,
         species_hierarchy: str = 'separate',
         species_top_level: str | None = 'Birds',
+        species_language: str = '',  # bird-name language code for species keywords; '' = English
     ):
         """Write XMP sidecar files for each image, embedding star rating and culling label.
 
@@ -7955,6 +7329,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
             embed_jpeg=bool(embed_jpeg),
             species_hierarchy=species_hierarchy,
             species_top_level=species_top_level,
+            species_language=str(species_language or ''),
         )
 
     def _restore_file_with_sidecars(self, reject_dir: str, root_path: str, filename: str,
@@ -7982,12 +7357,8 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
         try:
             if not os.path.exists(src):
                 return False, restored_files, [{'filename': filename, 'reason': 'not found in rejects'}]
-            if os.path.exists(dst):
-                # Don't overwrite a file the user re-added to the shoot folder;
-                # shutil.move would silently replace it on POSIX. Refuse instead.
-                warn(f'[reject-undo] destination already exists, not overwriting: {dst}')
-                return False, restored_files, [{'filename': filename, 'reason': _SHOOT_DEST_EXISTS_REASON}]
-            _move_no_overwrite(src, dst)
+            # Never overwrite a file the user re-added to the shoot folder.
+            _move_unless_conflict(src, dst)
             restored_files.append(real_name)
         except FileExistsError:
             warn(f'[reject-undo] destination already exists, not overwriting: {dst}')
@@ -8006,11 +7377,7 @@ class Api(SettingsBridgeMixin, EnhancedGpuBridgeMixin, BirdCatalogBridgeMixin, E
                         warn(f'[reject-undo] companion detected but not found at: {companion_src}')
                         skipped.append({'filename': companion, 'reason': 'companion not found on disk'})
                         continue
-                    if os.path.exists(companion_dst):
-                        warn(f'[reject-undo] companion destination already exists, not overwriting: {companion_dst}')
-                        skipped.append({'filename': companion, 'reason': _SHOOT_DEST_EXISTS_REASON})
-                        continue
-                    _move_no_overwrite(companion_src, companion_dst)
+                    _move_unless_conflict(companion_src, companion_dst)
                     restored_files.append(companion)
                 except FileExistsError:
                     warn(f'[reject-undo] companion destination already exists, not overwriting: {companion_dst}')

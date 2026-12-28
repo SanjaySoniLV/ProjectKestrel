@@ -164,6 +164,15 @@ body.cull-mode-on { overflow: hidden; }
 .cm-nbtag { position: absolute; left: 4px; top: 4px; color: var(--warn); text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
 .cm-tag { position: absolute; left: 4px; bottom: 22px; padding: 1px 5px; border-radius: var(--radius-xs); background: rgba(0, 0, 0, .6); color: var(--text); font-size: var(--fs-2xs); }
 .cm-tag--rej { top: 4px; bottom: auto; background: rgba(231, 76, 60, .75); }
+/* Strip groups under "Sharpest first": the user's earlier decisions get a bar under the card. */
+.cm-card[data-band="yours-accept"] .cm-meta { box-shadow: inset 0 -3px 0 var(--accept); }
+.cm-card[data-band="yours-reject"] .cm-meta { box-shadow: inset 0 -3px 0 var(--reject); }
+.cm-bands { flex: none; display: flex; flex-wrap: wrap; gap: var(--space-3); padding: 0 11px 8px; font-size: var(--fs-sm); color: var(--muted); cursor: help; }
+.cm-bands[hidden] { display: none; }
+.cm-band { display: inline-flex; align-items: center; gap: 6px; }
+.cm-band::before { content: ""; width: 14px; height: 3px; border-radius: 2px; background: var(--divider); }
+.cm-band[data-band="yours-accept"]::before { background: var(--accept); }
+.cm-band[data-band="yours-reject"]::before { background: var(--reject); }
 .cm-card.is-favorite .fav-heart { opacity: 1; }
 .cm-divider { position: absolute; z-index: 4; width: 16px; margin-left: -7px; cursor: col-resize; }
 .cm-divider::before { content: ""; position: absolute; left: 7px; top: 0; bottom: 0; width: 2px; border-radius: 2px; background: var(--text); }

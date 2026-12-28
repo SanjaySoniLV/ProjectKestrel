@@ -35,12 +35,16 @@
     { id: 'accept', kind: 'action', group: 'both', ctx: BOTH, keys: ['z', '7'], label: T('Accept'), note: T('Shift accepts the whole scene in Cull mode') },
     { id: 'reject', kind: 'action', group: 'both', ctx: BOTH, keys: ['c', '9'], label: T('Reject'), note: T('Shift rejects the whole scene in Cull mode') },
     { id: 'favorite', kind: 'action', group: 'both', ctx: BOTH, keys: ['f'], label: T('Favorite') },
+    { id: 'bestFavorite', kind: 'action', group: 'both', ctx: BOTH, keys: [], fixedLabel: T('Shift+Favorite'), label: T('Best'), note: T('Marks a favorite as one of your final picks') },
     { id: 'focusBird', kind: 'action', group: 'both', ctx: BOTH, keys: ['s'], label: T('Focus the scene on this bird') },
+    { id: 'confirmSpecies', kind: 'action', group: 'both', ctx: BOTH, keys: ['r'], label: T('Confirm species'), note: T('Ctrl+R also works in the scene viewer') },
+    { id: 'speciesTag', kind: 'action', group: 'both', ctx: BOTH, keys: ['t'], label: T('Change species'), note: T('Opens the species picker on the selected bird. Ctrl+T also works in the scene viewer') },
 
     { id: 'flip', kind: 'action', group: 'cull', ctx: CULL, keys: ['Space'], label: T('Flip accept / reject') },
     { id: 'confirmNext', kind: 'action', group: 'cull', ctx: CULL, keys: ['Enter'], label: T('Confirm and next scene'), note: T('Shift makes the bird the main bird') },
     { id: 'acceptAll', kind: 'action', group: 'cull', ctx: CULL, keys: [], fixedLabel: T('Shift+Accept'), label: T('Accept whole scene') },
     { id: 'rejectAll', kind: 'action', group: 'cull', ctx: CULL, keys: [], fixedLabel: T('Shift+Reject'), label: T('Reject whole scene') },
+    { id: 'rejectUndecided', kind: 'action', group: 'cull', ctx: CULL, keys: ['v'], label: T('Reject undecided photos in the scene'), note: T('Keeps your own decisions and favorites') },
     { id: 'cullMainBird', kind: 'action', group: 'cull', ctx: CULL, keys: [], fixedLabel: T('Shift+Enter'), label: T('Make this the main bird') },
 
     { id: 'clear', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['x', '8'], label: T('Undecided') },
@@ -52,8 +56,6 @@
     { id: 'openEditor', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['Space'], label: T('Open in editor') },
     { id: 'mainBird', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['Enter'], label: T('Make this the main bird') },
     { id: 'birdNumbers', kind: 'action', group: 'viewer', ctx: VIEWER, keys: ['b'], label: T('Show / hide bird numbers') },
-    { id: 'confirmSpecies', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: T('Ctrl+R'), label: T('Confirm species') },
-    { id: 'speciesTag', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: T('Ctrl+T'), label: T('Add species tag') },
     { id: 'familyTag', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: T('Ctrl+Shift+T'), label: T('Add family tag') },
     { id: 'clearTags', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: T('Ctrl+Shift+C'), label: T('Clear all tags') },
     { id: 'resetTags', kind: 'chord', group: 'viewer', ctx: VIEWER, keys: [], fixedLabel: T('Ctrl+Shift+R'), label: T('Reset and reassign tags') },
@@ -78,7 +80,7 @@
         accept: ['m', 'Num7'], clear: [',', 'Num8'], reject: ['.', 'Num9'],
         favorite: ['j'], focusBird: ['l'], birdNumbers: ['n'], flip: ['Space', 'Num0'],
         nextScene: [']', 'Num+'], prevScene: ['[', 'Num-'], close: ['Backspace'],
-        confirmSpecies: ['p'],
+        confirmSpecies: ['p'], speciesTag: ['o'],
       } },
     { id: 'left', label: T('Left hand on the keyboard'), hint: T('Mouse in your right hand. Browse with A D Q E, confirm with G.'),
       overrides: {
@@ -307,22 +309,24 @@
       ['prevPhoto|nextPhoto', T('Previous / next photo')],
       ['firstPhoto|lastPhoto', T('First / last photo'), T('or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>←</kbd><kbd>→</kbd>')],
       ['nextScene', T('Next scene')],
-      ['', T('Previous scene'), '<kbd>Shift</kbd>+<kbd>Tab</kbd>', 'prevScene'],
+      // Shift with the user's own Next scene key, which is what the handler runs.
+      ['+nextScene', T('Previous scene'), '', 'prevScene'],
       ['prevBird|nextBird', T('Switch bird crop')],
       ['', T('Scroll on the preview: zoom into the RAW')],
       ['close', T('Close')],
+      ['', T('Show or hide key hints on the screen'), '<kbd>Alt</kbd>'],
     ] },
     { title: T('Decide'), items: [
       ['accept', T('Accept')], ['clear', T('Undecided')], ['reject', T('Reject')],
       ['rate1|rate5', T('Star rating'), '', '', '–'],
-      ['', T('Confirm species'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>', 'confirmSpecies'],
-      ['favorite', T('Favorite')], ['openEditor', T('Open in editor')],
+      ['confirmSpecies', T('Confirm species'), T('or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>R</kbd>')],
+      ['favorite', T('Favorite')], ['+favorite', T('Best'), '', 'bestFavorite'], ['openEditor', T('Open in editor')],
     ] },
     { title: T('Birds and tags'), items: [
       ['mainBird', T('Make the active crop the main bird')],
       ['focusBird', T('focus the scene on it (again to undo)'), T('or <kbd>Shift</kbd>+click a bird:')],
       ['birdNumbers', T('Show / hide bird numbers')],
-      ['', T('Add species tag'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>', 'speciesTag'],
+      ['speciesTag', T('Change species'), T('or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>T</kbd>')],
       ['', T('Add family tag'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>', 'familyTag'],
       ['', T('Clear all tags'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>', 'clearTags'],
       ['', T('Reset and reassign tags'), '<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>', 'resetTags'],
@@ -333,13 +337,14 @@
   /**
    * Fill the scene viewer legend. Each item is [actions, text, fixedHtml,
    * extraAction, joiner]: actions are '|'-separated ids whose keys lead the
-   * line, fixedHtml is static key markup, extraAction adds the user's extra
-   * keys after it. Text here is our own constant, never user input.
+   * line (a leading + means Shift with that action's keys), fixedHtml is
+   * static key markup, extraAction adds the user's extra keys after it. Text
+   * here is our own constant, never user input.
    */
   function renderLegend(box) {
     box.innerHTML = LEGEND.map(col => {
       const lines = col.items.map(([ids, text, fixed = '', extra = '', join = ' / ']) => {
-        const keys = ids ? ids.split('|').map(id => hint(id)).join(join) : '';
+        const keys = ids ? ids.split('|').map(id => (id[0] === '+' ? hint(id.slice(1), { prefix: 'Shift' }) : hint(id))).join(join) : '';
         const more = extra ? hint(extra) : '';
         const lead = [keys, fixed].filter(Boolean).join(' ') + (more ? ` ${escapeText(T('or'))} ${more}` : '');
         return `<span>${lead ? lead + ' ' : ''}${escapeText(text)}</span>`;
@@ -354,6 +359,6 @@
     ACTIONS, GROUPS, PRESETS, MAX_KEYS,
     get: (id) => BY_ID.get(id),
     keyIds, label, clean, overrides, reload, save, userKeys, keysFor, fixedKeys,
-    resolve, conflict, presetOf, hint, paint, titleSuffix, renderLegend,
+    resolve, conflict, presetOf, hint, paint, titleSuffix, primaryKey, renderLegend,
   };
 })();

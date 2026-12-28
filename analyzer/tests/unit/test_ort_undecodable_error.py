@@ -108,6 +108,7 @@ class _Sess:
 
 def _wrapped(monkeypatch, raw):
     monkeypatch.setattr(pc, "gpu_providers", lambda: ["DmlExecutionProvider", "CPUExecutionProvider"])
+    monkeypatch.setattr(pc, "gpu_providers_for", lambda kind, model_path=None: ["DmlExecutionProvider", "CPUExecutionProvider"])
     monkeypatch.setattr(prov, "build_session",
                         lambda path, providers, kind="", config=None, vendor=None: _Sess(providers, raw))
     coord = ProviderCoordinator(user_gpu_enabled=True)

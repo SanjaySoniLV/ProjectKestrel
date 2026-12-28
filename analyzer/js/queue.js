@@ -270,7 +270,7 @@
       }
 
       // Overall ETA: aggregate remaining images across queue using inspection data for accuracy
-      if (overallEtaEl && running && cur) {
+      if (overallEtaEl && running && cur && !cur.copying) {
         if (!inspectionReady) {
           // Inspection data still in flight — show placeholder so user isn't misled
           overallEtaEl.textContent = T('Calculating ETA…');
@@ -336,8 +336,8 @@
           treeRescanNeeded = true;
           justFinishedItem = items.find(i => i.path === p) || justFinishedItem;
           scheduleAutoRefresh(p);
-          // First-time folder completion → offer analytics consent if not yet asked
-          if (!getSetting('analytics_consent_shown', false)) showAnalyticsConsentDialog();
+          window.invalidateFolderPipelineStatus?.(); // its header's analysis version changed
+          if (!getSetting('analytics_consent_shown', false)) showAnalyticsConsentDialog(); // first completion: ask once
         }
       }
       // Donate milestone check with that run's numbers. Delayed so the backend
@@ -546,11 +546,11 @@
       else if (showDone) fill.style.width = '100%';
 
       etaEl.hidden = !showRunning;
+      KestrelCopyStatus.render(div, item);
       preview.hidden = !(showRunning && item.current_export_path && hasPywebviewApi);
       if (showRunning) {
-        // One muted line: count, paused state, current file. The ETA lives in the
-        // panel header (queueOverallEta).
-        let line = T('{processed} of {total}', { processed: item.processed, total: item.total });
+        // One muted line: count, paused state, current file. The ETA is in the panel header.
+        let line = KestrelCopyStatus.count(item);
         if (item.is_paused) line = T('{progress} · Paused', { progress: line });
         if (item.current_filename) line += ` · ${item.current_filename}`;
         etaEl.textContent = line;
@@ -994,7 +994,7 @@
       if (folderEl) folderEl.textContent = item ? item.name : '–';
       if (fnameEl) fnameEl.textContent = item ? (item.current_filename || '') : '';
       if (statusEl) {
-        const msg = item ? (item.current_status_msg || '') : '';
+        const msg = item ? (KestrelCopyStatus.waitingText(item) || item.current_status_msg || '') : '';
         const paused = item && item.is_paused;
         statusEl.textContent = paused ? T('Paused — {message}', { message: msg }) : msg;
       }
@@ -1022,6 +1022,8 @@
         const k = item.current_export_path + '|' + item.path + '|' + (item.live_frame_ver || 0);
         if (_liveLastThumbKey !== k) {
           _liveLastThumbKey = k;
+          // Labels change at once but crops take a moment to load: blank beats the last photo's bird.
+          document.querySelectorAll('#liveDlgCrops .live-dlg-crop-img').forEach(_releaseOwnedImg);
           _loadImg(thumbEl, item.current_export_path, item.path, { swap: true });
         }
       }
@@ -1030,7 +1032,6 @@
       // when its version counter moves. Between frames the old overlay stays
       // (dimmed, with a shimmer) until the new one is ready instead of going blank.
       const overlayEl = document.getElementById('liveDlgOverlay');
-      const overlayStage = document.getElementById('liveDlgOverlayStage');
       if (overlayEl) {
         if (item.current_overlay_rel) {
           const k = item.current_overlay_rel + '|' + item.path + '|' + (item.live_overlay_ver || 0);
@@ -1141,7 +1142,6 @@
           }
         } else {
           _releaseOwnedImg(imgEl);
-          imgEl._swapSeq = (imgEl._swapSeq || 0) + 1; // drop any load still in flight
           _liveLastCropKeys[i] = '';
           confEl.textContent = '–';
           qualityEl.textContent = T('Quality —');
@@ -1214,7 +1214,7 @@
     // Pipeline-written columns are updated from disk; these are kept from memory.
     const _USER_EDITABLE_FIELDS = [
       'rating', 'rating_origin', 'normalized_rating',
-      'culled', 'culled_origin', 'favorite',
+      'culled', 'culled_origin', 'favorite', 'best',
       'scene_name',
     ];
 

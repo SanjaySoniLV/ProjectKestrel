@@ -112,11 +112,11 @@ class TestDetectorSamPrediction:
             wildlife_enabled=True,
             threshold=0.25,
         )
-        # masks may be empty list or a stacked array; the three label lists must align
+        # one mask per detection; the lists must align
         assert len(pred_boxes) == len(pred_class) == len(pred_score)
         if pred_class:
-            # masks is a stacked numpy array when non-empty
-            assert hasattr(masks, "shape") and masks.shape[0] == len(pred_class)
+            assert len(masks) == len(pred_class)
+            assert all(m.shape == first_cr3_decoded.shape[:2] for m in masks)
 
     def test_pred_classes_are_animal_proposals(self, loaded_wrapper, first_cr3, first_cr3_decoded):
         _, _, pred_class, pred_score = loaded_wrapper.get_prediction(

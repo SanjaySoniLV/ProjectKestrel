@@ -26,13 +26,18 @@ from ..config import (
     SAM_ENC_ONNX_PATH,
 )
 from ..logging_utils import debug, warn
+from ..mask_extent import mask_extent
 from . import is_gpu_active
 from .provider_coordinator import (
     FailureAction,
     ProviderCoordinator,
     ResilienceConfig,
+    is_session_dead,
 )
-from .resilient_session import ResilientOnnxSession
+from .providers import half_precision_path
+from .resilient_session import DEVICE_LOCK, ResilientOnnxSession
+from .sam_mask import box_prompt, enlarge_mask
+from .tight_mask import TightMask
 
 _DEFAULT_MAX_BIRD_CROPS = 5
 _MIN_MAX_BIRD_CROPS = 1
@@ -50,7 +55,6 @@ _HEAVY_OVERLAP_CONTAINMENT = 0.90
 _PRE_CLASSIFIER_IOU = 0.85
 _PRE_CLASSIFIER_CONTAINMENT = 0.95
 _SUPPORTED_DETECTOR_NAMES = tuple(DETECTOR_ONNX_PATHS.keys())
-_MDV1000_CEDAR_DETECTOR_NAMES = {"mdv1000-cedar"}
 
 
 def _coerce_max_bird_crops(value) -> int:
@@ -77,7 +81,7 @@ def _resolve_detector_onnx_path(detector_name: str) -> Path:
     if not path.is_file():
         raise FileNotFoundError(
             f"Detector ONNX not found for '{name}': {path}\n"
-            f"Place the selected detector .onnx and .onnx.data files under: {path.parent}"
+            f"Place the selected detector .onnx and .data files under: {path.parent}"
         )
     return path
 
@@ -120,19 +124,10 @@ def _box_intersection_over_min_area(box_a, box_b) -> float:
     return float(inter / min_area)
 
 
-def _mask_extent(mask) -> tuple[int, int, int, int, int]:
-    """Return (area, x0, y0, x1, y1): the true-pixel count and tight box of a mask.
-
-    x1/y1 are exclusive. Empty masks return area 0 and a zero-size box. This is the
-    one full-frame pass a mask needs; later work can stay inside its tight box.
-    """
-    arr = np.asarray(mask)
-    m8 = arr.view(np.uint8) if arr.dtype == np.bool_ else (arr != 0).astype(np.uint8)
-    area = int(cv2.countNonZero(m8))
-    if area == 0:
-        return 0, 0, 0, 0, 0
-    x, y, w, h = cv2.boundingRect(m8)
-    return area, x, y, x + w, y + h
+def _mask_crop(mask, y0: int, y1: int, x0: int, x1: int) -> np.ndarray:
+    if isinstance(mask, TightMask):
+        return mask.crop(y0, y1, x0, x1)
+    return np.asarray(mask)[y0:y1, x0:x1]
 
 
 def filter_overlapping_detections(
@@ -172,7 +167,7 @@ def filter_overlapping_detections(
 
     def _extent(idx: int) -> tuple[int, int, int, int, int]:
         if idx not in extents:
-            extents[idx] = _mask_extent(masks[idx])
+            extents[idx] = mask_extent(masks[idx])
         return extents[idx]
 
     for i_idx, i in enumerate(sorted_indices):
@@ -187,8 +182,8 @@ def filter_overlapping_detections(
             intersection = 0
             if ox1 > ox0 and oy1 > oy0:
                 intersection = int(np.logical_and(
-                    np.asarray(masks[i])[oy0:oy1, ox0:ox1],
-                    np.asarray(masks[j])[oy0:oy1, ox0:ox1],
+                    _mask_crop(masks[i], oy0, oy1, ox0, ox1),
+                    _mask_crop(masks[j], oy0, oy1, ox0, ox1),
                 ).sum())
             union = area_i + area_j - intersection
             min_mask_area = float(min(area_i, area_j))
@@ -207,7 +202,7 @@ def filter_overlapping_detections(
         return masks, pred_boxes, pred_class, pred_score
 
     return (
-        masks[indices],
+        masks[indices] if isinstance(masks, np.ndarray) else [masks[i] for i in indices],
         [pred_boxes[i] for i in indices],
         [pred_class[i] for i in indices],
         [pred_score[i] for i in indices],
@@ -314,9 +309,10 @@ class OnnxMDv5Detector:
         if not onnx_path.is_file():
             raise FileNotFoundError(
                 f"MDv5a weights not found: {onnx_path}\n"
-                "Place mdv5a.onnx (and mdv5a.onnx.data) under models/speciesnet/."
+                "Place mdv5a.onnx (and mdv5a_fp16.onnx.data) under models/speciesnet/."
             )
-        self._session = ResilientOnnxSession("detector", onnx_path, coord)
+        self._session = ResilientOnnxSession("detector", onnx_path, coord,
+                                             gpu_model_path=half_precision_path(onnx_path), gpu_graph_optional=True)
         _provs = self._session.get_providers()
         self.device = "ONNX/GPU" if is_gpu_active(_provs) else "ONNX/CPU"
         debug(f"[OnnxMDv5Detector] Loaded {onnx_path.name}  providers={_provs}")
@@ -453,212 +449,6 @@ class OnnxMDv5Detector:
         return {"filepath": filepath, "detections": detections}
 
 
-class OnnxMDv1000CedarDetector:
-    """
-    MegaDetector v1000 ``cedar`` variant (YOLOv9 gelan-c head) via ONNX Runtime.
-
-    Cedar's ONNX is a single-file export (no `.onnx.data` sidecar) produced via
-    ``torch.onnx.export(dynamo=False)``. That export path embeds weights inline
-    and — critically — emits Reshape ops the DirectML execution provider accepts,
-    so cedar runs on the GPU on Windows.
-
-    Interface matches the other detectors:
-        preprocess(img_pil)          → (img_tensor, scale, pad_left, pad_top, orig_w, orig_h)
-        predict(filepath, det_input) → {"filepath": str,
-                                         "detections": [{"label": str,
-                                                          "conf": float,
-                                                          "bbox": [xmin,ymin,w,h]}]}
-
-    Preprocessing letterboxes the image to 640×640 (aspect-preserving + grey-114
-    pad) with [0,1] RGB float input. The ONNX output is shape ``(1, 7, 8400)``
-    channels-first — 4 box channels (cx, cy, w, h in network pixel space) + 3
-    sigmoid-activated class scores (animal, person, vehicle). The decoder
-    inverse-letterboxes boxes back to original-image space and runs per-class
-    greedy NMS at IoU 0.5.
-
-    Category map: 0 → "animal"   1 → "person"   2 → "vehicle"
-    """
-
-    _LABEL_MAP: dict[int, str] = {0: "animal", 1: "person", 2: "vehicle"}
-    _INPUT_SIZE = 640
-    _MIN_CONF = 0.01
-    _NMS_IOU = 0.5
-    _PRE_NMS_LIMIT = 4000
-    _PAD_COLOR = (114, 114, 114)
-
-    def __init__(self, onnx_path: Path, coord: ProviderCoordinator) -> None:
-        onnx_path = Path(onnx_path)
-        if not onnx_path.is_file():
-            raise FileNotFoundError(
-                f"mdv1000-cedar weights not found: {onnx_path}\n"
-                "Place mdv1000-cedar.onnx under models/speciesnet/ (single file — no .onnx.data sidecar)."
-            )
-        self._session = ResilientOnnxSession("detector", onnx_path, coord)
-        _provs = self._session.get_providers()
-        self.device = "ONNX/GPU" if is_gpu_active(_provs) else "ONNX/CPU"
-        debug(f"[OnnxMDv1000CedarDetector] Loaded {onnx_path.name}  providers={_provs}")
-
-    @staticmethod
-    def _nms_xyxy(boxes: np.ndarray, scores: np.ndarray, iou_threshold: float) -> np.ndarray:
-        if boxes.size == 0:
-            return np.empty((0,), dtype=np.int64)
-
-        x1 = boxes[:, 0]
-        y1 = boxes[:, 1]
-        x2 = boxes[:, 2]
-        y2 = boxes[:, 3]
-        areas = np.maximum(0.0, x2 - x1) * np.maximum(0.0, y2 - y1)
-        order = np.argsort(scores)[::-1]
-
-        keep: list[int] = []
-        while order.size > 0:
-            i = int(order[0])
-            keep.append(i)
-            if order.size == 1:
-                break
-
-            rest = order[1:]
-            xx1 = np.maximum(x1[i], x1[rest])
-            yy1 = np.maximum(y1[i], y1[rest])
-            xx2 = np.minimum(x2[i], x2[rest])
-            yy2 = np.minimum(y2[i], y2[rest])
-
-            inter = np.maximum(0.0, xx2 - xx1) * np.maximum(0.0, yy2 - yy1)
-            union = areas[i] + areas[rest] - inter
-            iou = np.where(union > 0.0, inter / union, 0.0)
-            order = rest[iou <= iou_threshold]
-
-        return np.array(keep, dtype=np.int64)
-
-    def preprocess(self, img_pil: "Image.Image") -> tuple:
-        """Letterbox the image into the fixed 640×640 input. Returns the
-        normalized RGB tensor plus the (scale, pad_left, pad_top) needed to
-        inverse-transform output boxes back to original-image space.
-        """
-        orig_w, orig_h = img_pil.size
-
-        scale = min(self._INPUT_SIZE / float(orig_w), self._INPUT_SIZE / float(orig_h))
-        new_w = max(1, int(round(orig_w * scale)))
-        new_h = max(1, int(round(orig_h * scale)))
-
-        resized = img_pil.resize((new_w, new_h), Image.Resampling.BILINEAR)
-        pad_left = (self._INPUT_SIZE - new_w) // 2
-        pad_top = (self._INPUT_SIZE - new_h) // 2
-
-        canvas = Image.new("RGB", (self._INPUT_SIZE, self._INPUT_SIZE), self._PAD_COLOR)
-        canvas.paste(resized, (pad_left, pad_top))
-
-        img_np = np.asarray(canvas, dtype=np.float32) / 255.0
-        img_tensor = img_np.transpose(2, 0, 1)[np.newaxis]  # [1, 3, 640, 640]
-        return (img_tensor, float(scale), int(pad_left), int(pad_top), int(orig_w), int(orig_h))
-
-    def predict(self, filepath: str, det_input: tuple) -> dict:
-        """ONNX inference + decode (1,7,N) channels-first output → normalized xywh detections."""
-        img_tensor, scale, pad_left, pad_top, orig_w, orig_h = det_input
-        raw = self._session.run(None, {"images": img_tensor})
-        if not raw:
-            return {"filepath": filepath, "detections": []}
-
-        preds = raw[0]
-        if preds.ndim != 3 or preds.shape[1] != 7:
-            raise RuntimeError(f"Unexpected mdv1000-cedar output shape: {preds.shape}")
-
-        pred = preds[0].T  # (N, 7) — 4 box + 3 sigmoid class scores
-        cls_scores = pred[:, 4:7]
-        cls_idx = np.argmax(cls_scores, axis=1).astype(np.int64)
-        conf = cls_scores[np.arange(cls_scores.shape[0]), cls_idx]
-
-        keep = conf >= self._MIN_CONF
-        if not np.any(keep):
-            return {"filepath": filepath, "detections": []}
-
-        pred = pred[keep]
-        cls_idx = cls_idx[keep]
-        conf = conf[keep]
-
-        # Box coords are in network-pixel space (0..INPUT_SIZE). If the model ever
-        # emits normalized coords (rare), scale up.
-        max_coord = float(np.max(pred[:, :4]))
-        if max_coord <= 2.0:
-            cx = pred[:, 0] * self._INPUT_SIZE
-            cy = pred[:, 1] * self._INPUT_SIZE
-            bw = pred[:, 2] * self._INPUT_SIZE
-            bh = pred[:, 3] * self._INPUT_SIZE
-        else:
-            cx = pred[:, 0]
-            cy = pred[:, 1]
-            bw = pred[:, 2]
-            bh = pred[:, 3]
-
-        # Inverse letterbox: undo the (scale, pad) transform, then normalize to original image.
-        x1 = ((cx - bw / 2.0) - pad_left) / scale
-        y1 = ((cy - bh / 2.0) - pad_top) / scale
-        x2 = ((cx + bw / 2.0) - pad_left) / scale
-        y2 = ((cy + bh / 2.0) - pad_top) / scale
-        x1 = np.clip(x1 / float(orig_w), 0.0, 1.0)
-        y1 = np.clip(y1 / float(orig_h), 0.0, 1.0)
-        x2 = np.clip(x2 / float(orig_w), 0.0, 1.0)
-        y2 = np.clip(y2 / float(orig_h), 0.0, 1.0)
-        boxes = np.stack([x1, y1, x2, y2], axis=1).astype(np.float32)
-
-        selected: list[int] = []
-        for class_id in np.unique(cls_idx):
-            class_indices = np.where(cls_idx == class_id)[0]
-            class_scores = conf[class_indices]
-            if class_scores.size == 0:
-                continue
-
-            if class_scores.size > self._PRE_NMS_LIMIT:
-                top_local = np.argsort(class_scores)[-self._PRE_NMS_LIMIT:]
-                class_indices = class_indices[top_local]
-                class_scores = conf[class_indices]
-
-            keep_local = self._nms_xyxy(
-                boxes[class_indices],
-                class_scores.astype(np.float32),
-                iou_threshold=self._NMS_IOU,
-            )
-            selected.extend(class_indices[keep_local].tolist())
-
-        if not selected:
-            return {"filepath": filepath, "detections": []}
-
-        selected_arr = np.array(selected, dtype=np.int64)
-        order = np.argsort(conf[selected_arr])[::-1]
-        selected_arr = selected_arr[order]
-
-        detections: list[dict] = []
-        for i in selected_arr:
-            cls_id = int(cls_idx[i])
-            label = self._LABEL_MAP.get(cls_id, "unknown")
-            if label == "unknown":
-                continue
-
-            bx1, by1, bx2, by2 = [float(v) for v in boxes[i]]
-            detections.append(
-                {
-                    "label": label,
-                    "conf": float(conf[i]),
-                    "bbox": [
-                        bx1,
-                        by1,
-                        max(0.0, bx2 - bx1),
-                        max(0.0, by2 - by1),
-                    ],
-                }
-            )
-
-        detections.sort(key=lambda d: float(d.get("conf", 0.0)), reverse=True)
-        return {"filepath": filepath, "detections": detections}
-
-
-# Batched prompt decoding is switched off: every box is decoded in its own decoder run. A batched
-# run on DirectML failed with a device-lost error (887A0005) on frames with many boxes, and one box
-# per run keeps a failure attributable to a single run that can be retried on the CPU. The batching
-# code below is kept; set this to True to use it again on decoders whose graph supports it.
-_BATCH_DECODE_ENABLED = False
-
-
 class OnnxSamPredictor:
     """
     SAM-HQ ViT-Tiny via ONNX Runtime (split encoder + decoder).
@@ -673,104 +463,15 @@ class OnnxSamPredictor:
     _IMG_SIZE = 1024
 
     def __init__(self, enc_path: Path, dec_path: Path, coord: ProviderCoordinator) -> None:
-        self._enc_session = ResilientOnnxSession("sam_enc", enc_path, coord)
-        self._dec_session = ResilientOnnxSession("sam_dec", dec_path, coord)
-        self._decoder_input_shapes = {
-            inp.name: inp.shape for inp in self._dec_session.get_inputs()
-        }
-        self._decoder_requires_padded_im_size = "padded_im_size" in self._decoder_input_shapes
-        self._supports_prompt_batching = self._detect_prompt_batch_support()
-        self._batch_unsupported_logged = False
-        # Some execution providers (notably CoreMLExecutionProvider on macOS)
-        # advertise dynamic batch shapes via the ONNX graph but reject batched
-        # prompt input at runtime with "Unable to compute the prediction".
-        # When that happens we permanently downgrade to per-box decode for the
-        # rest of the session — otherwise every multi-detection image pays a
-        # failed batch attempt before falling back.
-        self._batch_decode_runtime_failed = False
+        self._enc_session = ResilientOnnxSession("sam_enc", enc_path, coord,
+                                                 gpu_model_path=half_precision_path(enc_path), gpu_graph_optional=True)
+        self._dec_session = ResilientOnnxSession("sam_dec", dec_path, coord,
+                                                 gpu_model_path=half_precision_path(dec_path), gpu_graph_optional=True)
         _provs = self._enc_session.get_providers()
         self.device = "ONNX/GPU" if is_gpu_active(_provs) else "ONNX/CPU"
         _active = _provs[0] if _provs else "unknown"
         debug(f"[OnnxSamPredictor] Loaded encoder+decoder  Active provider: {_active}  all providers: {_provs}")
-        debug(f"[OnnxSamPredictor] Prompt batching support: {self._supports_prompt_batching}")
-        debug(f"[OnnxSamPredictor] Decoder requires padded_im_size: {self._decoder_requires_padded_im_size}")
         debug(f"[OnnxSamPredictor] Encoder fixed input HW: {self._encoder_fixed_hw()}")
-
-    def _detect_prompt_batch_support(self) -> bool:
-        """
-        Infer whether decoder graph supports prompt batching (N > 1) by checking
-        input tensor batch dimensions. If any prompt-related input has a fixed
-        first dimension of 1, treat batching as unsupported.
-        """
-        if not _BATCH_DECODE_ENABLED:
-            return False
-        try:
-            inputs = {inp.name: inp.shape for inp in self._dec_session.get_inputs()}
-        except Exception:
-            return False
-
-        def _first_dim(name: str):
-            shape = inputs.get(name)
-            if not shape or len(shape) == 0:
-                return None
-            return shape[0]
-
-        for name in ("point_coords", "point_labels", "mask_input", "has_mask_input", "orig_im_size"):
-            d0 = _first_dim(name)
-            if isinstance(d0, int) and d0 == 1:
-                return False
-        return True
-
-    def _decoder_input_rank(self, name: str) -> int:
-        shape = self._decoder_input_shapes.get(name)
-        return len(shape) if shape is not None else 0
-
-    def _build_decoder_inputs(
-        self,
-        image_embeddings: np.ndarray,
-        interm_embeddings: np.ndarray,
-        point_coords: np.ndarray,
-        point_labels: np.ndarray,
-        batch: int,
-        resized_hw: tuple[int, int],
-        original_hw: tuple[int, int],
-    ) -> dict[str, np.ndarray]:
-        orig_h, orig_w = original_hw
-        resized_h, resized_w = resized_hw
-
-        feed: dict[str, np.ndarray] = {
-            "image_embeddings": image_embeddings,
-            "interm_embeddings": interm_embeddings,
-            "point_coords": point_coords.astype(np.float32),
-            "point_labels": point_labels.astype(np.float32),
-            "mask_input": np.zeros((batch, 1, 256, 256), dtype=np.float32),
-        }
-
-        # Old exports often accept (G,), newer exports require (G,1).
-        has_mask_rank = self._decoder_input_rank("has_mask_input")
-        if has_mask_rank == 2:
-            feed["has_mask_input"] = np.zeros((batch, 1), dtype=np.float32)
-        else:
-            feed["has_mask_input"] = np.zeros((batch,), dtype=np.float32)
-
-        # Old exports often accept (2,), newer exports require (G,2).
-        orig_rank = self._decoder_input_rank("orig_im_size")
-        if orig_rank == 1:
-            feed["orig_im_size"] = np.array([orig_h, orig_w], dtype=np.float32)
-        else:
-            feed["orig_im_size"] = np.tile(
-                np.array([[orig_h, orig_w]], dtype=np.float32),
-                (batch, 1),
-            )
-
-        # New decoder export requires resized (pre-pad) H,W for each prompt group.
-        if self._decoder_requires_padded_im_size:
-            feed["padded_im_size"] = np.tile(
-                np.array([[resized_h, resized_w]], dtype=np.float32),
-                (batch, 1),
-            )
-
-        return feed
 
     @staticmethod
     def _resize_longest_side(image: np.ndarray, target: int) -> np.ndarray:
@@ -848,31 +549,12 @@ class OnnxSamPredictor:
         Returns:
             (mask bool HxW at original resolution, iou float)
         """
-        orig_h, orig_w = original_hw
-        resized_h, resized_w = resized_hw
-        x1, y1, x2, y2 = box_xyxy
-
-        # Transform box corners from original space to the resized (apply_image) space
-        box_pts = np.array([
-            [x1 * resized_w / orig_w, y1 * resized_h / orig_h],
-            [x2 * resized_w / orig_w, y2 * resized_h / orig_h],
-        ], dtype=np.float32)
-
-        point_coords = box_pts[np.newaxis]                        # (1, 2, 2)
-        point_labels = np.array([[2.0, 3.0]], dtype=np.float32)   # TL=2, BR=3
-        feed = self._build_decoder_inputs(
-            image_embeddings=image_embeddings,
-            interm_embeddings=interm_embeddings,
-            point_coords=point_coords,
-            point_labels=point_labels,
-            batch=1,
-            resized_hw=resized_hw,
-            original_hw=original_hw,
-        )
-        masks_out, iou_out, _ = self._dec_session.run(None, feed)
-        mask = masks_out[0, 0] > 0.0
-        iou  = float(iou_out[0, 0])
-        return mask, iou
+        low_res, iou = self._dec_session.run(["low_res_masks", "iou_predictions"], {
+            "image_embeddings": image_embeddings,
+            "interm_embeddings": interm_embeddings,
+            "point_coords": box_prompt(box_xyxy, resized_hw, original_hw),
+        })
+        return enlarge_mask(low_res[0, 0], resized_hw, original_hw), float(iou[0, 0])
 
     def decode_boxes(
         self,
@@ -882,59 +564,10 @@ class OnnxSamPredictor:
         resized_hw: tuple,
         original_hw: tuple,
     ) -> list[tuple[np.ndarray, float]]:
-        """
-        Batch decode multiple bounding-box prompts to masks for one image.
-
-        Returns:
-            List of (mask bool HxW at original resolution, iou float), one per box.
-        """
-        if not boxes_xyxy:
-            return []
-        if len(boxes_xyxy) == 1:
-            return [self.decode_box(image_embeddings, interm_embeddings, boxes_xyxy[0], resized_hw, original_hw)]
-        if not self._supports_prompt_batching or self._batch_decode_runtime_failed:
-            if not self._batch_unsupported_logged:
-                debug(
-                    "[SAM-HQ] decoder ONNX export has fixed batch=1 on prompt inputs; "
-                    "using per-box decode path."
-                )
-                self._batch_unsupported_logged = True
-            return [
-                self.decode_box(image_embeddings, interm_embeddings, box_xyxy, resized_hw, original_hw)
-                for box_xyxy in boxes_xyxy
-            ]
-
-        orig_h, orig_w = original_hw
-        resized_h, resized_w = resized_hw
-        batch = len(boxes_xyxy)
-
-        box_pts = np.zeros((batch, 2, 2), dtype=np.float32)
-        for i, (x1, y1, x2, y2) in enumerate(boxes_xyxy):
-            box_pts[i, 0, 0] = x1 * resized_w / orig_w
-            box_pts[i, 0, 1] = y1 * resized_h / orig_h
-            box_pts[i, 1, 0] = x2 * resized_w / orig_w
-            box_pts[i, 1, 1] = y2 * resized_h / orig_h
-
-        point_coords = box_pts
-        point_labels = np.tile(np.array([[2.0, 3.0]], dtype=np.float32), (batch, 1))
-        # Decoder repeats one image embedding across prompt groups internally.
-        feed = self._build_decoder_inputs(
-            image_embeddings=image_embeddings,
-            interm_embeddings=interm_embeddings,
-            point_coords=point_coords,
-            point_labels=point_labels,
-            batch=batch,
-            resized_hw=resized_hw,
-            original_hw=original_hw,
-        )
-        masks_out, iou_out, _ = self._dec_session.run(None, feed)
-
-        results: list[tuple[np.ndarray, float]] = []
-        for i in range(batch):
-            mask = masks_out[i, 0] > 0.0
-            iou = float(iou_out[i, 0])
-            results.append((mask, iou))
-        return results
+        """``decode_box`` for each box of one image. One box per run keeps a failure attributable to a
+        single run, which the session can retry on the CPU."""
+        return [self.decode_box(image_embeddings, interm_embeddings, box, resized_hw, original_hw)
+                for box in boxes_xyxy]
 
 
 class DetectorSAMHQWrapper:
@@ -988,8 +621,6 @@ class DetectorSAMHQWrapper:
         detector_path = _resolve_detector_onnx_path(self.detector_name)
         if self.detector_name == "mdv5a":
             self.detector = OnnxMDv5Detector(detector_path, self._coord)
-        elif self.detector_name in _MDV1000_CEDAR_DETECTOR_NAMES:
-            self.detector = OnnxMDv1000CedarDetector(detector_path, self._coord)
         else:
             raise ValueError(f"Unsupported detector name: {self.detector_name!r}")
         debug(f"[DetectorSAMHQ] Detector model    : {self.detector_name} ({detector_path.name})")
@@ -1071,36 +702,19 @@ class DetectorSAMHQWrapper:
         same image is retried once. Any other exception propagates immediately
         so the pipeline's per-image catcher marks it errored as before.
         """
-        if self._coord.should_try_promote():
-            self._coord.attempt_promotion()
-
-        last_exc: Optional[BaseException] = None
-        for attempt in range(self._coord.cfg.max_attempts_per_image):
-            try:
-                result = self._get_prediction_inner(
-                    image_data,
-                    image_path,
-                    wildlife_enabled=wildlife_enabled,
-                    threshold=threshold,
-                    mask_threshold=mask_threshold,
-                    detector_input=detector_input,
-                )
-                self._coord.on_run_success()
-                return result
-            except Exception as e:
-                last_exc = e
-                if attempt + 1 >= self._coord.cfg.max_attempts_per_image:
-                    raise
-                action = self._coord.on_run_failure(e)
-                if action != FailureAction.RECREATE_AND_RETRY:
-                    raise
-                try:
-                    self.recreate_sessions(target_use_gpu=False)
-                except Exception as recreate_err:
-                    raise last_exc from recreate_err
-        if last_exc is not None:
-            raise last_exc
-        return [], [], [], []
+        with DEVICE_LOCK:
+            if self._coord.should_try_promote():
+                self._coord.attempt_promotion()
+        result = self.run_with_resilience(lambda: self._get_prediction_inner(
+            image_data,
+            image_path,
+            wildlife_enabled=wildlife_enabled,
+            threshold=threshold,
+            mask_threshold=mask_threshold,
+            detector_input=detector_input,
+        ))
+        self._coord.on_run_success()
+        return result
 
     def prepare_detector_input(self, image_data: np.ndarray) -> Optional[tuple]:
         """Resize a frame for the detector. Safe to call from a decode worker.
@@ -1114,24 +728,30 @@ class DetectorSAMHQWrapper:
         return detector.preprocess(Image.fromarray(image_data))
 
     def run_with_resilience(self, fn: Callable[[], Any]) -> Any:
-        """Run ``fn`` (one pipeline-owned model call, e.g. BioCLIP/SigLIP on a
-        crop) with the same demote-and-retry-once policy as ``get_prediction``."""
-        last_exc: Optional[BaseException] = None
-        for attempt in range(self._coord.cfg.max_attempts_per_image):
+        """Run ``fn`` (model calls on one image or crop), demoting to the CPU and retrying once
+        when its session died.
+
+        Detection and scoring call this from two threads. When the other thread already rebuilt the
+        sessions while ``fn`` ran, a dead-session error is only retried, not handled a second time.
+        """
+        attempts = self._coord.cfg.max_attempts_per_image
+        for attempt in range(1, attempts + 1):
+            rebuilds = self._coord.rebuilds
             try:
                 return fn()
             except Exception as e:
-                last_exc = e
-                if attempt + 1 >= self._coord.cfg.max_attempts_per_image:
+                if attempt >= attempts:
                     raise
-                if self._coord.on_run_failure(e) != FailureAction.RECREATE_AND_RETRY:
-                    raise
-                try:
-                    self.recreate_sessions(target_use_gpu=False)
-                except Exception as recreate_err:
-                    raise last_exc from recreate_err
-        if last_exc is not None:
-            raise last_exc
+                with DEVICE_LOCK:
+                    if self._coord.rebuilds != rebuilds and is_session_dead(
+                            e, aggressive=self._coord.cfg.aggressive_recreate):
+                        continue
+                    if self._coord.on_run_failure(e) != FailureAction.RECREATE_AND_RETRY:
+                        raise
+                    try:
+                        self.recreate_sessions(target_use_gpu=False)
+                    except Exception as recreate_err:
+                        raise e from recreate_err
         return None
 
     def _get_prediction_inner(
@@ -1212,7 +832,7 @@ class DetectorSAMHQWrapper:
         ]
         if not rows:
             return [], [], [], []
-        masks_arr = np.stack([m for m, _ in rows], axis=0)
+        masks_arr = [m for m, _ in rows]
         pred_boxes = [c["pred_boxes"] for _, c in rows]
         pred_class = ["animal"] * len(rows)
         pred_score = [c["detector_confidence"] for _, c in rows]
@@ -1255,11 +875,11 @@ class DetectorSAMHQWrapper:
         # All true pixels sit inside the tight box, so the sums below only visit that
         # region. The weighted sums stay well under 2**53, so they are exact floats
         # and the centre matches a full-frame computation.
-        mask_sum, tx0, ty0, tx1, ty1 = _mask_extent(mask)
+        mask_sum, tx0, ty0, tx1, ty1 = mask_extent(mask)
         if mask_sum == 0:
             h, w = mask.shape[:2]
             return 0, w, 0, h
-        tight = mask[ty0:ty1, tx0:tx1]
+        tight = _mask_crop(mask, ty0, ty1, tx0, tx1)
         cols_sum = tight.sum(axis=0, dtype=np.int64)
         rows_sum = tight.sum(axis=1, dtype=np.int64)
         cx = int(np.dot(cols_sum.astype(np.float64), np.arange(tx0, tx1, dtype=np.float64)) / mask_sum)
@@ -1273,7 +893,8 @@ class DetectorSAMHQWrapper:
             y_max2 = min(ty1, int(center_of_mass[1] + S / 2))
             if x_max2 <= x_min2 or y_max2 <= y_min2:
                 return 0.0
-            return int(mask[y_min2:y_max2, x_min2:x_max2].sum()) / mask_sum
+            part = np.ascontiguousarray(tight[y_min2 - ty0:y_max2 - ty0, x_min2 - tx0:x_max2 - tx0])
+            return cv2.countNonZero(part.view(np.uint8)) / mask_sum
 
         S = self._fsolve(lambda S: fraction_inside(center, S) - 0.8, 10, 3000)
         S = int(S * 1 / 0.5)
@@ -1299,16 +920,18 @@ class DetectorSAMHQWrapper:
         y_max = int(center[1] + s_new / 2)
         return x_min, x_max, y_min, y_max
 
-    def get_square_crop(self, mask, img, resize=True, bbox=None):
-        """``bbox``: a result of get_square_crop_box(mask), to avoid recomputing it."""
+    def get_square_crop(self, mask, img, resize=True, bbox=None, crop=None):
+        """``bbox``: a result of get_square_crop_box(mask), to avoid recomputing it.
+        ``crop``: pixels to use for that box instead of the ones in ``img``."""
         if bbox is None:
             bbox = self.get_square_crop_box(mask)
         x_min = bbox["x_min"]
         x_max = bbox["x_max"]
         y_min = bbox["y_min"]
         y_max = bbox["y_max"]
-        crop = img[y_min:y_max, x_min:x_max]
-        mask_crop = mask[y_min:y_max, x_min:x_max]
+        if crop is None:
+            crop = img[y_min:y_max, x_min:x_max]
+        mask_crop = _mask_crop(mask, y_min, y_max, x_min, x_max)
         if resize:
             crop = cv2.resize(crop, (1024, 1024))
             mask_crop = cv2.resize(mask_crop.astype(np.uint8), (1024, 1024))

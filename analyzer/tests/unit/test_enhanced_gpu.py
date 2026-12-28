@@ -48,7 +48,8 @@ def isolated(tmp_path, monkeypatch):
 
 
 def _good_state(**over):
-    st = {"ok": True, "ep_name": "OpenVINOExecutionProvider", "ort_version": "1.25.2", "pipeline_version": "3.0.0",
+    st = {"ok": True, "ep_name": "OpenVINOExecutionProvider", "ort_version": "1.25.2", "pipeline_version": "4.0.0",
+          "model_fingerprint": _TEST_FINGERPRINT,
           "models": {
               "detector": {"file": "mdv5a.onnx", "enabled": True, "speedup": 4.0},
               "sam_enc": {"file": "sam_hq_vit_tiny_encoder.onnx", "enabled": True, "speedup": 2.0},
@@ -109,9 +110,20 @@ def test_routes_only_validated_models_and_files():
     assert spec is not None and spec.ep_name == "OpenVINOExecutionProvider"
     assert eg.vendor_spec_for("sam_enc", "sam_hq_vit_tiny_encoder.onnx") is not None
     assert eg.vendor_spec_for("bird_species", "bioclip2_image_wdq16.onnx") is None   # did not pass validation
-    assert eg.vendor_spec_for("detector", "mdv1000-cedar.onnx") is None             # other detector: never validated
-    for kind in ("sam_dec", "quality", "siglip_image"):                               # never vendor-routed
-        assert eg.vendor_spec_for(kind, "x.onnx") is None
+    assert eg.vendor_spec_for("detector", "other.onnx") is None                       # other detector: never validated
+    assert eg.vendor_spec_for("quality", "x.onnx") is None                            # never vendor-routed
+    assert eg.vendor_spec_for("quality_v5", "model.onnx") is None                     # not validated by this setup
+
+
+def test_quality_model_routes_only_after_it_passed_validation():
+    models = {"detector": {"file": "mdv5a.onnx", "enabled": True},
+              "quality_v5": {"file": "model.onnx", "enabled": False, "reason": "output differs"}}
+    _good_state(models=models)
+    assert eg.vendor_spec_for("quality_v5", "model.onnx") is None
+    models["quality_v5"]["enabled"] = True
+    _good_state(models=models)
+    eg.reset_cache()
+    assert eg.vendor_spec_for("quality_v5", "model.onnx") is not None
 
 
 @pytest.mark.parametrize("override", [
@@ -131,11 +143,17 @@ def _use_real_fingerprint(monkeypatch, paths):
     eg._fp_cache.clear()
 
 
-def test_fingerprint_paths_follow_the_quality_model_constant():
-    quality = eg._quality_model_path()
-    assert quality is not None
+def test_fingerprint_covers_the_files_a_gpu_session_loads():
+    from kestrel_analyzer import config
+    from kestrel_analyzer.ml import quality
+    from kestrel_analyzer.ml.providers import half_precision_path
     resolved = {p.resolve() for p in eg._fingerprinted_model_paths()}
-    assert quality.resolve() in resolved
+    shipped = {"detector": config.DETECTOR_ONNX_PATHS["mdv5a"], "sam_enc": config.SAM_ENC_ONNX_PATH,
+               "sam_dec": config.SAM_DEC_ONNX_PATH, "quality_v5": quality.MODEL_PATH}
+    for kind, path in shipped.items():
+        assert half_precision_path(path).resolve() in resolved
+        assert ev.model_file(kind) == half_precision_path(path).name
+    assert quality.SESSION_KIND in eg.ROUTABLE_KINDS
     from kestrel_analyzer.config import MODELS_DIR
     for kind in eg.ROUTABLE_KINDS:
         assert (MODELS_DIR / ev._MODELS[kind]["file"]).resolve() in resolved
@@ -194,35 +212,13 @@ def test_ort_version_change_is_stale(monkeypatch):
     assert eg.status()["stale"] is True
 
 
-def test_legacy_pipeline_3_or_4_is_current_and_stores_a_fingerprint(tmp_path, monkeypatch):
-    det = tmp_path / "det.onnx"
-    qual = tmp_path / "quality.onnx"
-    det.write_bytes(b"detector")
-    qual.write_bytes(b"quality-when-set-up")
-    _use_real_fingerprint(monkeypatch, [det, qual])
-
-    _good_state(pipeline_version="2.0.0")
+def test_setup_without_a_fingerprint_is_stale():
+    """Such a setup validated the float32 files, which are no longer the ones a GPU session loads."""
+    st = _good_state()
+    del st["model_fingerprint"]
+    eg.save_state(st)
     assert eg._state_is_current(eg.load_state()) is False
-    assert "model_fingerprint" not in eg.load_state()
-
-    _good_state(pipeline_version="4.0.0")
-    assert eg._state_is_current(eg.load_state()) is True
-    assert eg.load_state()["model_fingerprint"] == eg._model_fingerprint()
-
-    # The quality file can differ on the first check: that setup never validated one.
-    qual.write_bytes(b"quality-replaced-this-release")
-    eg._fp_cache.clear()
-    _good_state(pipeline_version="3.0.0")
-    assert "model_fingerprint" not in eg.load_state()
-    assert eg._state_is_current(eg.load_state()) is True
-    assert eg.status()["stale"] is False
-    assert eg.load_state()["model_fingerprint"] == eg._model_fingerprint()
-
-    qual.write_bytes(b"quality-changed-again")
-    eg._fp_cache.clear()
-    assert eg._state_is_current(eg.load_state()) is False
-    st = eg.status()
-    assert st["stale"] is True and st["set_up"] is True and st["enabled"] is True
+    assert eg.status()["stale"] is True
 
 
 def test_stale_flag_is_what_the_startup_prompt_reads(monkeypatch):
@@ -335,7 +331,6 @@ def test_coordinator_offers_vendor_ep_unless_locked_out_lost_or_gpu_off():
     _good_state()
     gpu = ProviderCoordinator(user_gpu_enabled=True)
     assert gpu.vendor_for("detector", "mdv5a.onnx") is not None
-    assert gpu.vendor_for("siglip_image", "siglip.onnx") is None
     gpu._state = ProviderState.CPU  # a DirectML demotion no longer takes working vendor sessions with it
     assert gpu.vendor_for("detector", "mdv5a.onnx") is not None
     gpu._state = ProviderState.GPU_LOCKED_OUT
@@ -380,6 +375,9 @@ class _FakeCoord:
 
     def _register_session(self, s):
         self.registered.append(s)
+
+    def note_gpu_failure(self, reason, *, lasting):
+        self.gpu_failure = (reason, lasting)
 
 
 def _patch_build(monkeypatch, vendor_session=None, vendor_build_error=None):
@@ -453,6 +451,18 @@ def test_decide_thresholds():
     assert "not faster" in ev.decide(1.0, True, 1.0)
     assert ev.decide(1.0, True, 1.01) is None
     assert ev.decide(1.0, True, 1.40) is None  # BioCLIP measured 1.40x on one setup: now routed to the vendor EP
+    assert ev.decide(1.0, True, 2.0, max_abs=0.01, max_abs_limit=0.05) is None
+    assert "differs" in ev.decide(1.0, True, 2.0, max_abs=0.3, max_abs_limit=0.05)
+
+
+def test_quality_logit_needs_an_absolute_match_not_just_the_same_sign():
+    import numpy as np
+    base = [[np.array([2.0], dtype=np.float32)]]
+    cmp = ev.compare_outputs(base, [[np.array([2.6], dtype=np.float32)]])
+    assert cmp["cosine"] == pytest.approx(1.0)  # a single positive logit: cosine sees no difference
+    assert cmp["max_abs"] == pytest.approx(0.6, abs=1e-6)
+    limit = ev._MODELS["quality_v5"]["max_abs_diff"]
+    assert "differs" in ev.decide(cmp["cosine"], cmp["finite"], 2.0, cmp["max_abs"], limit)
 
 
 def test_compare_outputs_detects_mismatch_and_nan():
@@ -466,8 +476,9 @@ def test_compare_outputs_detects_mismatch_and_nan():
     assert not nan["finite"]
 
 
-def test_only_the_three_routable_models_are_validated():
-    assert set(ev._MODELS) == set(eg.ROUTABLE_KINDS) == {"detector", "sam_enc", "bird_species"}
+def test_every_routable_model_is_validated():
+    assert set(ev._MODELS) == set(eg.ROUTABLE_KINDS) == {
+        "detector", "sam_enc", "sam_dec", "bird_species", "siglip_image", "quality_v5"}
     assert ev.model_file("bird_species") == "bioclip2_image_wdq16.onnx"
 
 
@@ -599,8 +610,9 @@ def test_child_crash_marks_that_model_and_continues_with_the_rest(monkeypatch):
     res = eg._run_validator_child("OpenVINOExecutionProvider", lambda s, m: None, lambda: False)
     by = {r["kind"]: r for r in res["models"]}
     assert by["sam_enc"]["crashed"] and not by["sam_enc"]["enabled"]
-    assert by["detector"]["enabled"] and by["bird_species"]["enabled"]
-    assert calls == [["detector", "sam_enc", "bird_species"], ["bird_species"]]
+    assert by["detector"]["enabled"] and by["bird_species"]["enabled"] and by["quality_v5"]["enabled"]
+    assert calls == [["detector", "sam_enc", "sam_dec", "bird_species", "siglip_image", "quality_v5"],
+                     ["sam_dec", "bird_species", "siglip_image", "quality_v5"]]
 
 
 def test_child_command_uses_the_frozen_exe_with_cli_flag(monkeypatch, tmp_path):
@@ -769,3 +781,39 @@ def test_report_text_lists_adapters_without_enhanced_setup(clean_runtime, monkey
     t = eg.report_text([{"kind": "detector", "reason": "DML FAIL"}])
     assert "NVIDIA Quadro P2000" in t and "31.0.15.3699" in t
     assert "GPU adapters: []" in eg.report_text(adapters=[])
+
+
+def test_gpu_report_details_go_to_the_log_not_the_report_text(monkeypatch):
+    import settings_bridge
+    logged = []
+    monkeypatch.setattr(settings_bridge, "info", lambda msg: logged.append(msg))
+    monkeypatch.setattr(settings_bridge._queue_manager, "cpu_fallbacks", lambda: [{"kind": "detector", "reason": "DML FAIL"}])
+    fake = types.SimpleNamespace(
+        report_text=lambda fallbacks: "GPU mode problem.\nFell back: " + json.dumps(fallbacks) + "\n\nGPU adapters: [x]",
+        load_state=lambda: {"reason": "no vendor EP", "ep_name": "OpenVINO", "models": {}, "hardware": {"gpu": "y"}},
+    )
+
+    class Bridge(settings_bridge.EnhancedGpuBridgeMixin):
+        def _eg_module(self):
+            return fake
+
+    assert Bridge().log_gpu_report(False) == {"success": True}
+    assert logged[0] == "[gpu-report] GPU mode problem."
+    assert any("DML FAIL" in m for m in logged) and any("GPU adapters" in m for m in logged)
+    assert all(m.startswith("[gpu-report] ") and m.strip() != "[gpu-report]" for m in logged)
+
+    logged.clear()
+    assert Bridge().log_gpu_report(True) == {"success": True}
+    assert logged[0] == "[gpu-report] Enhanced GPU performance setup did not work."
+    assert any('"gpu": "y"' in m for m in logged)
+
+
+def test_gpu_report_logging_failure_is_reported(monkeypatch):
+    import settings_bridge
+    monkeypatch.setattr(settings_bridge, "error", lambda msg: None)
+
+    class Bridge(settings_bridge.EnhancedGpuBridgeMixin):
+        def _eg_module(self):
+            raise RuntimeError("no module")
+
+    assert Bridge().log_gpu_report(False)["success"] is False
