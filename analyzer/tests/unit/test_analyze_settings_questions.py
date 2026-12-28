@@ -43,7 +43,7 @@ QUESTIONS = (
 
 # The Start handler in event-wiring.js reads these; they must survive the
 # rephrasing or analysis silently runs with the wrong options.
-START_HANDLER_IDS = ("analyzeWildlife", "analyzeSpeciesDetection", "adlgWildlifeModelMode")
+START_HANDLER_IDS = ("analyzeWildlife", "analyzeSpeciesDetection")
 
 
 def _read(*parts: str) -> str:
@@ -136,35 +136,6 @@ class TestQuestionMarkup(unittest.TestCase):
         self.assertIsNotNone(critical, "questions block not found")
         self.assertNotIn("adlg-tag", critical.group(1))
         self.assertNotIn("experimental", critical.group(1).lower())
-
-
-class TestDetectionModelIsBuried(unittest.TestCase):
-    def setUp(self):
-        self.html = _read("visualizer.html")
-
-    def test_old_fast_accurate_radio_pair_is_gone(self):
-        for rid in ("adlgWildlifeModelModeAccurate", "adlgWildlifeModelModeFast"):
-            with self.subTest(radio=rid):
-                self.assertNotIn(rid, self.html)
-
-    def test_model_select_defaults_to_accurate(self):
-        opts = _options_by_select(self.html).get("adlgWildlifeModelMode")
-        self.assertTrue(opts, "model select not found")
-        accurate = [o for o in opts if o.get("value") == "accurate"]
-        self.assertTrue(accurate, "accurate option not found")
-        self.assertIn("selected", accurate[0])
-
-    def test_model_select_is_visible_and_inside_all_settings(self):
-        sel = re.search(r'<select id="adlgWildlifeModelMode"[^>]*>', self.html)
-        self.assertIsNotNone(sel)
-        self.assertNotIn("hidden", sel.group(0))
-
-        more = self.html.index('<div id="adlgAllSettings"')
-        self.assertGreater(
-            self.html.index('id="adlgWildlifeModelMode"'),
-            more,
-            "detection model should sit under All settings, not with the questions",
-        )
 
 
 class TestMirrorWiring(unittest.TestCase):

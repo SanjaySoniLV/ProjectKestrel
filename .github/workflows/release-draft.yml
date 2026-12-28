@@ -2,19 +2,19 @@ name: Draft GitHub Release
 
 # Creates the GitHub *draft* release for a version as soon as both release
 # builds of the same `main` commit have finished green:
-#   - Build Windows Installer  (main.yml)        -> artifact `windows-installer`
+#   - Build Windows Installer  (main.yml)        -> must pass, attaches nothing
 #   - Build macOS Artifacts    (build-macos.yml) -> artifact `macos-dmg`
 # and adds the Intel dmg if `Build macOS Artifacts (Intel)` succeeded on the
 # same commit (it is dispatch-only, so it may arrive later; this workflow then
 # adds it to the existing draft).
 #
 # It never publishes. A maintainer reviews the draft on GitHub and clicks
-# Publish. The Microsoft Store bundle (`windows-msixbundle`) is not attached:
-# it goes to the Store, not to the GitHub release.
+# Publish. Windows ships through the Microsoft Store only: its bundle
+# (`windows-msixbundle`) goes to the Store, not to the GitHub release.
 #
 # Names follow the convention of every earlier release, derived from VERSION.txt:
 #   "Arctic Tern (FP 2)" -> tag Arctic-Tern-FP-2, notes release-notes/arctic-tern-fp-2.md,
-#   assets Project.Kestrel.v.Arctic.Tern.FP.2.{Windows.Setup.exe,MacOS.dmg,MacOS.Intel.dmg}
+#   assets Project.Kestrel.v.Arctic.Tern.FP.2.{MacOS.dmg,MacOS.Intel.dmg}
 # The notes are the part of the release-notes file above its first `---` line.
 #
 # Re-runs are safe:
@@ -177,7 +177,6 @@ jobs:
         if: steps.go.outputs.go == 'true'
         shell: bash
         env:
-          WIN: ${{ steps.runs.outputs.win }}
           MAC: ${{ steps.runs.outputs.mac }}
           INTEL: ${{ steps.runs.outputs.intel }}
           DOT: ${{ steps.names.outputs.dot }}
@@ -186,15 +185,11 @@ jobs:
           d="$RUNNER_TEMP/assets"; mkdir -p "$d"
           gh run download "$MAC" -n macos-dmg -D "$d/mac"
           mv "$d/mac/ProjectKestrel.dmg" "$d/Project.Kestrel.v.$DOT.MacOS.dmg"
-          gh run download "$WIN" -n windows-installer -D "$d/win"
-          shopt -s nullglob; exe=("$d"/win/*Setup.exe)
-          if [ "${#exe[@]}" -ne 1 ]; then echo "::error::Expected one *Setup.exe, found ${#exe[@]}"; exit 1; fi
-          mv "${exe[0]}" "$d/Project.Kestrel.v.$DOT.Windows.Setup.exe"
           if [ -n "$INTEL" ]; then
             gh run download "$INTEL" -n macos-intel-dmg -D "$d/intel"
             mv "$d/intel/ProjectKestrel.dmg" "$d/Project.Kestrel.v.$DOT.MacOS.Intel.dmg"
           fi
-          rm -rf "$d/mac" "$d/win" "$d/intel"
+          rm -rf "$d/mac" "$d/intel"
           ls -l "$d"
 
       - name: Create or update the draft release

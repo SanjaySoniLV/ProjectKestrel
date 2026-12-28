@@ -44,12 +44,25 @@ jobs:
         shell: powershell
         run: Write-Host "::warning::Pre-build pytest failed on Windows dev build; continuing to PyInstaller."
 
+      # The spec bundles these when they exist; without them the build falls back to rawpy.
+      - name: Build the native RAW libraries
+        shell: powershell
+        run: |
+          .\.venv2\Scripts\Activate.ps1
+          python tools/build_native.py --required
+
       - name: Build ProjectKestrel with PyInstaller
         shell: powershell
         run: |
           .\.venv2\Scripts\Activate.ps1
           cd analyzer
           python -m PyInstaller ProjectKestrel.spec
+
+      - name: Packaged app can use the native RAW libraries
+        shell: cmd
+        run: |
+          start "" /b /wait "analyzer\dist\ProjectKestrel\ProjectKestrel.exe" --cli --check-raw test_imgs\IMG_3361.CR3
+          if errorlevel 1 exit /b 1
 
       - name: Place CI auth bundle (test account)
         shell: powershell

@@ -98,8 +98,8 @@ jobs:
           pip install -r requirements-windows.txt
           pip install pyinstaller pytest
 
-      # Hard gate, not continue-on-error: this produces the shipped Windows
-      # installer. The dev workflow only warns on failure, so nothing was
+      # Hard gate, not continue-on-error: this produces the Microsoft Store
+      # package. The dev workflow only warns on failure, so nothing was
       # actually blocking a regression from reaching a release artifact.
       - name: Test gate — pytest (skip ui marker)
         shell: powershell
@@ -205,8 +205,7 @@ jobs:
         run: packaging\build_installer_headless.bat
 
       - name: Smoke test built executable (first 2 test images)
-        id: smoke_test
-        continue-on-error: true
+        # A failure stops the build here, so no release is drafted from an app that can't analyze.
         shell: powershell
         run: |
           $smokeDir = Join-Path $env:RUNNER_TEMP "kestrel-smoke-input"
@@ -243,11 +242,6 @@ jobs:
           if ($processedRows -lt 2) {
             throw "Smoke test processed fewer than 2 images (rows=$processedRows)"
           }
-
-      - name: Warn if smoke test failed
-        if: ${{ always() && steps.smoke_test.outcome == 'failure' }}
-        shell: powershell
-        run: Write-Host "::warning::Smoke test failed on Windows installer build; continuing to publish available artifacts."
 
       - name: Create MSIX package
         shell: powershell
@@ -308,55 +302,6 @@ jobs:
         with:
           name: windows-msixbundle
           path: dist/installer/ProjectKestrel.msixbundle
-
-      - name: Install Inno Setup 6
-        shell: powershell
-        run: |
-          # Pinned to a versioned GitHub release asset, NOT jrsoftware.org/download.php/is.exe.
-          # That old redirector now lands on an HTML download page (302 -> /isdl.php,
-          # Content-Type: text/html), so the "installer" it saved was ~10 KB of markup and
-          # Start-Process failed with "The file or directory is corrupted and unreadable."
-          # Stay on 6.x: the ISCC path checked below is version-specific, and Inno Setup 7
-          # installs elsewhere.
-          $ErrorActionPreference = "Stop"
-          $url    = "https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe"
-          $sha256 = "9C73C3BAE7ED48D44112A0F48E66742C00090BDB5BEF71D9D3C056C66E97B732"
-
-          for ($attempt = 1; $attempt -le 3; $attempt++) {
-            try {
-              Invoke-WebRequest -Uri $url -OutFile is.exe -MaximumRedirection 5
-              # Verify we got the real binary before trying to run it, so a bad download
-              # reports what actually went wrong instead of a confusing exec error.
-              $got = (Get-FileHash is.exe -Algorithm SHA256).Hash
-              if ($got -ne $sha256) { throw "checksum mismatch: got $got, expected $sha256" }
-              $head = [System.IO.File]::ReadAllBytes((Resolve-Path is.exe))[0..1]
-              if ($head[0] -ne 0x4D -or $head[1] -ne 0x5A) { throw "not a PE binary (no MZ header)" }
-              Write-Host "Downloaded and verified Inno Setup 6.7.3."
-              break
-            } catch {
-              Write-Host "Attempt $attempt failed: $($_.Exception.Message)"
-              if ($attempt -eq 3) { throw }
-              Remove-Item is.exe -ErrorAction SilentlyContinue
-              Start-Sleep -Seconds (5 * $attempt)
-            }
-          }
-
-          Start-Process -FilePath .\is.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-" -Wait
-          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) {
-            throw "Inno Setup not found after install"
-          }
-          Write-Host "Inno Setup 6 installed."
-
-      - name: Build ProjectKestrel Installer
-        shell: cmd
-        run: packaging\build_installer_headless_part2.bat
-
-      - name: Upload Windows installer
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-installer
-          path: dist/installer/*.exe
 
       - name: Upload ProjectKestrel onedir bundle
         if: ${{ always() }}

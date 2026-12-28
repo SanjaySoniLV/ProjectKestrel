@@ -51,6 +51,9 @@ printf "%s\n" "Running PyInstaller (onedir) ..."
 printf "%s\n" "========================================"
 echo
 
+# Optional locally, but a CI build must not ship without the fast RAW develop.
+python tools/build_native.py ${CI:+--required}
+
 pushd analyzer || exit 1
 python -m PyInstaller ProjectKestrel-macos.spec
 popd

@@ -1,0 +1,52 @@
+name: RAW samples
+
+# Decodes real camera files with the bundled RAW library on the platforms Kestrel ships
+# on. Kept out of tests.yml because it downloads from https://raw.pixls.us.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "analyzer/native/**"
+      - "tools/build_native.py"
+      - "tools/check_raw_samples.py"
+      - "tools/raw_samples.json"
+      - ".github/workflows/raw-samples.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  samples:
+    name: RAW samples (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            requirements: requirements-windows.txt
+          - os: macos-latest
+            requirements: requirements-macos.txt
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r ${{ matrix.requirements }}
+
+      - name: Build the native RAW libraries
+        run: python tools/build_native.py --required
+
+      - name: Cache the samples
+        uses: actions/cache@v4
+        with:
+          path: .raw-samples
+          key: raw-samples-${{ hashFiles('tools/raw_samples.json') }}
+          enableCrossOsArchive: true
+
+      - name: Decode the samples
+        run: python tools/check_raw_samples.py

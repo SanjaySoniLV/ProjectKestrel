@@ -7,32 +7,40 @@
     // dismissed per-version via the `last_seen_whats_new_version` setting. It
     // is never fetched from the network.
     const WHATS_NEW = {
-      version: 'arctic-tern-fp-7',
+      version: 'greater-roadrunner',
       // The release's namesake bird. `whatsnew-bird.jpg` is a STABLE filename
       // whose contents are replaced each release, so the three PyInstaller
       // specs list it once and never need touching again. Update `heroAlt`
       // with the new bird — it is the only per-release part.
       heroImg: 'whatsnew-bird.jpg',
-      heroAlt: T('Arctic Tern'),
-      title: T('What’s New in Project Kestrel v{version}', { version: '7.7.0' }),
-      subtitle: T('Featuring the all-new Perch!'),
+      heroAlt: T('Greater Roadrunner'),
+      title: T('What’s New in Project Kestrel v{version}', { version: '8.0.0' }),
+      subtitle: T('Greater Roadrunner: our fastest release yet'),
       cards: [
         {
           // Desktop app logo — bundled at the static-server root (see .spec datas).
           iconImg: 'logo.png',
           name: T('Project Kestrel'),
-          tag: T('New in v{version}', { version: '7.7.0' }),
+          tag: T('New in v{version}', { version: '8.0.0' }),
+          body: T('Kestrel’s internals have been reworked to deliver much faster analysis performance, especially for images of flocks!'),
           bullets: [
-            T('<b>Ready for the new Perch</b>: perches you publish now include your favorites and the species Kestrel suggests, and capture times are your camera’s own time.'),
-            T('<b>Fewer prompts</b>: Kestrel asks for feedback and donations less often, with at most one card every 30 days.'),
-            T('<b>Much faster large libraries</b>: scene cards are built as you scroll, so big libraries scroll, search and sort far more smoothly. Reject moves also handle read-only photos on Windows, and analysis falls back to the CPU when a GPU refuses a model.'),
+            T('<b>~4x faster analysis</b>: On my laptop, Kestrel can analyze photos in just half a second!'),
+            T('<b>Start while copying photos</b>: analyze a folder while your photos are still copying into it. Kestrel picks up new photos as they arrive.'),
+            T('<b>Faster RAW loading</b>: for most Canon, Sony, Nikon, Fujifilm, Olympus/OM System, Panasonic and DNG files.'),
+            // The App Store build has no enhanced GPU setup.
+            { html: T('<b>Using enhanced GPU performance?</b> Run setup again in <b>Settings &gt; Performance</b> to get the full speed.'), hideOnChannel: 'appstore' },
           ],
-          // Shown as their own group: ideas that came from users.
-          suggested: [
-            T('<b>Best picks</b>: Favorite is now a three-step button, with <b>Shift+F</b> marking a <b>Best</b> photo in the gold ribbon style. Best shows first in the <b>Favorites</b> strip and can be copied on its own.'),
-            T('<b>Species row</b>: check and fix each species above the photo with confidence dots, a keyboard picker (press <b>T</b>), and <b>Check species</b> in Cull mode. Wildlife appears in the picker too.'),
-            T('<b>Reject undecided</b> in Cull mode rejects only the photos you haven’t decided yourself, so your accepts and favorites stay. Tap <b>Alt</b> in the scene viewer or Cull mode to see the key hints on the controls.'),
-            T('<b>Steadier Cull mode</b>: the photo you select with the keyboard stays selected when the strip scrolls under the mouse pointer. Contributed by capecodnative on GitHub.'),
+        },
+        {
+          icon: 'sparkle',
+          name: T('Also new this month'),
+          bullets: [
+            T('<b>Better sharpness scores</b>: a new quality model, and you choose how much a hidden head or leaves in front of the bird count.'),
+            T('<b>Best picks</b>: press <b>Shift+F</b> to mark a photo as <b>Best</b>, one step above <b>Favorite</b>.'),
+            T('<b>Quicker species checks</b>: fix a species right above the photo, or press <b>T</b> to pick one with the keyboard.'),
+            T('<b>Smoother large libraries</b>: scrolling, searching and sorting are much faster.'),
+            T('<b>Kestrel Rewind</b>: turn your year of bird photography into cards you can share.'),
+            T('<b>15 more languages</b>, with translated bird names.'),
           ],
         },
         {
@@ -41,10 +49,10 @@
           name: T('Perch'),
           tag: T('What’s new'),
           bullets: [
-            T('<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.'),
-            T('<b>Make it yours</b>: choose a cover photo and a set of colors, and add a place and your eBird checklist.'),
-            T('<b>Share it in more places</b>: make an image of your perch for an Instagram post or story.'),
-            T('<b>Tell me what you think.</b> Press the <b>Feedback</b> button on any Perch page. Your feedback has a lot of influence on what I work on next.'),
+            T('<b>Perch has been redesigned!</b> Relive your whole outing, with a list of species beside the timeline and close-ups of each bird.'),
+            T('<b>New slideshow</b>: play your outing full screen on a laptop or TV. It names each bird, moves in for a closer look, and stays longer on your favorites.'),
+            T('<b>Make it yours</b>: choose a cover photo and a set of colors, and link your eBird checklist.'),
+            T('<b>Been out birding lately?</b> Click <b>Share with Perch</b> and send the whole outing to your fellow birders. It’s free.'),
           ],
           links: [
             { label: T('See what’s new on Perch →'), href: 'https://projectkestrel.org/notes/perch-update-2026/' },
@@ -58,9 +66,9 @@
           { label: T('Tell me how you use Kestrel'), type: 'story' },
         ],
       },
-      note: T('Thank you for supporting the solo dev of Project Kestrel.'),
+      note: T('Project Kestrel is maintained by just me! Thanks for your support!'),
       sign: T('— Sanjay'),
-      blogLink: { label: T('Read the full {release} release notes →', { release: 'Arctic Tern (FP 7)' }), href: 'https://projectkestrel.org/notes/arctic-tern-fp-7/' },
+      blogLink: { label: T('Read the full {release} release notes →', { release: 'Greater Roadrunner' }), href: 'https://projectkestrel.org/notes/greater-roadrunner/' },
     };
 
     const WELCOME_TIPS = [
@@ -189,15 +197,13 @@
         }).filter(Boolean).join('');
         cta = (c.hint ? '<div class="wln-card-hint">' + sr(c.hint) + '</div>' : '') +
               (linkHtml ? '<div class="wln-card-links">' + linkHtml + '</div>' : '');
-        var bodyHtml = '';
+        var bodyHtml = c.body ? '<p class="wln-card-body">' + sr(c.body) + '</p>' : '';
         if (Array.isArray(c.bullets) && c.bullets.length) {
-          bodyHtml = '<ul class="wln-card-list">' +
+          bodyHtml += '<ul class="wln-card-list">' +
             c.bullets
               .filter(function(b) { return !(b && typeof b === 'object' && b.hideOnChannel && b.hideOnChannel === channel); })
               .map(function(b) { return '<li>' + sr(b && typeof b === 'object' ? b.html : b) + '</li>'; }).join('') +
             '</ul>';
-        } else if (c.body) {
-          bodyHtml = '<p class="wln-card-body">' + sr(c.body) + '</p>';
         }
         if (Array.isArray(c.suggested) && c.suggested.length) {
           bodyHtml += '<div class="wln-suggested">' +
@@ -224,6 +230,8 @@
             cta +
           '</' + cardTag + '>';
       });
+
+      var leftCards = Math.ceil(cards.length / 2);
 
       var heroFile = safeAssetFile(note.heroImg);
       var heroHtml = heroFile
@@ -252,10 +260,11 @@
           heroHtml +
           '<h2 class="wln-title">' + sr(note.title || '') + '</h2>' +
           (note.subtitle ? '<div class="wln-subtitle">' + sr(note.subtitle) + '</div>' : '') +
-          // Two columns when there is room (css/welcome.css): the first card, then the rest.
+          // Two columns when there is room (css/welcome.css). The right one also
+          // holds the ideas box and the sign-off, so an odd card goes on the left.
           '<div class="wln-columns">' +
-            '<div class="wln-column">' + (cards[0] || '') + '</div>' +
-            '<div class="wln-column">' + cards.slice(1).join('') + ideasHtml +
+            '<div class="wln-column">' + cards.slice(0, leftCards).join('') + '</div>' +
+            '<div class="wln-column">' + cards.slice(leftCards).join('') + ideasHtml +
               ((note.note || note.sign)
                 ? '<div class="wln-note">' + sr(note.note || '') +
                     (note.sign ? ' <span class="wln-sign">' + sr(note.sign) + '</span>' : '') +

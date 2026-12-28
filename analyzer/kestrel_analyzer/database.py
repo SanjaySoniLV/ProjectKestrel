@@ -413,14 +413,30 @@ def merge_scenedata_ui_fields(target: dict, source: dict) -> dict:
     return target
 
 
-def finalize_scenedata_after_analysis(kestrel_dir: str, database: pd.DataFrame) -> None:
+def _forget_scene_members(scenedata: dict, moved: set) -> None:
+    """Take photos that changed scene out of their old one, and drop scenes this leaves empty."""
+    scenes = scenedata.get("scenes") or {}
+    for sid, scene in list(scenes.items()):
+        members = scene.get("image_filenames") or []
+        kept = [f for f in members if f not in moved]
+        if len(kept) == len(members):
+            continue
+        scene["image_filenames"] = kept
+        if not kept:
+            del scenes[sid]
+
+
+def finalize_scenedata_after_analysis(kestrel_dir: str, database: pd.DataFrame, moved=frozenset()) -> None:
     """Write scenedata after analysis without clobbering concurrent UI edits.
 
     Reloads from disk immediately before save and overlays ratings, scene
     names, approve status, and ``user_tags`` so a stale in-memory copy
     cannot wipe what the UI already persisted.
+
+    ``moved`` names photos whose scene changed since scenedata was last written.
     """
     existing = load_scenedata(kestrel_dir)
+    _forget_scene_members(existing, moved)
     if not existing.get("scenes"):
         out = build_scenedata_from_database(database)
     else:
@@ -489,11 +505,13 @@ def parse_file_size(value) -> "int | None":
     two can never disagree about what counts as a known size. Returns ``None``
     for every "we don't know" spelling this column takes in the wild: absent
     (legacy rows predating the column), blank, ``NaN`` from ``pd.read_csv``,
-    the string ``'nan'`` after a CSV round-trip, or a negative sentinel.
+    the string ``'nan'`` after a CSV round-trip, a negative sentinel, or ``0``.
+    An empty file can't have been analysed: Cloud Compute stores 0 when it lists
+    a photo before its upload arrives.
 
     ``None`` means *unknown*, and callers must fall back to filename-only
-    matching for that row. It must never be conflated with ``0``, which is a
-    real size that would make every legacy row mismatch its file on disk.
+    matching for that row. A made-up number would make the row mismatch its own
+    file on disk, and the photo would be analysed again.
     """
     if value is None:
         return None
@@ -509,7 +527,7 @@ def parse_file_size(value) -> "int | None":
         size = int(float(text))
     except (TypeError, ValueError):
         return None
-    return size if size >= 0 else None
+    return size if size > 0 else None
 
 
 def ensure_columns(database: pd.DataFrame) -> pd.DataFrame:

@@ -1,0 +1,314 @@
+diff --git a/internal/libraw_internal_funcs.h b/internal/libraw_internal_funcs.h
+index bd6de4e..44fe4ee 100644
+--- a/internal/libraw_internal_funcs.h
++++ b/internal/libraw_internal_funcs.h
+@@ -285,6 +285,7 @@ it under the terms of the one of two licenses as you choose:
+ 	void        sony_arw2_load_raw();
+ 	void        sony_arq_load_raw();
+ 	void        sony_ljpeg_load_raw();
++	bool        sony_ljpeg_load_tiles();
+ 	void        sony_ycbcr_load_raw();
+ 	void        samsung_load_raw();
+ 	void        samsung2_load_raw();
+diff --git a/libraw/libraw.h b/libraw/libraw.h
+index c614b25..5aef2dd 100644
+--- a/libraw/libraw.h
++++ b/libraw/libraw.h
+@@ -401,6 +401,10 @@ protected:
+   int nikonhe_decode_loop2_body(int i, int num_tiles, int tile_height, void *dec_ptr);
+   int nikonhe_decode_loop3_body(int i, int num_tiles, int tile_height, void *dec_ptr);
+ 
++  /* Sony lossless ARW parallel decoder; both return 0 if OK */
++  virtual int sony_ljpeg_decode_loop(void *tiles, int count);
++  int sony_ljpeg_decode_tile(void *tiles, int index);
++
+   int FCF(int row, int col)
+   {
+     int rr, cc;
+diff --git a/src/decoders/decoders_libraw_dcrdefs.cpp b/src/decoders/decoders_libraw_dcrdefs.cpp
+index c3e480e..be39cd9 100644
+--- a/src/decoders/decoders_libraw_dcrdefs.cpp
++++ b/src/decoders/decoders_libraw_dcrdefs.cpp
+@@ -74,6 +74,8 @@ void LibRaw::packed_tiled_dng_load_raw()
+ 
+ void LibRaw::sony_ljpeg_load_raw()
+ {
++  if (sony_ljpeg_load_tiles())
++    return;
+   unsigned trow = 0, tcol = 0, jrow, jcol, row, col;
+   INT64 save;
+   struct jhead jh;
+diff --git a/src/decoders/sony_ljpeg_tiles.cpp b/src/decoders/sony_ljpeg_tiles.cpp
+new file mode 100644
+index 0000000..be9f486
+--- /dev/null
++++ b/src/decoders/sony_ljpeg_tiles.cpp
+@@ -0,0 +1,268 @@
++/* -*- C++ -*-
++ * File: sony_ljpeg_tiles.cpp
++ *
++   Tile-parallel decoder for Sony lossless compressed ARW
++
++LibRaw is free software; you can redistribute it and/or modify
++it under the terms of the one of two licenses as you choose:
++
++1. GNU LESSER GENERAL PUBLIC LICENSE version 2.1
++   (See file LICENSE.LGPL provided in LibRaw distribution archive for details).
++
++2. COMMON DEVELOPMENT AND DISTRIBUTION LICENSE (CDDL) Version 1.0
++   (See file LICENSE.CDDL provided in LibRaw distribution archive for details).
++
++ */
++
++#include <algorithm>
++#include "../../internal/libraw_cxx_defs.h"
++#include "../../internal/losslessjpeg.h"
++#include <vector>
++#include <limits.h>
++
++#define ifp libraw_internal_data.internal_data.input
++
++// Tile-parallel decoder for Sony lossless ARW. Each tile is an independent
++// lossless-JPEG stream, so tiles are read serially and decoded concurrently.
++namespace
++{
++// 64-bit bit reader with JPEG byte unstuffing; returns zeros past the end.
++struct FastJpegBits
++{
++  const uint8_t *p, *end;
++  uint64_t acc;
++  int n;
++  FastJpegBits(const uint8_t *b, const uint8_t *e) : p(b), end(e), acc(0), n(0) {}
++  inline void fill()
++  {
++    if (n > 32)
++      return;
++    if (end - p >= 4)
++    {
++      uint32_t w = (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | p[3];
++      if (!((~w - 0x01010101u) & w & 0x80808080u)) // no 0xff byte
++      {
++        acc |= uint64_t(w) << (32 - n);
++        n += 32;
++        p += 4;
++        return;
++      }
++    }
++    while (n <= 56)
++    {
++      uint8_t b = 0;
++      if (p < end)
++      {
++        b = *p;
++        if (b == 0xff)
++        {
++          if (p + 1 < end && p[1] == 0)
++            p += 2;
++          else
++          {
++            end = p; // marker: end of entropy-coded data
++            b = 0;
++          }
++        }
++        else
++          p++;
++      }
++      acc |= uint64_t(b) << (56 - n);
++      n += 8;
++    }
++  }
++  inline uint32_t peek(int k) const { return uint32_t(acc >> (64 - k)); }
++  inline void skip(int k) { acc <<= k; n -= k; }
++};
++
++const int SONY_LUT_BITS = 14;
++struct SonyHuff
++{
++  // code length (8) | total length incl. difference bits, 0 = slow path (8) | difference (16)
++  std::vector<uint32_t> fast;
++  std::vector<uint16_t> codes; // 16-bit prefix: length << 8 | ssss
++  bool ok;
++  SonyHuff() : ok(false) {}
++  void build(const HuffTable &h)
++  {
++    codes.assign(65536, 0);
++    uint32_t code = 0, pos = 0;
++    for (int len = 1; len <= 16; len++)
++      for (uint32_t i = 0; i < h.bits[len] && pos < 256; i++, pos++)
++      {
++        uint32_t span = 1u << (16 - len);
++        if (code + span > 65536 || h.huffval[pos] > 16)
++          return;
++        for (uint32_t k = 0; k < span; k++)
++          codes[code + k] = uint16_t((len << 8) | h.huffval[pos]);
++        code += span;
++      }
++    fast.assign(size_t(1) << SONY_LUT_BITS, 0);
++    for (uint32_t i = 0; i < fast.size(); i++)
++    {
++      uint32_t e = codes[i << (16 - SONY_LUT_BITS)];
++      int len = e >> 8, s = e & 0xff;
++      if (!len || s == 16 || len + s > SONY_LUT_BITS)
++        continue;
++      int d = 0;
++      if (s)
++      {
++        d = (i >> (SONY_LUT_BITS - len - s)) & ((1 << s) - 1);
++        if (!(d >> (s - 1)))
++          d -= (1 << s) - 1;
++      }
++      fast[i] = (uint32_t(len + s) << 16) | uint16_t(d);
++    }
++    ok = true;
++  }
++  inline int decode(FastJpegBits &b) const
++  {
++    b.fill();
++    uint32_t f = fast[b.peek(SONY_LUT_BITS)];
++    if (f)
++    {
++      b.skip(f >> 16);
++      return int16_t(f & 0xffff);
++    }
++    uint32_t e = codes[b.peek(16)];
++    int len = e >> 8, s = e & 0xff;
++    if (!len)
++      throw LIBRAW_EXCEPTION_IO_CORRUPT;
++    b.skip(len);
++    if (!s)
++      return 0;
++    if (s == 16)
++      return -32768;
++    b.fill();
++    int d = b.peek(s);
++    b.skip(s);
++    if (!(d >> (s - 1)))
++      d -= (1 << s) - 1;
++    return d;
++  }
++};
++struct SonyTiles
++{
++  int across; // tiles per row
++  std::vector<std::vector<uint8_t> > data;
++};
++} // namespace
++
++// Returns false, with the file position restored, for anything the serial loader
++// should handle instead: an unexpected layout, or a tile that does not decode.
++bool LibRaw::sony_ljpeg_load_tiles()
++{
++  const unsigned tile_w = libraw_internal_data.unpacker_data.tile_width;
++  const unsigned tile_h = libraw_internal_data.unpacker_data.tile_length;
++  if (tile_h >= INT_MAX || tile_w < 2 || tile_h < 2 || tile_w > imgdata.sizes.raw_width || (tile_w & 1) || (tile_h & 1))
++    return false;
++  SonyTiles tiles;
++  tiles.across = (imgdata.sizes.raw_width + tile_w - 1) / tile_w;
++  const int count = tiles.across * int((imgdata.sizes.raw_height + tile_h - 1) / tile_h);
++  if (count < 2 || count > 4096)
++    return false;
++
++  const INT64 table = ifp->tell(), fsize = ifp->size();
++  const INT64 cap = INT64(tile_w) * tile_h * 4 + 65536;
++  std::vector<INT64> offset(count);
++  for (int i = 0; i < count; i++)
++    offset[i] = get4();
++  tiles.data.resize(count);
++  bool ok = true;
++  for (int i = 0; i < count && ok; i++)
++  {
++    // The tile ends at or before the next higher offset (or the end of file).
++    INT64 next = fsize;
++    for (int k = 0; k < count; k++)
++      if (offset[k] > offset[i] && offset[k] < next)
++        next = offset[k];
++    const INT64 len = std::min<INT64>(next - offset[i], cap);
++    ok = offset[i] > 0 && len >= 16;
++    if (ok)
++    {
++      tiles.data[i].resize(size_t(len));
++      ifp->seek(offset[i], SEEK_SET);
++      ok = INT64(ifp->read(tiles.data[i].data(), 1, size_t(len))) == len;
++    }
++  }
++  if (ok)
++  {
++    checkCancel();
++    ok = sony_ljpeg_decode_loop(&tiles, count) == 0;
++  }
++  if (!ok)
++    ifp->seek(table, SEEK_SET);
++  return ok;
++}
++
++int LibRaw::sony_ljpeg_decode_loop(void *tiles, int count)
++{
++  int errors = 0;
++#ifdef LIBRAW_USE_OPENMP
++#pragma omp parallel for schedule(dynamic) reduction(+ : errors)
++#endif
++  for (int i = 0; i < count; i++)
++    errors += sony_ljpeg_decode_tile(tiles, i);
++  return errors;
++}
++
++// Returns 0 on success. Never throws, so any threading library can call it.
++int LibRaw::sony_ljpeg_decode_tile(void *ptr, int index)
++{
++  const SonyTiles *tiles = (const SonyTiles *)ptr;
++  std::vector<uint8_t> const &data = tiles->data[index];
++  const unsigned tile_w = libraw_internal_data.unpacker_data.tile_width;
++  const unsigned tile_h = libraw_internal_data.unpacker_data.tile_length;
++  const unsigned raw_w = imgdata.sizes.raw_width, raw_h = imgdata.sizes.raw_height;
++  const unsigned top = (index / tiles->across) * tile_h, left = (index % tiles->across) * tile_w;
++  try
++  {
++    // The header parser takes a mutable buffer but only reads it.
++    LibRaw_LjpegDecompressor dec(const_cast<uint8_t *>(data.data()), unsigned(data.size()));
++    if (dec.state != LibRaw_LjpegDecompressor::State::OK || dec.sof.cps != 4 || dec.predictor != 1 ||
++        dec.point_transform != 0 || dec.sof.width * 2 != tile_w || dec.sof.height * 2 != tile_h ||
++        dec.sof.precision < 2 || dec.sof.precision > 16 || dec.datastart >= data.size())
++      return 1;
++    SonyHuff tables[4];
++    const SonyHuff *huff[4];
++    for (int c = 0; c < 4; c++)
++    {
++      const unsigned t = dec.sof.components[c].dc_tbl;
++      if (t > 3 || !dec.dhts[t].initialized)
++        return 1;
++      if (!tables[t].ok)
++        tables[t].build(dec.dhts[t]);
++      if (!tables[t].ok)
++        return 1;
++      huff[c] = &tables[t];
++    }
++    FastJpegBits bits(data.data() + dec.datastart, data.data() + data.size());
++    int first[4], px[4];
++    for (int c = 0; c < 4; c++)
++      first[c] = 1 << (dec.sof.precision - 1);
++    for (unsigned r = 0; r < tile_h && top + r + 1 < raw_h; r += 2)
++    {
++      ushort *upper = &imgdata.rawdata.raw_image[size_t(top + r) * raw_w + left], *lower = upper + raw_w;
++      for (unsigned x = 0; x < tile_w; x += 2)
++      {
++        for (int c = 0; c < 4; c++)
++          px[c] = (x ? px[c] : first[c]) + huff[c]->decode(bits);
++        if (!x)
++          for (int c = 0; c < 4; c++)
++            first[c] = px[c];
++        if (left + x + 1 < raw_w)
++        {
++          upper[x] = ushort(px[0]);
++          upper[x + 1] = ushort(px[1]);
++          lower[x] = ushort(px[2]);
++          lower[x + 1] = ushort(px[3]);
++        }
++      }
++    }
++  }
++  catch (...)
++  {
++    return 1; // the serial loader reports the error
++  }
++  return 0;
++}

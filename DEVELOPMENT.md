@@ -36,6 +36,7 @@ ProjectKestrel/
 │   ├── ProjectKestrel.spec          # PyInstaller spec (Windows)
 │   ├── ProjectKestrel-macos.spec    # PyInstaller spec (macOS, direct download)
 │   ├── ProjectKestrel-macos-appstore.spec  # PyInstaller spec (sandboxed Mac App Store)
+│   ├── native/                      # C++ source of the RAW libraries, LibRaw patches
 │   ├── sample_sets/                 # Sample bird-photo sets shown in onboarding
 │   ├── models/                      # Bundled AI model files
 │   │   ├── bioclip/                 # BioCLIP 2 species head: int8 image tower ONNX,
@@ -49,17 +50,19 @@ ProjectKestrel/
 │   │   ├── pipeline.py              # Main orchestration (`AnalysisPipeline`)
 │   │   ├── config.py                # Paths and constants
 │   │   ├── database.py              # kestrel_database.csv I/O + scenedata migration
+│   │   ├── folder_watch.py          # Hands out photos while they are still being copied
+│   │   ├── scene_grouping.py        # Which photos share a scene
+│   │   ├── bundled_raw.py           # Opens RAW files with the bundled LibRaw, checked against rawpy
+│   │   ├── raw_develop.py           # Fast RAW develop through the native library
 │   │   ├── atomic_io.py             # The one atomic file writer (temp file + os.replace)
 │   │   ├── image_utils.py, raw_exif.py, similarity.py, ratings.py, ...
 │   │   └── ml/                      # detector+SAM-HQ wrapper, BioCLIP head, gate, SigLIP, quality model
 │   └── tests/                       # pytest + unittest
-├── packaging/                       # MSIX manifest + installer build scripts
+├── packaging/                       # MSIX manifest + build scripts
 │   ├── ProjectKestrel.appxmanifest
 │   ├── build_installer_headless.bat       # Windows: PyInstaller build
-│   ├── build_installer_headless_part2.bat # Windows: Inno Setup installer
 │   ├── build_app_headless.sh              # macOS PyInstaller build
-│   ├── vendor_macos_native_deps.sh        # macOS: bundle native libraries
-│   └── kestrel_installer.iss              # Inno Setup script
+│   └── vendor_macos_native_deps.sh        # macOS: bundle native libraries
 ├── tools/                           # Build-time tooling (not shipped): bird catalog, icons,
 │   │                                #   GPU towers, benchmarks, the quality ratchet
 │   └── model_sources/               # Inputs only read when assets are rebuilt (catalog label
@@ -104,6 +107,8 @@ All under `analyzer/models/`:
 - `birds/birds_global.csv`
 - `quality/` (quality model and its percentile curve)
 - `speciesnet/` (MegaDetector ONNX variants, SAM-HQ ViT-Tiny encoder/decoder ONNX)
+- `*_fp16.onnx` in those two folders: half-precision copies used on Windows GPUs. Rebuild them with
+  `tools/build_gpu_graphs.py` whenever the model beside them changes.
 
 All weights are bundled in the repo via Git LFS. No first-run downloads are needed.
 Pipeline 3.0 removed the SpeciesNet classifier (224 MB) and the OpenAI CLIP prototype
@@ -205,22 +210,68 @@ Pipeline smoke test on the bundled images:
 python analyzer/cli.py test_imgs --no-gpu --parallel-prefetch 1
 ```
 
+## Native RAW libraries
+
+CR2, CR3, ARW, NEF, ORF, RW2, RAF and DNG files with an ordinary 2x2 (Bayer) or Fujifilm X-Trans
+sensor pattern go through two small C++ libraries, built with:
+
+```bash
+python tools/build_native.py
+```
+
+- **`raw_reader`** opens and unpacks the file. It is LibRaw at a pinned commit, with the patches in
+  `analyzer/native/libraw/`, and it replaces rawpy because it supports newer cameras and decodes on
+  several threads. The build fetches the LibRaw source with git.
+- **`raw_develop`** (`analyzer/native/`) does white balance, demosaic and colour conversion. It
+  follows LibRaw's AHD algorithm, or its three-pass Markesteijn algorithm for X-Trans (LGPL-2.1,
+  see the file headers), but works in tiles on several threads.
+
+Both land in `analyzer/kestrel_analyzer/native/`, which is ignored by git and bundled by every
+PyInstaller spec along with the rest of `kestrel_analyzer/`. Building needs git, plus clang-cl (LLVM)
+and the Visual Studio C++ build tools on Windows, or clang++ or g++ elsewhere. The packaging scripts
+run it; CI builds fail if a library cannot be compiled, or if the packaged app cannot decode a
+photo with them (`--cli --check-raw FILE`). Local builds carry on. LibRaw's licence texts and
+`analyzer/native/libraw/NOTICES.md` are copied next to the libraries and ship with the app; update
+the notice when the patches change.
+
+Both are optional. Without them, or for a file they do not handle (other formats, linear
+DNGs, small-size RAW modes), rawpy does the work.
+
+### When the bundled LibRaw is trusted
+
+`bundled_raw.py` decides per kind of file: camera, compression and frame size. The first file of
+each kind in a session is also opened by rawpy. Identical sensor data and calibration settle it.
+If they differ, or rawpy cannot open the file, the developed picture is compared with the camera's
+embedded JPEG: the pattern of light and dark must match and the overall colour must be close. A
+file that settles nothing (no preview, or a flat scene) goes to rawpy and the next one is tried.
+
+### Changing LibRaw
+
+1. Update `LIBRAW_COMMIT` in `tools/build_native.py`, or edit a patch in `analyzer/native/libraw/`.
+   Drop a patch once LibRaw includes it.
+2. Rebuild, then run `python tools/check_raw_samples.py`. It downloads public-domain samples from
+   raw.pixls.us and checks each against rawpy or its embedded JPEG. The "RAW samples" workflow does
+   the same on Windows and macOS.
+3. Run `analyzer/tests/integration/test_raw_decode.py`, which compares `raw_develop` with LibRaw.
+
+Nikon's High Efficiency (HE and HE*) decoder is left out of the build because the compression is
+patented and licensed separately from LibRaw's code. Kestrel uses the camera's embedded JPEG for
+those files. `--nikon-he` includes it for local testing only.
+
 ## Building Executables
 
 ### Windows
 
 ```cmd
 packaging\build_installer_headless.bat
-packaging\build_installer_headless_part2.bat
 ```
 
-- `build_installer_headless.bat` runs PyInstaller against
-  `analyzer/ProjectKestrel.spec` and produces `analyzer/dist/ProjectKestrel/`.
-- `build_installer_headless_part2.bat` packages with Inno Setup into
-  `dist/installer/*.exe`.
+This runs PyInstaller against `analyzer/ProjectKestrel.spec` and produces
+`analyzer/dist/ProjectKestrel/`.
 
-CI (`.github/workflows/main.yml`) also builds an MSIX/MSIXBUNDLE via `makeappx`
-using `packaging/ProjectKestrel.appxmanifest`.
+Windows ships through the Microsoft Store only. CI (`.github/workflows/main.yml`)
+packs that bundle into an MSIX/MSIXBUNDLE via `makeappx`, using
+`packaging/ProjectKestrel.appxmanifest`.
 
 ### macOS
 
@@ -302,6 +353,21 @@ caller. All ML model loading is lazy and triggered by
   species) → SigLIP 2 crop embedding (search, head/occlusion probes) + the quality model
   on the crop and its mask → SigLIP 2 whole-frame embedding → scene grouping →
   CSV write (pipeline 4.0).
+- `photo_overlap.py`, `subject_crops.py` — detection and masks run one photo ahead of the main loop on
+  their own thread, and a small pool cuts the crops and prepares the model inputs. Every ONNX `run` and
+  session rebuild takes `DEVICE_LOCK` (`ml/resilient_session.py`): two threads using DirectML at once
+  can lose the device or return wrong results without an error.
+- `folder_watch.py` — lets a run start while photos are still being copied into the folder. It hands out
+  each photo once its copy is complete, holds a JPEG back until its RAW could have arrived, and ends the
+  run after 30 seconds without a new file. Only the queue uses it; the CLI and Cloud Compute analyze the
+  files that are there at the start.
+- `scene_grouping.py` — compares each photo with the one before it. Photos that arrive out of order are
+  compared again with their real neighbours at the end of the run, so the scenes match those of an
+  ordered run. Scenes the user named, tagged or reviewed are never split or merged. The key
+  `scenes_unsettled` in `kestrel_metadata.json` marks a folder whose run stopped before that step.
+- `overlap_guard.py` — after a GPU failure, analysis goes back to one photo at a time. The choice is kept
+  in `photo_overlap.json` in the user data folder: off for a day, then a week, then until the next app
+  version. A leftover `photo_overlap_running_<pid>` file means a run crashed, which counts as a failure.
 - `database.py` — `kestrel_database.csv` I/O. Includes a one-time migration that
   moves user-editable columns (`rating`, `scene_name`, etc.) out of the CSV
   and into `kestrel_scenedata.json`.
@@ -442,15 +508,16 @@ the Analyze dialog, or pass `--no-gpu` to `cli.py`, to force CPU.
 
 ### Transformer towers (BioCLIP 2, SigLIP 2) and node placement
 
-Both image towers are dynamically quantised int8 graphs
+BioCLIP's CPU graph is dynamically quantised int8
 (`DynamicQuantizeLinear` + `MatMulInteger`). CoreML has no kernels for those
 ops, so a CoreML session splits the graph into many CoreML/CPU partitions and
 copies activations between devices every layer; DirectML implements them.
 Default (`tower_device = auto`): towers on CPU with CoreML, on the GPU with
 DirectML. Override with the *Settings → BioCLIP device* select or
-`KESTREL_TOWER_DEVICE=cpu|gpu|auto`. The SigLIP image tower ignores this and always runs
-its int8 graph on CPU (`providers.CPU_PINNED_KINDS`): its embedding is the default quality
-score, and the GPU graph would move ~12% of crops by one star between machines.
+`KESTREL_TOWER_DEVICE=cpu|gpu|auto`. SigLIP's CPU graph
+keeps int8 weights but does its maths in float32: its embedding feeds the head and occlusion
+adjustment of the quality score, and rounding activations to 8 bits would make stars differ
+between the CPU and the GPU.
 
 Every ONNX session logs what it asked for and what it got, including how many
 graph nodes ORT placed on each execution provider (parsed from ORT's verbose

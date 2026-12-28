@@ -109,28 +109,24 @@ class TestForwardCompatibility:
 
 
 class TestDetectorNameMigration:
-    """The 'fast' detector was switched from mdv6-e to mdv1000-cedar at v2.0.2.
+    """Settings that name a retired detector (mdv6-e, mdv1000-cedar) load as mdv5a."""
 
-    Stored settings carrying the legacy name should be silently rewritten on
-    load — the user-facing 'Fast'/'Accurate' selector is unchanged.
-    """
-
-    def test_legacy_mdv6e_migrates_to_cedar(self):
+    def test_legacy_mdv6e_migrates(self):
         result = _sanitize_settings_payload({'detector_name': 'mdv6-e'})
-        assert result['detector_name'] == 'mdv1000-cedar'
+        assert result['detector_name'] == 'mdv5a'
 
     def test_legacy_mdv6e_case_insensitive(self):
         for variant in ('MDv6-E', '  mdv6-e  ', 'MDV6-E'):
             result = _sanitize_settings_payload({'detector_name': variant})
-            assert result['detector_name'] == 'mdv1000-cedar', f"failed for {variant!r}"
+            assert result['detector_name'] == 'mdv5a', f"failed for {variant!r}"
 
     def test_mdv5a_passes_through(self):
         result = _sanitize_settings_payload({'detector_name': 'mdv5a'})
         assert result['detector_name'] == 'mdv5a'
 
-    def test_cedar_passes_through(self):
+    def test_cedar_migrates(self):
         result = _sanitize_settings_payload({'detector_name': 'mdv1000-cedar'})
-        assert result['detector_name'] == 'mdv1000-cedar'
+        assert result['detector_name'] == 'mdv5a'
 
     def test_unknown_name_falls_back_to_default(self):
         # _coerce_enum default when the value isn't allowlisted
@@ -148,7 +144,7 @@ class TestDetectorNameMigration:
             "Fixture should still carry the legacy name to exercise the migration"
         )
         result = _sanitize_settings_payload(original)
-        assert result['detector_name'] == 'mdv1000-cedar'
+        assert result['detector_name'] == 'mdv5a'
 
 
 class TestMonotonicGuardScenarios:

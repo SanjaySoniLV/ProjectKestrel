@@ -398,6 +398,16 @@ class TestRealLegacyDatabases:
 
 
 class TestSizeChanged:
+    def test_cloud_row_with_size_zero_is_not_a_changed_photo(self, tmp_path):
+        """Cloud Compute stored 0 for photos that had not arrived when it listed the folder."""
+        _write_image(tmp_path, "IMG_001.CR3", 150)
+        _write_db(tmp_path, [("IMG_001.CR3", 0)])
+
+        res = compute_folder_diff(str(tmp_path))
+        assert res["size_changed"] == []
+        assert res["missing"] == []
+        assert res["new"] == []
+
     def test_same_name_different_bytes_is_informational(self, tmp_path):
         _write_image(tmp_path, "IMG_001.JPG", 150)
         _write_db(tmp_path, [("IMG_001.JPG", 100)])

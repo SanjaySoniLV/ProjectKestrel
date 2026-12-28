@@ -11,10 +11,9 @@ and every failure leaves the pipeline on DirectML. The Cloud Compute service ven
 package, so nothing at import time may require Windows ML or Windows.
 
 Routing: ``vendor_spec_for(kind)`` is consulted by ``ResilientOnnxSession`` before the
-normal provider list. The detector, SAM-HQ encoder, BioCLIP tower and quality model may go to
-the vendor EP, each only after it passed validation on this machine. The SAM-HQ decoder stays
-on DirectML, SigLIP stays on CPU, and NPUs are never used (see the benchmark: crashes and
-slower than the GPU).
+normal provider list. The detector, both SAM-HQ models, both image towers and the quality model may go to
+the vendor EP, each only after it passed validation on this machine. NPUs
+are never used (see the benchmark: crashes and slower than the GPU).
 """
 
 from __future__ import annotations
@@ -37,7 +36,7 @@ from ..atomic_io import write_json_atomic
 # Models that may run on the vendor EP when they pass validation. Nothing reaches the vendor EP
 # without it: every vendor and GPU differs, and only the user's machine can check its own.
 # ``quality_v5`` must name the quality module's SESSION_KIND.
-ROUTABLE_KINDS = ("detector", "sam_enc", "bird_species", "quality_v5")
+ROUTABLE_KINDS = ("detector", "sam_enc", "sam_dec", "bird_species", "siglip_image", "quality_v5")
 # Validation thresholds (ML time only, steady state after warm-up).
 MIN_COSINE = 0.9999
 MIN_SPEEDUP = 1.0  # any speed-up counts: the vendor EP is the better-supported path
@@ -378,11 +377,6 @@ def reset_cache() -> None:
 # no larger than both slices is hashed whole, and the result is cached by path,
 # size and mtime.
 _FINGERPRINT_EDGE_BYTES = 4 * 1024 * 1024
-# A saved state with no fingerprint and one of these pipeline majors stays current.
-# Those majors share the routable model files. The quality model is not compared
-# for them: setup did not validate a quality file. The fingerprint stored
-# afterwards includes that file, so a later change to it makes the setup stale.
-_LEGACY_PIPELINE_MAJORS = (3, 4)
 _fp_cache: Dict[tuple, str] = {}
 _ONNX_DATA_REF = re.compile(rb"[A-Za-z0-9_./\\-]{1,120}\.data")
 
@@ -503,32 +497,12 @@ def _model_fingerprint() -> Optional[str]:
     return digest.hexdigest()
 
 
-def _pipeline_major(version: object) -> Optional[int]:
-    head = str(version or "").split(".", 1)[0]
-    return int(head) if head.isdigit() else None
-
-
-def _store_model_fingerprint(state: dict, fp: str) -> None:
-    """Write ``fp`` into a state that has none, without clobbering a newer save."""
-    if not fp or state.get("model_fingerprint"):
-        return
-    fresh = load_state()
-    if not fresh or fresh.get("model_fingerprint"):
-        if fresh and fresh.get("model_fingerprint"):
-            state["model_fingerprint"] = fresh["model_fingerprint"]
-        return
-    fresh["model_fingerprint"] = fp
-    save_state(fresh)
-    state["model_fingerprint"] = fp
-
-
 def _state_is_current(state: dict) -> bool:
     """True when this saved setup still matches the files and runtime it was checked on.
 
     Pipeline version is not part of that: it tracks the data a folder holds. A state
-    with no fingerprint and pipeline major 3 or 4 is current when the other checks
-    pass, including when the quality model file changed, and the fingerprint is
-    written into it. The recorded vendor EP version is compared in ``_load_spec``.
+    with no fingerprint validated files this build no longer routes, so it is stale.
+    The recorded vendor EP version is compared in ``_load_spec``.
     """
     if state.get("ort_version") != _ort_version():
         return False
@@ -536,16 +510,10 @@ def _state_is_current(state: dict) -> bool:
         return False
     current = _model_fingerprint()
     saved = state.get("model_fingerprint")
-    if isinstance(saved, str) and saved:
-        # A file that cannot be read is not treated as a different file.
-        if current is None:
-            return True
-        return saved == current
-    if _pipeline_major(state.get("pipeline_version")) in _LEGACY_PIPELINE_MAJORS:
-        if current:
-            _store_model_fingerprint(state, current)
-        return True
-    return False
+    if not (isinstance(saved, str) and saved):
+        return False
+    # A file that cannot be read is not treated as a different file.
+    return current is None or saved == current
 
 
 def _load_spec() -> Optional[VendorSpec]:
@@ -599,7 +567,7 @@ def current_spec() -> Optional[VendorSpec]:
 
 def vendor_spec_for(kind: str, model_name: str = "") -> Optional[VendorSpec]:
     """The vendor spec when ``kind`` should currently run on the vendor EP, else None.
-    ``model_name`` (file name) must be the one that was validated (e.g. only ``mdv5a.onnx``,
+    ``model_name`` (file name) must be the one that was validated (e.g. only ``mdv5a_fp16.onnx``,
     not the other detector)."""
     if kind not in ROUTABLE_KINDS or kind in _disabled_kinds:
         return None
@@ -684,11 +652,16 @@ def mark_run_finished() -> None:
 def _pid_alive(pid: int) -> bool:
     try:
         import ctypes
-        h = ctypes.windll.kernel32.OpenProcess(0x1000, False, int(pid))  # type: ignore[attr-defined]
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        h = kernel32.OpenProcess(0x1000, False, int(pid))
         if not h:
             return False
-        ctypes.windll.kernel32.CloseHandle(h)  # type: ignore[attr-defined]
-        return True
+        # An ended process can still be opened while another one, such as its parent, holds a handle to it.
+        code = ctypes.c_ulong()
+        known = kernel32.GetExitCodeProcess(h, ctypes.byref(code))
+        kernel32.CloseHandle(h)
+        still_active = 259
+        return not known or code.value == still_active
     except Exception:
         return False
 
@@ -956,7 +929,8 @@ def is_vendor_ep(name: str) -> bool:
 
 # --------------------------------------------------------------------------- live status
 
-_KIND_LABELS = {"detector": "detector", "sam_enc": "segmentation", "bird_species": "species ID"}
+_KIND_LABELS = {"detector": "detector", "sam_enc": "segmentation", "sam_dec": "mask outlines",
+                "bird_species": "species ID", "siglip_image": "smart search"}
 _rt_status_lock = threading.Lock()
 _rt_on_vendor: Dict[str, str] = {}   # kind -> model file currently running on the vendor EP
 _rt_fallbacks: List[dict] = []       # {"kind", "to", "reason", "at"}: a vendor model that left the vendor EP
