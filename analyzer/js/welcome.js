@@ -231,6 +231,8 @@
           '</' + cardTag + '>';
       });
 
+      var leftCards = Math.ceil(cards.length / 2);
+
       var heroFile = safeAssetFile(note.heroImg);
       var heroHtml = heroFile
         ? '<div class="wln-banner"><img src="' + escapeHtml(heroFile) +
@@ -258,10 +260,11 @@
           heroHtml +
           '<h2 class="wln-title">' + sr(note.title || '') + '</h2>' +
           (note.subtitle ? '<div class="wln-subtitle">' + sr(note.subtitle) + '</div>' : '') +
-          // Two columns when there is room (css/welcome.css): the first card, then the rest.
+          // Two columns when there is room (css/welcome.css). The right one also
+          // holds the ideas box and the sign-off, so an odd card goes on the left.
           '<div class="wln-columns">' +
-            '<div class="wln-column">' + (cards[0] || '') + '</div>' +
-            '<div class="wln-column">' + cards.slice(1).join('') + ideasHtml +
+            '<div class="wln-column">' + cards.slice(0, leftCards).join('') + '</div>' +
+            '<div class="wln-column">' + cards.slice(leftCards).join('') + ideasHtml +
               ((note.note || note.sign)
                 ? '<div class="wln-note">' + sr(note.note || '') +
                     (note.sign ? ' <span class="wln-sign">' + sr(note.sign) + '</span>' : '') +
