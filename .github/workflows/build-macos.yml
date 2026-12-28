@@ -145,8 +145,7 @@ jobs:
           ./packaging/build_app_headless.sh
 
       - name: Smoke test built executable (first 2 test images)
-        id: smoke_test
-        continue-on-error: true
+        # A failure stops the build here, so no release is drafted from an app that can't analyze.
         shell: bash
         run: |
           set -euo pipefail
@@ -180,11 +179,6 @@ jobs:
             echo "Smoke test processed fewer than 2 images (rows=${PROCESSED_ROWS})"
             exit 1
           fi
-
-      - name: Warn if smoke test failed
-        if: ${{ always() && steps.smoke_test.outcome == 'failure' }}
-        shell: bash
-        run: echo "::warning::Smoke test failed on macOS artifacts build; continuing to publish available artifacts."
 
       - name: Collect macOS .app at workspace root
         shell: bash
