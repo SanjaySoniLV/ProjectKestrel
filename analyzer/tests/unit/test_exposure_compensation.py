@@ -7,10 +7,14 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+from kestrel_analyzer import raw_develop
 from kestrel_analyzer.exposure_compensation import (
     linear_to_srgb_u8,
     compute_global_meter_scale,
     compose_total_stops,
+    apply_exposure_crop_numpy,
+    compute_stops_numpy_solver,
+    scaled_linear_u16_to_srgb_u8,
 )
 
 
@@ -104,6 +108,69 @@ class TestGlobalMeterScale:
         scale, debug = compute_global_meter_scale(image)
         assert isinstance(scale, (float, np.floating))
         assert isinstance(debug, dict)
+
+
+class TestUint16Linear:
+    """The uint16 path must give the same pixels as float32 arithmetic on every pixel."""
+
+    @pytest.fixture(autouse=True, params=["native", "numpy"])
+    def implementation(self, request, monkeypatch):
+        if request.param == "numpy":
+            monkeypatch.setattr(raw_develop, "_load", lambda: None)
+        elif not raw_develop.available():
+            pytest.skip("native library not built (python tools/build_native.py)")
+
+    @pytest.fixture
+    def frame(self):
+        rng = np.random.default_rng(7)
+        # Skewed towards shadows, like a linear RAW frame, with some clipped pixels.
+        x = rng.random((301, 402, 3)) ** 3 * 1.05
+        return (np.clip(x, 0, 1) * 65535).astype(np.uint16)
+
+    @pytest.mark.parametrize("scale", [0.25, 1.0, 1.5129846, 8.0])
+    def test_scaled_conversion_is_bit_identical(self, frame, scale):
+        as_float = frame.astype(np.float32) / 65535.0
+        expected = linear_to_srgb_u8(np.clip(as_float * scale, 0.0, 1.0))
+        np.testing.assert_array_equal(scaled_linear_u16_to_srgb_u8(frame, scale), expected)
+
+    def test_unscaled_conversion_is_bit_identical(self, frame):
+        np.testing.assert_array_equal(
+            linear_to_srgb_u8(frame), linear_to_srgb_u8(frame.astype(np.float32) / 65535.0)
+        )
+
+    @pytest.mark.parametrize("gain", [0.01, 0.2, 1.0])
+    def test_meter_scale_matches_float_path(self, frame, gain):
+        frame = (frame * gain).astype(np.uint16)
+        from_float, _ = compute_global_meter_scale(frame.astype(np.float32) / 65535.0)
+        from_u16, _ = compute_global_meter_scale(frame)
+        assert from_u16 == from_float
+
+    @pytest.mark.parametrize("value", [0, 700, 65535])
+    def test_meter_scale_on_a_flat_frame(self, value):
+        frame = np.full((40, 50, 3), value, dtype=np.uint16)
+        from_float, _ = compute_global_meter_scale(frame.astype(np.float32) / 65535.0)
+        assert compute_global_meter_scale(frame)[0] == from_float
+
+    def test_solver_and_crop_match_float_path(self, frame):
+        as_float = frame.astype(np.float32) / 65535.0
+        mask = np.zeros(frame.shape[:2], dtype=bool)
+        mask[40:200, 60:300] = True
+        stops = compute_stops_numpy_solver(as_float, mask, 1.4)
+        assert compute_stops_numpy_solver(frame, mask, 1.4) == stops
+        bbox = (40, 60, 200, 300)
+        np.testing.assert_array_equal(
+            apply_exposure_crop_numpy(frame, bbox, 1.7),
+            apply_exposure_crop_numpy(as_float, bbox, 1.7),
+        )
+
+
+class TestCropExposure:
+    @pytest.mark.parametrize("scale", [0.3, 1.0, 2.7, 9.5])
+    def test_uint16_crop_matches_float_arithmetic(self, scale):
+        rng = np.random.default_rng(0)
+        linear = rng.integers(0, 65536, (70, 90, 3), dtype=np.uint16)
+        expected = linear_to_srgb_u8(np.clip(linear[5:60, 10:80].astype(np.float32) / 65535.0 * scale, 0.0, 1.0))
+        assert np.array_equal(apply_exposure_crop_numpy(linear, (5, 10, 60, 80), scale), expected)
 
 
 class TestComposeStops:

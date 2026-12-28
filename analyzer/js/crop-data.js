@@ -397,7 +397,30 @@
       return !!name && !_PLACEHOLDER_FAMILY_LABELS.has(name);
     }
 
-    function _computeSceneTagsFromRows(sceneRows, confThreshold, includeSecondary, includeFamilies = true) {
+    // In multi-subject mode a bird that is not its photo's main bird needs
+    // support: its name must pass the threshold in two photos of the scene, or
+    // score this high in one. A single odd view (turned away, cut off, blurred)
+    // can pass the threshold as the wrong species.
+    const SECONDARY_MIN_PHOTOS = 2;
+    const SECONDARY_SOLO_SCORE = 0.9;
+
+    /** Names of the scene's other birds that have enough support. ``namesInRow`` lists one photo's [{name, score}]. */
+    function _supportedSecondaryNames(sceneRows, confThreshold, minPhotos, namesInRow) {
+      const support = new Map();
+      for (const r of sceneRows) {
+        const bestInPhoto = new Map();
+        for (const { name, score } of namesInRow(r)) {
+          if (score >= confThreshold) bestInPhoto.set(name, Math.max(score, bestInPhoto.get(name) || 0));
+        }
+        for (const [name, score] of bestInPhoto) {
+          const seen = support.get(name) || { photos: 0, best: 0 };
+          support.set(name, { photos: seen.photos + 1, best: Math.max(seen.best, score) });
+        }
+      }
+      return [...support].filter(([, s]) => s.photos >= minPhotos || s.best >= SECONDARY_SOLO_SCORE).map(([name]) => name);
+    }
+
+    function _computeSceneTagsFromRows(sceneRows, confThreshold, includeSecondary, includeFamilies = true, minPhotos = SECONDARY_MIN_PHOTOS) {
       const speciesSet = new Set();
       const familySet = new Set();
       for (const r of sceneRows) {
@@ -407,17 +430,13 @@
           const fconf = parseNumber(r.family_confidence);
           if (fconf >= confThreshold && _isMeaningfulFamilyLabel(r.family)) familySet.add(r.family);
         }
-        if (includeSecondary) {
-          const secondary = parseSecondarySpecies(r);
-          for (const { name, score } of secondary) {
-            if (score >= confThreshold && _isMeaningfulSpeciesLabel(name) && !isHiddenWildlifeLabel(r, name)) speciesSet.add(name);
-          }
-          if (includeFamilies) {
-            const secFams = parseSecondaryFamilies(r);
-            for (const { name, score } of secFams) {
-              if (score >= confThreshold && _isMeaningfulFamilyLabel(name)) familySet.add(name);
-            }
-          }
+      }
+      if (includeSecondary) {
+        const speciesIn = r => parseSecondarySpecies(r).filter(({ name }) => _isMeaningfulSpeciesLabel(name) && !isHiddenWildlifeLabel(r, name));
+        const familiesIn = r => parseSecondaryFamilies(r).filter(({ name }) => _isMeaningfulFamilyLabel(name));
+        for (const name of _supportedSecondaryNames(sceneRows, confThreshold, minPhotos, speciesIn)) speciesSet.add(name);
+        if (includeFamilies) {
+          for (const name of _supportedSecondaryNames(sceneRows, confThreshold, minPhotos, familiesIn)) familySet.add(name);
         }
       }
       return {
@@ -458,8 +477,9 @@
       const tags = sceneEntry && sceneEntry.user_tags;
       if (!tags || tags.finalized !== true) return false;
       const { confThreshold, includeSecondary } = _currentSceneTagSettings();
-      const kept = _computeSceneTagsFromRows(remainingRows || [], confThreshold, includeSecondary, true);
-      const gone = _computeSceneTagsFromRows(removedRows || [], confThreshold, includeSecondary, true);
+      // One photo is enough here: a split can leave a confirmed name's support on both sides.
+      const kept = _computeSceneTagsFromRows(remainingRows || [], confThreshold, includeSecondary, true, 1);
+      const gone = _computeSceneTagsFromRows(removedRows || [], confThreshold, includeSecondary, true, 1);
       let changed = false;
       for (const key of ['species', 'families']) {
         const stillSupported = new Set(kept[key] || []);

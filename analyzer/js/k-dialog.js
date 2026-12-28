@@ -107,6 +107,15 @@
       confirm: T('Send report'),
       cancel: T('Not now'),
     },
+    gpuDriverCrashes: {
+      title: T('Your graphics driver keeps crashing'),
+      body: T('Kestrel has closed unexpectedly {count} times in the last month because the {vendor} driver crashed while the GPU was analyzing photos. This is a problem with the graphics driver, not with your photos.\n\nYou can analyze on the CPU instead. It is slower, but it does not use the graphics driver. Or open the troubleshooting guide: updating the driver often fixes it, and it explains how to send a report if nothing helps.'),
+      choices: [
+        { value: 'keep', label: T('Keep using the GPU') },
+        { value: 'guide', label: T('Open the guide') },
+        { value: 'cpu', label: T('Use the CPU'), primary: true },
+      ],
+    },
     crashReportFailed: {
       title: T('Report not sent'),
       body: T('The crash report could not be sent.\n\n{error}'),
@@ -132,12 +141,13 @@
     return out;
   }
 
-  function open(msg, withCancel) {
+  // buttons: [{ value, label, className }], left to right. Resolves the value
+  // of the button used, or '' when the dialog is closed with Escape.
+  function open(msg, buttons, focusIndex) {
     return new Promise(resolve => {
       const dlg = document.createElement('dialog');
       dlg.className = 'kdlg kdlg--sm kdlg--flex k-ask';
       dlg.setAttribute('aria-labelledby', 'kAskTitle');
-
       const body = document.createElement('div');
       body.className = 'kdlg-body';
       const title = document.createElement('h3');
@@ -151,44 +161,56 @@
 
       const footer = document.createElement('div');
       footer.className = 'kdlg-footer';
-      const ok = document.createElement('button');
-      ok.type = 'button';
-      ok.className = msg.danger ? 'k-btn--danger-solid' : 'primary';
-      ok.textContent = msg.confirm || MESSAGES.ok;
-      if (withCancel) {
-        const cancel = document.createElement('button');
-        cancel.type = 'button';
-        cancel.className = 'k-btn--quiet';
-        cancel.textContent = msg.cancel || MESSAGES.cancel;
-        cancel.addEventListener('click', () => dlg.close('cancel'));
-        footer.append(cancel);
+      for (const b of buttons) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = b.className;
+        btn.textContent = b.label;
+        btn.addEventListener('click', () => dlg.close(b.value));
+        footer.append(btn);
       }
-      footer.append(ok);
-      ok.addEventListener('click', () => dlg.close('ok'));
 
       dlg.append(body, footer);
       // Escape fires 'cancel' and then closes with an empty returnValue.
       dlg.addEventListener('close', () => {
         dlg.remove();
-        resolve(dlg.returnValue === 'ok');
+        resolve(dlg.returnValue || '');
       });
       document.body.append(dlg);
       dlg.showModal();
-      // Destructive questions start on Cancel so Enter never confirms them.
-      const first = (withCancel && msg.danger) ? footer.firstElementChild : ok;
-      first.focus();
+      footer.children[focusIndex].focus();
     });
   }
 
+  function okButton(msg) {
+    return { value: 'ok', label: msg.confirm || MESSAGES.ok, className: msg.danger ? 'k-btn--danger-solid' : 'primary' };
+  }
+
   /** Ask a yes/no question. Resolves true only when the confirm button is used. */
-  function confirm(id, params) {
-    return open(text(id, params), true);
+  async function confirm(id, params) {
+    const msg = text(id, params);
+    const cancel = { value: 'cancel', label: msg.cancel || MESSAGES.cancel, className: 'k-btn--quiet' };
+    // Destructive questions start on Cancel so Enter never confirms them.
+    return (await open(msg, [cancel, okButton(msg)], msg.danger ? 0 : 1)) === 'ok';
   }
 
   /** Show a message with a single OK button. Resolves when it is closed. */
   async function notice(id, params) {
-    await open(text(id, params), false);
+    const msg = text(id, params);
+    await open(msg, [okButton(msg)], 0);
   }
 
-  window.KestrelDialog = { confirm, notice, text, MESSAGES };
+  /**
+   * Offer several answers. The message's `choices` list ({ value, label,
+   * primary }) gives the buttons, left to right; the primary one is styled and
+   * focused. Resolves the chosen value, or '' when closed with Escape.
+   */
+  function choose(id, params) {
+    const msg = text(id, params);
+    const buttons = (msg.choices || []).map(c => ({ value: c.value, label: c.label, className: c.primary ? 'primary' : 'k-btn--quiet' }));
+    const focus = Math.max(0, (msg.choices || []).findIndex(c => c.primary));
+    return open(msg, buttons, focus);
+  }
+
+  window.KestrelDialog = { confirm, notice, choose, text, MESSAGES };
 })();

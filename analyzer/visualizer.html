@@ -1230,12 +1230,6 @@
               <input id="adlgRetryErrored" type="checkbox" class="k-switch" data-rec="on" checked /></div>
 
             <h5 data-i18n class="k-section-title">Finding subjects</h5>
-            <div class="k-row"><label data-i18n class="k-row-label" for="adlgWildlifeModelMode">Detection model
-              <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about the detection model" data-tip="Accurate is right for almost every shoot. Fast uses a smaller model that finishes sooner but misses distant and partly hidden birds.">?</button></label>
-              <select id="adlgWildlifeModelMode" data-rec="accurate">
-                <option data-i18n value="accurate" selected>Accurate (recommended)</option>
-                <option data-i18n value="fast">Fast</option>
-              </select></div>
             <div class="k-row"><label data-i18n class="k-row-label" for="adlgDetectionThreshold">Detection confidence
               <button data-i18n-attr="aria-label data-tip" type="button" class="adlg-help" aria-label="More about detection confidence" data-tip="How sure Kestrel must be that it found an animal before analyzing it (0.10 to 0.99). Lower values find more subjects.">?</button></label>
               <input id="adlgDetectionThreshold" type="number" min="0.1" max="0.99" step="0.05" value="0.15" class="adlg-num" data-rec="0.15" /></div>
@@ -1303,6 +1297,7 @@
         <div class="adlg-run-col">
           <h4 data-i18n class="adlg-h">What will happen</h4>
           <div id="analyzeDlgQueuedList" class="adlg-job"></div>
+          <p data-i18n id="adlgCopyHint" class="adlg-muted adlg-copy-hint">Still copying photos into a folder? You can start now. Kestrel analyzes new photos as they arrive and finishes when the copy ends.</p>
           <label id="analyzeDlgReanalyzeUnlockRow" class="adlg-unlock hidden">
             <input id="analyzeDlgReanalyzeUnlock" type="checkbox" class="k-switch" />
             <span data-i18n>Also analyze folders that are already done<span data-i18n class="k-row-hint">This erases their ratings, decisions and scene names.</span></span>
@@ -1692,7 +1687,7 @@
   <script src="js/settings-keyboard.js"></script>
   <script src="js/settings-metadata.js"></script>
   <script src="js/settings-about.js"></script>
-  <script src="js/enhanced-gpu.js"></script>
+  <script src="js/enhanced-gpu.js"></script><script src="js/gpu-crash-help.js"></script>
   <script src="js/filmstrip-card.js"></script>
   <script src="js/scene-dialog.js"></script>
   <script src="js/species-row.js"></script>
@@ -1719,6 +1714,7 @@
   <script src="js/analyze-estimate.js"></script>
   <script src="js/analyze-steps.js"></script>
   <script src="js/analyze-dialog.js"></script>
+  <script src="js/copy-status.js"></script>
   <script src="js/queue.js"></script>
   <script src="js/raw-warn.js"></script>
   <script src="js/repair.js"></script>

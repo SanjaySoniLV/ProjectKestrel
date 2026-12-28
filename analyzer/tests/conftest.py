@@ -26,6 +26,14 @@ os.environ["NODE_OPTIONS"] = (os.environ.get("NODE_OPTIONS", "") + f' --require 
 os.environ["KESTREL_TELEMETRY_DISABLED"] = "1"
 
 
+@pytest.fixture(autouse=True)
+def _overlap_state_in_tmp(tmp_path_factory, monkeypatch):
+    """A simulated GPU failure must not switch photo overlap off for the person running the tests."""
+    from kestrel_analyzer import overlap_guard
+    path = tmp_path_factory.mktemp("overlap") / "photo_overlap.json"
+    monkeypatch.setattr(overlap_guard, "_state_path", lambda: path)
+
+
 # ============================================================================
 # Fixtures for real image test sets
 # ============================================================================

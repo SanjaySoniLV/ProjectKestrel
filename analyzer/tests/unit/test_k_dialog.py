@@ -92,3 +92,32 @@ def test_every_message_has_a_title_and_body():
     for key, msg in json.loads(res.stdout).items():
         if isinstance(msg, dict):
             assert msg.get("title") and msg.get("body"), key
+
+
+_CHOOSE = _HARNESS.split("(async () => {")[0] + r"""
+(async () => {
+  const out = {};
+  let p = D.choose('gpuDriverCrashes', { count: 2, vendor: 'Intel' });
+  out.labels = buttons().map(b => [b.textContent, b.className]);
+  out.focusedPrimary = state.focused === buttons()[2];
+  out.body = find(state.open.children[0], 'k-ask-body').textContent;
+  buttons()[1].click();
+  out.picked = await p;
+  p = D.choose('gpuDriverCrashes', { count: 2, vendor: 'Intel' });
+  state.open.close();
+  out.escaped = await p;
+  process.stdout.write(JSON.stringify(out));
+})();
+"""
+
+
+def test_choose_offers_each_answer():
+    res = subprocess.run([NODE, "-e", _CHOOSE, K_DIALOG_JS], capture_output=True, text=True,
+                         check=True, encoding="utf-8")
+    out = json.loads(res.stdout)
+    assert out["labels"] == [["Keep using the GPU", "k-btn--quiet"], ["Open the guide", "k-btn--quiet"],
+                             ["Use the CPU", "primary"]]
+    assert out["focusedPrimary"] is True
+    assert "2 times" in out["body"] and "Intel driver" in out["body"]
+    assert out["picked"] == "guide"
+    assert out["escaped"] == ""

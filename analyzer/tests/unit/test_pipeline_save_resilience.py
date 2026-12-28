@@ -310,3 +310,38 @@ class TestWriterRetryCeiling:
         db_mod.read_database_csv(str(csv_path))
 
         assert seen == [{}], f"reader passed a non-default retry ceiling: {seen}"
+
+
+def test_a_cancelled_run_keeps_photos_whose_save_was_put_off(tmp_path, monkeypatch):
+    """Slow saves are spaced out, so the way out of a run has to write what is still waiting."""
+    import threading
+
+    import cv2
+    import numpy as np
+
+    from kestrel_analyzer import save_throttle
+
+    for i in range(4):
+        cv2.imwrite(str(tmp_path / f"IMG_{i}.jpg"), np.full((60, 90, 3), 40 * i, np.uint8))
+    monkeypatch.setattr(save_throttle, "MAX_SHARE", 1e-9)   # after the first save, wait "forever"
+
+    class NoAnimals:
+        def prepare_detector_input(self, _img):
+            return None
+
+        def get_prediction(self, *_a, **_k):
+            return [], [], [], []
+
+    pipe = AnalysisPipeline(use_gpu=False)
+    pipe.load_models = lambda **_k: None
+    pipe.sn_sam = NoAnimals()
+    cancel, done = threading.Event(), []
+
+    def on_image(entry):
+        done.append(entry["filename"])
+        if len(done) == 3:
+            cancel.set()
+
+    pipe.process_folder(str(tmp_path), cancel_event=cancel, callbacks={"on_image": on_image})
+    saved = pd.read_csv(tmp_path / ".kestrel" / "kestrel_database.csv")["filename"].tolist()
+    assert saved == done == ["IMG_0.jpg", "IMG_1.jpg", "IMG_2.jpg"]

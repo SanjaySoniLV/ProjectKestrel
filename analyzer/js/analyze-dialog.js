@@ -919,6 +919,7 @@ ${node.path}` : node.path);
       document.getElementById('analyzeDlgReanalyzeUnlockRow')?.classList.toggle('hidden', t.unlockable === 0);
 
       const cloud = _isCloudDestination();
+      document.getElementById('adlgCopyHint')?.classList.toggle('hidden', cloud);   // the cloud gets a fixed list
       const eta = cloud
         ? (cloudEta && { secs: cloudEta.secs, cloud: true, bestCase: cloudEta.bestCase })
         : (localSecs != null ? { secs: localSecs, cloud: false, bestCase: false } : null);
@@ -1118,14 +1119,6 @@ ${node.path}` : node.path);
         return;
       }
       window.invalidateFolderPipelineStatus?.();
-      // Detection model now lives as a plain <select> in More options →
-      // Finding subjects, defaulting to Accurate. Anything that isn't an
-      // explicit 'fast' resolves to 'accurate'.
-      const _modelSelect = document.getElementById('adlgWildlifeModelMode');
-      const savedMode = String(getSetting('wildlife_model_mode', 'accurate') || 'accurate').toLowerCase();
-      const modeFinal = (savedMode === 'fast') ? 'fast' : 'accurate';
-      if (_modelSelect) _modelSelect.value = modeFinal;
-
       // Hydrate "More options" settings from persisted values (same keys as before).
       // Default 0.15 now matches the suggested-baseline message shown by the
       // inline warning below — modern wildlife detectors are well-calibrated

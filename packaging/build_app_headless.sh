@@ -55,6 +55,9 @@ echo
 KESTREL_SPEC="${KESTREL_SPEC:-ProjectKestrel-macos.spec}"
 echo "[OK] Building spec: ${KESTREL_SPEC}"
 
+# Optional locally, but a CI build must not ship without the fast RAW develop.
+python tools/build_native.py ${CI:+--required}
+
 pushd analyzer || exit 1
 python -m PyInstaller "${KESTREL_SPEC}"
 popd
@@ -65,6 +68,12 @@ if [[ ! -f "${DIST_DIR}/ProjectKestrel" ]]; then
   exit 1
 fi
 echo "[OK] PyInstaller onedir build complete: ${DIST_DIR}/"
+
+# The app falls back to rawpy silently, so ask the packaged app itself. Local checkouts may
+# hold Git LFS stubs instead of the test photos.
+if [[ -n "${CI:-}" ]]; then
+  "${DIST_DIR}/ProjectKestrel" --cli --check-raw test_imgs/IMG_3361.CR3
+fi
 
 echo
 printf "%s\n" "========================================"

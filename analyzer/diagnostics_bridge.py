@@ -14,6 +14,7 @@ import threading
 import time
 
 import advanced_diagnostics
+import gpu_crash_watch
 from kestrel_analyzer.logging_utils import resolve_log_dir
 from queue_manager import _queue_manager
 from settings_utils import error, info, load_persisted_settings
@@ -136,3 +137,17 @@ class DiagnosticsBridgeMixin:
         if cancel is not None:
             cancel.set()
         return {'success': True}
+
+    # Repeated graphics-driver crashes (``gpu_crash_watch``). The launch probe
+    # runs on a thread, so the getter waits for it, bounded, before answering.
+    def get_gpu_crash_notice(self):
+        try:
+            return {'success': True, 'notice': gpu_crash_watch.get_notice()}
+        except Exception as e:
+            error(f'[API] get_gpu_crash_notice: {e}')
+            return {'success': False, 'error': str(e)}
+
+    def answer_gpu_crash_notice(self, latest: str, choice: str):
+        if choice not in ('cpu', 'guide', 'keep'):
+            return {'success': False, 'error': 'unknown choice'}
+        return {'success': gpu_crash_watch.acknowledge(str(latest or '')[:40], choice)}

@@ -21,8 +21,6 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 import cli as cli_module  # noqa: E402  (after sys.path mutation)
 from cli import (  # noqa: E402
-    WILDLIFE_MODEL_MODE_TO_DETECTOR,
-    _resolve_detector_name,
     parse_args,
 )
 from kestrel_analyzer.config import DEFAULT_DETECTOR_NAME  # noqa: E402
@@ -40,8 +38,7 @@ class TestDefaults:
         args = parse_args(["/tmp/photos"])
         assert args.folder == "/tmp/photos"
         assert args.use_gpu is True
-        assert args.detector_name is None
-        assert args.wildlife_model_mode is None
+        assert args.detector_name == DEFAULT_DETECTOR_NAME
         assert args.detection_threshold == pytest.approx(0.15)
         assert args.parallel_prefetch == 3
         assert args.max_bird_crops == 10
@@ -104,18 +101,6 @@ class TestNewFlagsAccepted:
         args = parse_args(["/tmp/photos", "--thumbnail-jpeg-compression", "0.85"])
         assert args.thumbnail_jpeg_compression == pytest.approx(0.85)
 
-    def test_wildlife_model_mode_fast(self):
-        args = parse_args(["/tmp/photos", "--wildlife-model-mode", "fast"])
-        assert args.wildlife_model_mode == "fast"
-
-    def test_wildlife_model_mode_accurate(self):
-        args = parse_args(["/tmp/photos", "--wildlife-model-mode", "accurate"])
-        assert args.wildlife_model_mode == "accurate"
-
-    def test_wildlife_model_mode_rejects_bogus(self):
-        with pytest.raises(SystemExit):
-            parse_args(["/tmp/photos", "--wildlife-model-mode", "ultra"])
-
     def test_wildlife_toggle(self):
         on = parse_args(["/tmp/photos", "--wildlife"])
         off = parse_args(["/tmp/photos", "--no-wildlife"])
@@ -144,7 +129,6 @@ class TestFullCommandLine:
         args = parse_args([
             "/tmp/photos",
             "--no-gpu",
-            "--wildlife-model-mode", "fast",
             "--detection-threshold", "0.4",
             "--parallel-prefetch", "2",
             "--max-bird-crops", "7",
@@ -158,7 +142,6 @@ class TestFullCommandLine:
         ])
         assert args.folder == "/tmp/photos"
         assert args.use_gpu is False
-        assert args.wildlife_model_mode == "fast"
         assert args.detection_threshold == pytest.approx(0.4)
         assert args.parallel_prefetch == 2
         assert args.max_bird_crops == 7
@@ -172,39 +155,13 @@ class TestFullCommandLine:
 
 
 # ---------------------------------------------------------------------------
-# _resolve_detector_name: precedence between --detector-name and
-# --wildlife-model-mode.
+# --detector-name: names of retired detectors.
 # ---------------------------------------------------------------------------
 
 class TestDetectorResolution:
-    def test_neither_flag_falls_back_to_default(self):
-        args = parse_args(["/tmp/photos"])
-        assert _resolve_detector_name(args) == DEFAULT_DETECTOR_NAME
-
-    def test_wildlife_model_mode_fast_resolves_to_cedar(self):
-        args = parse_args(["/tmp/photos", "--wildlife-model-mode", "fast"])
-        assert _resolve_detector_name(args) == "mdv1000-cedar"
-
-    def test_wildlife_model_mode_accurate_resolves_to_mdv5a(self):
-        args = parse_args(["/tmp/photos", "--wildlife-model-mode", "accurate"])
-        assert _resolve_detector_name(args) == "mdv5a"
-
-    def test_detector_name_takes_precedence(self):
-        args = parse_args([
-            "/tmp/photos",
-            "--detector-name", "mdv5a",
-            "--wildlife-model-mode", "fast",
-        ])
-        # --detector-name wins even when --wildlife-model-mode says 'fast'
-        assert _resolve_detector_name(args) == "mdv5a"
-
-    def test_mode_map_matches_visualizer_js(self):
-        # Guard against drift between this map and the JS mapping at
-        # visualizer.js:8077 (modelVal === 'accurate' ? 'mdv5a' : 'mdv1000-cedar').
-        assert WILDLIFE_MODEL_MODE_TO_DETECTOR == {
-            "fast": "mdv1000-cedar",
-            "accurate": "mdv5a",
-        }
+    @pytest.mark.parametrize("retired", ["mdv1000-cedar", "mdv6-e"])
+    def test_a_retired_detector_name_runs_the_current_one(self, retired):
+        assert parse_args(["/tmp/photos", "--detector-name", retired]).detector_name == "mdv5a"
 
 
 # ---------------------------------------------------------------------------
@@ -256,7 +213,6 @@ class TestMainForwardsToPipeline:
         PipelineCls, instance = self._run_main([
             str(folder),
             "--no-gpu",
-            "--wildlife-model-mode", "fast",
             "--detection-threshold", "0.4",
             "--parallel-prefetch", "2",
             "--max-bird-crops", "7",
@@ -271,8 +227,6 @@ class TestMainForwardsToPipeline:
 
         ctor_kwargs = PipelineCls.call_args.kwargs
         assert ctor_kwargs["use_gpu"] is False
-        # --wildlife-model-mode fast -> mdv1000-cedar
-        assert ctor_kwargs["detector_name"] == "mdv1000-cedar"
 
         pf_kwargs = instance.process_folder.call_args.kwargs
         assert pf_kwargs["wildlife_enabled"] is True
@@ -285,19 +239,6 @@ class TestMainForwardsToPipeline:
         assert pf_kwargs["exposure_quality"] == "aggressive"
         assert pf_kwargs["thumbnail_max_width"] == 2000
         assert pf_kwargs["thumbnail_jpeg_compression"] == pytest.approx(0.9)
-
-    def test_detector_name_overrides_wildlife_model_mode(self, tmp_path):
-        folder = tmp_path / "photos"
-        folder.mkdir()
-        PipelineCls, _ = self._run_main([
-            str(folder),
-            "--detector-name", "mdv5a",
-            "--wildlife-model-mode", "fast",
-        ])
-        # --detector-name wins; should be mdv5a even though mode says fast
-        assert PipelineCls.call_args.kwargs["detector_name"] == "mdv5a"
-
-    # --- Clamping ---
 
     def test_detection_threshold_clamped_low(self, tmp_path):
         folder = tmp_path / "photos"
