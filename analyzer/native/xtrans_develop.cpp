@@ -43,6 +43,12 @@ bool find_layout(XtransJob &job)
     }
   if (count[0] != 8 || count[1] != 20 || count[2] != 8)
     return false;
+  // The kernel steps through the greens assuming their layout repeats every 3 pixels. The pattern comes
+  // from the file, so without this check a damaged one would send it outside its buffers.
+  for (int row = 0; row < 6; row++)
+    for (int col = 0; col < 6; col++)
+      if ((job.cfa[row][col] == 1) != (job.cfa[row % 3][col % 3] == 1))
+        return false;
   int found = 0;
   bool single = false;
   for (int row = 0; row < 3; row++)

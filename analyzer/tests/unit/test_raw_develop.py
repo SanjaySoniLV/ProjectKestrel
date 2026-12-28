@@ -190,6 +190,10 @@ def test_unusual_xtrans_files_are_left_to_libraw(samples):
     swapped[0, :3] = [2, 1, 1]
     assert raw_develop.develop_linear(fake_xtrans(samples, pattern=swapped), "a.raf") is None
     assert raw_develop.develop_linear(fake_xtrans(samples[:300]), "a.raf") is None
+    # Passes every other check, but its greens do not repeat every 3 pixels.
+    uneven = np.array([[1, 1, 0, 1, 1, 2], [0, 1, 2, 1, 1, 0], [2, 0, 1, 0, 2, 1],
+                       [1, 1, 2, 1, 1, 0], [1, 1, 0, 1, 1, 2], [1, 2, 1, 2, 0, 1]], dtype=np.uint8)
+    assert raw_develop.develop_linear(fake_xtrans(samples, pattern=uneven), "a.raf") is None
 
 
 def test_everything_reports_none_without_the_library(samples, monkeypatch):

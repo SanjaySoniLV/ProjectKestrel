@@ -215,6 +215,12 @@ def _write_live_jpeg(path: str, rgb, max_dim: int, quality: int) -> bool:
         return False
 
 
+def _scenes_unsettled(folder: str) -> bool:
+    """A run over the folder stopped after its last photo but before its scenes were final."""
+    from kestrel_analyzer.scene_grouping import read_unsettled
+    return read_unsettled(os.path.join(folder, '.kestrel'))
+
+
 class _QueueItem:
     __slots__ = ('copying', 'copy_waiting', 'copy_seconds_left', 'idle_duration', 'idle_start_time',
                  'path', 'name', 'status', 'processed', 'total', 'error',
@@ -754,7 +760,7 @@ class QueueManager:
                         total = int(info_dict.get('total') or 0)
                         processed = int(info_dict.get('processed') or 0)
                         errored = int(info_dict.get('errored') or 0)
-                        if total > 0 and processed >= total and errored == 0:
+                        if total > 0 and processed >= total and errored == 0 and not _scenes_unsettled(item.path):
                             info(f'[queue] Skipping {item.name!r}: already fully analyzed, no errors.')
                             with self._lock:
                                 item.status = 'done'

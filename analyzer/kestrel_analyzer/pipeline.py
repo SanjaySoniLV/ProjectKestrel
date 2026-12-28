@@ -1226,7 +1226,7 @@ class AnalysisPipeline:
             if watch is not None:
                 watch.begin(f for f in files if f in stored_sizes)
                 disk_sizes = watch.sizes  # kept up to date as files arrive
-            if not new_files and not (watch is not None and watch.copying()):
+            if not new_files and not (watch is not None and watch.copying()) and not read_unsettled(kestrel_dir):
                 if status_cb:
                     status_cb("No new files to process.")
                 if progress_cb:
