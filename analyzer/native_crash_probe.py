@@ -159,11 +159,14 @@ def probe_prior_session(
     *,
     runner: Optional[Runner] = None,
     platform: Optional[str] = None,
+    on_events: Optional[Callable[[List[Dict[str, str]]], object]] = None,
 ) -> List[str]:
     """Return log lines describing how ``prev_pid`` died, or why that is unknown.
 
     ``prev_started`` is the prior session's naive-UTC start time. Returns an
-    empty list off Windows or when there is nothing to look up.
+    empty list off Windows or when there is nothing to look up. ``on_events``,
+    if given, receives the matching events (see :func:`parse_events`) so a
+    caller can act on the faulting module; an error there is logged as a line.
     """
     if (platform or sys.platform) != 'win32' or not prev_pid or prev_started is None:
         return []
@@ -189,6 +192,12 @@ def probe_prior_session(
     if proc.returncode != 0:
         return [f'event log query failed: wevtutil exit {proc.returncode}']
     events = parse_events(proc.stdout or '', int(prev_pid), app)
+    extra: List[str] = []
+    if events and on_events is not None:
+        try:
+            on_events(events)
+        except Exception as exc:
+            extra.append(f'event handler failed: {type(exc).__name__}')
     if not events:
         return [
             'none: no Application Error or Application Hang event for the prior '
@@ -196,7 +205,7 @@ def probe_prior_session(
             'externally (Task Manager, power loss, forced sign-out) or by a crash '
             'faulthandler would have logged.'
         ]
-    return [describe(e) for e in events]
+    return [describe(e) for e in events] + extra
 
 
 __all__ = ['build_query', 'describe', 'parse_events', 'probe_prior_session']

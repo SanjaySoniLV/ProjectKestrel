@@ -128,6 +128,23 @@ def test_probe_reports_matching_crash():
     assert kwargs['timeout'] > 0 and kwargs['creationflags'] == 0x08000000
 
 
+def test_probe_hands_matching_events_to_on_events():
+    got = []
+    runner = _Runner(_wrap(_event(1000, APP_ERROR_UNNAMED)))
+    lines = ncp.probe_prior_session(PID, STARTED, 'ProjectKestrel.exe', runner=runner,
+                                    platform='win32', on_events=got.extend)
+    assert len(got) == 1 and got[0]['kind'] == 'crash' and len(lines) == 1
+
+
+def test_probe_survives_a_failing_on_events():
+    def boom(_events):
+        raise ValueError('x')
+    runner = _Runner(_wrap(_event(1000, APP_ERROR_UNNAMED)))
+    lines = ncp.probe_prior_session(PID, STARTED, 'ProjectKestrel.exe', runner=runner,
+                                    platform='win32', on_events=boom)
+    assert lines[0].startswith('crash:') and lines[-1] == 'event handler failed: ValueError'
+
+
 def test_probe_says_so_when_windows_recorded_nothing():
     lines = ncp.probe_prior_session(PID, STARTED, 'ProjectKestrel.exe',
                                     runner=_Runner(_wrap()), platform='win32')

@@ -46,6 +46,7 @@ from api_bridge import Api
 from local_server import HOST, bind_server_with_fallback
 from ui_language import start_url
 import media_server
+import gpu_crash_watch
 
 # Telemetry — failsafe import (never blocks startup)
 try:
@@ -390,35 +391,34 @@ def _verify_exit_reason_persisted(event: str, expected: str) -> None:
 def _run_native_crash_probe(prev_pid: int, prev_started: str) -> None:
     """Log what the Windows event log recorded about the prior process's death.
 
-    Native deaths that bypass faulthandler (fail-fast, heap corruption, a hung
-    window ended by the user) leave the runtime log ending with no traceback.
-    The lines logged here land in the current session's runtime log, which the
-    recovery crash report bundles. Never raises.
+    Native deaths that bypass faulthandler leave the runtime log ending with no
+    traceback; these lines land in this session's log, which the recovery crash
+    report bundles. Graphics-driver crashes are also recorded for the repeated
+    GPU crash notice (``gpu_crash_watch``). Never raises.
     """
     try:
         import native_crash_probe
         lines = native_crash_probe.probe_prior_session(
-            prev_pid, _parse_session_timestamp(prev_started)
-        )
+            prev_pid, _parse_session_timestamp(prev_started), on_events=gpu_crash_watch.record_events)
         for line in lines:
             _log_shutdown_state(f'native_crash_probe: {line}', prev_pid=prev_pid)
     except Exception as exc:
         warn(f'{_SHUTDOWN_TAG} native_crash_probe: failed: {type(exc).__name__}')
+    finally:
+        gpu_crash_watch.probe_finished()
 
 
 def _start_native_crash_probe(prev_pid: int, prev_started: str) -> None:
     """Run the probe off the startup path; ``wevtutil`` can take a second."""
     if sys.platform != 'win32' or not prev_pid:
         return
+    gpu_crash_watch.probe_started()
     try:
-        threading.Thread(
-            target=_run_native_crash_probe,
-            args=(prev_pid, prev_started),
-            name='native-crash-probe',
-            daemon=True,
-        ).start()
-    except Exception:
-        pass
+        threading.Thread(target=_run_native_crash_probe, args=(prev_pid, prev_started),
+                         name='native-crash-probe', daemon=True).start()
+    except RuntimeError as exc:  # no thread could be started; the notice must not wait for it
+        gpu_crash_watch.probe_finished()
+        warn(f'{_SHUTDOWN_TAG} native_crash_probe: not started: {exc}')
 
 
 def _classify_prior_session(settings: dict) -> str:

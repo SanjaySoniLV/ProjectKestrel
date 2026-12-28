@@ -494,25 +494,31 @@ class TestNativeCrashProbeWiring:
         import native_crash_probe
         seen = {}
 
-        def _probe(pid, started):
+        def _probe(pid, started, on_events=None):
             seen['args'] = (pid, started)
+            seen['on_events'] = on_events
             return ['crash: exception=0xc0000409 (fail-fast) module=DirectML.dll']
 
         monkeypatch.setattr(native_crash_probe, 'probe_prior_session', _probe)
         visualizer._run_native_crash_probe(4242, '2026-07-01T00:00:00Z')
         assert seen['args'] == (4242, _parse_session_timestamp('2026-07-01T00:00:00Z'))
+        # Graphics-driver crashes feed the repeated-crash notice.
+        assert seen['on_events'] is visualizer.gpu_crash_watch.record_events
         assert any('native_crash_probe: crash: exception=0xc0000409' in ln and 'prev_pid=4242' in ln
                    for ln in shutdown_log())
 
     def test_probe_failure_never_raises(self, monkeypatch, shutdown_log):
         import native_crash_probe
 
-        def _boom(pid, started):
+        def _boom(pid, started, on_events=None):
             raise RuntimeError('nope')
 
         monkeypatch.setattr(native_crash_probe, 'probe_prior_session', _boom)
+        visualizer.gpu_crash_watch.probe_started()
         visualizer._run_native_crash_probe(4242, '2026-07-01T00:00:00Z')
         assert any('native_crash_probe: failed: RuntimeError' in ln for ln in shutdown_log())
+        # A failed probe must not leave the startup notice waiting for it.
+        assert visualizer.gpu_crash_watch._probe_idle.is_set()
 
     def test_start_is_a_no_op_off_windows(self, monkeypatch):
         started = []

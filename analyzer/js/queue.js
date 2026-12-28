@@ -114,8 +114,8 @@
         && (exitReason === 'crash' || exitReason === 'unknown' || exitReason === '');
       if (!hadUncleanShutdown) return;
 
-      const sendReport = await KestrelDialog.confirm(
-        exitReason === 'crash' ? 'crashReportAfterCrash' : 'crashReportAfterUncleanExit');
+      // Repeated graphics-driver crashes get their own help in place of the report question.
+      const sendReport = !(await window.KestrelGpuCrashHelp?.maybeShow?.()) && await KestrelDialog.confirm(exitReason === 'crash' ? 'crashReportAfterCrash' : 'crashReportAfterUncleanExit');
       if (sendReport) {
         try {
           const reportResult = await apiSendRecoveryCrashReport();
