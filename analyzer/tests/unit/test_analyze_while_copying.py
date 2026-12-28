@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 import queue_manager  # noqa: E402
 from kestrel_analyzer.folder_watch import FolderWatch, WatchState  # noqa: E402
+from kestrel_analyzer import pipeline  # noqa: E402
 from kestrel_analyzer.pipeline import AnalysisPipeline  # noqa: E402
 
 pytestmark = pytest.mark.unit
@@ -104,6 +105,25 @@ def test_photos_arriving_out_of_order_give_the_results_of_a_normal_run(card, tmp
         assert {k: sorted(v["image_filenames"]) for k, v in a.items()} == {
             k: sorted(v["image_filenames"]) for k, v in b.items()}
     assert "scenes_unsettled" not in json.loads((copied / ".kestrel" / "kestrel_metadata.json").read_text())
+
+
+def test_scenes_left_unsettled_are_settled_by_the_next_run_even_without_new_photos(card, tmp_path, monkeypatch):
+    normal, folder = tmp_path / "normal", tmp_path / "f"
+    shutil.copytree(card, normal)
+    _pipeline().process_folder(str(normal))
+    folder.mkdir()
+    for part in ((0, 2, 4, 6, 8), (1, 3, 5, 7)):
+        for i in part:
+            _arrive(card, folder, f"IMG_{i}.JPG")
+        with monkeypatch.context() as m:  # the run stops before it gets to settle
+            m.setattr(pipeline, "settle_scenes", lambda *_a: (_ for _ in ()).throw(RuntimeError("stopped")))
+            _pipeline().process_folder(str(folder))
+    assert sorted(_groups(folder)) != _groups(normal)
+    assert queue_manager._scenes_unsettled(str(folder))
+
+    _pipeline().process_folder(str(folder))
+    assert sorted(_groups(folder)) == _groups(normal)  # earlier scenes keep their numbers
+    assert not queue_manager._scenes_unsettled(str(folder))
 
 
 def test_a_raw_that_arrives_after_its_jpeg_was_analyzed_replaces_it(card, tmp_path):
