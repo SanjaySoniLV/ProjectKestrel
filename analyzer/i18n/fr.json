@@ -2638,6 +2638,13 @@
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>La refonte tant attendue de Perch est là !</b> Revivez toute votre sortie avec des gros plans de chaque oiseau, une liste des espèces à côté de la chronologie et un <b>diaporama</b> qui occupe tout l’écran.",
     "Read the full {release} release notes →": "Lire les notes de version complètes de {release} →",
     "Saving… please wait.": "Enregistrement en cours… Veuillez patienter.",
-    "Kestrel could not save your changes. Please try again.": "Kestrel n’a pas pu enregistrer vos modifications. Veuillez réessayer."
+    "Kestrel could not save your changes. Please try again.": "Kestrel n’a pas pu enregistrer vos modifications. Veuillez réessayer.",
+    "Your graphics driver keeps crashing": "Votre pilote graphique continue de planter",
+    "Kestrel has closed unexpectedly {count} times in the last month because the {vendor} driver crashed while the GPU was analyzing photos. This is a problem with the graphics driver, not with your photos.\n\nYou can analyze on the CPU instead. It is slower, but it does not use the graphics driver. Or open the troubleshooting guide: updating the driver often fixes it, and it explains how to send a report if nothing helps.": "Kestrel s’est fermé de façon inattendue {count} fois le mois dernier, parce que le pilote {vendor} a planté pendant que le GPU analysait des photos. Le problème vient du pilote graphique, pas de vos photos.\n\nVous pouvez analyser sur le CPU à la place. C’est plus lent, mais cela n’utilise pas le pilote graphique. Ou ouvrez le guide de dépannage : mettre le pilote à jour règle souvent le problème, et ce guide explique comment envoyer un rapport si rien ne fonctionne.",
+    "Keep using the GPU": "Continuer avec le GPU",
+    "Open the guide": "Ouvrir le guide",
+    "Use the CPU": "Utiliser le CPU",
+    "graphics": "graphique",
+    "Analysis now uses the CPU. You can turn the GPU back on under All settings in the Analyze window.": "L’analyse utilise maintenant le CPU. Vous pouvez réactiver le GPU dans Tous les paramètres de la fenêtre Analyser des dossiers."
   }
 }

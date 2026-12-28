@@ -2636,6 +2636,13 @@
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>¡Perch tiene una renovación muy esperada!</b> Revive toda tu salida con primeros planos de cada ave, una lista de especies junto a la línea de tiempo y una <b>presentación</b> que ocupa toda la pantalla.",
     "Read the full {release} release notes →": "Lee las notas completas de la versión {release} →",
     "Saving… please wait.": "Guardando… Por favor, espera.",
-    "Kestrel could not save your changes. Please try again.": "Kestrel no pudo guardar tus cambios. Inténtalo de nuevo."
+    "Kestrel could not save your changes. Please try again.": "Kestrel no pudo guardar tus cambios. Inténtalo de nuevo.",
+    "Your graphics driver keeps crashing": "Tu controlador de gráficos sigue fallando",
+    "Kestrel has closed unexpectedly {count} times in the last month because the {vendor} driver crashed while the GPU was analyzing photos. This is a problem with the graphics driver, not with your photos.\n\nYou can analyze on the CPU instead. It is slower, but it does not use the graphics driver. Or open the troubleshooting guide: updating the driver often fixes it, and it explains how to send a report if nothing helps.": "Kestrel se ha cerrado inesperadamente {count} veces en el último mes porque el controlador de {vendor} falló mientras la GPU analizaba fotos. Es un problema del controlador de gráficos, no de tus fotos.\n\nPuedes analizar con la CPU en su lugar. Es más lento, pero no usa el controlador de gráficos. O abre la guía de solución de problemas: actualizar el controlador suele solucionarlo, y explica cómo enviar un informe si nada ayuda.",
+    "Keep using the GPU": "Seguir usando la GPU",
+    "Open the guide": "Abrir la guía",
+    "Use the CPU": "Usar la CPU",
+    "graphics": "gráficos",
+    "Analysis now uses the CPU. You can turn the GPU back on under All settings in the Analyze window.": "El análisis ahora usa la CPU. Puedes volver a activar la GPU en Todos los ajustes de la ventana Analizar carpetas."
   }
 }

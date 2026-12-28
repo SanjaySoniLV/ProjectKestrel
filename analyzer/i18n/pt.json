@@ -2638,6 +2638,13 @@
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>O Perch ganhou a renovação que todos esperavam!</b> Reviva toda a sua saída com close-ups de cada ave, uma lista de espécies ao lado da linha do tempo e uma <b>apresentação de slides</b> que ocupa a tela inteira.",
     "Read the full {release} release notes →": "Leia as notas de versão completas da {release} →",
     "Saving… please wait.": "Salvando… Aguarde.",
-    "Kestrel could not save your changes. Please try again.": "Kestrel não conseguiu salvar suas alterações. Tente novamente."
+    "Kestrel could not save your changes. Please try again.": "Kestrel não conseguiu salvar suas alterações. Tente novamente.",
+    "Your graphics driver keeps crashing": "Seu driver gráfico continua travando",
+    "Kestrel has closed unexpectedly {count} times in the last month because the {vendor} driver crashed while the GPU was analyzing photos. This is a problem with the graphics driver, not with your photos.\n\nYou can analyze on the CPU instead. It is slower, but it does not use the graphics driver. Or open the troubleshooting guide: updating the driver often fixes it, and it explains how to send a report if nothing helps.": "O Kestrel fechou inesperadamente {count} vezes no último mês porque o driver de {vendor} travou enquanto a GPU analisava fotos. Isso é um problema do driver gráfico, não das suas fotos.\n\nVocê pode analisar na CPU em vez disso. É mais lento, mas não usa o driver gráfico. Ou abra o guia de solução de problemas: atualizar o driver costuma resolver, e o guia explica como enviar um relatório se nada ajudar.",
+    "Keep using the GPU": "Continuar usando a GPU",
+    "Open the guide": "Abrir o guia",
+    "Use the CPU": "Usar a CPU",
+    "graphics": "gráficos",
+    "Analysis now uses the CPU. You can turn the GPU back on under All settings in the Analyze window.": "A análise agora usa a CPU. Você pode reativar a GPU em Todas as configurações na janela Analisar pastas."
   }
 }

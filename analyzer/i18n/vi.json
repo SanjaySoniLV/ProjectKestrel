@@ -2386,6 +2386,13 @@
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch đã được làm mới sau bao ngày chờ đợi!</b> Xem lại trọn vẹn chuyến đi với ảnh cận cảnh từng loài chim, danh sách loài bên cạnh dòng thời gian và <b>trình chiếu</b> toàn màn hình.",
     "Read the full {release} release notes →": "Đọc đầy đủ ghi chú phát hành {release} →",
     "Saving… please wait.": "Đang lưu… Vui lòng chờ.",
-    "Kestrel could not save your changes. Please try again.": "Kestrel không thể lưu các thay đổi của bạn. Vui lòng thử lại."
+    "Kestrel could not save your changes. Please try again.": "Kestrel không thể lưu các thay đổi của bạn. Vui lòng thử lại.",
+    "Your graphics driver keeps crashing": "Driver đồ họa của bạn liên tục bị lỗi",
+    "Kestrel has closed unexpectedly {count} times in the last month because the {vendor} driver crashed while the GPU was analyzing photos. This is a problem with the graphics driver, not with your photos.\n\nYou can analyze on the CPU instead. It is slower, but it does not use the graphics driver. Or open the troubleshooting guide: updating the driver often fixes it, and it explains how to send a report if nothing helps.": "Trong tháng qua, Kestrel đã đóng đột ngột {count} lần vì driver {vendor} bị lỗi khi GPU đang phân tích ảnh. Đây là sự cố của driver đồ họa, không phải do ảnh của bạn.\n\nBạn có thể phân tích bằng CPU thay thế. Cách này chậm hơn, nhưng không dùng driver đồ họa. Hoặc mở hướng dẫn xử lý sự cố: cập nhật driver thường khắc phục được, và hướng dẫn giải thích cách gửi báo cáo nếu không có cách nào khác hiệu quả.",
+    "Keep using the GPU": "Tiếp tục dùng GPU",
+    "Open the guide": "Mở hướng dẫn",
+    "Use the CPU": "Dùng CPU",
+    "graphics": "đồ họa",
+    "Analysis now uses the CPU. You can turn the GPU back on under All settings in the Analyze window.": "Phân tích hiện dùng CPU. Bạn có thể bật lại GPU trong Mọi cài đặt ở cửa sổ Phân tích thư mục."
   }
 }

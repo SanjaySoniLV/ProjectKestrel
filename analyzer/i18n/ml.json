@@ -2515,6 +2515,13 @@
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>ഏറെ കാത്തിരുന്ന Perch പരിഷ്കാരം എത്തി!</b> ഓരോ പക്ഷിയുടെയും ക്ലോസ്-അപ്പുകൾ, ടൈംലൈനിനരികെ ഇനങ്ങളുടെ പട്ടിക, സ്ക്രീൻ നിറയ്ക്കുന്ന <b>സ്ലൈഡ്‌ഷോ</b> എന്നിവയോടെ നിങ്ങളുടെ മുഴുവൻ യാത്രയും വീണ്ടും അനുഭവിക്കൂ.",
     "Read the full {release} release notes →": "{release} റിലീസ് കുറിപ്പുകൾ പൂർണമായി വായിക്കുക →",
     "Saving… please wait.": "സംരക്ഷിക്കുന്നു… ദയവായി കാത്തിരിക്കുക.",
-    "Kestrel could not save your changes. Please try again.": "Kestrel നിങ്ങളുടെ മാറ്റങ്ങൾ സംരക്ഷിക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക."
+    "Kestrel could not save your changes. Please try again.": "Kestrel നിങ്ങളുടെ മാറ്റങ്ങൾ സംരക്ഷിക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
+    "Your graphics driver keeps crashing": "നിങ്ങളുടെ ഗ്രാഫിക്സ് ഡ്രൈവർ തുടർച്ചയായി തകരുന്നു",
+    "Kestrel has closed unexpectedly {count} times in the last month because the {vendor} driver crashed while the GPU was analyzing photos. This is a problem with the graphics driver, not with your photos.\n\nYou can analyze on the CPU instead. It is slower, but it does not use the graphics driver. Or open the troubleshooting guide: updating the driver often fixes it, and it explains how to send a report if nothing helps.": "കഴിഞ്ഞ മാസം GPU ഫോട്ടോകൾ വിശകലനം ചെയ്യുമ്പോൾ {vendor} ഡ്രൈവർ തകരാറിലായതിനാൽ Kestrel {count} തവണ അപ്രതീക്ഷിതമായി അടഞ്ഞുപോയി. ഇത് ഗ്രാഫിക്സ് ഡ്രൈവറിന്റെ പ്രശ്നമാണ്, നിങ്ങളുടെ ഫോട്ടോകളുടേതല്ല.\n\nപകരം CPU ഉപയോഗിച്ച് വിശകലനം ചെയ്യാം. ഇത് വേഗം കുറഞ്ഞതാണ്, പക്ഷേ ഗ്രാഫിക്സ് ഡ്രൈവർ ഉപയോഗിക്കുന്നില്ല. അല്ലെങ്കിൽ ട്രബിൾഷൂട്ടിംഗ് ഗൈഡ് തുറക്കുക: ഡ്രൈവർ അപ്‌ഡേറ്റ് ചെയ്യുന്നത് പലപ്പോഴും പ്രശ്നം പരിഹരിക്കും; ഒന്നും സഹായിച്ചില്ലെങ്കിൽ റിപ്പോർട്ട് എങ്ങനെ അയയ്ക്കാമെന്നും അതിൽ വിശദീകരിക്കുന്നു.",
+    "Keep using the GPU": "GPU ഉപയോഗം തുടരുക",
+    "Open the guide": "ഗൈഡ് തുറക്കുക",
+    "Use the CPU": "CPU ഉപയോഗിക്കുക",
+    "graphics": "ഗ്രാഫിക്സ്",
+    "Analysis now uses the CPU. You can turn the GPU back on under All settings in the Analyze window.": "വിശകലനം ഇപ്പോൾ CPU ഉപയോഗിക്കുന്നു. ‘ഫോൾഡറുകൾ വിശകലനം ചെയ്യുക’ വിൻഡോയിലെ ‘എല്ലാ ക്രമീകരണങ്ങളും’ എന്നതിന് കീഴിൽ GPU വീണ്ടും ഓണാക്കാം."
   }
 }

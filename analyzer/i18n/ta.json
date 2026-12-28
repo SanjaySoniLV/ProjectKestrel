@@ -2515,6 +2515,13 @@
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>நீண்ட நாள் காத்திருந்த Perch புதுப்பிப்பு வந்துவிட்டது!</b> ஒவ்வொரு பறவையின் நெருக்கமான படங்கள், காலவரிசைக்கு அருகில் இனப் பட்டியல், திரையை நிரப்பும் <b>ஸ்லைடுஷோ</b> ஆகியவற்றுடன் உங்கள் பயணம் முழுவதையும் மீண்டும் அனுபவியுங்கள்.",
     "Read the full {release} release notes →": "{release} வெளியீட்டுக் குறிப்புகள் முழுவதையும் படியுங்கள் →",
     "Saving… please wait.": "சேமிக்கிறது… தயவுசெய்து காத்திருக்கவும்.",
-    "Kestrel could not save your changes. Please try again.": "உங்கள் மாற்றங்களை Kestrel சேமிக்க முடியவில்லை. மீண்டும் முயலவும்."
+    "Kestrel could not save your changes. Please try again.": "உங்கள் மாற்றங்களை Kestrel சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.",
+    "Your graphics driver keeps crashing": "உங்கள் கிராபிக்ஸ் இயக்கி தொடர்ந்து செயலிழக்கிறது",
+    "Kestrel has closed unexpectedly {count} times in the last month because the {vendor} driver crashed while the GPU was analyzing photos. This is a problem with the graphics driver, not with your photos.\n\nYou can analyze on the CPU instead. It is slower, but it does not use the graphics driver. Or open the troubleshooting guide: updating the driver often fixes it, and it explains how to send a report if nothing helps.": "கடந்த மாதம் GPU புகைப்படங்களைப் பகுப்பாய்வு செய்தபோது {vendor} இயக்கி செயலிழந்ததால் Kestrel {count} முறை எதிர்பாராதவிதமாக மூடப்பட்டது. இது கிராபிக்ஸ் இயக்கியின் சிக்கல், உங்கள் புகைப்படங்களின் சிக்கல் அல்ல.\n\nஅதற்குப் பதிலாக CPU-வில் பகுப்பாய்வு செய்யலாம். இது மெதுவாக இருக்கும், ஆனால் கிராபிக்ஸ் இயக்கியைப் பயன்படுத்தாது. அல்லது சிக்கல் தீர்வு வழிகாட்டியைத் திறக்கவும்: இயக்கியைப் புதுப்பிப்பது பெரும்பாலும் சரிசெய்யும்; எதுவும் உதவாவிட்டால் அறிக்கையை எவ்வாறு அனுப்புவது என்றும் அதில் விளக்கப்பட்டுள்ளது.",
+    "Keep using the GPU": "GPU-வைத் தொடர்ந்து பயன்படுத்து",
+    "Open the guide": "வழிகாட்டியைத் திற",
+    "Use the CPU": "CPU-வைப் பயன்படுத்து",
+    "graphics": "கிராபிக்ஸ்",
+    "Analysis now uses the CPU. You can turn the GPU back on under All settings in the Analyze window.": "பகுப்பாய்வு இப்போது CPU-வைப் பயன்படுத்துகிறது. ‘கோப்புறைகளைப் பகுப்பாய்வு செய்’ சாளரத்தில் ‘எல்லா அமைப்புகளும்’ பகுதியின் கீழ் GPU-வை மீண்டும் இயக்கலாம்."
   }
 }

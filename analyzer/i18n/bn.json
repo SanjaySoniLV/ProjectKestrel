@@ -2515,6 +2515,13 @@
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch-এর দীর্ঘ প্রতীক্ষিত নতুন রূপ এসেছে!</b> প্রতিটি পাখির ক্লোজ-আপ, টাইমলাইনের পাশে প্রজাতির তালিকা, এবং পূর্ণ পর্দায় চলা <b>স্লাইডশো</b>-তে আপনার পুরো ভ্রমণ আবার উপভোগ করুন।",
     "Read the full {release} release notes →": "{release} প্রকাশের সম্পূর্ণ নোট পড়ুন →",
     "Saving… please wait.": "সংরক্ষণ করা হচ্ছে… অনুগ্রহ করে অপেক্ষা করুন।",
-    "Kestrel could not save your changes. Please try again.": "Kestrel আপনার পরিবর্তনগুলো সংরক্ষণ করতে পারেনি। আবার চেষ্টা করুন।"
+    "Kestrel could not save your changes. Please try again.": "Kestrel আপনার পরিবর্তনগুলো সংরক্ষণ করতে পারেনি। আবার চেষ্টা করুন।",
+    "Your graphics driver keeps crashing": "আপনার গ্রাফিক্স ড্রাইভার বারবার ক্র্যাশ করছে",
+    "Kestrel has closed unexpectedly {count} times in the last month because the {vendor} driver crashed while the GPU was analyzing photos. This is a problem with the graphics driver, not with your photos.\n\nYou can analyze on the CPU instead. It is slower, but it does not use the graphics driver. Or open the troubleshooting guide: updating the driver often fixes it, and it explains how to send a report if nothing helps.": "গত মাসে GPU দিয়ে ছবি বিশ্লেষণের সময় {vendor} ড্রাইভার ক্র্যাশ করায় Kestrel {count} বার অপ্রত্যাশিতভাবে বন্ধ হয়ে গেছে। এটি গ্রাফিক্স ড্রাইভারের সমস্যা, আপনার ছবির নয়।\n\nআপনি এর বদলে CPU-তে বিশ্লেষণ করতে পারেন। এটি ধীর, কিন্তু গ্রাফিক্স ড্রাইভার ব্যবহার করে না। অথবা সমস্যা সমাধানের গাইড খুলুন: ড্রাইভার আপডেট করলে প্রায়ই সমস্যা মেটে, আর কিছুতে কাজ না হলে কীভাবে রিপোর্ট পাঠাবেন তাও সেখানে লেখা আছে।",
+    "Keep using the GPU": "GPU ব্যবহার চালিয়ে যান",
+    "Open the guide": "গাইড খুলুন",
+    "Use the CPU": "CPU ব্যবহার করুন",
+    "graphics": "গ্রাফিক্স",
+    "Analysis now uses the CPU. You can turn the GPU back on under All settings in the Analyze window.": "বিশ্লেষণ এখন CPU ব্যবহার করছে। আপনি ‘ফোল্ডার বিশ্লেষণ করুন’ উইন্ডোতে ‘সব সেটিংস’-এর অধীনে GPU আবার চালু করতে পারেন।"
   }
 }

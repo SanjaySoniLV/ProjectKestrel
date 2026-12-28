@@ -2386,6 +2386,13 @@
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch akhirnya mendapat penyegaran yang lama dinanti!</b> Nikmati lagi seluruh outing Anda dengan foto close-up setiap burung, daftar spesies di samping linimasa, dan <b>tayangan slide</b> yang memenuhi layar.",
     "Read the full {release} release notes →": "Baca catatan rilis lengkap {release} →",
     "Saving… please wait.": "Menyimpan… Harap tunggu.",
-    "Kestrel could not save your changes. Please try again.": "Kestrel tidak dapat menyimpan perubahan Anda. Silakan coba lagi."
+    "Kestrel could not save your changes. Please try again.": "Kestrel tidak dapat menyimpan perubahan Anda. Silakan coba lagi.",
+    "Your graphics driver keeps crashing": "Driver grafis Anda terus crash",
+    "Kestrel has closed unexpectedly {count} times in the last month because the {vendor} driver crashed while the GPU was analyzing photos. This is a problem with the graphics driver, not with your photos.\n\nYou can analyze on the CPU instead. It is slower, but it does not use the graphics driver. Or open the troubleshooting guide: updating the driver often fixes it, and it explains how to send a report if nothing helps.": "Kestrel tertutup tak terduga {count} kali dalam sebulan terakhir karena driver {vendor} crash saat GPU menganalisis foto. Ini masalah pada driver grafis, bukan pada foto Anda.\n\nAnda bisa menganalisis dengan CPU sebagai gantinya. Prosesnya lebih lambat, tetapi tidak menggunakan driver grafis. Atau buka panduan pemecahan masalah: memperbarui driver sering kali memperbaikinya, dan panduan itu menjelaskan cara mengirim laporan jika tidak ada yang membantu.",
+    "Keep using the GPU": "Tetap gunakan GPU",
+    "Open the guide": "Buka panduan",
+    "Use the CPU": "Gunakan CPU",
+    "graphics": "grafis",
+    "Analysis now uses the CPU. You can turn the GPU back on under All settings in the Analyze window.": "Analisis sekarang menggunakan CPU. Anda dapat mengaktifkan kembali GPU di Semua pengaturan pada jendela Analisis folder."
   }
 }

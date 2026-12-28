@@ -2515,6 +2515,13 @@
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch imepata maboresho ambayo watu wamekuwa wakiyasubiri!</b> Kumbuka safari yako yote kwa picha za karibu za kila ndege, orodha ya spishi kando ya ratiba, na <b>onyesho la slaidi</b> linalojaza skrini.",
     "Read the full {release} release notes →": "Soma maelezo kamili ya toleo la {release} →",
     "Saving… please wait.": "Inahifadhi… Tafadhali subiri.",
-    "Kestrel could not save your changes. Please try again.": "Kestrel haikuweza kuhifadhi mabadiliko yako. Tafadhali jaribu tena."
+    "Kestrel could not save your changes. Please try again.": "Kestrel haikuweza kuhifadhi mabadiliko yako. Tafadhali jaribu tena.",
+    "Your graphics driver keeps crashing": "Dereva wa michoro anaendelea kufeli",
+    "Kestrel has closed unexpectedly {count} times in the last month because the {vendor} driver crashed while the GPU was analyzing photos. This is a problem with the graphics driver, not with your photos.\n\nYou can analyze on the CPU instead. It is slower, but it does not use the graphics driver. Or open the troubleshooting guide: updating the driver often fixes it, and it explains how to send a report if nothing helps.": "Kestrel imefungwa ghafla mara {count} katika mwezi uliopita kwa sababu dereva wa {vendor} aliacha kufanya kazi wakati GPU ikichanganua picha. Hili ni tatizo la dereva wa michoro, si tatizo la picha zako.\n\nUnaweza kuchanganua kwa kutumia CPU badala yake. Ni polepole zaidi, lakini haitumii dereva wa michoro. Au fungua mwongozo wa kutatua matatizo: kusasisha dereva mara nyingi kunarekebisha tatizo, na mwongozo unaeleza jinsi ya kutuma ripoti ikiwa hakuna kinachosaidia.",
+    "Keep using the GPU": "Endelea kutumia GPU",
+    "Open the guide": "Fungua mwongozo",
+    "Use the CPU": "Tumia CPU",
+    "graphics": "michoro",
+    "Analysis now uses the CPU. You can turn the GPU back on under All settings in the Analyze window.": "Uchambuzi sasa unatumia CPU. Unaweza kuwasha GPU tena chini ya Mipangilio yote katika dirisha la Chambua folda."
   }
 }

@@ -16,7 +16,7 @@
   "html_inline_styles": 0,
   "js_empty_catch": 172,
   "py_dual_import_fallbacks": 99,
-  "py_except_exception_pass": 157,
+  "py_except_exception_pass": 156,
   "py_long_functions": 20,
   "tombstone_comments": 34,
   "untranslated_ui_text": 30

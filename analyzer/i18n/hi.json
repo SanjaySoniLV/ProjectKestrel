@@ -2515,6 +2515,13 @@
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch का लंबे समय से इंतज़ार किया जा रहा नया रूप आ गया है!</b> हर पक्षी के क्लोज़-अप, समय-रेखा के बगल में प्रजातियों की सूची, और पूरी स्क्रीन पर चलने वाले <b>स्लाइडशो</b> के साथ अपनी पूरी यात्रा फिर से देखें।",
     "Read the full {release} release notes →": "{release} की पूरी रिलीज़ नोट्स पढ़ें →",
     "Saving… please wait.": "सहेजा जा रहा है… कृपया प्रतीक्षा करें।",
-    "Kestrel could not save your changes. Please try again.": "Kestrel आपके बदलाव सहेज नहीं सका। कृपया फिर से कोशिश करें।"
+    "Kestrel could not save your changes. Please try again.": "Kestrel आपके बदलाव सहेज नहीं सका। कृपया फिर से कोशिश करें।",
+    "Your graphics driver keeps crashing": "आपका ग्राफ़िक्स ड्राइवर बार-बार क्रैश हो रहा है",
+    "Kestrel has closed unexpectedly {count} times in the last month because the {vendor} driver crashed while the GPU was analyzing photos. This is a problem with the graphics driver, not with your photos.\n\nYou can analyze on the CPU instead. It is slower, but it does not use the graphics driver. Or open the troubleshooting guide: updating the driver often fixes it, and it explains how to send a report if nothing helps.": "पिछले महीने GPU से फ़ोटो का विश्लेषण करते समय {vendor} ड्राइवर क्रैश हो जाने से Kestrel {count} बार अचानक बंद हो गया। यह ग्राफ़िक्स ड्राइवर की समस्या है, आपकी फ़ोटो की नहीं।\n\nआप इसके बजाय CPU पर विश्लेषण कर सकते हैं। यह धीमा है, लेकिन इसमें ग्राफ़िक्स ड्राइवर का उपयोग नहीं होता। या समस्या-निवारण गाइड खोलें: ड्राइवर अपडेट करने से अक्सर समस्या ठीक हो जाती है, और उसमें बताया गया है कि कुछ भी काम न करे तो रिपोर्ट कैसे भेजें।",
+    "Keep using the GPU": "GPU का उपयोग जारी रखें",
+    "Open the guide": "गाइड खोलें",
+    "Use the CPU": "CPU का उपयोग करें",
+    "graphics": "ग्राफ़िक्स",
+    "Analysis now uses the CPU. You can turn the GPU back on under All settings in the Analyze window.": "विश्लेषण अब CPU पर चल रहा है। आप ‘फ़ोल्डरों का विश्लेषण करें’ विंडो में ‘सभी सेटिंग्स’ के अंतर्गत GPU को फिर से चालू कर सकते हैं।"
   }
 }

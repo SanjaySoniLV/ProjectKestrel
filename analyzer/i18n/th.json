@@ -2386,6 +2386,13 @@
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch ได้รับการปรับปรุงครั้งใหญ่ที่รอคอยมานาน!</b> ย้อนดูทริปทั้งหมดของคุณด้วยภาพระยะใกล้ของนกแต่ละตัว รายการชนิดนกข้างไทม์ไลน์ และ<b>สไลด์โชว์</b>ที่เต็มจอ",
     "Read the full {release} release notes →": "อ่านบันทึกการเปิดตัว {release} ฉบับเต็ม →",
     "Saving… please wait.": "กำลังบันทึก… โปรดรอสักครู่",
-    "Kestrel could not save your changes. Please try again.": "Kestrel ไม่สามารถบันทึกการเปลี่ยนแปลงของคุณได้ โปรดลองอีกครั้ง"
+    "Kestrel could not save your changes. Please try again.": "Kestrel ไม่สามารถบันทึกการเปลี่ยนแปลงของคุณได้ โปรดลองอีกครั้ง",
+    "Your graphics driver keeps crashing": "ไดรเวอร์กราฟิกของคุณขัดข้องซ้ำ ๆ",
+    "Kestrel has closed unexpectedly {count} times in the last month because the {vendor} driver crashed while the GPU was analyzing photos. This is a problem with the graphics driver, not with your photos.\n\nYou can analyze on the CPU instead. It is slower, but it does not use the graphics driver. Or open the troubleshooting guide: updating the driver often fixes it, and it explains how to send a report if nothing helps.": "ในเดือนที่ผ่านมา Kestrel ปิดตัวลงโดยไม่คาดคิด {count} ครั้ง เพราะไดรเวอร์ {vendor} ขัดข้องขณะที่ GPU กำลังวิเคราะห์รูปภาพ นี่เป็นปัญหาของไดรเวอร์กราฟิก ไม่ใช่ปัญหาของรูปภาพของคุณ\n\nคุณสามารถวิเคราะห์ด้วย CPU แทนได้ ซึ่งช้ากว่า แต่จะไม่ใช้ไดรเวอร์กราฟิก หรือเปิดคู่มือการแก้ปัญหา: การอัปเดตไดรเวอร์มักแก้ปัญหาได้ และคู่มือจะอธิบายวิธีส่งรายงานหากไม่มีวิธีใดช่วยได้",
+    "Keep using the GPU": "ใช้ GPU ต่อไป",
+    "Open the guide": "เปิดคู่มือ",
+    "Use the CPU": "ใช้ CPU",
+    "graphics": "กราฟิก",
+    "Analysis now uses the CPU. You can turn the GPU back on under All settings in the Analyze window.": "ตอนนี้การวิเคราะห์ใช้ CPU คุณเปิด GPU กลับได้ที่ การตั้งค่าทั้งหมด ในหน้าต่างวิเคราะห์โฟลเดอร์"
   }
 }

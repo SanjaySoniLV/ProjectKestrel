@@ -2386,6 +2386,13 @@
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>待望の Perch リニューアル！</b> 各鳥のクローズアップ、タイムライン横の種一覧、画面いっぱいに広がる<b>スライドショー</b>で、おでかけをもう一度振り返れます。",
     "Read the full {release} release notes →": "{release} のリリースノートを全文読む →",
     "Saving… please wait.": "保存しています…しばらくお待ちください。",
-    "Kestrel could not save your changes. Please try again.": "Kestrel は変更を保存できませんでした。もう一度お試しください。"
+    "Kestrel could not save your changes. Please try again.": "Kestrel は変更を保存できませんでした。もう一度お試しください。",
+    "Your graphics driver keeps crashing": "グラフィックスドライバーがクラッシュし続けています",
+    "Kestrel has closed unexpectedly {count} times in the last month because the {vendor} driver crashed while the GPU was analyzing photos. This is a problem with the graphics driver, not with your photos.\n\nYou can analyze on the CPU instead. It is slower, but it does not use the graphics driver. Or open the troubleshooting guide: updating the driver often fixes it, and it explains how to send a report if nothing helps.": "先月、写真を GPU で解析中に {vendor} のドライバーがクラッシュしたため、Kestrel は {count} 回予期せず終了しました。これはグラフィックスドライバーの問題で、写真の問題ではありません。\n\nその代わりに CPU で解析できます。速度は遅くなりますが、グラフィックスドライバーは使いません。または、トラブルシューティングガイドを開いてください。ドライバーを更新すると直ることが多く、それでも解決しない場合にレポートを送る方法も説明しています。",
+    "Keep using the GPU": "GPU を使い続ける",
+    "Open the guide": "ガイドを開く",
+    "Use the CPU": "CPU を使う",
+    "graphics": "グラフィックス",
+    "Analysis now uses the CPU. You can turn the GPU back on under All settings in the Analyze window.": "解析は CPU を使うようになりました。「フォルダーを解析」ウィンドウの「すべての設定」で GPU を再びオンにできます。"
   }
 }

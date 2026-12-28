@@ -2763,6 +2763,13 @@
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>Perch наконец-то обновился!</b> Пересмотрите всю поездку: крупные планы каждой птицы, список видов рядом с хронологией и <b>слайд-шоу</b> на весь экран.",
     "Read the full {release} release notes →": "Читайте полные примечания к выпуску {release} →",
     "Saving… please wait.": "Сохранение… Пожалуйста, подождите.",
-    "Kestrel could not save your changes. Please try again.": "Kestrel не удалось сохранить изменения. Попробуйте ещё раз."
+    "Kestrel could not save your changes. Please try again.": "Kestrel не удалось сохранить изменения. Попробуйте ещё раз.",
+    "Your graphics driver keeps crashing": "Драйвер графики продолжает давать сбои",
+    "Kestrel has closed unexpectedly {count} times in the last month because the {vendor} driver crashed while the GPU was analyzing photos. This is a problem with the graphics driver, not with your photos.\n\nYou can analyze on the CPU instead. It is slower, but it does not use the graphics driver. Or open the troubleshooting guide: updating the driver often fixes it, and it explains how to send a report if nothing helps.": "За последний месяц Kestrel неожиданно закрывался {count} раз(а) из-за сбоев драйвера {vendor} во время анализа фото на GPU. Это проблема драйвера графики, а не ваших фотографий.\n\nВы можете анализировать на CPU. Это медленнее, но драйвер графики при этом не используется. Или откройте руководство по устранению неполадок: обновление драйвера часто помогает, а в руководстве описано, как отправить отчёт, если ничего не помогло.",
+    "Keep using the GPU": "Продолжить работу с GPU",
+    "Open the guide": "Открыть руководство",
+    "Use the CPU": "Использовать CPU",
+    "graphics": "графики",
+    "Analysis now uses the CPU. You can turn the GPU back on under All settings in the Analyze window.": "Анализ теперь использует CPU. Вы можете снова включить GPU в разделе «Все настройки» в окне «Анализ папок»."
   }
 }

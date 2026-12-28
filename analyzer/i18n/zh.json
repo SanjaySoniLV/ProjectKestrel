@@ -2386,6 +2386,13 @@
     "<b>Perch has a long-awaited refresh!</b> Relive your whole outing with close-ups of each bird, a species list beside the timeline, and a <b>slideshow</b> that fills the screen.": "<b>期待已久的 Perch 焕新来了！</b>用每只鸟的特写、时间线旁的鸟种列表，以及全屏播放的<b>幻灯片</b>，重温你的整次外拍。",
     "Read the full {release} release notes →": "阅读 {release} 完整版发行说明 →",
     "Saving… please wait.": "正在保存…请稍候。",
-    "Kestrel could not save your changes. Please try again.": "Kestrel 无法保存您的更改。请重试。"
+    "Kestrel could not save your changes. Please try again.": "Kestrel 无法保存您的更改。请重试。",
+    "Your graphics driver keeps crashing": "你的图形驱动程序不断崩溃",
+    "Kestrel has closed unexpectedly {count} times in the last month because the {vendor} driver crashed while the GPU was analyzing photos. This is a problem with the graphics driver, not with your photos.\n\nYou can analyze on the CPU instead. It is slower, but it does not use the graphics driver. Or open the troubleshooting guide: updating the driver often fixes it, and it explains how to send a report if nothing helps.": "上个月，Kestrel 在 GPU 分析照片时因 {vendor}驱动程序崩溃，意外关闭了 {count} 次。这是图形驱动程序的问题，不是你的照片的问题。\n\n你可以改用 CPU 进行分析。速度会慢一些，但不会使用图形驱动程序。或者打开故障排除指南：更新驱动程序通常可以解决问题，指南还说明了如果都没用，如何发送报告。",
+    "Keep using the GPU": "继续使用 GPU",
+    "Open the guide": "打开指南",
+    "Use the CPU": "使用 CPU",
+    "graphics": "图形",
+    "Analysis now uses the CPU. You can turn the GPU back on under All settings in the Analyze window.": "分析现在使用 CPU。你可以在“分析文件夹”窗口的“所有设置”下重新开启 GPU。"
   }
 }
