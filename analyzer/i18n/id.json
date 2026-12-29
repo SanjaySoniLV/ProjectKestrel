@@ -1842,7 +1842,6 @@
     "Usage unavailable (timed out).": "Penggunaan tidak tersedia (waktu habis).",
     "Usage unavailable.": "Penggunaan tidak tersedia.",
     "Use <b>Cull mode</b> to cut the blurry bulk: keep the sharp photos and set the rest aside.": "Gunakan <b>Mode seleksi</b> untuk memangkas bagian yang buram: simpan foto yang tajam dan singkirkan sisanya.",
-    "Use Cloud Compute, Perch, and sync your account across devices.": "Gunakan Cloud Compute, Perch, dan sinkronkan akun Anda di semua perangkat.",
     "Use the <b>filter bar</b> above the timeline to narrow your scenes down:<br><br>• <b>Search</b> by bird species or family — the grid filters instantly.<br>• <b>Sort</b> by Capture Time, Quality, or Image Count.<br>• Open <b>More</b> to toggle <b>Group by folder</b> / <b>capture time</b> and more.<br><br>You can always tweak further from there.": "Gunakan <b>bilah filter</b> di atas linimasa untuk mempersempit adegan Anda:<br><br>• <b>Cari</b> berdasarkan spesies atau famili burung — kisi langsung tersaring.<br>• <b>Urutkan</b> menurut Waktu Pengambilan, Kualitas, atau Jumlah Gambar.<br>• Buka <b>Lainnya</b> untuk mengaktifkan <b>Kelompokkan menurut folder</b> / <b>waktu pengambilan</b> dan lainnya.<br><br>Anda selalu dapat menyesuaikan lebih lanjut dari sana.",
     "Use the <b>◂ / ▸ crop buttons</b> in the scene info bar (or <kbd>↑</kbd> / <kbd>↓</kbd>) to flip through each bird, and press <kbd>Enter</kbd> to promote one as the scene’s primary.": "Gunakan <b>tombol potongan ◂ / ▸</b> di bilah info adegan (atau <kbd>↑</kbd> / <kbd>↓</kbd>) untuk membolak-balik setiap burung, dan tekan <kbd>Enter</kbd> untuk menjadikan salah satunya sebagai utama adegan.",
     "Use the GPU when available": "Gunakan GPU jika tersedia",
@@ -2399,6 +2398,9 @@
     "Greater Roadrunner": "Greater Roadrunner",
     "Greater Roadrunner: our fastest release yet": "Greater Roadrunner: rilis tercepat kami sejauh ini",
     "Kestrel’s internals have been reworked to deliver much faster analysis performance, especially for images of flocks!": "Mesin internal Kestrel telah dirombak untuk analisis yang jauh lebih cepat, terutama untuk foto kawanan burung!",
-    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel dikelola sendirian oleh saya! Terima kasih atas dukungannya!"
+    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel dikelola sendirian oleh saya! Terima kasih atas dukungannya!",
+    "Cloud Compute closes after January 31, 2027. Please use any images you have left by then.": "Cloud Compute ditutup setelah 31 Januari 2027. Silakan gunakan sisa gambar Anda sebelum tanggal tersebut.",
+    "Cloud Compute has closed. Kestrel will analyze these photos on your computer instead. Press the button again to start.": "Cloud Compute telah ditutup. Kestrel akan menganalisis foto-foto ini di komputer Anda. Tekan tombol lagi untuk memulai.",
+    "Use Perch and sync your account across devices.": "Gunakan Perch dan sinkronkan akun Anda di semua perangkat."
   }
 }

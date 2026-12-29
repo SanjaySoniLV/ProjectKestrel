@@ -1842,7 +1842,6 @@
     "Usage unavailable (timed out).": "使用量を取得できません（タイムアウト）。",
     "Usage unavailable.": "使用量を取得できません。",
     "Use <b>Cull mode</b> to cut the blurry bulk: keep the sharp photos and set the rest aside.": "<b>セレクトモード</b>でブレた写真をまとめて除外しましょう：シャープな写真を残し、残りは別の場所に移します。",
-    "Use Cloud Compute, Perch, and sync your account across devices.": "Cloud Compute や Perch を使い、デバイス間でアカウントを同期できます。",
     "Use the <b>filter bar</b> above the timeline to narrow your scenes down:<br><br>• <b>Search</b> by bird species or family — the grid filters instantly.<br>• <b>Sort</b> by Capture Time, Quality, or Image Count.<br>• Open <b>More</b> to toggle <b>Group by folder</b> / <b>capture time</b> and more.<br><br>You can always tweak further from there.": "タイムライン上部の<b>フィルターバー</b>でシーンを絞り込めます：<br><br>• 鳥の種や科で<b>検索</b>すると、グリッドがすぐに絞り込まれます。<br>• 撮影時刻、品質、画像数で<b>並べ替え</b>。<br>• <b>その他</b>を開くと、<b>フォルダー別</b> / <b>撮影時刻順</b>のグループ分けなどを切り替えられます。<br><br>そこからさらに細かく調整することもできます。",
     "Use the <b>◂ / ▸ crop buttons</b> in the scene info bar (or <kbd>↑</kbd> / <kbd>↓</kbd>) to flip through each bird, and press <kbd>Enter</kbd> to promote one as the scene’s primary.": "シーン情報バーの<b>◂ / ▸ クロップボタン</b>（または <kbd>↑</kbd> / <kbd>↓</kbd>）で各鳥を切り替え、<kbd>Enter</kbd> を押すとその鳥をシーンのメインにします。",
     "Use the GPU when available": "可能な場合は GPU を使用",
@@ -2399,6 +2398,9 @@
     "Greater Roadrunner": "オオミチバシリ",
     "Greater Roadrunner: our fastest release yet": "Greater Roadrunner: これまでで最速のリリース",
     "Kestrel’s internals have been reworked to deliver much faster analysis performance, especially for images of flocks!": "Kestrel の内部を作り直し、解析性能を大きく向上させました。特に鳥の群れの写真で効果があります！",
-    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel は個人開発者がひとりで管理しています！ご支援ありがとうございます！"
+    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel は個人開発者がひとりで管理しています！ご支援ありがとうございます！",
+    "Cloud Compute closes after January 31, 2027. Please use any images you have left by then.": "Cloud Compute は 2027年1月31日をもって終了します。それまでに残っている画像をご利用ください。",
+    "Cloud Compute has closed. Kestrel will analyze these photos on your computer instead. Press the button again to start.": "Cloud Compute は終了しました。今後は Kestrel がお使いのコンピューターでこれらの写真を解析します。開始するにはもう一度ボタンを押してください。",
+    "Use Perch and sync your account across devices.": "Perch を使用し、デバイス間でアカウントを同期できます。"
   }
 }

@@ -1842,7 +1842,6 @@
     "Usage unavailable (timed out).": "用量不可用（超时）。",
     "Usage unavailable.": "用量不可用。",
     "Use <b>Cull mode</b> to cut the blurry bulk: keep the sharp photos and set the rest aside.": "使用<b>筛片模式</b>剔除大量模糊照片：保留清晰的照片，把其余的放到一边。",
-    "Use Cloud Compute, Perch, and sync your account across devices.": "使用 Cloud Compute、Perch，并在多台设备间同步你的账户。",
     "Use the <b>filter bar</b> above the timeline to narrow your scenes down:<br><br>• <b>Search</b> by bird species or family — the grid filters instantly.<br>• <b>Sort</b> by Capture Time, Quality, or Image Count.<br>• Open <b>More</b> to toggle <b>Group by folder</b> / <b>capture time</b> and more.<br><br>You can always tweak further from there.": "使用时间线上方的<b>筛选栏</b>缩小场景范围：<br><br>• 按鸟的物种或科<b>搜索</b> — 网格会立即筛选。<br>• 按拍摄时间、质量或图片数量<b>排序</b>。<br>• 打开<b>更多</b>可切换<b>按文件夹</b> / <b>拍摄时间分组</b>等选项。<br><br>你随时可以在那里进一步调整。",
     "Use the <b>◂ / ▸ crop buttons</b> in the scene info bar (or <kbd>↑</kbd> / <kbd>↓</kbd>) to flip through each bird, and press <kbd>Enter</kbd> to promote one as the scene’s primary.": "使用场景信息栏中的 <b>◂ / ▸ 裁切按钮</b>（或 <kbd>↑</kbd> / <kbd>↓</kbd>）逐一浏览每只鸟，按 <kbd>Enter</kbd> 将其中一只设为场景的主鸟。",
     "Use the GPU when available": "可用时使用 GPU",
@@ -2399,6 +2398,9 @@
     "Greater Roadrunner": "走鹃",
     "Greater Roadrunner: our fastest release yet": "Greater Roadrunner：我们迄今最快的版本",
     "Kestrel’s internals have been reworked to deliver much faster analysis performance, especially for images of flocks!": "Kestrel 的内部结构经过重新设计，分析性能大幅提升，处理鸟群照片时尤其明显！",
-    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel 目前由我一人维护！感谢你的支持！"
+    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel 目前由我一人维护！感谢你的支持！",
+    "Cloud Compute closes after January 31, 2027. Please use any images you have left by then.": "Cloud Compute 将于 2027 年 1 月 31 日后关闭。请在此之前用完剩余的图片。",
+    "Cloud Compute has closed. Kestrel will analyze these photos on your computer instead. Press the button again to start.": "Cloud Compute 已关闭。Kestrel 将改为在你的电脑上分析这些照片。再次按下按钮即可开始。",
+    "Use Perch and sync your account across devices.": "使用 Perch，并在多台设备间同步你的账户。"
   }
 }

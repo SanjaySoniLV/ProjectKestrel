@@ -1842,7 +1842,6 @@
     "Usage unavailable (timed out).": "Không có dữ liệu mức sử dụng (đã hết thời gian chờ).",
     "Usage unavailable.": "Không có dữ liệu mức sử dụng.",
     "Use <b>Cull mode</b> to cut the blurry bulk: keep the sharp photos and set the rest aside.": "Dùng <b>Chế độ chọn lọc</b> để loại bớt phần mờ: giữ các ảnh nét và để phần còn lại sang một bên.",
-    "Use Cloud Compute, Perch, and sync your account across devices.": "Dùng Cloud Compute, Perch, và đồng bộ tài khoản của bạn trên mọi thiết bị.",
     "Use the <b>filter bar</b> above the timeline to narrow your scenes down:<br><br>• <b>Search</b> by bird species or family — the grid filters instantly.<br>• <b>Sort</b> by Capture Time, Quality, or Image Count.<br>• Open <b>More</b> to toggle <b>Group by folder</b> / <b>capture time</b> and more.<br><br>You can always tweak further from there.": "Dùng <b>thanh bộ lọc</b> phía trên dòng thời gian để thu hẹp cảnh của bạn:<br><br>• <b>Tìm kiếm</b> theo loài hoặc họ chim — lưới lọc ngay lập tức.<br>• <b>Sắp xếp</b> theo Thời gian chụp, Chất lượng, hoặc Số ảnh.<br>• Mở <b>Thêm</b> để bật/tắt <b>Nhóm theo thư mục</b> / <b>thời gian chụp</b> và hơn thế nữa.<br><br>Bạn luôn có thể điều chỉnh thêm từ đó.",
     "Use the <b>◂ / ▸ crop buttons</b> in the scene info bar (or <kbd>↑</kbd> / <kbd>↓</kbd>) to flip through each bird, and press <kbd>Enter</kbd> to promote one as the scene’s primary.": "Dùng các nút <b>◂ / ▸ phần cắt</b> trong thanh thông tin cảnh (hoặc <kbd>↑</kbd> / <kbd>↓</kbd>) để lật qua từng con chim, và nhấn <kbd>Enter</kbd> để đặt một con làm chính của cảnh.",
     "Use the GPU when available": "Dùng GPU khi có sẵn",
@@ -2399,6 +2398,9 @@
     "Greater Roadrunner": "Greater Roadrunner",
     "Greater Roadrunner: our fastest release yet": "Greater Roadrunner: bản phát hành nhanh nhất từ trước đến nay",
     "Kestrel’s internals have been reworked to deliver much faster analysis performance, especially for images of flocks!": "Phần bên trong của Kestrel đã được làm lại để phân tích nhanh hơn nhiều, đặc biệt với ảnh đàn chim!",
-    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel do một mình tôi phát triển và duy trì! Cảm ơn bạn đã ủng hộ!"
+    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel do một mình tôi phát triển và duy trì! Cảm ơn bạn đã ủng hộ!",
+    "Cloud Compute closes after January 31, 2027. Please use any images you have left by then.": "Cloud Compute sẽ ngừng hoạt động sau ngày 31 tháng 1 năm 2027. Vui lòng sử dụng hết số ảnh còn lại trước thời điểm đó.",
+    "Cloud Compute has closed. Kestrel will analyze these photos on your computer instead. Press the button again to start.": "Cloud Compute đã ngừng hoạt động. Kestrel sẽ phân tích các ảnh này trên máy tính của bạn. Nhấn nút một lần nữa để bắt đầu.",
+    "Use Perch and sync your account across devices.": "Dùng Perch và đồng bộ tài khoản của bạn trên mọi thiết bị."
   }
 }
