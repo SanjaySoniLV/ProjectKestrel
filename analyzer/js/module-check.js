@@ -19,6 +19,7 @@ window.__kestrelModuleCheck = function () {
     ['queue.js',           'renderQueuePanel'],
     ['multi-folder.js',    'loadMultipleFolders'],
     ['perch.js',           '_perchOpenDialog'],
+    ['cloud-retirement.js', 'KestrelCloudRetirement'],
     ['cloud-compute.js',   '_ccSubmitSelectedFolders'],
     ['event-wiring.js',    'openCullMode'],
     ['cull-mode.js',       'KestrelCullMode'],

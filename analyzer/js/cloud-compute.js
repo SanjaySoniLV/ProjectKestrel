@@ -1,7 +1,3 @@
-    // ─── Cloud Compute — minimal v1 dialog ───────────────────────────────
-    // Confirms file count + opens the job, then shows a polling toast. No
-    // queue-manager integration in v1 (per the unified-auth refactor plan,
-    // C3 of the commercialization roadmap will flesh out the UX).
     // ───────────────────────────────────────────────────────────────────
     // Cloud Compute UX
     //
@@ -248,6 +244,7 @@
     // signing in is not blocked by stale page state. Returns true when blocked.
     async function _ccBlockCloudStart() {
       if (_analyzeDestination !== 'cloud') return false;
+      if (window.KestrelCloudRetirement.blockStart()) { _ccSetDestination('local'); return true; }
       if (await _ccCheckSignedIn()) {
         if (!_ccSignedIn) _ccRefreshUsage();   // just signed in: refresh the card
         return false;
@@ -508,6 +505,7 @@
       _ccQueuedImages = 0;
       _ccAuthKnown = false;
       _ccRenderLearnMore();
+      if (window.KestrelCloudRetirement.applyToAnalyze()) return;
       _ccLoadPricing();   // not awaited: never delays opening the dialog
       await _ccApplySignInGate();
       _ccRefreshUsage();
@@ -2005,6 +2003,7 @@
         return bT < aT ? -1 : (bT > aT ? 1 : 0);
       });
       const actionableCount = jobs.filter(_ccHistoryActionable).length;
+      window.KestrelCloudRetirement.applyToAccount(actionableCount);
       if (hintEl) {
         hintEl.textContent = actionableCount > 0
           ? T.n(actionableCount, '{n} needs your attention', '{n} need your attention')
@@ -2171,6 +2170,7 @@
 
     async function openCloudAccountPanel() {
       _ccWireAccountPanel();
+      window.KestrelCloudRetirement.applyToAccount(0);
       const dlg = _ccAccountDlg();
       if (!dlg) return;
       try { dlg.showModal(); } catch { try { dlg.show(); } catch {} }

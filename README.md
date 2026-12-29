@@ -6,7 +6,7 @@ Project Kestrel uses machine learning to organize your bird photo collection. It
 ![License](https://img.shields.io/badge/license-AGPLv3-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey.svg)
 
-[Visit projectkestrel.org](https://projectkestrel.org) | [Download](https://projectkestrel.org/download) | [Perch](https://projectkestrel.org/perch) | [Cloud Compute](https://projectkestrel.org/cloud) | [Donate](https://donate.stripe.com/aFa28kbrLeb45mFgFE1ZS00)
+[Visit projectkestrel.org](https://projectkestrel.org) | [Download](https://projectkestrel.org/download) | [Perch](https://projectkestrel.org/perch) | [Donate](https://donate.stripe.com/aFa28kbrLeb45mFgFE1ZS00)
 
 ![Project Kestrel library view](readme_imgs/library.png)
 
@@ -80,15 +80,11 @@ Perch uploads **only the lightweight thumbnails, never your originals**. You cho
 
 Live at [perch.projectkestrel.org](https://perch.projectkestrel.org).
 
-## Cloud Compute
+## Cloud Compute (retiring January 31, 2027)
 
-Project Kestrel is free and runs entirely on your own machine — always. But when you've got a huge backlog or a slow laptop, [Cloud Compute](https://projectkestrel.org/cloud) sends your photos to fast GPUs running the exact same pipeline, then sends the results right back. Up to **5–10× faster**, and completely optional.
+Cloud Compute is the optional service that analyzes photos on our servers. The desktop app is now fast enough that analyzing on your own computer is quicker for nearly everyone, so its last day is **January 31, 2027**. New packs and subscriptions are no longer sold, and images you already have can be used until then. [Read why](https://projectkestrel.org/notes/cloud-compute-retiring/).
 
-A 2,000-photo backlog takes roughly 2.5 hours on a laptop, or about 15 minutes on Cloud Compute. Your upload is split across up to three parallel GPUs and merged back, identical to a local run.
-
-**Your photos are deleted the moment they're analyzed.** Results are deleted on download, or after 30 days. All that's kept is job records — counts and timestamps for billing.
-
-Every new account gets 2,500 images free, no card required. Cloud Compute is 100% optional — and it's the only thing funding Project Kestrel. The app itself stays free and open source for everyone, forever. Find it in the Analyze Folders dialog, or read more at [projectkestrel.org/cloud](https://projectkestrel.org/cloud).
+Your photos are deleted once they're analyzed. Results are deleted on download, or after 30 days.
 
 ## 🚀 Running from Source
 
@@ -234,8 +230,6 @@ Kestrel falls back to the CPU execution provider automatically when no compatibl
 
 If you're running from source, install the right requirements file for your platform — `requirements-windows.txt` pulls `onnxruntime-windowsml` (DirectML plus the optional Windows ML mode), while `requirements-macos.txt` uses the stock `onnxruntime`, which ships CoreML on macOS. The generic `requirements.txt` is CPU-only.
 
-> Even with a GPU, a big backlog takes a while on a laptop. [Cloud Compute](#cloud-compute) runs the same pipeline on dedicated GPUs if you want it faster.
-
 ### Output Structure
 Processed images are organized in a `.kestrel` folder within your photo directory:
 ```
@@ -253,7 +247,7 @@ The `.kestrel` folder will require an additional 1MB of disk space for every ~10
 
 Contributions are welcome! Please feel free to submit pull requests, report bugs, or suggest features. Read [AGENTS.md](AGENTS.md) for how the code is organised and the rules PRs are checked against, and [DEVELOPMENT.md](DEVELOPMENT.md) for setup, tests and packaging. Pull requests target the `dev` branch.
 
-Project Kestrel is a one-person project — built over years of weekends because I wanted these tools for my own bird photography. The app is free and open source, and always will be; my only sources of income are your donations and your subscriptions to Cloud Compute. There are [many ways to support it](https://projectkestrel.org/support-me), and money is only one of them — but if you'd like to, you can [donate via card](https://donate.stripe.com/aFa28kbrLeb45mFgFE1ZS00).
+Project Kestrel is a one-person project — built over years of weekends because I wanted these tools for my own bird photography. The app is free and open source, and always will be; it is funded by donations and app store purchases. There are [many ways to support it](https://projectkestrel.org/support-me), and money is only one of them — but if you'd like to, you can [donate via card](https://donate.stripe.com/aFa28kbrLeb45mFgFE1ZS00).
 
 ## ❓ Contact Me
 Direct questions or comments to [support@projectkestrel.org](mailto:support@projectkestrel.org)
