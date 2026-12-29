@@ -8,7 +8,7 @@ Analysis runs on your own computer. You don't need an account or an internet con
 ![License](https://img.shields.io/badge/license-AGPLv3-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%28source%29-lightgrey.svg)
 
-[Website](https://projectkestrel.org) | [Download](https://projectkestrel.org/download) | [Docs](https://projectkestrel.org/docs/) | [Perch](https://projectkestrel.org/perch) | [Cloud Compute](https://projectkestrel.org/cloud) | [Donate](https://donate.stripe.com/aFa28kbrLeb45mFgFE1ZS00)
+[Website](https://projectkestrel.org) | [Download](https://projectkestrel.org/download) | [Docs](https://projectkestrel.org/docs/) | [Perch](https://projectkestrel.org/perch) | [Donate](https://donate.stripe.com/aFa28kbrLeb45mFgFE1ZS00)
 
 ![Project Kestrel showing an outing as a timeline of scenes](readme_imgs/timeline.webp)
 
@@ -73,13 +73,11 @@ Double-click a photo to open it in your editor. Kestrel can write your ratings a
 - You choose who can see each perch: only you, certain people, anyone with the link, or everyone. You can change this at any time.
 - Each account has 3 GB of space, about 15,000 photos. There are no ads.
 
-## Cloud Compute
+## Cloud Compute (retiring January 31, 2027)
 
-[Cloud Compute](https://projectkestrel.org/cloud) is an optional paid service that analyzes your photos on cloud GPUs. It's useful for a large backlog or a slow computer. It runs the same analysis and returns the results to your library.
+Cloud Compute is the optional service that analyzes photos on our servers. The desktop app is now fast enough that analyzing on your own computer is quicker for nearly everyone, so its last day is **January 31, 2027**. New packs and subscriptions are no longer sold, and images you already have can be used until then. [Read why](https://projectkestrel.org/notes/cloud-compute-retiring/).
 
-Your photos are deleted from the cloud once they're analyzed. The results are deleted when your computer downloads them, or after 30 days.
-
-New accounts get 2,500 images free, with no card required. Subscriptions help fund Project Kestrel.
+Your photos are deleted once they're analyzed. Results are deleted on download, or after 30 days.
 
 ## Running from source
 
@@ -222,7 +220,7 @@ If your camera's files don't open, [open an issue](https://github.com/SanjaySoni
 
 Contributions are welcome! Please feel free to submit pull requests, report bugs, or suggest features. Read [AGENTS.md](AGENTS.md) for how the code is organised and the rules PRs are checked against, and [DEVELOPMENT.md](DEVELOPMENT.md) for setup, tests and packaging. Pull requests target the `dev` branch.
 
-Project Kestrel is a one-person project — built over years of weekends because I wanted these tools for my own bird photography. The app is free and open source, and always will be; it's funded only by your donations, Cloud Compute subscriptions and the paid App Store version. There are [many ways to support it](https://projectkestrel.org/support-me), and money is only one of them — but if you'd like to, you can [donate via card](https://donate.stripe.com/aFa28kbrLeb45mFgFE1ZS00).
+Project Kestrel is a one-person project — built over years of weekends because I wanted these tools for my own bird photography. The app is free and open source, and always will be; it's funded only by your donations and the paid App Store version. There are [many ways to support it](https://projectkestrel.org/support-me), and money is only one of them — but if you'd like to, you can [donate via card](https://donate.stripe.com/aFa28kbrLeb45mFgFE1ZS00).
 
 ## Contact
 
