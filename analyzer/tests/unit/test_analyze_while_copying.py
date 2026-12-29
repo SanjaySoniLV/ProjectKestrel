@@ -67,10 +67,6 @@ def _arrive(card, folder, name):
     os.replace(folder / "arriving.part", folder / name)
 
 
-def _watch(folder, **kw):
-    return FolderWatch(str(folder), quiet_seconds=2.0, scan_seconds=0.05, settle_seconds=0.05, **kw)
-
-
 def _database(folder):
     return pd.read_csv(folder / ".kestrel" / "kestrel_database.csv")
 
@@ -92,10 +88,14 @@ def test_photos_arriving_out_of_order_give_the_results_of_a_normal_run(card, tmp
         for name in order[1:]:
             time.sleep(0.15)
             _arrive(card, copied, name)
+        (copied / "clip.MP4").write_bytes(b"x")  # something later, so that no JPEG waits for its RAW
 
     copier = threading.Thread(target=copy)
     copier.start()
-    _pipeline().process_folder(str(copied), watch=_watch(copied))
+    # Ends on the ninth photo, not on a quiet spell: a build machine can stall longer than a short one.
+    watch = FolderWatch(str(copied), on_state=lambda s: s.handed == len(order) and watch.finish(),
+                        quiet_seconds=60, scan_seconds=0.05, settle_seconds=0.05)
+    _pipeline().process_folder(str(copied), watch=watch)
     copier.join()
 
     assert _groups(normal) == [[f"IMG_{i}.JPG" for i in g] for g in ((0, 1, 2), (3, 4, 5), (6, 7, 8))]
