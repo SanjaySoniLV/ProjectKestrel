@@ -1,264 +1,232 @@
 # Project Kestrel 🦅
 
-Project Kestrel uses machine learning to organize your bird photo collection. It groups your bursts into scenes, ranks them by sharpness, and tags them by species — turning a chaotic card of thousands into a searchable, quality-sorted library. Then it helps you cull the blurry bulk, and share the outing as a story.
+Project Kestrel is a free desktop app that organizes your bird photos. It finds the birds in every photo, groups bursts into scenes, ranks each scene by sharpness and identifies the species. You can then cull the outing in minutes, search your whole library, and share the outing with others.
+
+Analysis runs on your own computer. You don't need an account or an internet connection.
 
 ![Python](https://img.shields.io/badge/python-3.11-blue.svg)
 ![License](https://img.shields.io/badge/license-AGPLv3-green.svg)
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey.svg)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%28source%29-lightgrey.svg)
 
-[Visit projectkestrel.org](https://projectkestrel.org) | [Download](https://projectkestrel.org/download) | [Perch](https://projectkestrel.org/perch) | [Cloud Compute](https://projectkestrel.org/cloud) | [Donate](https://donate.stripe.com/aFa28kbrLeb45mFgFE1ZS00)
+[Website](https://projectkestrel.org) | [Download](https://projectkestrel.org/download) | [Docs](https://projectkestrel.org/docs/) | [Perch](https://projectkestrel.org/perch) | [Donate](https://donate.stripe.com/aFa28kbrLeb45mFgFE1ZS00)
 
-![Project Kestrel library view](readme_imgs/library.png)
+![Project Kestrel showing an outing as a timeline of scenes](readme_imgs/timeline.webp)
 
-## At a Glance
+## Get Kestrel
 
-* ✅ **Sort by sharpness** to skip hours of tedious manual culling.
-* ✅ **Instantly search** all your photography work by bird species or family.
-* ✅ **Double-click** on any photo to open in your favorite editor.
-* ✅ **Share your outing** as an interactive timeline with [Perch](https://projectkestrel.org/perch).
-* ✅ **Local-first**: the desktop app is fully functional with no account, no internet, and no cloud — and it always will be.
+| Platform | Where | Needs |
+|---|---|---|
+| **Windows** | [Microsoft Store](https://apps.microsoft.com/detail/9NQR2WFFNP5J). Free, updates automatically. | Windows 10 (version 1809) or newer, more than 8 GB of memory |
+| **macOS** | [Free download](https://projectkestrel.org/download?platform=macos), or the paid [App Store version](https://apps.apple.com/us/app/project-kestrel/id6787119598?mt=12), which updates automatically. They are the same app. | Apple Silicon (M1 or later), macOS 14 or newer |
+| **Linux** | [Run from source](#running-from-source) | Python 3.11 |
 
-## Get Started
+There are no new builds for Intel Macs. You can use the last Intel build, linked on the [download page](https://projectkestrel.org/download), or [build it yourself](DEVELOPMENT.md#building-on-intel-x86_64-macs).
 
-| Platform | Where |
-|---|---|
-| **Windows** | [Microsoft Store](https://apps.microsoft.com/detail/9NQR2WFFNP5J) (auto-updates) |
-| **macOS** | [Download the DMG](https://projectkestrel.org/download?platform=macos) — Apple Silicon only. Intel Mac users should check [projectkestrel.org/download](https://projectkestrel.org/download) to see if an official Intel build is available; otherwise see [Building on Intel (x86_64) Macs](DEVELOPMENT.md#building-on-intel-x86_64-macs) to build from source |
-| **Linux** | Run from source — see [Running from Source](#-running-from-source) |
+Releases are named after birds. See the [release history](https://projectkestrel.org/docs/release-history/) for what's new, or [Getting started](https://projectkestrel.org/docs/getting-started/) if you're new to Kestrel.
 
-macOS builds are also on the [GitHub Releases page](https://github.com/SanjaySoniLV/ProjectKestrel/releases). Releases are named after birds; the current one is **v(Rock Wren)**. See the [changelog](https://projectkestrel.org/notes/?cat=changelog) for what's new, or the [docs](https://projectkestrel.org/docs/) if you're just getting started.
+## How you use it
 
-## Tutorial: 6 Steps to Better Culling
+### 1. Analyze your folders
+Choose the folders that hold your RAW or JPEG photos. You can start while your card is still copying: Kestrel analyzes each photo once it has fully arrived.
 
-### Step 1: Analyze your folders
-Point Kestrel at the folders holding your RAW or JPEG photos. It reads every frame — grouping bursts into scenes, finding the bird, scoring sharpness, and tagging the species.
+### 2. Browse the timeline
+Your outing appears as scenes in the order you took them. Each scene shows its species and star rating.
 
-### Step 2: Explore your library
-Your outing comes back as a quality-sorted timeline: scenes grouped by time, each ranked sharpest-first, every bird labelled with its species and a confidence score.
-![Explore your library](readme_imgs/library.png)
+### 3. Compare the photos in a scene
+The scene viewer shows the full photo beside a close-up of the bird. The sharpest photos come first, so you can choose by pose and light.
 
-### Step 3: Review the scene
-Kestrel shows a close-up of the bird alongside the full frame. Because the scene is already sorted by sharpness, you're deciding on pose, light, and artistic preference — not pixel-peeping.
-![Scene view](readme_imgs/scene-view.png)
+![The scene viewer, with the full photo and a close-up of the bird](readme_imgs/scene-viewer.webp)
 
-### Step 4: Cull the bulk
-Cull mode walks the folder scene by scene and asks one question of every photo: keep it or not. Kestrel starts you with suggested picks from a quality bar and a minimum to keep per scene, shown dotted until you confirm them. Press Enter to confirm a scene and move on, then Finish to move the rejects. Run a second, stricter pass on what you kept, and step back to any earlier pass from Culling history.
+### 4. Cull the outing
+Cull mode goes through the folder scene by scene and asks you to accept or reject each photo. Kestrel suggests which to accept, and you confirm or change its suggestions. You can run a second, stricter pass on the photos you accepted, and return to an earlier pass from **Culling history**.
 
-**Kestrel moves. It never deletes.** Rejected photos go to a `Kestrel Rejects` folder. Archive them or delete them yourself, whenever you're ready, on your own terms.
-![Cull mode](readme_imgs/culling-assistant.png)
+**Kestrel never deletes your photos.** Rejected photos move to a `_KESTREL_Rejects` folder, and you decide what to do with them.
 
-### Step 5: Search by species
-Search your whole library by *what* you photographed, not *when*. Across every folder, every outing, every year of shooting.
-![Species search](readme_imgs/species-search.png)
+![Cull mode, with accepted and rejected photos in a scene](readme_imgs/cull-mode.webp)
 
-### Step 6: Share it with Perch
-Publish your outing as an interactive timeline anyone can explore — see [Perch](#perch) below.
-![Share with Perch](readme_imgs/perch-upload.png)
+### 5. Search your library
+Search every folder by species or family, or describe the photo: "bird in flight", "heron in a marsh", "feeding from a flower". [More about smart search](https://projectkestrel.org/docs/smart-search/).
 
----
+![Search results for "feeding from a flower"](readme_imgs/smart-search.webp)
+
+### 6. Edit and share
+Double-click a photo to open it in your editor. Kestrel can write your ratings as XMP metadata, which Lightroom, darktable, Capture One and other editors read. To share the outing, use [Perch](#perch).
 
 ## Features
 
-- **Automatic Bird Detection**: Kestrel finds exactly where the bird is in your photo and focuses its analysis there.
-- **Family & Species Search**: Classifies birds so you can filter your library by species or family keywords. Automatic identification covers the world's ~11,250 bird species (IOC list), narrowed to the region(s) you pick for each analysis; you can also manually tag any bird on Earth from the same bundled catalog, searchable by common name, four-letter banding code, or scientific name.
-- **Objective Quality Ranking**: Only considers sharpness, motion blur, and noise, letting you keep full artistic control.
-- **Intelligent Scene Grouping**: Bursts are grouped automatically so you can compare similar frames side-by-side.
-- **Editor Sync**: Kestrel writes XMP sidecar files natively supported by almost all photo editors — your ratings show up as stars in Lightroom, Darktable, Capture One, and more.
-- **RAW File Support**: Processes CR2, CR3, NEF, ARW, DNG, and other RAW formats using the `rawpy` library.
+- **Bird detection.** Kestrel finds each bird and scores its sharpness, not the background's.
+- **Species identification.** Covers about 11,250 bird species, narrowed to the regions you choose. You can correct any species by common name, scientific name or four-letter banding code.
+- **Other wildlife.** Kestrel also recognizes more than 1,150 other species. This is newer and less tested than bird identification.
+- **Sharpness ranking.** The score covers focus, motion blur and noise. It doesn't judge composition or light.
+- **Scene grouping.** Photos from the same burst are grouped so you can compare them side by side.
+- **Languages.** The app is available in English and 15 other languages.
 
-> On species accuracy: family-level search is fairly reliable and a good primary tool for narrowing your library. Species-level results are useful for narrowing searches, but treat them as a starting point, not a definitive ID.
+> Species identification can be wrong, especially between similar species. Family results are more reliable. Check the species before you rely on it.
 
 ## Perch
 
-[Perch](https://projectkestrel.org/perch) is a sharing platform built on Project Kestrel that lets you tell the *story* of a birding outing.
+[Perch](https://projectkestrel.org/perch) is an optional, free service for sharing a whole birding outing as a timeline, with your photos, scenes and notes.
 
-Most photo sharing means picking one shot and posting it. But an outing is a whole story — dozens of scenes, common and rare, across a single morning. Perch lets you share the entire experience: an interactive, personalized timeline that anyone can explore. Friends can like their favorites and leave comments. There's no feed to scroll, nothing deciding what you see, and no pressure to perform.
+![A perch in the browser](readme_imgs/perch.png)
 
-![A published Perch](readme_imgs/perch.png)
+- Kestrel uploads smaller copies of your photos. Your originals and RAW files stay on your computer.
+- You choose who can see each perch: only you, certain people, anyone with the link, or everyone. You can change this at any time.
+- Each account has 3 GB of space, about 15,000 photos. There are no ads.
 
-Perch uploads **only the lightweight thumbnails, never your originals**. You choose who sees a Perch — private, unlisted, specific people, or fully public — and you can change your mind at any time. Free for everyone, 3 GB (~15,000 photos) per account, no ads.
+## Cloud Compute (retiring January 31, 2027)
 
-Live at [perch.projectkestrel.org](https://perch.projectkestrel.org).
+Cloud Compute is the optional service that analyzes photos on our servers. The desktop app is now fast enough that analyzing on your own computer is quicker for nearly everyone, so its last day is **January 31, 2027**. New packs and subscriptions are no longer sold, and images you already have can be used until then. [Read why](https://projectkestrel.org/notes/cloud-compute-retiring/).
 
-## Cloud Compute
+Your photos are deleted once they're analyzed. Results are deleted on download, or after 30 days.
 
-Project Kestrel is free and runs entirely on your own machine — always. But when you've got a huge backlog or a slow laptop, [Cloud Compute](https://projectkestrel.org/cloud) sends your photos to fast GPUs running the exact same pipeline, then sends the results right back. Up to **5–10× faster**, and completely optional.
+## Running from source
 
-A 2,000-photo backlog takes roughly 2.5 hours on a laptop, or about 15 minutes on Cloud Compute. Your upload is split across up to three parallel GPUs and merged back, identical to a local run.
+Use these steps on Linux, or if you want to work on the code.
 
-**Your photos are deleted the moment they're analyzed.** Results are deleted on download, or after 30 days. All that's kept is job records — counts and timestamps for billing.
-
-Every new account gets 2,500 images free, no card required. Cloud Compute is 100% optional — and it's the only thing funding Project Kestrel. The app itself stays free and open source for everyone, forever. Find it in the Analyze Folders dialog, or read more at [projectkestrel.org/cloud](https://projectkestrel.org/cloud).
-
-## 🚀 Running from Source
-
-If you are on Linux or prefer to run from source code, follow these steps:
-
-### Prerequisites
+You need:
 - Python 3.11
-- Git (for cloning)
+- Git and [Git LFS](https://git-lfs.com/). The models are stored in Git LFS, and analysis fails without them.
+- Optional, for fast RAW loading: a C++ compiler. Use `g++` or `clang++` on Linux and macOS, or LLVM with the Visual Studio C++ build tools on Windows.
 
-### Installation
+### 1. Get the code
 
-1. Clone the repository:
 ```bash
+git lfs install
 git clone https://github.com/SanjaySoniLV/ProjectKestrel.git
 cd ProjectKestrel
+git lfs pull
 ```
 
-2. Install dependencies for your platform:
+### 2. Install the dependencies
+
+Create and activate a [virtual environment](https://docs.python.org/3/library/venv.html), then install the file for your platform:
+
 ```bash
-pip install -r requirements-windows.txt   # Windows (DirectML)
-pip install -r requirements-macos.txt     # macOS (CoreML / Apple Silicon)
-pip install -r requirements.txt           # generic / Linux from source
+pip install -r requirements-windows.txt   # Windows
+pip install -r requirements-macos.txt     # macOS
+pip install -r requirements.txt           # Linux
 ```
 
-### Usage
+On Linux, the app window also needs a Qt or GTK backend for pywebview. For Qt:
 
-Launch the application:
+```bash
+pip install "pywebview[qt]==6.2.1"
+```
+
+Qt also needs a few system libraries. On Ubuntu 24.04:
+
+```bash
+sudo apt install libegl1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xkb1 libxkbcommon-x11-0
+```
+
+For other distributions, see the [pywebview installation guide](https://pywebview.flowrl.com/guide/installation.html).
+
+### 3. Build the RAW libraries
+
+```bash
+python tools/build_native.py
+```
+
+This compiles Kestrel's fast RAW decoder. **It isn't included when you clone or pull the repository.** If you skip this step or the build fails, Kestrel still opens RAW files with rawpy, but more slowly, and it may not open files from the newest cameras.
+
+### 4. Start Kestrel
+
 ```bash
 python analyzer/visualizer.py
 ```
 
-Or run the analyzer headless on a folder:
+Or analyze a folder without opening the app:
+
 ```bash
 python analyzer/cli.py "/path/to/photos" --gpu
 ```
 
-Security baseline:
-- Project Kestrel runs in desktop mode via pywebview; the UI talks to Python over the `window.pywebview.api` bridge.
-- Browser-only fallback mode is no longer supported, and the legacy HTTP control API is permanently disabled by design.
-- Analysis runs fully offline. Sign-in, Perch, and Cloud Compute are the only features that use the network, and all three are optional.
+### Updating
 
-## How It Works
-
-Kestrel runs a four-stage pipeline that builds objective data about every frame.
-
-### 1. Wildlife detection and segmentation
-- [MegaDetector](https://github.com/agentmorris/MegaDetector) proposes animal bounding boxes and [SAM-HQ](https://github.com/SysCV/sam-hq) (ViT-Tiny, via ONNX) segments each one, so quality is assessed on wildlife pixels, not background — a busy or cluttered background never sways the score.
-- Each subject crop is embedded once with [BioCLIP 2](https://huggingface.co/imageomics/bioclip-2); that one embedding drops MegaDetector false positives (branches, bark, posts, …) with a zero-shot animal-vs-background test, and routes the subject to *bird* or *other wildlife* (1,150+ non-bird species).
-
-### 2. Species Classification
-- Bird species are identified zero-shot with [BioCLIP 2](https://huggingface.co/imageomics/bioclip-2) (MIT licence; an int8 ONNX export of its image tower runs on-device) against precomputed text embeddings for every IOC world bird species.
-- Each analysis is geofenced to the region(s) you choose (default: your *Settings → Species & Region* list), so scores are probabilities over the birds that actually occur there.
-
-### 3. Quality Assessment
-- Quality is an **objective focus/sharpness score** of the bird crop — not a judgement of whether the photo is "good".
-- The scorer (analysis pipeline 4.0) is Kestrel's own quality model. It looks at the bird crop together with the bird's outline, and was trained on hand-ranked bird photos, including birds partly hidden behind leaves and branches.
-- Whether the head is visible and whether something covers the bird can nudge the score up or down. How much is up to you in *Settings → Ratings*.
-- Only evaluates image regions corresponding to the bird, NOT any branches, backgrounds, or other regions.
-- Quality scores are used to rank images within a scene by sharpness.
-
-### Smart search
-- One search box does both jobs. A species or family name on its own ("Roseate Spoonbill", "spoonbills") filters the timeline as before; anything more — "spoonbill wading", "bird in flight at sunset" — is a smart search. Results show a "NN% match" score (how far above a typical photo in the folder the match is; a relative strength, not a probability), and right-clicking a result, or its hover button, jumps to that scene in the full timeline.
-- Describe the moment — "bird in flight", "perched on a wire", "two birds", "blurry" — or name a bird with it — "heron in a marsh", "dove pair". Bird species, families and wildlife in the query are detected (typos and plurals are fine) and become filter chips; the rest is matched against SigLIP 2 embeddings of every bird crop *and* every whole frame.
-- Folders analysed with an older version (2.x or 3.x) can be upgraded in place from the crops Kestrel already saved, without analyzing again. Your ratings, culls and tags are never touched. Upgraded quality scores are close to, but not identical with, a fresh analysis.
-
-### 4. Scene Grouping
-- A custom image similarity algorithm was developed to identify images that belong to the same scene.
-- Bursts are automatically grouped together, allowing their relative quality to be ranked with ease.
-
-### 5. Analyzing While You Copy
-- You can start analyzing a folder while photos are still being copied into it. Kestrel analyzes each photo once it has arrived and finishes by itself shortly after the copy ends.
-
-## Project Structure
-
-```
-ProjectKestrel/
-├── analyzer/                 # Single unified app (desktop UI + CLI + pipeline)
-│   ├── visualizer.py         # App entry: launches the pywebview window
-│   ├── api_bridge.py         # JS↔Python bridge (Api class exposed to the UI)
-│   ├── queue_manager.py      # Sequential folder-analysis queue
-│   ├── settings_utils.py     # settings.json I/O with schema validation
-│   ├── cli.py                # Headless CLI entry
-│   ├── visualizer.html       # UI markup (all dialogs live here)
-│   ├── js/                   # UI logic: ~50 vanilla JS modules, no framework
-│   ├── css/                  # Stylesheets (design tokens in base.css, dialogs/…)
-│   ├── cull_session.py       # Culling passes, undo, Cull mode Revert / Reset
-│   ├── metadata_writer.py    # XMP sidecar writer
-│   ├── editor_launch.py      # Open photos in external editors
-│   ├── cloud_compute_client.py  # Cloud Compute (optional)
-│   ├── perch_uploader.py     # Perch publishing (optional)
-│   ├── auth_client.py        # Sign-in (optional)
-│   ├── models/               # Bundled models and data (ONNX: MegaDetector, SAM-HQ, BioCLIP 2,
-│   │                         #   SigLIP 2, quality), each folder with a NOTICES.md
-│   ├── kestrel_analyzer/     # Core analysis pipeline (no UI dependencies)
-│   └── tests/                # pytest suites (unit, integration, compat, security)
-├── packaging/                # Build scripts (Windows bundle, MSIX manifest, macOS)
-├── tools/                    # Build-time tooling, not shipped (bird catalog, icons, quality ratchet)
-├── experiments/              # Research scripts, not shipped
-├── utils/                    # Developer utility scripts
-├── release-notes/            # Per-release notes, named by bird
-├── test_imgs/                # Tiny smoke-test images for CI
-├── AGENTS.md                 # How to work on the code (for people and AI agents)
-├── DEVELOPMENT.md            # Architecture, testing and packaging
-└── README.md
+```bash
+git pull
+git lfs pull
+pip install -r requirements.txt   # or the file for your platform
+python tools/build_native.py
 ```
 
-## Supported File Formats
+## How it works
 
-Kestrel's quality scoring model is trained on RAW images, and may not work as well for JPG images (but can still be used). Kestrel uses rawpy to read RAW files. If your camera's RAW format is not listed below, please create a pull request, and we will add it to the list.
+1. **Read.** Kestrel decodes the RAW file, or uses the JPEG.
+2. **Detect.** [MegaDetector](https://github.com/agentmorris/MegaDetector) finds the animals, and [SAM-HQ](https://github.com/SysCV/sam-hq) outlines each one.
+3. **Identify.** [BioCLIP 2](https://huggingface.co/imageomics/bioclip-2) removes false detections such as branches, separates birds from other wildlife, and identifies the species from the regions you chose.
+4. **Score.** Kestrel's own quality model scores the sharpness of the bird, using its outline to ignore the background. It was trained on hand-ranked bird photos, including birds partly hidden by leaves and branches. You can choose in **Settings > Star ratings** how much a hidden head or an obstruction changes the score.
+5. **Group.** Photos are grouped into scenes by capture time and how similar they look.
+6. **Index for search.** [SigLIP 2](https://huggingface.co/timm/ViT-B-16-SigLIP2) indexes each photo and bird crop, so you can search by description.
 
-**RAW Formats** (preferred):
-- Canon: `.cr2`, `.cr3`
-- Nikon: `.nef`
-- Sony: `.arw`
-- Adobe: `.dng`
-- Olympus: `.orf`
-- Fuji: `.raf` *
-- Panasonic: `.rw2`
-- Pentax: `.pef`
-- Samsung: `.sr2`, `.srw`
-- Sigma: `.x3f` *
+Folders analyzed with an older analysis version (2.x or 3.x) can be upgraded without analyzing the photos again. Your ratings, culling decisions and tags are kept. Upgraded quality scores are close to those of a fresh analysis, but not identical.
 
-> &ast; For `.raf` and `.x3f`, Kestrel's native capture-time parser does not
-> yet support the EXIF layout used by these formats. The images analyze
-> normally, but scene grouping falls back to image-feature similarity
-> instead of using EXIF timestamps. Full timestamp support is planned.
+### What uses the network
 
-> Note: If this list does not support your camera's RAW file, please reach out via the email below. It is easy to add new RAW file formats thanks to the rawpy library.
+Analysis, culling and search run on your computer. Signing in, Perch and Cloud Compute need the internet, and all three are optional. When it's online, the app also checks for updates and sends basic usage counts, such as how many photos were analyzed. It sends crash reports unless you turn them off in Settings. Detailed analytics are sent only if you agree. See the [Privacy Policy](https://projectkestrel.org/privacy-policy).
 
-**Standard Formats** (fallback):
-- JPEG: `.jpg`, `.jpeg`
-- PNG: `.png`
+### GPU acceleration
 
-## 🔧 Configuration
+GPU acceleration is on by default. If there's no compatible GPU, Kestrel uses the CPU.
 
-### GPU Acceleration
-GPU acceleration is supported out of the box in the distributed builds, and every model runs on it. Kestrel uses ONNX Runtime with a platform-appropriate execution provider:
+- **Windows:** DirectML, on any DirectX 12 GPU from AMD, Intel or NVIDIA. On Windows 11 version 24H2 or newer, you can also set up enhanced GPU performance in **Settings > Performance**. Kestrel tests it on your computer first and uses it only for the models that pass and run faster.
+- **macOS:** Core ML. Some models run on the CPU, where they are faster.
+- **Linux:** the dependencies in `requirements.txt` use the CPU only.
 
-- **macOS**: CoreML (Apple GPU / Neural Engine)
-- **Windows**: DirectML (any DirectX 12 GPU — AMD, Intel, or NVIDIA)
+If you have trouble with your GPU, turn off **Use the GPU when available** in the Analyze window, under **All settings**, or pass `--no-gpu` on the command line. See also [Faster analysis](https://projectkestrel.org/docs/faster-analysis/) and [GPU crashes](https://projectkestrel.org/docs/gpu-crashes/).
 
-Kestrel falls back to the CPU execution provider automatically when no compatible GPU is available, so it works on any machine. GPU is on by default; if you hit trouble, untick **Use GPU** in the Analyze Folders dialog, or pass `--no-gpu` on the CLI.
+### Files Kestrel creates
 
-If you're running from source, install the right requirements file for your platform — `requirements-windows.txt` pulls `onnxruntime-windowsml` (DirectML plus the optional Windows ML mode), while `requirements-macos.txt` uses the stock `onnxruntime`, which ships CoreML on macOS. The generic `requirements.txt` is CPU-only.
+Kestrel saves its results in a `.kestrel` folder beside your photos:
 
-> Even with a GPU, a big backlog takes a while on a laptop. [Cloud Compute](#cloud-compute) runs the same pipeline on dedicated GPUs if you want it faster.
-
-### Output Structure
-Processed images are organized in a `.kestrel` folder within your photo directory:
 ```
 your_photos/
 ├── .kestrel/
-│   ├── export/           # Resized JPEG exports
-│   ├── crop/            # Cropped bird images
-│   └── kestrel_database.csv  # Analysis results
+│   ├── kestrel_database.csv    # Results for each photo
+│   ├── kestrel_scenedata.json  # Scenes, and your ratings and tags
+│   ├── kestrel_metadata.json   # How the folder was analyzed
+│   ├── export/                 # Smaller copies of your photos
+│   ├── crop/                   # Close-ups of the birds
+│   └── embeddings/             # Data for smart search
 └── [your original photos]
 ```
 
-The `.kestrel` folder will require an additional 1MB of disk space for every ~100MB of RAW files. This folder may also include error or warning logs.
+## Supported files
 
-## 🤝 Contributing
+| Brand | RAW formats |
+|---|---|
+| Canon | `.cr2`, `.cr3` |
+| Nikon | `.nef`, `.nrw` |
+| Sony | `.arw`, `.sr2` |
+| Fujifilm | `.raf` |
+| Olympus / OM System | `.orf` |
+| Panasonic | `.rw2` |
+| Adobe and others | `.dng` |
+| Pentax | `.pef` |
+| Samsung | `.srw` |
+| Sigma | `.x3f` |
+| Hasselblad | `.3fr`, `.fff` |
+| Leica | `.rwl` |
+| Phase One, Leaf, Mamiya | `.iiq`, `.mos`, `.mef` |
+| Epson, Kodak, Minolta | `.erf`, `.dcr`, `.kdc`, `.mrw` |
+
+Kestrel also reads JPEG, PNG and TIFF files. RAW files are preferred, because the quality model was trained on them.
+
+The fast RAW decoder handles most `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf`, `.rw2` and `.dng` files. Other RAW files are opened with rawpy. For Nikon High Efficiency files (HE and HE*), Kestrel uses the [full-size JPEG inside the file](https://projectkestrel.org/docs/nikon-unsupported-raws/).
+
+If your camera's files don't open, [open an issue](https://github.com/SanjaySoniLV/ProjectKestrel/issues) or email [support@projectkestrel.org](mailto:support@projectkestrel.org).
+
+## Contributing
 
 Contributions are welcome! Please feel free to submit pull requests, report bugs, or suggest features. Read [AGENTS.md](AGENTS.md) for how the code is organised and the rules PRs are checked against, and [DEVELOPMENT.md](DEVELOPMENT.md) for setup, tests and packaging. Pull requests target the `dev` branch.
 
-Project Kestrel is a one-person project — built over years of weekends because I wanted these tools for my own bird photography. The app is free and open source, and always will be; my only sources of income are your donations and your subscriptions to Cloud Compute. There are [many ways to support it](https://projectkestrel.org/support-me), and money is only one of them — but if you'd like to, you can [donate via card](https://donate.stripe.com/aFa28kbrLeb45mFgFE1ZS00).
+Project Kestrel is a one-person project — built over years of weekends because I wanted these tools for my own bird photography. The app is free and open source, and always will be; it's funded only by your donations and the paid App Store version. There are [many ways to support it](https://projectkestrel.org/support-me), and money is only one of them — but if you'd like to, you can [donate via card](https://donate.stripe.com/aFa28kbrLeb45mFgFE1ZS00).
 
-## ❓ Contact Me
-Direct questions or comments to [support@projectkestrel.org](mailto:support@projectkestrel.org)
+## Contact
 
-## 📄 License
+Send questions or comments to [support@projectkestrel.org](mailto:support@projectkestrel.org)
+
+## License
 
 This project is licensed under the **GNU Affero General Public License v3.0 (AGPLv3)** — see the [LICENSE](LICENSE) file for the full text. The AGPL adds a "network use" clause to the standard GPL: if you run a modified version of Project Kestrel as a network service, you must offer the source of your modifications to the users of that service.
 
@@ -266,19 +234,22 @@ This project is licensed under the **GNU Affero General Public License v3.0 (AGP
 
 Copyright © 2026 Project Kestrel LLC.
 
-## 📜 Terms of Use & Privacy Policy
+## Terms of Use & Privacy Policy
 
 The canonical Terms of Service and Privacy Policy live on the marketing site and apply to the desktop app, Perch, and Cloud Compute:
 
 - **Terms of Service**: https://projectkestrel.org/terms-of-use
 - **Privacy Policy**: https://projectkestrel.org/privacy-policy
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 The app thanks these projects, with their licences, under Settings > About.
 
-- **rawpy** library for robust RAW image file format handling
-- **pyinstaller project** for robust python packaging and distribution solutions.
+- **[LibRaw](https://www.libraw.org/)** (LGPL-2.1 / CDDL-1.0) and **[rawpy](https://github.com/letmaik/rawpy)** (MIT), which
+  read RAW files. Kestrel's fast RAW decoder includes a modified copy of LibRaw; see
+  [`analyzer/native/libraw/NOTICES.md`](analyzer/native/libraw/NOTICES.md).
+- **[ONNX Runtime](https://onnxruntime.ai/)** (MIT), which runs the models.
+- **[PyInstaller](https://pyinstaller.org/)**, which packages the app.
 - **[BioCLIP 2](https://huggingface.co/imageomics/bioclip-2)** (Imageomics Institute, MIT licence) —
   the bird species classifier. Gu, J., Stevens, S., Campolongo, E., Thompson, M., Zhang, N., Wu, J.,
   Kopanev, A., Mai, Z., White, A., Balhoff, J., Dahdul, W., Rubenstein, D., Lapp, H., Berger-Wolf, T.,
@@ -290,7 +261,7 @@ The app thanks these projects, with their licences, under Settings > About.
   BibTeX.
 - **[SigLIP 2](https://huggingface.co/timm/ViT-B-16-SigLIP2)** (Google, ViT-B/16, Apache-2.0),
   loaded via **[open_clip](https://github.com/mlfoundations/open_clip)** for the conversion — smart
-  search and the default zero-shot sharpness score. Tschannen, M., et al. (2025). "SigLIP 2:
+  search, and the checks for a hidden head or an obstruction. Tschannen, M., et al. (2025). "SigLIP 2:
   Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense
   Features." arXiv:2502.14786. Kestrel bundles an int8 image tower, an fp16-weight text tower, a pruned
   int8 token table and the tokenizer; see [`analyzer/models/siglip/NOTICES.md`](analyzer/models/siglip/NOTICES.md).
@@ -319,7 +290,3 @@ italicised scientific names) is powered by data bundled in
 
 See [`analyzer/models/birds/NOTICES.md`](analyzer/models/birds/NOTICES.md)
 for the full attribution.
-
----
-
-**Note**: This project is designed primarily for bird photography analysis. Functionality for other wildlife is in alpha stage, but will still function. Try it on your photos of wildlife!
