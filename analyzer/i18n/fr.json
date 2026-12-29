@@ -1966,7 +1966,6 @@
     "Usage unavailable (timed out).": "Utilisation indisponible (délai dépassé).",
     "Usage unavailable.": "Utilisation indisponible.",
     "Use <b>Cull mode</b> to cut the blurry bulk: keep the sharp photos and set the rest aside.": "Utilisez le <b>mode tri</b> pour éliminer le gros des photos floues : gardez les photos nettes et mettez le reste de côté.",
-    "Use Cloud Compute, Perch, and sync your account across devices.": "Utilisez Cloud Compute et Perch, et synchronisez votre compte sur vos appareils.",
     "Use the <b>filter bar</b> above the timeline to narrow your scenes down:<br><br>• <b>Search</b> by bird species or family — the grid filters instantly.<br>• <b>Sort</b> by Capture Time, Quality, or Image Count.<br>• Open <b>More</b> to toggle <b>Group by folder</b> / <b>capture time</b> and more.<br><br>You can always tweak further from there.": "Utilisez la <b>barre de filtres</b> au-dessus de la chronologie pour affiner vos scènes :<br><br>• <b>Recherchez</b> par espèce ou famille d’oiseau — la grille se filtre instantanément.<br>• <b>Triez</b> par heure de prise de vue, qualité ou nombre d’images.<br>• Ouvrez <b>Plus</b> pour activer <b>Regrouper par dossier</b> / <b>heure de prise de vue</b>, et plus encore.<br><br>Vous pourrez toujours affiner davantage à partir de là.",
     "Use the <b>◂ / ▸ crop buttons</b> in the scene info bar (or <kbd>↑</kbd> / <kbd>↓</kbd>) to flip through each bird, and press <kbd>Enter</kbd> to promote one as the scene’s primary.": "Utilisez les <b>boutons de recadrage ◂ / ▸</b> dans la barre d’infos de la scène (ou <kbd>↑</kbd> / <kbd>↓</kbd>) pour passer d’un oiseau à l’autre, et appuyez sur <kbd>Enter</kbd> pour en faire l’oiseau principal de la scène.",
     "Use the GPU when available": "Utiliser le GPU s’il est disponible",
@@ -2651,6 +2650,9 @@
     "Greater Roadrunner": "Grand Géocoucou",
     "Greater Roadrunner: our fastest release yet": "Greater Roadrunner : notre version la plus rapide à ce jour",
     "Kestrel’s internals have been reworked to deliver much faster analysis performance, especially for images of flocks!": "Le fonctionnement interne de Kestrel a été revu pour offrir une analyse nettement plus rapide, surtout pour les images de groupes d’oiseaux !",
-    "Project Kestrel is maintained by just me! Thanks for your support!": "Une seule personne s’occupe de Project Kestrel : moi ! Merci pour votre soutien !"
+    "Project Kestrel is maintained by just me! Thanks for your support!": "Une seule personne s’occupe de Project Kestrel : moi ! Merci pour votre soutien !",
+    "Cloud Compute closes after January 31, 2027. Please use any images you have left by then.": "Cloud Compute ferme après le 31 janvier 2027. Veuillez utiliser les images restantes d'ici là.",
+    "Cloud Compute has closed. Kestrel will analyze these photos on your computer instead. Press the button again to start.": "Cloud Compute a fermé. Kestrel analysera désormais ces photos sur votre ordinateur. Appuyez à nouveau sur le bouton pour commencer.",
+    "Use Perch and sync your account across devices.": "Utilisez Perch et synchronisez votre compte sur vos appareils."
   }
 }

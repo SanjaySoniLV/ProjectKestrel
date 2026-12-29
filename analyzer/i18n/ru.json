@@ -2026,7 +2026,6 @@
     "Usage unavailable (timed out).": "Данные об использовании недоступны (истекло время ожидания).",
     "Usage unavailable.": "Данные об использовании недоступны.",
     "Use <b>Cull mode</b> to cut the blurry bulk: keep the sharp photos and set the rest aside.": "Используйте <b>режим отбора</b>, чтобы отсеять массу нерезких: оставьте резкие фото, а остальное отложите.",
-    "Use Cloud Compute, Perch, and sync your account across devices.": "Пользуйтесь Cloud Compute, Perch и синхронизируйте аккаунт между устройствами.",
     "Use the <b>filter bar</b> above the timeline to narrow your scenes down:<br><br>• <b>Search</b> by bird species or family — the grid filters instantly.<br>• <b>Sort</b> by Capture Time, Quality, or Image Count.<br>• Open <b>More</b> to toggle <b>Group by folder</b> / <b>capture time</b> and more.<br><br>You can always tweak further from there.": "Используйте <b>панель фильтров</b> над хронологией, чтобы сузить список сцен:<br><br>• <b>Поиск</b> по виду или семейству птиц — сетка фильтруется мгновенно.<br>• <b>Сортировка</b> по времени съёмки, качеству или числу снимков.<br>• Откройте <b>Ещё</b>, чтобы включить <b>группировку по папкам</b> / <b>времени съёмки</b> и другое.<br><br>Оттуда всегда можно настроить больше.",
     "Use the <b>◂ / ▸ crop buttons</b> in the scene info bar (or <kbd>↑</kbd> / <kbd>↓</kbd>) to flip through each bird, and press <kbd>Enter</kbd> to promote one as the scene’s primary.": "Используйте <b>кнопки кадрирования ◂ / ▸</b> на информационной панели сцены (или <kbd>↑</kbd> / <kbd>↓</kbd>), чтобы листать птиц, и нажмите <kbd>Enter</kbd>, чтобы сделать одну основной в сцене.",
     "Use the GPU when available": "Использовать GPU, если доступен",
@@ -2776,6 +2775,9 @@
     "Greater Roadrunner": "Калифорнийская кукушка-подорожник",
     "Greater Roadrunner: our fastest release yet": "Greater Roadrunner: наш самый быстрый выпуск на сегодня",
     "Kestrel’s internals have been reworked to deliver much faster analysis performance, especially for images of flocks!": "Внутреннее устройство Kestrel переработано, чтобы анализ работал заметно быстрее, особенно для снимков стай птиц!",
-    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel ведётся только мной! Спасибо за поддержку!"
+    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel ведётся только мной! Спасибо за поддержку!",
+    "Cloud Compute closes after January 31, 2027. Please use any images you have left by then.": "Cloud Compute закрывается после 31 января 2027 года. Пожалуйста, используйте оставшиеся снимки до этой даты.",
+    "Cloud Compute has closed. Kestrel will analyze these photos on your computer instead. Press the button again to start.": "Cloud Compute закрыт. Kestrel будет анализировать эти снимки на вашем компьютере. Нажмите кнопку ещё раз, чтобы начать.",
+    "Use Perch and sync your account across devices.": "Пользуйтесь Perch и синхронизируйте аккаунт между устройствами."
   }
 }

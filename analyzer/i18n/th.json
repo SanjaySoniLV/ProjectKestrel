@@ -1842,7 +1842,6 @@
     "Usage unavailable (timed out).": "ไม่มีข้อมูลการใช้งาน (หมดเวลา)",
     "Usage unavailable.": "ไม่มีข้อมูลการใช้งาน",
     "Use <b>Cull mode</b> to cut the blurry bulk: keep the sharp photos and set the rest aside.": "ใช้ <b>โหมดคัดภาพ</b> เพื่อตัดภาพเบลอออกเป็นจำนวนมาก: เก็บภาพคมไว้และแยกภาพที่เหลือออกไป",
-    "Use Cloud Compute, Perch, and sync your account across devices.": "ใช้ Cloud Compute, Perch และซิงค์บัญชีของคุณข้ามอุปกรณ์",
     "Use the <b>filter bar</b> above the timeline to narrow your scenes down:<br><br>• <b>Search</b> by bird species or family — the grid filters instantly.<br>• <b>Sort</b> by Capture Time, Quality, or Image Count.<br>• Open <b>More</b> to toggle <b>Group by folder</b> / <b>capture time</b> and more.<br><br>You can always tweak further from there.": "ใช้<b>แถบตัวกรอง</b>เหนือไทม์ไลน์เพื่อจำกัดฉากของคุณ:<br><br>• <b>ค้นหา</b>ตามชนิดนกหรือวงศ์ — ตารางกรองทันที<br>• <b>เรียง</b>ตามเวลาถ่าย คุณภาพ หรือจำนวนภาพ<br>• เปิด <b>เพิ่มเติม</b> เพื่อสลับ <b>จัดกลุ่มตามโฟลเดอร์</b> / <b>เวลาถ่าย</b> และอื่นๆ<br><br>คุณปรับแต่งเพิ่มเติมได้ตลอดจากตรงนั้น",
     "Use the <b>◂ / ▸ crop buttons</b> in the scene info bar (or <kbd>↑</kbd> / <kbd>↓</kbd>) to flip through each bird, and press <kbd>Enter</kbd> to promote one as the scene’s primary.": "ใช้<b>ปุ่มครอป ◂ / ▸</b>ในแถบข้อมูลฉาก (หรือ <kbd>↑</kbd> / <kbd>↓</kbd>) เพื่อดูนกแต่ละตัว และกด <kbd>Enter</kbd> เพื่อตั้งให้เป็นนกหลักของฉาก",
     "Use the GPU when available": "ใช้ GPU เมื่อมี",
@@ -2399,6 +2398,9 @@
     "Greater Roadrunner": "Greater Roadrunner",
     "Greater Roadrunner: our fastest release yet": "Greater Roadrunner: รุ่นที่เร็วที่สุดของเราจนถึงตอนนี้",
     "Kestrel’s internals have been reworked to deliver much faster analysis performance, especially for images of flocks!": "ปรับโครงสร้างภายในของ Kestrel ใหม่ เพื่อให้การวิเคราะห์เร็วขึ้นมาก โดยเฉพาะภาพฝูงนก!",
-    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel ดูแลโดยผู้พัฒนาเพียงคนเดียว! ขอบคุณที่สนับสนุน!"
+    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel ดูแลโดยผู้พัฒนาเพียงคนเดียว! ขอบคุณที่สนับสนุน!",
+    "Cloud Compute closes after January 31, 2027. Please use any images you have left by then.": "Cloud Compute จะปิดให้บริการหลังวันที่ 31 มกราคม 2027 กรุณาใช้ภาพที่เหลืออยู่ให้หมดภายในวันดังกล่าว",
+    "Cloud Compute has closed. Kestrel will analyze these photos on your computer instead. Press the button again to start.": "Cloud Compute ปิดให้บริการแล้ว Kestrel จะวิเคราะห์ภาพเหล่านี้บนคอมพิวเตอร์ของคุณแทน กดปุ่มอีกครั้งเพื่อเริ่ม",
+    "Use Perch and sync your account across devices.": "ใช้ Perch และซิงค์บัญชีของคุณข้ามอุปกรณ์"
   }
 }

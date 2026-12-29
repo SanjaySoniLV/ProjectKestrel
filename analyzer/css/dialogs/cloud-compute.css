@@ -909,3 +909,11 @@ dialog.kdlg.signin-chooser-dlg {
 .cloud-bottleneck-pill.upload   { color: #9bb8ff; border-color: #35406040; }
 .cloud-bottleneck-pill.compute  { color: #ffc060; border-color: #4a3a2040; }
 .cloud-bottleneck-pill.balanced { color: #6bcf6b; border-color: #24401f40; }
+
+/* ── Retirement note (js/cloud-retirement.js) ─────────────────────────── */
+.cloud-retire-note {
+  font-size: var(--fs-sm);
+  color: var(--warn);
+}
+/* Without the Cloud Compute column, Perch takes the full width. */
+.account-col--cc.hidden + .account-col { grid-column: 1 / -1; }

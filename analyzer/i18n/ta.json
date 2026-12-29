@@ -1905,7 +1905,6 @@
     "Usage unavailable (timed out).": "பயன்பாடு கிடைக்கவில்லை (நேரம் கடந்தது).",
     "Usage unavailable.": "பயன்பாடு கிடைக்கவில்லை.",
     "Use <b>Cull mode</b> to cut the blurry bulk: keep the sharp photos and set the rest aside.": "மங்கலான பெரும்பகுதியை நீக்க <b>தேர்வுப் பயன்முறையைப்</b> பயன்படுத்துங்கள்: கூர்மையான படங்களை வைத்துக்கொண்டு மற்றவற்றை ஒதுக்கி வையுங்கள்.",
-    "Use Cloud Compute, Perch, and sync your account across devices.": "Cloud Compute, Perch ஐப் பயன்படுத்தவும், உங்கள் கணக்கைச் சாதனங்கள் முழுவதும் ஒத்திசைக்கவும்.",
     "Use the <b>filter bar</b> above the timeline to narrow your scenes down:<br><br>• <b>Search</b> by bird species or family — the grid filters instantly.<br>• <b>Sort</b> by Capture Time, Quality, or Image Count.<br>• Open <b>More</b> to toggle <b>Group by folder</b> / <b>capture time</b> and more.<br><br>You can always tweak further from there.": "காலவரிசைக்கு மேலுள்ள <b>வடிகட்டிப் பட்டியைப்</b> பயன்படுத்தி உங்கள் காட்சிகளைக் குறையுங்கள்:<br><br>• பறவை இனம் அல்லது குடும்பத்தின்படி <b>தேடுங்கள்</b> — கட்டம் உடனே வடிகட்டும்.<br>• <b>வரிசைப்படுத்துங்கள்</b> படம்பிடித்த நேரம், தரம் அல்லது படங்களின் எண்ணிக்கையின்படி.<br>• <b>மேலும்</b> என்பதைத் திறந்து <b>கோப்புறைவாரியாகத் தொகு</b> / <b>படம்பிடித்த நேரம்</b> மற்றும் பலவற்றை மாற்றுங்கள்.<br><br>அங்கிருந்து இன்னும் மாற்றங்களைச் செய்யலாம்.",
     "Use the <b>◂ / ▸ crop buttons</b> in the scene info bar (or <kbd>↑</kbd> / <kbd>↓</kbd>) to flip through each bird, and press <kbd>Enter</kbd> to promote one as the scene’s primary.": "காட்சித் தகவல் பட்டியிலுள்ள <b>◂ / ▸ கத்தரிப்புப் பொத்தான்களை</b> (அல்லது <kbd>↑</kbd> / <kbd>↓</kbd>) பயன்படுத்தி ஒவ்வொரு பறவையையும் புரட்டுங்கள், காட்சியின் முதன்மையாக ஒன்றை உயர்த்த <kbd>Enter</kbd> ஐ அழுத்துங்கள்.",
     "Use the GPU when available": "கிடைக்கும்போது GPU ஐப் பயன்படுத்து",
@@ -2528,6 +2527,9 @@
     "Greater Roadrunner": "Greater Roadrunner",
     "Greater Roadrunner: our fastest release yet": "Greater Roadrunner: இதுவரை எங்கள் மிக வேகமான வெளியீடு",
     "Kestrel’s internals have been reworked to deliver much faster analysis performance, especially for images of flocks!": "Kestrel-இன் உள்கட்டமைப்பு மாற்றியமைக்கப்பட்டுள்ளது; பறவைக் கூட்டங்களின் படங்களுக்கு குறிப்பாக, பகுப்பாய்வு இன்னும் அதிக வேகமாகும்!",
-    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel-ஐ இப்போது நான் மட்டுமே பராமரிக்கிறேன்! உங்கள் ஆதரவுக்கு நன்றி!"
+    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel-ஐ இப்போது நான் மட்டுமே பராமரிக்கிறேன்! உங்கள் ஆதரவுக்கு நன்றி!",
+    "Cloud Compute closes after January 31, 2027. Please use any images you have left by then.": "Cloud Compute ஜனவரி 31, 2027 க்குப் பிறகு மூடப்படும். அதற்குள் மீதமுள்ள படங்களைப் பயன்படுத்துங்கள்.",
+    "Cloud Compute has closed. Kestrel will analyze these photos on your computer instead. Press the button again to start.": "Cloud Compute மூடப்பட்டது. இந்தப் படங்களை இனி Kestrel உங்கள் கணினியிலேயே பகுப்பாய்வு செய்யும். தொடங்க பொத்தானை மீண்டும் அழுத்தவும்.",
+    "Use Perch and sync your account across devices.": "Perch ஐப் பயன்படுத்தவும், உங்கள் கணக்கைச் சாதனங்கள் முழுவதும் ஒத்திசைக்கவும்."
   }
 }

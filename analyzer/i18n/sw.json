@@ -1905,7 +1905,6 @@
     "Usage unavailable (timed out).": "Matumizi hayapatikani (muda umeisha).",
     "Usage unavailable.": "Matumizi hayapatikani.",
     "Use <b>Cull mode</b> to cut the blurry bulk: keep the sharp photos and set the rest aside.": "Tumia <b>Hali ya kuchuja</b> kuondoa wingi wa picha zenye ukungu: weka picha kali na uweke zilizobaki pembeni.",
-    "Use Cloud Compute, Perch, and sync your account across devices.": "Tumia Cloud Compute, Perch, na usawazishe akaunti yako kwenye vifaa vyote.",
     "Use the <b>filter bar</b> above the timeline to narrow your scenes down:<br><br>• <b>Search</b> by bird species or family — the grid filters instantly.<br>• <b>Sort</b> by Capture Time, Quality, or Image Count.<br>• Open <b>More</b> to toggle <b>Group by folder</b> / <b>capture time</b> and more.<br><br>You can always tweak further from there.": "Tumia <b>upau wa vichujio</b> juu ya ratiba kupunguza matukio yako:<br><br>• <b>Tafuta</b> kwa spishi au familia ya ndege — gridi inachuja papo hapo.<br>• <b>Panga</b> kwa Muda wa Kupiga Picha, Ubora, au Idadi ya Picha.<br>• Fungua <b>Zaidi</b> kugeuza <b>Panga kwa folda</b> / <b>muda wa kupiga picha</b> na zaidi.<br><br>Unaweza kurekebisha zaidi kutoka hapo wakati wowote.",
     "Use the <b>◂ / ▸ crop buttons</b> in the scene info bar (or <kbd>↑</kbd> / <kbd>↓</kbd>) to flip through each bird, and press <kbd>Enter</kbd> to promote one as the scene’s primary.": "Tumia <b>vitufe vya kipande ◂ / ▸</b> kwenye upau wa taarifa za tukio (au <kbd>↑</kbd> / <kbd>↓</kbd>) kupitia kila ndege, na bonyeza <kbd>Enter</kbd> kumpandisha mmoja kuwa mkuu wa tukio.",
     "Use the GPU when available": "Tumia GPU inapopatikana",
@@ -2528,6 +2527,9 @@
     "Greater Roadrunner": "Greater Roadrunner",
     "Greater Roadrunner: our fastest release yet": "Greater Roadrunner: toleo letu la kasi zaidi hadi sasa",
     "Kestrel’s internals have been reworked to deliver much faster analysis performance, especially for images of flocks!": "Mfumo wa ndani wa Kestrel umeboreshwa ili uchambuzi uwe wa kasi zaidi, hasa kwa picha za makundi ya ndege!",
-    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel inatunzwa na mimi peke yangu! Asante kwa kuniunga mkono!"
+    "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel inatunzwa na mimi peke yangu! Asante kwa kuniunga mkono!",
+    "Cloud Compute closes after January 31, 2027. Please use any images you have left by then.": "Cloud Compute itafungwa baada ya Januari 31, 2027. Tafadhali tumia picha zilizobaki kabla ya tarehe hiyo.",
+    "Cloud Compute has closed. Kestrel will analyze these photos on your computer instead. Press the button again to start.": "Cloud Compute imefungwa. Kestrel sasa itachambua picha hizi kwenye kompyuta yako. Bonyeza kitufe tena ili kuanza.",
+    "Use Perch and sync your account across devices.": "Tumia Perch na usawazishe akaunti yako kwenye vifaa vyote."
   }
 }
