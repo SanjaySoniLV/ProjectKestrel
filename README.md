@@ -40,7 +40,7 @@ The scene viewer shows the full photo beside a close-up of the bird. The sharpes
 ### 4. Cull the outing
 Cull mode goes through the folder scene by scene and asks you to accept or reject each photo. Kestrel suggests which to accept, and you confirm or change its suggestions. You can run a second, stricter pass on the photos you accepted, and return to an earlier pass from **Culling history**.
 
-**Kestrel never deletes your photos.** Rejected photos move to a `Kestrel Rejects` folder, and you decide what to do with them.
+**Kestrel never deletes your photos.** Rejected photos move to a `_KESTREL_Rejects` folder, and you decide what to do with them.
 
 ![Cull mode, with accepted and rejected photos in a scene](readme_imgs/cull-mode.webp)
 
@@ -115,7 +115,13 @@ On Linux, the app window also needs a Qt or GTK backend for pywebview. For Qt:
 pip install "pywebview[qt]==6.2.1"
 ```
 
-See the [pywebview installation guide](https://pywebview.flowrl.com/guide/installation.html) for the system packages your distribution may need.
+Qt also needs a few system libraries. On Ubuntu 24.04:
+
+```bash
+sudo apt install libegl1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xkb1 libxkbcommon-x11-0
+```
+
+For other distributions, see the [pywebview installation guide](https://pywebview.flowrl.com/guide/installation.html).
 
 ### 3. Build the RAW libraries
 
@@ -151,7 +157,7 @@ python tools/build_native.py
 1. **Read.** Kestrel decodes the RAW file, or uses the JPEG.
 2. **Detect.** [MegaDetector](https://github.com/agentmorris/MegaDetector) finds the animals, and [SAM-HQ](https://github.com/SysCV/sam-hq) outlines each one.
 3. **Identify.** [BioCLIP 2](https://huggingface.co/imageomics/bioclip-2) removes false detections such as branches, separates birds from other wildlife, and identifies the species from the regions you chose.
-4. **Score.** Kestrel's own quality model scores the sharpness of the bird, using its outline to ignore the background. It was trained on hand-ranked bird photos, including birds partly hidden by leaves and branches. You can choose in **Settings > Ratings** how much a hidden head or an obstruction changes the score.
+4. **Score.** Kestrel's own quality model scores the sharpness of the bird, using its outline to ignore the background. It was trained on hand-ranked bird photos, including birds partly hidden by leaves and branches. You can choose in **Settings > Star ratings** how much a hidden head or an obstruction changes the score.
 5. **Group.** Photos are grouped into scenes by capture time and how similar they look.
 6. **Index for search.** [SigLIP 2](https://huggingface.co/timm/ViT-B-16-SigLIP2) indexes each photo and bird crop, so you can search by description.
 
@@ -169,7 +175,7 @@ GPU acceleration is on by default. If there's no compatible GPU, Kestrel uses th
 - **macOS:** Core ML. Some models run on the CPU, where they are faster.
 - **Linux:** the dependencies in `requirements.txt` use the CPU only.
 
-If you have trouble with your GPU, turn off **Use GPU** in the Analyze Folders dialog, or pass `--no-gpu` on the command line. See also [Faster analysis](https://projectkestrel.org/docs/faster-analysis/) and [GPU crashes](https://projectkestrel.org/docs/gpu-crashes/).
+If you have trouble with your GPU, turn off **Use the GPU when available** in the Analyze window, under **All settings**, or pass `--no-gpu` on the command line. See also [Faster analysis](https://projectkestrel.org/docs/faster-analysis/) and [GPU crashes](https://projectkestrel.org/docs/gpu-crashes/).
 
 ### Files Kestrel creates
 
