@@ -22,6 +22,7 @@
     cantPlay: () => T('This video format can’t play inside Kestrel.'),
     openPlayer: () => T('Open in your video player'),
     openFailed: () => T('Could not open the video.'),
+    gone: () => T('This video is no longer in the folder.'),
     readOnly: () => T('Kestrel shows your videos but never changes, moves or tags them.'),
     feedback: () => T('Ideas for how Kestrel should handle videos? Send feedback'),
     feedbackPrefill: () => T('An idea for videos: '),
@@ -29,6 +30,9 @@
   };
   const SHOW_KEY = 'showVideos';
   const RESCAN_MS = 5 * 60 * 1000;
+  // A load failure lists the folder again, but not more often than this, so a
+  // file that exists and still fails (an unsupported codec) can't loop.
+  const RECHECK_MIN_MS = 10 * 1000;
 
   const api = () => (typeof hasPywebviewApi !== 'undefined' && hasPywebviewApi ? window.pywebview?.api : null);
   const _byRoot = new Map(); // root -> { at, videos, pending }
@@ -44,11 +48,12 @@
     const bridge = api();
     if (!root || !bridge?.list_folder_videos) return [];
     let e = _byRoot.get(root);
-    if (!e) { e = { at: 0, videos: [], pending: null }; _byRoot.set(root, e); }
+    if (!e) { e = { at: 0, videos: [], pending: null, ok: false }; _byRoot.set(root, e); }
     if (!e.pending && Date.now() - e.at > RESCAN_MS) {
       e.pending = Promise.resolve(bridge.list_folder_videos(root))
         .then((res) => {
           const next = res?.success ? (res.videos || []) : [];
+          e.ok = !!res?.success;
           const changed = JSON.stringify(next) !== JSON.stringify(e.videos);
           e.videos = next;
           if (changed && typeof renderScenes === 'function') renderScenes();
@@ -57,6 +62,24 @@
         .finally(() => { e.at = Date.now(); e.pending = null; });
     }
     return e.videos;
+  }
+
+  /**
+   * A video failed to load: list its folder again now rather than at the next
+   * rescan, so a video deleted outside Kestrel leaves the timeline. Videos have
+   * no database rows, so there is nothing to repair beyond dropping the card,
+   * which listFor's re-render does. Resolves true only when a successful
+   * listing lacks the file.
+   */
+  function recheck(item) {
+    const e = _byRoot.get(item.root);
+    if (!e) return Promise.resolve(false);
+    if (!e.pending && Date.now() - e.at > RECHECK_MIN_MS) { e.at = 0; listFor(item.root); }
+    return Promise.resolve(e.pending).then(() => {
+      const gone = e.ok && !e.videos.some(v => v.filename === item.video.filename);
+      if (gone) _streams.delete(item.key);
+      return gone;
+    });
   }
 
   function wrap(root, v) {
@@ -167,6 +190,7 @@
     v.setAttribute('aria-hidden', 'true');
     v.tabIndex = -1;
     v.addEventListener('loadeddata', () => v.classList.add('ready'));
+    v.addEventListener('error', () => { if (v.src) void recheck(item); });
     v._loadPoster = async () => {
       const url = await streamUrl(item);
       if (!url || !v.isConnected) return;
@@ -298,7 +322,7 @@
     V.player = el('video', 'vv-player');
     V.player.controls = true;
     V.player.playsInline = true;
-    V.player.addEventListener('error', () => { if (V.player.getAttribute('src')) showUnplayable(true); });
+    V.player.addEventListener('error', () => { if (V.player.getAttribute('src')) void onLoadFailed(V.item); });
     V.unplayable = el('div', 'vv-unplayable hidden');
     const openBtn = el('button', 'k-btn', TEXT.openPlayer());
     openBtn.type = 'button';
@@ -387,9 +411,19 @@
     if (!item.video.playable) { V.player.load(); return; }
     const url = await streamUrl(item);
     if (V.item !== item) return;
-    if (!url) { showUnplayable(true); return; }
+    if (!url) { void onLoadFailed(item); return; }
     V.player.src = url;
     void V.player.play().catch(() => { /* autoplay can be refused; the controls still work */ });
+  }
+
+  /** Close the viewer if the video was deleted; otherwise offer the system player. */
+  async function onLoadFailed(item) {
+    if (!item) return;
+    const gone = await recheck(item);
+    if (V.item !== item) return;
+    if (!gone) { showUnplayable(true); return; }
+    V.dlg.close();
+    showToast(TEXT.gone(), 5000);
   }
 
   function step(dir) {

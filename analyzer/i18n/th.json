@@ -2401,6 +2401,7 @@
     "Project Kestrel is maintained by just me! Thanks for your support!": "Project Kestrel ดูแลโดยผู้พัฒนาเพียงคนเดียว! ขอบคุณที่สนับสนุน!",
     "Cloud Compute closes after January 31, 2027. Please use any images you have left by then.": "Cloud Compute จะปิดให้บริการหลังวันที่ 31 มกราคม 2027 กรุณาใช้ภาพที่เหลืออยู่ให้หมดภายในวันดังกล่าว",
     "Cloud Compute has closed. Kestrel will analyze these photos on your computer instead. Press the button again to start.": "Cloud Compute ปิดให้บริการแล้ว Kestrel จะวิเคราะห์ภาพเหล่านี้บนคอมพิวเตอร์ของคุณแทน กดปุ่มอีกครั้งเพื่อเริ่ม",
-    "Use Perch and sync your account across devices.": "ใช้ Perch และซิงค์บัญชีของคุณข้ามอุปกรณ์"
+    "Use Perch and sync your account across devices.": "ใช้ Perch และซิงค์บัญชีของคุณข้ามอุปกรณ์",
+    "This video is no longer in the folder.": "วิดีโอนี้ไม่อยู่ในโฟลเดอร์แล้ว"
   }
 }
