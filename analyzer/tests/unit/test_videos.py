@@ -264,3 +264,73 @@ def test_card_thumbnail_is_the_paused_video_not_a_canvas_copy():
     data = json.loads(res.stdout)
     assert "canvas" not in data["tags"] and "img" not in data["tags"]
     assert data["src"] == ["/media/tok#t=0.5"] and data["muted"] == [True]
+
+
+_RECHECK = textwrap.dedent(
+    """
+    const fs = require('fs');
+    global.window = global;
+    const node = (tag) => ({ tagName: tag, children: [], on: {}, classList: { add() {}, toggle() {} }, dataset: {},
+      isConnected: true, setAttribute() {}, addEventListener(t, f) { this.on[t] = f; },
+      appendChild(c) { this.children.push(c); return c; }, append(...c) { this.children.push(...c); } });
+    const made = [];
+    global.document = { getElementById: () => null, createElement: (t) => { const n = node(t); made.push(n); return n; },
+      createTextNode: (t) => ({ t }) };
+    global.getSetting = (k, d) => d;
+    global.hasPywebviewApi = true;
+    global.parseCaptureTimeMs = () => NaN;
+    const clip = { filename: 'clip.MP4', playable: true, duration: 8, capture_time: '' };
+    const listings = JSON.parse(process.argv[2]);
+    let lists = 0, renders = 0, now = 1e12;
+    Date.now = () => now;
+    global.renderScenes = () => { renders++; };
+    global.pywebview = { api: {
+      list_folder_videos: async () => listings[Math.min(lists++, listings.length - 1)],
+      video_stream_url: async () => ({ success: true, url: '/media/tok' }),
+    } };
+    global.KestrelIcon = { el: (n) => ({ icon: n }) };
+    global.KestrelFavorites = { COL: 'favorite', syncButton() {} };
+    global.IntersectionObserver = undefined;
+    eval(fs.readFileSync(process.argv[1], 'utf8'));
+    const tick = () => new Promise(r => setTimeout(r, 10));
+    const fd = { folderPath: 'r', scenes: [] };
+    const shown = () => window.KestrelVideos.withVideos(fd, { groupByTime: true }).map(x => x.id);
+    (async () => {
+      shown();
+      await tick();
+      const before = shown();
+      window.KestrelVideos.buildCard({ key: 'r\\nclip.MP4', root: 'r', video: clip });
+      await tick();
+      const poster = made.find(n => n.tagName === 'video');
+      now += 11000;  // past the recheck interval, well inside the 5-minute rescan
+      poster.on.error();
+      await tick();
+      console.log(JSON.stringify({ before, after: shown(), lists, renders }));
+    })();
+    """
+)
+
+
+def _run_recheck(listings):
+    res = subprocess.run([_NODE, "-e", _RECHECK, os.path.join(_ANALYZER_DIR, "js", "videos.js"), json.dumps(listings)],
+                         capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout)
+
+
+_CLIP = {"filename": "clip.MP4", "playable": True, "duration": 8, "capture_time": ""}
+
+
+@pytest.mark.skipif(_NODE is None, reason="no node runtime available")
+def test_a_video_deleted_outside_kestrel_leaves_the_timeline_when_it_fails_to_load():
+    # Videos have no database rows, so the repair check never sees them; a
+    # failed load lists the folder again instead of waiting five minutes.
+    data = _run_recheck([{"success": True, "videos": [_CLIP]}, {"success": True, "videos": []}])
+    assert data["before"] == ["video:clip.MP4"]
+    assert data["after"] == [] and data["lists"] == 2 and data["renders"] == 2
+
+
+@pytest.mark.skipif(_NODE is None, reason="no node runtime available")
+def test_a_video_that_is_still_there_stays_after_a_failed_load():
+    data = _run_recheck([{"success": True, "videos": [_CLIP]}])
+    assert data["after"] == ["video:clip.MP4"] and data["lists"] == 2 and data["renders"] == 1
