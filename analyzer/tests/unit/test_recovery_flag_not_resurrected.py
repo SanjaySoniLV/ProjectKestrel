@@ -147,3 +147,34 @@ def test_stale_snapshot_does_not_turn_enhanced_gpu_off(store, monkeypatch):
     monkeypatch.setattr(api, '_eg_module', lambda: _EG)
     assert api.enhanced_gpu_set_enabled(False)['success']
     assert store['enhanced_gpu_enabled'] is False
+
+
+def test_pending_analytics_sent_once_with_its_completion_time(tmp_path, monkeypatch):
+    """The session held for the consent prompt goes out once, stamped with the folder's
+    completion time, however often the frontend saves its cached settings afterwards."""
+    import settings_utils
+
+    path = str(tmp_path / 'settings.json')
+    monkeypatch.setattr(settings_utils, '_get_settings_path', lambda: path)
+    sent = []
+    monkeypatch.setattr(settings_utils._telemetry, 'send_folder_analytics', lambda **kw: sent.append(kw))
+
+    api = api_bridge.Api()
+    settings_utils.save_persisted_settings({
+        'analytics_consent_shown': False,
+        'pending_analytics': {
+            'folder_path': '/photos/a', 'files_analyzed': 406, 'total_files': 406,
+            'active_compute_time_s': 90.0, 'file_sizes_kb': [1.0], 'file_formats': {'.cr3': 406},
+            'was_cancelled': False, 'machine_id': 'm', 'version': 'v',
+            'completed_at': '2026-12-30T03:22:40Z',
+        },
+    })
+    snapshot = api.get_settings()['settings']
+
+    snapshot.update(analytics_consent_shown=True, analytics_opted_in=True)
+    for recents in (['/photos/a'], ['/photos/b'], ['/photos/c']):
+        snapshot['folder_recents'] = recents
+        assert api.save_settings_data(dict(snapshot))['success']
+
+    assert [s['completed_at'] for s in sent] == ['2026-12-30T03:22:40Z']
+    assert 'pending_analytics' not in settings_utils.load_persisted_settings()
