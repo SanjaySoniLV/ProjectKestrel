@@ -21,6 +21,7 @@ window.__kestrelModuleCheck = function () {
     ['perch.js',           '_perchOpenDialog'],
     ['cloud-retirement.js', 'KestrelCloudRetirement'],
     ['cloud-compute.js',   '_ccSubmitSelectedFolders'],
+    ['legal-notice.js',    'KestrelLegalNotice'],
     ['event-wiring.js',    'openCullMode'],
     ['cull-mode.js',       'KestrelCullMode'],
     ['repair.js',          'openRepairDialog'],

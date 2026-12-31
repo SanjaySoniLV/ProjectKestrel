@@ -307,28 +307,6 @@
 
     // ── Legal Agreement Logic ──────────────────────────────────────────────
     let _pendingLegalEffectiveDate = '';
-    const DEFAULT_TERMS_URL = 'https://projectkestrel.org/terms-of-use';
-    const DEFAULT_PRIVACY_URL = 'https://projectkestrel.org/privacy-policy';
-
-    function renderLegalBanner(status) {
-      const banner = document.getElementById('legalNotice');
-      const msgEl = document.getElementById('legalNoticeMsg');
-      const termsLink = document.getElementById('legalViewTerms');
-      const privacyLink = document.getElementById('legalViewPrivacy');
-      if (!banner || !msgEl) return;
-
-      const termsUrl = status?.terms_url || DEFAULT_TERMS_URL;
-      const privacyUrl = status?.privacy_url || DEFAULT_PRIVACY_URL;
-      if (termsLink) termsLink.href = termsUrl;
-      if (privacyLink) privacyLink.href = privacyUrl;
-
-      if (status?.reason === 'terms_updated') {
-        msgEl.textContent = T('The Privacy Policy and/or Terms of Use have been updated. Please review and accept to continue using Project Kestrel.');
-      } else {
-        msgEl.textContent = T('By using Project Kestrel you agree to our Terms of Use and Privacy Policy.');
-      }
-      banner.classList.remove('hidden');
-    }
 
     async function checkLegalAgreement() {
       if (!hasPywebviewApi || !window.pywebview?.api?.get_legal_status) return;
@@ -336,7 +314,7 @@
         const status = await window.pywebview.api.get_legal_status();
         _pendingLegalEffectiveDate = status?.effective_date || '';
         if (!status?.agreed) {
-          renderLegalBanner(status);
+          KestrelLegalNotice.show(status);
         } else {
           document.getElementById('legalNotice')?.classList.add('hidden');
         }
