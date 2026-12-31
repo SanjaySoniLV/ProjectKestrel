@@ -17,6 +17,14 @@
   margin: 0;
 }
 
+#welcomeGreeting {
+  transition: opacity .25s;
+}
+#welcomeGreeting.is-choosing {
+  opacity: 0;
+  transition: none;
+}
+
 .welcome-subtitle {
   font-size: var(--fs-base);
   color: var(--muted);
