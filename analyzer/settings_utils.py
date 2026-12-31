@@ -394,6 +394,12 @@ def _sanitize_pending_analytics(value: Any) -> dict | None:
                 break
     payload['file_formats'] = file_formats
 
+    # When the folder finished. The analytics service pairs the held session with
+    # the folder's completion by this time.
+    completed_at = _coerce_string(value.get('completed_at', ''), max_len=64)
+    if completed_at:
+        payload['completed_at'] = completed_at
+
     return payload
 
 

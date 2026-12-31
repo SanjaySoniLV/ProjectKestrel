@@ -44,6 +44,10 @@ _SESSION_OWNED_SETTINGS_KEYS = frozenset({
 # frontend saves (mergeSetting, the settings dialog) carry a cached copy that
 # can predate setup, so they must not write it back.
 _ENHANCED_GPU_ENABLED_KEY = 'enhanced_gpu_enabled'
+# The analytics session held until the consent prompt is answered. Only the queue
+# worker writes it, and the first save after consent sends and removes it. A stale
+# frontend copy would put it back and send the same folder again on every save.
+_PENDING_ANALYTICS_KEY = 'pending_analytics'
 
 
 class SettingsBridgeMixin:
@@ -122,7 +126,7 @@ class SettingsBridgeMixin:
             settings_dict = {
                 k: v for k, v in settings_dict.items()
                 if k != _QF_INSTALL_ID_KEY and k != _ENHANCED_GPU_ENABLED_KEY
-                and k not in _SESSION_OWNED_SETTINGS_KEYS
+                and k != _PENDING_ANALYTICS_KEY and k not in _SESSION_OWNED_SETTINGS_KEYS
             }
             merged = {**existing, **settings_dict}
 
