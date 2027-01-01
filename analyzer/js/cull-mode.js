@@ -47,6 +47,8 @@
     rejectUndecided: T('Reject undecided'),
     rejectUndecidedTitle: T('Reject every photo in this scene that you haven’t decided yourself. Your own accepts and rejects, and your favorites, stay as they are.'),
     rejectedUndecided: (n) => T.n(n, 'Rejected {n} undecided photo', 'Rejected {n} undecided photos'),
+    newScenes: (n) => T.n(n, '{n} new scene from analysis', '{n} new scenes from analysis'),
+    reopened: (n) => T.n(n, 'New photos reopened {n} confirmed scene', 'New photos reopened {n} confirmed scenes'),
     noneUndecided: T('No undecided photos in this scene'),
     favorite: T('Favorite'),
     savedAsYouGo: T('Saved as you go'),
@@ -97,7 +99,7 @@
     group: 'species', filter: 'all', order: 'quality', thumb: 'frame',
     favView: false, view: null, notice: '',
     snaps: new Map(), drag: false, zoom: null, rawZoom: 5,
-    focus: null, saveTimer: null, sessionTimer: null,
+    focus: null, saveTimer: null, sessionTimer: null, liveTimer: null,
     keyboardPreview: false, pointer: null,
   };
 
@@ -1241,6 +1243,80 @@
     if (S.cur && (!S.sel || !S.cur.rows.includes(S.sel))) S.sel = stripRows(S.cur)[0] || null;
   }
 
+  // ── Live updates while the folder is analyzed ─────────────────────────────
+
+  /** Scene id → its file names, for comparing scenes before and after new photos arrive. */
+  function sceneKeys() {
+    return Object.fromEntries(S.scenes.map(s => [s.id, s.rows.map(r => r.filename)]));
+  }
+
+  /**
+   * Analysis added or updated photos in this folder (js/queue.js merged them
+   * into `rows`). Rebuild the scenes without moving the user: stay on the
+   * same scene and photo, and keep each unchanged scene's strip order. A
+   * scene that gained, lost or swapped photos is treated like one whose cut
+   * moved: it is unconfirmed and gets the starting picks again; the user's own
+   * decisions never change. New scenes take their place in the order (time or
+   * species); "Confirm and next" and Finish already go back to any scene
+   * still open, so one that lands before the current scene is not missed.
+   */
+  function refreshLive() {
+    clearTimeout(S.liveTimer);
+    if (!S.active || viewPass()) return;
+    // Don't rebuild under a cut drag or a zoom; try again once it ends.
+    if (S.drag || KestrelCullStage.isZooming()) { S.liveTimer = setTimeout(refreshLive, 1500); return; }
+    const before = sceneKeys();
+    const curId = S.cur?.id, selKey = S.sel?.filename;
+    const passes = S.session.passes || [];
+    const prev = S.session.ended ? passes[passes.length - 2] : passes[passes.length - 1];
+    if (S.scope) for (const r of liveRows()) if (!(r.filename in prev.decisions)) S.scope.add(r.filename);
+    buildScenes();
+    const after = sceneKeys();
+    const ch = L.sceneChanges(before, after);
+    // buildScenes made new scene objects, so point at the new one even when nothing changed.
+    if (!ch.added.length && !ch.changed.length && !ch.gone.length) { S.cur = S.scenes.find(s => s.id === curId) || null; return; }
+    const done = confirmedSet();
+    const reopened = ch.changed.filter(id => done.has(id)).length;
+    // A scene id that is gone must not hand its cut or confirmation to a later scene with that id.
+    for (const id of ch.gone) { delete S.session.cuts[id]; done.delete(id); S.snaps.delete(id); }
+    S.session.confirmed = [...done];
+    for (const id of ch.changed) {
+      const scene = S.scenes.find(s => s.id === id);
+      // A cut counts photos from the left, so it only still fits a scene that just grew.
+      if (!ch.grown.includes(id)) delete S.session.cuts[id];
+      unconfirm(scene);
+      S.snaps.delete(id);
+    }
+    // Same as entering Cull mode: every pass shows Kestrel's picks until it ends.
+    if (!S.session.ended) {
+      ensureRatingColumns();
+      for (const id of [...ch.added, ...ch.changed]) applyPicks(S.scenes.find(s => s.id === id));
+    }
+    const stay = L.stayOn(curId, selKey, after);
+    S.cur = S.scenes.find(s => s.id === stay) || orderedScenes()[0] || null;
+    // In Favorites the selection is a favorite, not a photo of the current scene.
+    if (!S.favView) {
+      const strip = S.cur ? stripRows(S.cur) : [];
+      S.sel = strip.find(r => r.filename === selKey) || strip[0] || null;
+    }
+    queueSave();
+    // Leave the photo strip and preview alone unless the current scene itself changed, so the
+    // photo being looked at doesn't redraw every time analysis adds a scene somewhere else.
+    if (S.el && !S.favView && S.cur?.id === curId && !ch.changed.includes(curId)) { renderTop(); renderRail(); renderFoot(); }
+    else render();
+    S.el?.querySelector('.cm-rail .is-cur')?.scrollIntoView({ block: 'nearest' });
+    const msg = [ch.added.length ? TEXT.newScenes(ch.added.length) : '', reopened ? TEXT.reopened(reopened) : ''].filter(Boolean);
+    if (msg.length) showToast(msg.join(' · '), 3000);
+  }
+
+  /**
+   * Called by js/queue.js after it merged rows from disk. It doesn't say which folder, so
+   * compare scenes every time; a refresh of another folder changes nothing here.
+   */
+  function onRowsRefreshed() {
+    if (S.active) refreshLive();
+  }
+
   async function loadSession() {
     let session = null;
     try {
@@ -1291,6 +1367,7 @@
   async function exit() {
     if (!S.active) return;
     KestrelCullStage.endZoom(S);
+    clearTimeout(S.liveTimer);
     await flushSaves();
     unwireEvents();
     S.el?.remove();
@@ -1301,7 +1378,7 @@
   }
 
   window.KestrelCullMode = {
-    enter, exit, reload, render, rebuild, go, step, flushSaves, queueSave, queueSessionSave, pickBird,
+    enter, exit, reload, render, rebuild, go, step, flushSaves, queueSave, queueSessionSave, pickBird, onRowsRefreshed,
     applyPicksAll, confirmAll, liveRows, shownRows, decisionOf, isNoBird, qualityOf, openScenes, orderedScenes, counts,
     get state() { return S; },
     TEXT,

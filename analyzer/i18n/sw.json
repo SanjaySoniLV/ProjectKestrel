@@ -2532,6 +2532,15 @@
     "Cloud Compute has closed. Kestrel will analyze these photos on your computer instead. Press the button again to start.": "Cloud Compute imefungwa. Kestrel sasa itachambua picha hizi kwenye kompyuta yako. Bonyeza kitufe tena ili kuanza.",
     "Use Perch and sync your account across devices.": "Tumia Perch na usawazishe akaunti yako kwenye vifaa vyote.",
     "See what changed in the Terms of Use": "Tazama kilichobadilika katika Masharti ya Matumizi",
-    "See what changed in the Privacy Policy": "Tazama kilichobadilika katika Sera ya Faragha"
+    "See what changed in the Privacy Policy": "Tazama kilichobadilika katika Sera ya Faragha",
+    "{n} new scenes from analysis": {
+      "one": "Tukio {n} jipya kutoka kwa uchambuzi",
+      "other": "Matukio {n} mapya kutoka kwa uchambuzi"
+    },
+    "New photos reopened {n} confirmed scenes": {
+      "one": "Picha mpya zimefungua tena tukio {n} lililothibitishwa",
+      "other": "Picha mpya zimefungua tena matukio {n} yaliyothibitishwa"
+    },
+    "Kestrel is still analyzing this folder. Finish when it is done, so this pass covers every photo.": "Kestrel bado inachambua folda hii. Maliza itakapokamilika, ili mzunguko huu ujumuishe kila picha."
   }
 }

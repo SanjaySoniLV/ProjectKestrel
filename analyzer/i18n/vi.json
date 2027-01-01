@@ -2403,6 +2403,13 @@
     "Cloud Compute has closed. Kestrel will analyze these photos on your computer instead. Press the button again to start.": "Cloud Compute đã ngừng hoạt động. Kestrel sẽ phân tích các ảnh này trên máy tính của bạn. Nhấn nút một lần nữa để bắt đầu.",
     "Use Perch and sync your account across devices.": "Dùng Perch và đồng bộ tài khoản của bạn trên mọi thiết bị.",
     "See what changed in the Terms of Use": "Xem những thay đổi trong Điều khoản sử dụng",
-    "See what changed in the Privacy Policy": "Xem những thay đổi trong Chính sách quyền riêng tư"
+    "See what changed in the Privacy Policy": "Xem những thay đổi trong Chính sách quyền riêng tư",
+    "{n} new scenes from analysis": {
+      "other": "{n} cảnh mới từ phân tích"
+    },
+    "New photos reopened {n} confirmed scenes": {
+      "other": "Ảnh mới đã mở lại {n} cảnh đã xác nhận"
+    },
+    "Kestrel is still analyzing this folder. Finish when it is done, so this pass covers every photo.": "Kestrel vẫn đang phân tích thư mục này. Hãy hoàn tất khi phân tích xong, để lượt này bao gồm mọi ảnh."
   }
 }

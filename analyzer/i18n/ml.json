@@ -2532,6 +2532,15 @@
     "Cloud Compute has closed. Kestrel will analyze these photos on your computer instead. Press the button again to start.": "Cloud Compute അടച്ചു. ഈ ചിത്രങ്ങൾ ഇനി Kestrel നിങ്ങളുടെ കമ്പ്യൂട്ടറിൽ വിശകലനം ചെയ്യും. തുടങ്ങാൻ ബട്ടൺ വീണ്ടും അമർത്തുക.",
     "Use Perch and sync your account across devices.": "Perch ഉപയോഗിക്കുക, ഉപകരണങ്ങളിലുടനീളം നിങ്ങളുടെ അക്കൗണ്ട് സമന്വയിപ്പിക്കുക.",
     "See what changed in the Terms of Use": "ഉപയോഗ നിബന്ധനകളിലെ മാറ്റങ്ങൾ കാണുക",
-    "See what changed in the Privacy Policy": "സ്വകാര്യതാ നയത്തിലെ മാറ്റങ്ങൾ കാണുക"
+    "See what changed in the Privacy Policy": "സ്വകാര്യതാ നയത്തിലെ മാറ്റങ്ങൾ കാണുക",
+    "{n} new scenes from analysis": {
+      "one": "വിശകലനത്തിൽ നിന്ന് {n} പുതിയ രംഗം",
+      "other": "വിശകലനത്തിൽ നിന്ന് {n} പുതിയ രംഗങ്ങൾ"
+    },
+    "New photos reopened {n} confirmed scenes": {
+      "one": "പുതിയ ഫോട്ടോകൾ സ്ഥിരീകരിച്ച {n} രംഗം വീണ്ടും തുറന്നു",
+      "other": "പുതിയ ഫോട്ടോകൾ സ്ഥിരീകരിച്ച {n} രംഗങ്ങൾ വീണ്ടും തുറന്നു"
+    },
+    "Kestrel is still analyzing this folder. Finish when it is done, so this pass covers every photo.": "Kestrel ഇപ്പോഴും ഈ ഫോൾഡർ വിശകലനം ചെയ്യുന്നു. ഈ പാസിൽ എല്ലാ ഫോട്ടോയും ഉൾപ്പെടാൻ, അത് കഴിഞ്ഞശേഷം പൂർത്തിയാക്കുക."
   }
 }
