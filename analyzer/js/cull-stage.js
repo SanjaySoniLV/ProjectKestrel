@@ -312,5 +312,5 @@
     });
   }
 
-  window.KestrelCullStage = { show, startZoom, endZoom, toggleClip, wire };
+  window.KestrelCullStage = { show, startZoom, endZoom, toggleClip, wire, isZooming: () => !!zoom };
 })();

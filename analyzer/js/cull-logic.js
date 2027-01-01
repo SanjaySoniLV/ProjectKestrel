@@ -161,8 +161,46 @@
     return photos.filter(p => !p.manual && !p.fav).map(p => p.key);
   }
 
+  /**
+   * What changed in the scenes when analysis added photos to the folder.
+   * ``before`` and ``after`` map scene id to its file names. ``added`` are new
+   * scene ids; ``changed`` are scene ids that gained or lost photos, or had
+   * them swapped (a scene boundary repaired after photos arrived out of order);
+   * ``grown`` are the changed ones that only gained photos; ``gone`` are
+   * scene ids with no photos left (theirs were renumbered into other scenes).
+   */
+  function sceneChanges(before, after) {
+    const added = [], changed = [], grown = [];
+    const gone = Object.keys(before).filter(id => !(id in after));
+    for (const [id, keys] of Object.entries(after)) {
+      const old = before[id];
+      if (!old) { added.push(id); continue; }
+      const had = new Set(old);
+      const kept = keys.filter(k => had.has(k)).length;
+      if (kept === old.length && keys.length === old.length) continue;
+      changed.push(id);
+      if (kept === old.length) grown.push(id);
+    }
+    return { added, changed, grown, gone };
+  }
+
+  /**
+   * The scene to stay on after the scenes were rebuilt: the same scene if it
+   * still holds the selected photo, otherwise the scene that photo moved to,
+   * otherwise the same scene id, otherwise none (the caller picks a default).
+   */
+  function stayOn(curId, selKey, after) {
+    const inCur = after[curId];
+    if (inCur && (!selKey || inCur.includes(selKey))) return curId;
+    if (selKey) {
+      const moved = Object.keys(after).find(id => after[id].includes(selKey));
+      if (moved != null) return moved;
+    }
+    return inCur ? curId : null;
+  }
+
   window.KestrelCullLogic = {
     DEFAULT_EDGES, starFor, snapToEdge, nextThreshold, acceptCount, undecidedKeys,
-    planScene, cutFromLeftKeys, histogram, stripLayout, edgesList,
+    planScene, cutFromLeftKeys, histogram, stripLayout, edgesList, sceneChanges, stayOn,
   };
 })();

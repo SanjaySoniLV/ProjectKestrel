@@ -141,3 +141,22 @@ def test_reject_undecided_keeps_the_users_decisions_and_favorites():
 def test_reject_undecided_with_everything_decided_rejects_nothing():
     out = _run("return L.undecidedKeys([P('a', 0.5, { manual: 'accept' }), P('b', 0.4, { fav: true })]);")
     assert out == []
+
+
+def test_scene_changes_tell_new_grown_reshaped_and_gone_scenes():
+    out = _run("""
+        return L.sceneChanges(
+          { 1: ['a', 'b'], 2: ['c'], 3: ['d', 'e'], 5: ['f'] },
+          { 1: ['a', 'b'], 2: ['c', 'x'], 3: ['d'], 4: ['y'], 6: ['f'] },
+        );
+    """)
+    assert out == {"added": ["4", "6"], "changed": ["2", "3"], "grown": ["2"], "gone": ["5"]}
+
+
+def test_stay_on_follows_the_selected_photo():
+    out = _run("""
+        const after = { 1: ['a'], 4: ['b', 'c'] };
+        return [L.stayOn('1', 'a', after), L.stayOn('2', 'b', after), L.stayOn('1', 'b', after),
+                L.stayOn('1', 'gone', after), L.stayOn('9', 'gone', after), L.stayOn('1', null, after)];
+    """)
+    assert out == ["1", "4", "4", "1", None, "1"]

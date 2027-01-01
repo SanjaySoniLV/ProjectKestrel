@@ -2403,6 +2403,13 @@
     "Cloud Compute has closed. Kestrel will analyze these photos on your computer instead. Press the button again to start.": "Cloud Compute は終了しました。今後は Kestrel がお使いのコンピューターでこれらの写真を解析します。開始するにはもう一度ボタンを押してください。",
     "Use Perch and sync your account across devices.": "Perch を使用し、デバイス間でアカウントを同期できます。",
     "See what changed in the Terms of Use": "利用規約の変更点を見る",
-    "See what changed in the Privacy Policy": "プライバシーポリシーの変更点を見る"
+    "See what changed in the Privacy Policy": "プライバシーポリシーの変更点を見る",
+    "{n} new scenes from analysis": {
+      "other": "解析で新しいシーンが {n} 件追加されました"
+    },
+    "New photos reopened {n} confirmed scenes": {
+      "other": "新しい写真により、確定済みのシーン {n} 件が未確定に戻りました"
+    },
+    "Kestrel is still analyzing this folder. Finish when it is done, so this pass covers every photo.": "Kestrel はまだこのフォルダーを解析中です。このパスにすべての写真が含まれるよう、解析が終わってから完了してください。"
   }
 }

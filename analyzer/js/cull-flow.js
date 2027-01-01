@@ -10,6 +10,7 @@
 (function () {
   const TEXT = {
     startTitle: T('Start pass {n}: confirm your starting picks'),
+    stillAnalyzing: T('Kestrel is still analyzing this folder. Finish when it is done, so this pass covers every photo.'),
     picksTitle: T('Starting picks · pass {n}'),
     picksSub1: T('Kestrel accepts photos at or above this Quality to start with. You\'ll confirm or change every one, scene by scene.'),
     picksSubN: T('Pass {n} looks again at the {kept} photos you kept, with a higher bar. Your own decisions stay.'),
@@ -360,8 +361,20 @@
     return box;
   }
 
+  /** Whether ``root`` is queued or being analyzed, here (js/queue.js's last status) or on Cloud Compute. */
+  function stillAnalyzing(root) {
+    const norm = (p) => String(p || '').replace(/\\/g, '/');
+    const r = norm(root);
+    const items = window._lastQueueStatus?.items || [];
+    return items.some(i => (i.status === 'pending' || i.status === 'running') && norm(i.path) === r)
+      || !!window._ccInProgressFolderPaths?.has(r);
+  }
+
   function finish() {
     const st = S();
+    // A pass that ends mid-analysis would miss the photos still to come, and moving rejects
+    // while the analysis writes the same folder's database could bring their rows back.
+    if (stillAnalyzing(st.root)) { showToast(TEXT.stillAnalyzing, 5000); return; }
     if (st.view) { st.view = null; CM().rebuild(); }
     const open = CM().openScenes();
     if (open.length) {

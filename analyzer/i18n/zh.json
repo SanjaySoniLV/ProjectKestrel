@@ -2403,6 +2403,13 @@
     "Cloud Compute has closed. Kestrel will analyze these photos on your computer instead. Press the button again to start.": "Cloud Compute 已关闭。Kestrel 将改为在你的电脑上分析这些照片。再次按下按钮即可开始。",
     "Use Perch and sync your account across devices.": "使用 Perch，并在多台设备间同步你的账户。",
     "See what changed in the Terms of Use": "查看使用条款的变更",
-    "See what changed in the Privacy Policy": "查看隐私政策的变更"
+    "See what changed in the Privacy Policy": "查看隐私政策的变更",
+    "{n} new scenes from analysis": {
+      "other": "分析新增了 {n} 个场景"
+    },
+    "New photos reopened {n} confirmed scenes": {
+      "other": "新照片使 {n} 个已确认的场景重新打开"
+    },
+    "Kestrel is still analyzing this folder. Finish when it is done, so this pass covers every photo.": "Kestrel 仍在分析此文件夹。请在分析完成后再完成，以便本轮覆盖每张照片。"
   }
 }

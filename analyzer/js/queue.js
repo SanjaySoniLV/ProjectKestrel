@@ -1400,9 +1400,9 @@
             const safeIdx = Math.max(0, Math.min(currentImageIndex, _currentScene.images.length - 1));
             await selectFilmstripImage(safeIdx, _currentScene);
           }
-          if (hasNewRows) {
-            setStatus(T('Auto-refreshed: new images added from analysis'));
-          }
+          if (hasNewRows) setStatus(T('Auto-refreshed: new images added from analysis'));
+          // Cull mode keeps its own scene list; let it take in the new photos.
+          try { window.KestrelCullMode?.onRowsRefreshed(); } catch (e) { console.warn('[autorefresh] Cull mode update failed', e); }
         }
       } finally {
         _silentRefreshRunning = false;
