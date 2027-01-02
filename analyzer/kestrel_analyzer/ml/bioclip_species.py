@@ -26,9 +26,10 @@ the allowed species in each display family (``family_common`` in the catalog,
 e.g. "Hawk/Eagle/Kite sp.").
 
 Pipeline 3.0.0 also routes every detection between "bird" and "wildlife" from
-the same embedding (``route``): one softmax over the folder's allowed bird
-species plus ``wildlife_text_emb.npy`` (BioCLIP text embeddings of non-bird
-animals, SpeciesNet's label list, prompt ``"a photo of {common name}."``);
+the same embedding (``route``): one softmax over every bird species (those
+outside the folder's regions held back by ``OUT_OF_REGION_PENALTY``) plus
+``wildlife_text_emb.npy`` (BioCLIP text embeddings of the non-bird animals in
+``experiments/bioclip/wildlife_labels.csv``, prompt ``"a photo of {common name}."``);
 bird iff the summed bird probability beats the summed wildlife probability.
 """
 
@@ -59,6 +60,11 @@ INPUT_SIZE = 224
 
 GLOBAL_REGION = "global"
 MODEL_ID = "bioclip-2"
+
+# ``route`` subtracts this from the logit of a bird outside the folder's regions. Such birds
+# still count as bird evidence, so a penguin in a North America folder stays a bird. Without the
+# penalty, distant birds that resemble insects or sea otters pull those animals over to "bird".
+OUT_OF_REGION_PENALTY = 2.0
 
 
 def normalize_regions(regions: Optional[Iterable[str]]) -> Optional[frozenset[str]]:
@@ -178,7 +184,7 @@ class BioClipSpeciesClassifier:
             f"[BioClipSpeciesClassifier] {len(sci_names)} species, providers: {self.providers_used}"
         )
 
-        # Non-bird wildlife label space for bird-vs-wildlife routing (v3).
+        # Non-bird wildlife label space for bird-vs-wildlife routing.
         self.wildlife_labels: list[dict] = []
         self.wildlife_emb = np.zeros((0, text.shape[1]), np.float32)
         try:
@@ -298,8 +304,9 @@ class BioClipSpeciesClassifier:
                "wildlife_confidence": 0.0}
         if not len(self.wildlife_labels):
             return out
-        idx = self._allowed
-        lb = self.logit_scale * (self.text_emb[idx] @ e)
+        lb = self.logit_scale * (self.text_emb @ e) - OUT_OF_REGION_PENALTY
+        lb[self._allowed] += OUT_OF_REGION_PENALTY
+        lb = lb[self._known]
         lw = self.logit_scale * (self.wildlife_emb @ e)
         m = max(float(lb.max()), float(lw.max()))
         pb, pw = np.exp(lb - m), np.exp(lw - m)

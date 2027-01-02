@@ -10,7 +10,7 @@ wholesale, so this notice ships alongside the weights).
 | `bioclip2_image.data` | ONNX external data shared by both graphs: the int8 weights, zero points and float32 scales, stored once. |
 | `species_text_emb.npy` | float16 [11251,768], L2-normalised BioCLIP 2 text embedding of `"a photo of {common name}."` for every species in `../birds/birds_global.csv`. |
 | `species_index.json` | Row order of the `.npy` (IOC scientific names), prompt, model id and `logit_scale`. |
-| `wildlife_text_emb.npy` + `wildlife_index.json` | float16 [1153,768] BioCLIP 2 text embeddings of non-bird animals (`"a photo of {common name}."`; labels from SpeciesNet v4.0.1a's label list (Apache-2.0) plus a few coarse invertebrate/herp groups) and their taxonomy, for bird-vs-wildlife routing in pipeline 3.0. |
+| `wildlife_text_emb.npy` + `wildlife_index.json` | float16 [4056,768] BioCLIP 2 text embeddings of non-bird animals (`"a photo of {common name}."`; labels from SpeciesNet v4.0.1a's label list (Apache-2.0), a few coarse invertebrate/herp groups, and mammal, reptile and amphibian species chosen from iNaturalist) and their taxonomy, for bird-vs-wildlife routing. The list is `experiments/bioclip/wildlife_labels.csv`. |
 | `gate_text_emb.npy` + `gate_index.json` | BioCLIP 2 text embeddings of generic animal prompts followed by background prompts (grass, bark, posts, sky, …): the zero-shot false-positive gate (`kestrel_analyzer/ml/animal_gate.py`). Built by `export_app_assets.py --gate`. |
 
 The ONNX / int8 files and the text embeddings are a conversion of the original BioCLIP 2
@@ -19,6 +19,10 @@ onnxruntime dynamic quantisation). They are not the upstream release files.
 
 Species names in the text prompts come from the **IOC World Bird List v15.1** (CC BY 3.0);
 see `../birds/NOTICES.md`.
+
+Common names, scientific names and taxonomy of the added mammals, reptiles and amphibians come from
+**iNaturalist** (https://www.inaturalist.org), using its public taxonomy export and observation counts.
+No iNaturalist photos are included.
 
 ## BioCLIP 2 model weights
 

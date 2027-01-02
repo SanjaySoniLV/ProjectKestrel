@@ -37,6 +37,9 @@ continent-level geofence) and a `checklist` (a file in `geofence/`).
 | 6. Scoring | `run_experiments.py [name...]` | All experiments; writes `$BIOCLIP_WORK/results/<name>.json`. Prompt default is `com`; trick experiments use `$BIOCLIP_MODEL` (default `bioclip-2`). |
 | 7. Summary | `summarize.py` | Headline per-perch table, int8/bf16 fidelity, and a list of scenes where the model confidently disagrees with the tag. |
 
+`build_wildlife_labels.py` chooses the non-bird animals Kestrel can name and writes `wildlife_labels.csv`;
+`export_app_assets.py --wildlife` turns that list into the app's `wildlife_*` files.
+
 Shared code: `common.py` (eval set, IOC taxonomy, prompt strings), `labelsets.py` (geofence tiers),
 `evalcore.py` (metrics, scene aggregation).
 

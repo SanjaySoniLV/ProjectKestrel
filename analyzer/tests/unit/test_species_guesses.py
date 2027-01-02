@@ -122,8 +122,27 @@ class TestWildlife:
         assert len({r["species"] for r in res}) == len(res) <= 5
         assert sg.search_wildlife(clf, "  ") == []
 
+    @pytest.mark.parametrize("animal", ["Sea Otter", "Harbor Seal", "Humpback Whale", "Common Bottlenose Dolphin",
+                                        "West Indian Manatee", "Polar Bear", "American Bullfrog"])
+    def test_coastal_and_other_untrapped_wildlife_is_named(self, clf, animal):
+        clf.set_regions(["NA"])
+        r = clf.route(_vec(clf, f"wildlife:{animal}"))
+        assert r["route"] == "wildlife"
+        assert r["wildlife_label"] == animal
+        assert sg.search_wildlife(clf, animal, limit=1)[0]["species"] == animal
+
+    def test_seabirds_still_route_to_birds(self, clf):
+        # Penguins are outside a North America folder's regions.
+        clf.set_regions(["NA"])
+        for bird in ("Tufted Puffin", "Common Murre", "Brandt's Cormorant", "Common Loon", "Gentoo Penguin"):
+            assert clf.route(_vec(clf, bird))["route"] == "bird", bird
+
+    def test_wildlife_labels_are_unique(self, clf):
+        names = [w["common_name"].lower() for w in clf.wildlife_labels]
+        assert len(names) == len(set(names)) == len(clf.wildlife_emb)
+
     def test_bridge_search_wildlife(self, clf):
-        res = api_bridge.Api().search_wildlife("pond turtle", 3)
+        res = api_bridge.Api().search_wildlife("western pond", 3)
         assert res["success"] and res["results"][0]["species"] == "Western Pond Turtle"
 
 

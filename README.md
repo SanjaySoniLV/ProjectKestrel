@@ -56,7 +56,7 @@ Double-click a photo to open it in your editor. Kestrel can write your ratings a
 
 - **Bird detection.** Kestrel finds each bird and scores its sharpness, not the background's.
 - **Species identification.** Covers about 11,250 bird species, narrowed to the regions you choose. You can correct any species by common name, scientific name or four-letter banding code.
-- **Other wildlife.** Kestrel also recognizes more than 1,150 other species. This is newer and less tested than bird identification.
+- **Other wildlife.** Kestrel also recognizes about 3,800 species of mammals, reptiles and amphibians. This is newer and less tested than bird identification.
 - **Sharpness ranking.** The score covers focus, motion blur and noise. It doesn't judge composition or light.
 - **Scene grouping.** Photos from the same burst are grouped so you can compare them side by side.
 - **Languages.** The app is available in English and 15 other languages.

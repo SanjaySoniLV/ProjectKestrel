@@ -38,6 +38,7 @@ Dev-only: needs torch + open_clip + onnx + onnxruntime (see README.md). The
 app itself only needs onnxruntime + numpy + Pillow at runtime.
 """
 import argparse
+import csv
 import json
 import os
 import shutil
@@ -121,43 +122,12 @@ def export_clip(out):
     shutil.rmtree(tmp, ignore_errors=True)
 
 
-# Non-bird animals SpeciesNet's classifier never sees often enough to have a label for,
-# added so BioCLIP can still name common invertebrates/herps at a coarse level.
-EXTRA_WILDLIFE = [
-    ("insect", "insecta", "", ""), ("butterfly", "insecta", "lepidoptera", ""), ("moth", "insecta", "lepidoptera", ""),
-    ("dragonfly", "insecta", "odonata", ""), ("damselfly", "insecta", "odonata", ""), ("bee", "insecta", "hymenoptera", ""),
-    ("wasp", "insecta", "hymenoptera", ""), ("beetle", "insecta", "coleoptera", ""), ("grasshopper", "insecta", "orthoptera", ""),
-    ("spider", "arachnida", "araneae", ""), ("frog", "amphibia", "anura", ""), ("toad", "amphibia", "anura", ""),
-    ("salamander", "amphibia", "caudata", ""), ("turtle", "reptilia", "testudines", ""), ("lizard", "reptilia", "squamata", ""),
-    ("snake", "reptilia", "squamata", ""), ("alligator", "reptilia", "crocodylia", ""), ("fish", "actinopterygii", "", ""),
-    ("crab", "malacostraca", "decapoda", ""), ("snail", "gastropoda", "", ""),
-]
-
-
 def export_wildlife(out):
-    """BioCLIP 2 text embeddings for the non-bird animals the v3 pipeline routes to "wildlife",
-    replacing SpeciesNet's classifier. Labels come from SpeciesNet's own label list (non-Aves,
-    named, not blank/human/vehicle) plus EXTRA_WILDLIFE; same prompt as the bird head."""
-    lab = os.path.join(HERE, "..", "..", "analyzer", "models", "speciesnet",
-                       "always_crop_99710272_22x8_v12_epoch_00148.labels.20251208.txt")
-    rows, seen = [], set()
-    for line in open(lab, encoding="utf-8"):
-        parts = line.rstrip("\n").split(";")
-        if len(parts) < 7:
-            continue
-        _, cls, order, fam, genus, sp, common = parts[:7]
-        common = common.strip()
-        if cls in ("aves", "") or not common or common in ("blank", "human", "vehicle", "animal", "no cv result"):
-            continue
-        if common.lower() in seen:
-            continue
-        seen.add(common.lower())
-        rows.append({"common_name": common, "scientific_name": f"{genus} {sp}".strip(), "class": cls,
-                     "order": order, "family": fam})
-    for common, cls, order, fam in EXTRA_WILDLIFE:
-        if common not in seen:
-            seen.add(common)
-            rows.append({"common_name": common, "scientific_name": "", "class": cls, "order": order, "family": fam})
+    """BioCLIP 2 text embeddings for the non-bird animals the pipeline routes to "wildlife",
+    one per row of wildlife_labels.csv (build_wildlife_labels.py); same prompt as the bird head."""
+    with open(os.path.join(HERE, "wildlife_labels.csv"), encoding="utf-8", newline="") as f:
+        rows = [{k: r[k] for k in ("common_name", "scientific_name", "class", "order", "family")}
+                for r in csv.DictReader(f)]
     model, _, _ = open_clip.create_model_and_transforms(HUB)
     model.eval()
     tok = open_clip.get_tokenizer(HUB)
@@ -167,8 +137,9 @@ def export_wildlife(out):
         for i in range(0, len(names), 256):
             emb[i:i + 256] = torch.nn.functional.normalize(encode_text_trimmed(model, tok(names[i:i + 256])), dim=-1).numpy()
     np.save(os.path.join(out, "wildlife_text_emb.npy"), emb.astype(np.float16))
-    json.dump({"model": HUB, "prompt": PROMPT, "source": "SpeciesNet v4.0.1a labels (non-Aves) + EXTRA_WILDLIFE",
-               "labels": rows}, open(os.path.join(out, "wildlife_index.json"), "w"))
+    with open(os.path.join(out, "wildlife_index.json"), "w", encoding="utf-8") as f:
+        json.dump({"model": HUB, "prompt": PROMPT, "source": "experiments/bioclip/wildlife_labels.csv",
+                   "labels": rows}, f)
     print("wildlife labels ->", len(rows))
 
 
