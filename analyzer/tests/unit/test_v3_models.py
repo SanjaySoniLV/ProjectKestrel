@@ -103,6 +103,7 @@ def _classifier(with_wildlife=True):
     c.logit_scale = 100.0
     c.text_emb = np.stack([_unit(0), _unit(1), _unit(2)])        # 3 bird species
     c._allowed = np.array([0, 1, 2])
+    c._known = np.ones(3, dtype=bool)
     if with_wildlife:
         c.wildlife_emb = np.stack([_unit(5), _unit(6)])
         c.wildlife_labels = [
@@ -138,6 +139,18 @@ def test_route_respects_geofence():
     assert c.route(emb)["route"] in ("bird", "wildlife")
     c._allowed = np.array([0, 1])
     assert c.route(emb)["route"] == "wildlife"
+
+
+def test_route_keeps_a_clear_bird_from_another_region():
+    c = _classifier()
+    c._allowed = np.array([0, 1])
+    assert c.route(_unit(2, 5, 0.9))["route"] == "bird"
+
+
+def test_route_ignores_rows_without_a_catalog_record():
+    c = _classifier()
+    c._allowed, c._known = np.array([0, 1]), np.array([True, True, False])
+    assert c.route(_unit(2, 5, 0.9))["route"] == "wildlife"
 
 
 def test_route_without_wildlife_assets_is_always_bird():
